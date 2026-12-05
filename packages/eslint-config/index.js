@@ -4,6 +4,14 @@ import js from "@eslint/js";
 import vitest from "@vitest/eslint-plugin";
 import prettier from "eslint-config-prettier";
 import jest from "eslint-plugin-jest";
+import rtlFriendly from "eslint-plugin-rtl-friendly";
+import noPhysicalClasses from "./rules/no-physical-classes.js";
+
+// The plugin ships typescript-eslint's plugin types, which ESLint's own config type does not
+// accept; at run time it is an ordinary ESLint plugin.
+const rtlPlugin = /** @type {import("eslint").ESLint.Plugin} */ (
+  /** @type {unknown} */ (rtlFriendly)
+);
 import globals from "globals";
 import tseslint from "typescript-eslint";
 
@@ -52,6 +60,20 @@ export function createConfig({ tsconfigRootDir, ignores = [] }) {
       languageOptions: {
         parserOptions: { projectService: true, tsconfigRootDir },
         globals: { ...globals.node },
+      },
+    },
+    {
+      // Left/right styling classes (ml-4, text-left…) are errors: Arabic reads right to left, so
+      // only logical ones (ms-4, text-start…) mirror correctly (FR-015, research R8).
+      files: ["**/*.{ts,tsx,js,jsx,mjs}"],
+      // casamia/no-physical-classes covers the classes the plugin misses (rules/).
+      plugins: {
+        "rtl-friendly": rtlPlugin,
+        casamia: { rules: { "no-physical-classes": noPhysicalClasses } },
+      },
+      rules: {
+        "rtl-friendly/no-physical-properties": "error",
+        "casamia/no-physical-classes": "error",
       },
     },
     {

@@ -6,6 +6,10 @@ very good"). The storefront follows its direction and style; it is a guide, not 
 spec (Adel, 5 Dec 2026). Adel decides every visual choice during the build: show him options and
 wait for his pick. This file records what the mockup contains and the taste rules behind it.
 
+The built storefront shell (top bar, header, desktop menu, phone menu, footer) was approved by
+Adel on 6 Dec 2026, at phone and desktop widths in English and Arabic (task T091, spec SC-013),
+from the review page https://claude.ai/artifact/DmuLNyaGKBv8koiSmJeLKS.
+
 ## Taste rules (from Adel's feedback)
 
 - Quiet luxury, "very very elegant", airy: lots of white space, little text, large photos.
@@ -26,11 +30,15 @@ wait for his pick. This file records what the mockup contains and the taste rule
 | paper (background) | `#f3efe9` |
 | paper2 (alt background) | `#ebe6de` |
 | ink (text) | `#1d1b18` |
-| mute (secondary text) | `#77716a` |
+| mute (secondary text) | `#716b64` |
 | line (hairlines) | `#d9d2c7` |
 | gutter | 48 px desktop, 18 px mobile |
 | ease | `cubic-bezier(.22,.61,.36,1)` |
 | breakpoints | mobile ≤ 1000 px; large ≥ 1800 px |
+
+mute was `#77716a` in the mockup. Adel chose `#716b64` on 5 Dec 2026 so small grey text meets
+WCAG AA on paper (4.6:1; was 4.2:1). On paper2 it is 4.2:1, so small text on paper2 sections
+(e.g. Picked for you, phase 4) needs ink or a larger size.
 
 Type: **Cormorant Garamond** (light 300 for headings, italic 300 accents; 400/500), **Hanken
 Grotesk** (300/400/500) for text and UI, **IBM Plex Sans Arabic** (300/400) for Arabic. Body
@@ -104,9 +112,9 @@ sells mattresses, tableware, tables and TV units. Adel chose structure B ("own l
 Ariika) to start; he confirms or changes it after seeing design samples (header and menus in
 phase 3, homepage in phase 4). Details in `docs/decisions.md`.
 
-- Header words: Furniture, Mattresses, Tableware, Textiles, Decor, Bespoke, Showroom, Sale. The
-  group words come from the admin's categories. How the menus open (for example Furniture
-  showing its rooms) is picked from samples.
+- Header words: Furniture, Mattresses, Tableware, Textiles, Decor, Made to measure, Showroom,
+  Sale. The group words come from the admin's categories. How the menus open was picked from
+  samples (see "Header, menus, phone menu and footer" below).
 - Furniture is shopped by room (Living, Bedroom, Dining, Outdoor, Storage); tables and TV units
   sit inside the rooms.
 - **Mattresses banner**: one large photo, one short line and a link to Mattresses, like the
@@ -115,6 +123,27 @@ phase 3, homepage in phase 4). Details in `docs/decisions.md`.
   Storage. Proposed place: after Storage.
 - Card captions say what a category holds (e.g. "Sofas, armchairs, TV units"), so the homepage
   shows the full range.
+
+## Header, menus, phone menu and footer (Adel, 5 Dec 2026, from design samples)
+
+Samples: https://claude.ai/artifact/Dg2np486pN9uLS9SktwBR1 (header, menu, phone menu and footer
+options, in the mockup's look). Adel picked:
+
+- **Header A**: the CASAMIA wordmark centred on top (Search and العربية left of it, Account and
+  Bag (0) right), the shop words in one centred row below. It fits 3 to 8 group words at every
+  desktop width. Transparent over the hero, solid paper on scroll, as before.
+- **"Made to measure"** is the header word (not "Bespoke" or "Custom"). Header words: Furniture,
+  Mattresses, Tableware, Textiles, Decor (from the admin's categories), then Made to measure,
+  Showroom, Sale.
+- **Desktop menu B**: pointing at a group that has rooms (Furniture) opens a full-width panel:
+  the group's name and "All furniture" in a head row, then one photo card per room with its name
+  and a short caption (the Rooms section's grammar). A group without rooms opens no panel.
+- **Phone menu B**: full screen. The first screen lists the groups (serif), then Made to
+  measure, Showroom, Sale, and العربية, Search, Account at the bottom. Tapping a group with rooms
+  slides in a second screen of room photo tiles with "← Back" and "All furniture".
+- **Footer B**: Newsletter; one column per group that has rooms (Furniture: Living, Bedroom,
+  Dining, Outdoor, Storage); a Shop column with the other groups and Sale; Help; Contact; the
+  wordmark; © year, payment badges, Privacy · Terms.
 
 ## Booking drawer
 
@@ -129,10 +158,9 @@ the admin.
 
 ## Open design items
 
-- The header still says "Bespoke"; Adel was offered "Made to measure" or "Custom" as clearer
-  words. Not decided.
-- Shop structure (header words, menus, the Mattresses banner, "For the table" and their places):
-  a starting proposal; Adel picks the final version from design samples.
+- Shop structure on the homepage (the Mattresses banner, "For the table" and their places):
+  picked from design samples in phase 4. The header, menus and footer were picked on 5 Dec 2026
+  (above).
 - Eastern/Arab models in designer and showroom photos: revisit with the real photoshoot.
 - Product page, category page, cart and checkout are not designed yet; they must follow these
   rules.

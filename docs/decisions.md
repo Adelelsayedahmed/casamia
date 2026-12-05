@@ -21,8 +21,10 @@ Adel chose structure B, "own lines" like Ariika, after research on luxury brand 
 navigation studies. It is a starting proposal and stays flexible: Adel confirms or changes it after
 seeing design samples (header and menus in feature 001 phase 3, homepage in phase 4).
 
-- Header words to start: Furniture · Mattresses · Tableware · Textiles · Decor · Bespoke ·
+- Header words: Furniture · Mattresses · Tableware · Textiles · Decor · Made to measure ·
   Showroom · Sale. The group words come from the admin's categories, so they change without code.
+  Adel confirmed them from design samples on 5 Dec 2026 and picked "Made to measure" over
+  "Bespoke" and "Custom"; header, menus and footer layout in `docs/homepage-design.md`.
 - 10 starting categories: the groups Furniture, Mattresses, Tableware, Textiles and Decor, and
   inside Furniture the rooms Living, Bedroom, Dining, Outdoor and Storage.
 - Tables and TV units are furniture, inside their rooms: coffee and side tables and TV units in

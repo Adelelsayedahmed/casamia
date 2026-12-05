@@ -9,8 +9,21 @@ type Locale = "en" | "ar"
 type Localized = { en: string; ar: string }
 type Img = { src: string; alt: Localized }          // alt is required (FR-037)
 
-interface HomeContent {
+type Link = { label: Localized; href: string }       // href: a site path ("/showroom") or https URL
+type PaymentBadge = "visa" | "mastercard" | "meeza" | "applepay" | "valu"
+
+// Site-wide content of the shell (top bar, header, footer, WhatsApp button); Adel, 5 Dec 2026.
+interface SiteContent {
   topBar: { saleLine: Localized | null; lines: Localized[] }
+  headerLinks: Link[]               // after the category words: Made to measure, Showroom, Sale
+  helpLinks: Link[]                 // footer Help column
+  footerShopLinks: Link[]           // after the groups in the footer Shop column: Sale
+  contact: { whatsapp: string; instagram: string }   // digits with country code / handle; "" hides
+  newsletterLine: Localized
+  paymentBadges: PaymentBadge[]     // shown in this order; empty hides the row's badges
+}
+
+interface HomeContent {
   hero: { slides: { image: Img; caption: Localized }[]; line: Localized }  // 4 slides in the mockup
   sale: {
     label: Localized; title: Localized; linkText: Localized; href: string
@@ -22,6 +35,7 @@ interface HomeContent {
 }
 
 interface ContentSource {
+  getSiteContent(): Promise<SiteContent>
   getHomeContent(): Promise<HomeContent>
 }
 ```

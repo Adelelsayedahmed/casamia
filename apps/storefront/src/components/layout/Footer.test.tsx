@@ -1,0 +1,114 @@
+import { screen, within } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+import type { NavCategory } from "@/content/source";
+import type { Locale } from "@/i18n/locales";
+import { navCategories, renderIn } from "@/test/intl";
+import { Footer, type FooterProps } from "./Footer";
+
+// T064, footer B (homepage-design.md): columns follow the admin's categories; no dead links.
+function props(locale: Locale, patch: Partial<FooterProps> = {}): FooterProps {
+  return {
+    categories: navCategories(locale),
+    shopLinks: [{ label: "Sale", href: "/sale" }],
+    helpLinks: [
+      { label: "Delivery", href: "/help/delivery" },
+      { label: "Care", href: "/help/care" },
+    ],
+    contact: { whatsapp: "201234567890", instagram: "casamia.home" },
+    newsletterLine: "New pieces and fabrics, once a month.",
+    paymentBadges: ["visa", "mastercard", "meeza", "applepay", "valu"],
+    year: 2027,
+    ...patch,
+  };
+}
+
+/** A footer column's links, by its heading. */
+function column(title: string) {
+  const heading = screen.getByRole("heading", { name: title });
+  return within(heading.parentElement as HTMLElement)
+    .getAllByRole("link")
+    .map((a) => a.textContent);
+}
+
+describe("Footer", () => {
+  it("has the newsletter, a column per group with rooms, Shop, Help and Contact", () => {
+    renderIn("en", <Footer {...props("en")} />);
+    expect(screen.getByRole("heading", { name: "Newsletter" })).toBeTruthy();
+    expect(column("Furniture")).toEqual(["Living", "Bedroom", "Dining", "Outdoor", "Storage"]);
+    expect(column("Shop")).toEqual(["Mattresses", "Tableware", "Textiles", "Decor", "Sale"]);
+    expect(column("Help")).toEqual(["Delivery", "Care"]);
+    expect(column("Contact")).toEqual(["WhatsApp", "Instagram", "Showroom", "العربية"]);
+  });
+
+  it("follows the categories: a second group with rooms gets its own column", () => {
+    const [furniture, mattresses, ...rest] = navCategories("en") as [
+      NavCategory,
+      NavCategory,
+      ...NavCategory[],
+    ];
+    const sleep = {
+      ...mattresses,
+      name: "Sleep",
+      children: [{ ...mattresses, id: "m2", handle: "pillows", name: "Pillows", children: [] }],
+    };
+    const { container } = renderIn(
+      "en",
+      <Footer {...props("en", { categories: [furniture, sleep, ...rest] })} />,
+    );
+    expect(column("Sleep")).toEqual(["Pillows"]);
+    expect(column("Shop")).toEqual(["Tableware", "Textiles", "Decor", "Sale"]);
+    const grid = container.querySelector("footer > div") as HTMLElement;
+    expect(grid.style.getPropertyValue("--columns")).toBe("5");
+  });
+
+  it("links WhatsApp and Instagram, and hides each when empty (FR-025)", () => {
+    renderIn("en", <Footer {...props("en")} />);
+    expect(screen.getByRole("link", { name: "WhatsApp" }).getAttribute("href")).toBe(
+      "https://wa.me/201234567890",
+    );
+    expect(screen.getByRole("link", { name: "Instagram" }).getAttribute("href")).toBe(
+      "https://www.instagram.com/casamia.home/",
+    );
+  });
+
+  it("hides WhatsApp and Instagram without a number or account", () => {
+    renderIn("en", <Footer {...props("en", { contact: { whatsapp: "", instagram: "" } })} />);
+    expect(column("Contact")).toEqual(["Showroom", "العربية"]);
+  });
+
+  it("shows the wordmark, © year, the 5 payment badges and Privacy · Terms", () => {
+    renderIn("en", <Footer {...props("en")} />);
+    expect(screen.getByText("CASAMIA").getAttribute("aria-hidden")).toBe("true");
+    expect(screen.getByText("© 2027 Casamia")).toBeTruthy();
+    const badges = screen.getByRole("list", {
+      name: "We accept Visa, Mastercard, meeza, Apple Pay, and valU",
+    });
+    expect(within(badges).getAllByRole("listitem")).toHaveLength(5);
+    expect(badges.querySelectorAll("svg")).toHaveLength(3);
+    expect(screen.getByRole("link", { name: "Privacy" }).getAttribute("href")).toBe(
+      "/en/coming-soon",
+    );
+    expect(screen.getByRole("link", { name: "Terms" }).getAttribute("href")).toBe(
+      "/en/coming-soon",
+    );
+  });
+
+  it("shows only the badges switched on, and none when all are off", () => {
+    const { unmount } = renderIn(
+      "ar",
+      <Footer {...props("ar", { paymentBadges: ["meeza", "valu"] })} />,
+    );
+    expect(screen.getByRole("list", { name: "نقبل meeza وvalU" })).toBeTruthy();
+    expect(screen.getByText("© 2027 كازاميا")).toBeTruthy();
+    unmount();
+    renderIn("en", <Footer {...props("en", { paymentBadges: [] })} />);
+    expect(screen.queryByRole("list", { name: /We accept/ })).toBeNull();
+  });
+
+  it("has no dead links: each goes to a built page, the coming-soon page or another site", () => {
+    renderIn("ar", <Footer {...props("ar")} />);
+    for (const link of screen.getAllByRole("link")) {
+      expect(link.getAttribute("href")).toMatch(/^(\/ar\/coming-soon|\/ar|\/en|https:\/\/.+)$/);
+    }
+  });
+});

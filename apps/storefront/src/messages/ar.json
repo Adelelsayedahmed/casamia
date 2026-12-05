@@ -1,0 +1,63 @@
+{
+  "meta": {
+    "title": "كازاميا",
+    "description": "أثاث مصنوع يدويًا في ورشتنا، نوصّله ونركّبه في أي مكان في مصر."
+  },
+  "a11y": {
+    "skipToContent": "انتقل إلى المحتوى",
+    "mainNav": "القائمة الرئيسية",
+    "footerNav": "روابط أسفل الصفحة",
+    "announcements": "إعلانات"
+  },
+  "topBar": {
+    "shopSale": "تسوّق التخفيضات"
+  },
+  "header": {
+    "home": "CASAMIA، الصفحة الرئيسية",
+    "menu": "القائمة",
+    "close": "إغلاق",
+    "back": "رجوع",
+    "search": "بحث",
+    "account": "حسابي",
+    "bag": "الحقيبة ({count})",
+    "rooms": "{group}: الغرف",
+    "all": "كل {group}"
+  },
+  "language": {
+    "switchTo": "English",
+    "switchLabel": "Read the site in English"
+  },
+  "footer": {
+    "newsletter": "النشرة البريدية",
+    "shop": "تسوّق",
+    "help": "مساعدة",
+    "contact": "تواصل معنا",
+    "whatsapp": "واتساب",
+    "instagram": "إنستجرام",
+    "showroom": "المعرض",
+    "copyright": "© {year} كازاميا",
+    "privacy": "الخصوصية",
+    "terms": "الشروط",
+    "payments": "نقبل {methods}"
+  },
+  "newsletter": {
+    "email": "البريد الإلكتروني",
+    "subscribe": "اشترك",
+    "empty": "من فضلك اكتب بريدك الإلكتروني.",
+    "invalid": "من فضلك اكتب بريدًا إلكترونيًا صحيحًا، مثل name@example.com.",
+    "thanks": "شكرًا لك. سنراسلك حين يكون لدينا جديد."
+  },
+  "whatsapp": {
+    "chat": "تحدّث معنا على واتساب"
+  },
+  "comingSoon": {
+    "title": "قريبًا",
+    "text": "ما زلنا نعمل على هذه الصفحة. من فضلك عُد قريبًا.",
+    "home": "العودة إلى الصفحة الرئيسية"
+  },
+  "notFound": {
+    "title": "الصفحة غير موجودة",
+    "text": "لم نجد هذه الصفحة. ربما نُقلت، أو أن العنوان مكتوب بشكل خاطئ.",
+    "home": "العودة إلى الصفحة الرئيسية"
+  }
+}

@@ -26,8 +26,6 @@ missing variable.
 | `MEDUSA_PUBLISHABLE_KEY` | phase 5 | printed by the seed |
 | `SITE_URL` | yes (deploy) | used for canonical and hreflang URLs |
 | `SITE_INDEXABLE` | no | `false` on staging (default `false` until launch) |
-| `NEXT_PUBLIC_WHATSAPP_NUMBER` | no | digits with country code; empty → button hidden |
-| `NEXT_PUBLIC_INSTAGRAM_HANDLE` | no | empty → link hidden |
 | `SHOWROOM_ADDRESS_EN/_AR`, `SHOWROOM_HOURS_EN/_AR` | no | placeholders until decided |
 
 ## Deploy only (`deploy/.env`)
