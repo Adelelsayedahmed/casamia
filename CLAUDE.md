@@ -13,7 +13,8 @@ EGP). Build it with the Spec Kit skills in `.claude/skills/` (/speckit-constitut
 4. `design/homepage-mockup.html` + `design/img/` – the approved homepage itself. Storefront UI
    must match it.
 5. `docs/plan.md` – the early plan (feature lists, market). Older; decisions/tech-spec win.
-6. `docs/constitution-draft.md` – a draft for /speckit-constitution; Adel may change it.
+6. `docs/phases.md` – the 7 phases for feature 001; plan, tasks and implement follow them, one phase per PR.
+7. `docs/constitution-draft.md` – a draft for /speckit-constitution; Adel may change it.
 
 ## Rules that are easy to miss
 

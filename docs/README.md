@@ -6,6 +6,7 @@
 | [tech-spec.md](tech-spec.md) | Technical spec (stack, order flow, Paymob, delivery, hosting, build phases). |
 | [homepage-design.md](homepage-design.md) | Approved homepage: sections, copy, tokens, motion, taste rules. |
 | [plan.md](plan.md) | Early store plan: market, product range, feature lists for shoppers and admin. |
+| [phases.md](phases.md) | The 7 build phases for feature 001 (store foundation), one PR each. |
 | [constitution-draft.md](constitution-draft.md) | Draft principles to feed into `/speckit-constitution`. |
 
 The approved homepage mockup itself is in [`../design/`](../design/).
