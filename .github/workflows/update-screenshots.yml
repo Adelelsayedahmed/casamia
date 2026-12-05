@@ -1,0 +1,37 @@
+# Regenerates the homepage reference screenshots on a branch (contracts/ci.md "Design guard").
+# Run it from the Actions tab on the pull request's branch; it commits the new PNGs there, and
+# Adel approves them by reviewing GitHub's image diff and merging the pull request.
+name: Update screenshots
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter storefront build
+      - name: New references (same pinned container as the checks)
+        run: pnpm --filter storefront test:e2e:docker --project=visual --update-snapshots
+      - name: Commit them to this branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add apps/storefront/tests/e2e/__screenshots__
+          if git diff --cached --quiet; then
+            echo "The screenshots did not change."
+          else
+            git commit -m "test: update homepage reference screenshots"
+            git push
+          fi

@@ -1,0 +1,38 @@
+{
+  "name": "backend",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Casamia commerce backend (Medusa 2.23.2).",
+  "scripts": {
+    "build": "medusa build",
+    "dev": "medusa develop",
+    "start": "medusa start",
+    "typecheck": "tsc --noEmit",
+    "setup:egypt": "medusa exec ./src/scripts/setup-egypt.ts",
+    "test:integration": "TEST_TYPE=integration:http NODE_OPTIONS=--experimental-vm-modules jest --silent=false --runInBand --forceExit"
+  },
+  "dependencies": {
+    "@casamia/egypt": "workspace:*",
+    "@medusajs/admin-sdk": "2.23.2",
+    "@medusajs/cli": "2.23.2",
+    "@medusajs/framework": "2.23.2",
+    "@medusajs/medusa": "2.23.2"
+  },
+  "devDependencies": {
+    "@medusajs/test-utils": "2.23.2",
+    "@swc/core": "1.16.22",
+    "@swc/jest": "0.2.39",
+    "@types/jest": "29.5.14",
+    "@types/node": "24.19.4",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "jest": "29.7.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "ts-node": "10.9.2",
+    "typescript": "5.9.3"
+  },
+  "engines": {
+    "node": ">=22.22"
+  }
+}

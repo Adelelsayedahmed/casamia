@@ -71,7 +71,7 @@ in `docs/homepage-design.md`). Pages not designed yet (product, category, cart, 
 the same rules.
 
 - Tokens live in one shared package: paper `#f3efe9`, paper2 `#ebe6de`, ink `#1d1b18`, mute
-  `#77716a`, line `#d9d2c7`, ease `cubic-bezier(.22,.61,.36,1)`. Type is Cormorant Garamond
+  `#6b655f` (the mockup's `#77716a`, darkened to meet WCAG AA contrast), line `#d9d2c7`, ease `cubic-bezier(.22,.61,.36,1)`. Type is Cormorant Garamond
   (headings), Hanken Grotesk (text and UI) and IBM Plex Sans Arabic (Arabic). Content is capped
   at 1800 px.
 - Airy and photo-led: lots of white space, little text, large real photos. No drawings or 3D
@@ -170,4 +170,4 @@ principle, MINOR for a new principle or materially expanded guidance, PATCH for 
 
 Runtime guidance for coding agents lives in `CLAUDE.md`.
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-05 | **Last Amended**: 2026-12-05
+**Version**: 1.0.1 | **Ratified**: 2026-12-05 | **Last Amended**: 2026-12-05

@@ -1,0 +1,50 @@
+# Casamia reverse proxy (contracts/routes.md "Hosts", research.md R14).
+# Hosts come from SITE_HOST: the store, admin.<SITE_HOST> and api.<SITE_HOST>. Caddy gets HTTPS
+# certificates by itself (Let's Encrypt, falling back to ZeroSSL); for localhost it uses its own CA.
+{
+	email {$ACME_EMAIL}
+}
+
+# Staging is never indexed (FR-034).
+(noindex) {
+	header X-Robots-Tag "noindex, nofollow"
+}
+
+# The storefront, behind one shared password (FR-035); the health check stays open for monitors.
+{$SITE_HOST} {
+	import noindex
+	encode zstd gzip
+
+	handle /healthz {
+		reverse_proxy storefront:3000
+	}
+	handle {
+		basic_auth {
+			casamia {$STAGING_PASSWORD_HASH}
+		}
+		reverse_proxy storefront:3000
+	}
+}
+
+# The admin dashboard and admin API, behind the admin's own sign-in.
+admin.{$SITE_HOST} {
+	import noindex
+	encode zstd gzip
+
+	redir / /app
+	reverse_proxy medusa-server:9000
+}
+
+# The store API for later phases: store routes, customer sign-in and webhooks only.
+api.{$SITE_HOST} {
+	import noindex
+	encode zstd gzip
+
+	@public path /store/* /auth/customer/* /hooks/* /health
+	handle @public {
+		reverse_proxy medusa-server:9000
+	}
+	handle {
+		respond 404
+	}
+}

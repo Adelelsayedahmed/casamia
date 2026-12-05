@@ -25,7 +25,7 @@ rules behind it, so new pages match.
 | paper (background) | `#f3efe9` |
 | paper2 (alt background) | `#ebe6de` |
 | ink (text) | `#1d1b18` |
-| mute (secondary text) | `#77716a` |
+| mute (secondary text) | `#6b655f` (the mockup's `#77716a`, darkened on 5 Dec 2026 to meet WCAG AA contrast) |
 | line (hairlines) | `#d9d2c7` |
 | gutter | 48 px desktop, 18 px mobile |
 | ease | `cubic-bezier(.22,.61,.36,1)` |
@@ -41,8 +41,9 @@ Text links are underlined with a 1 px bottom border (`.u`). Navigation is words,
 
 - Quiet everywhere: slow fades (1–2 s), gentle zoom on image hover (scale 1.03 over 1.6 s), soft
   parallax. A dramatic curtain/wipe version was rejected.
-- Hero: one full-screen photo slideshow, cross-fade (about every 8 s in the brief; the mockup
-  uses 6.5 s), small caption bottom-left and 01/04 counter.
+- Hero: one full-screen photo slideshow, cross-fade about every 8 s (the mockup's own code; 6.5 s
+  is the sale banner), small caption bottom-left and 01/04 counter. In the build the first photo
+  shows at once (no script-gated fade) so it loads fastest.
 - Sale banner is the ONE livelier place: cinematic 3-photo slideshow with slow zoom/pan, the
   frame expands from inset to full-bleed on scroll, text lines rise in, counter + progress bars.
 - Announcement bar lines fade one into the next.
@@ -54,7 +55,8 @@ Text links are underlined with a 1 px bottom border (`.u`). Navigation is words,
 1. **Top bar** (36 px, hairline under it): sale line "The Winter Sale: up to 20% off · Shop the
    sale", then rotating lines: "Delivered and installed anywhere in Egypt", "Made to order in our
    own workshop", "Pay in installments with valU", "No payment until we review your order".
-2. **Header**: left nav Rooms, Storage, Textiles & Decor, Bespoke, Showroom, Sale; centre logo
+2. **Header**: left nav Rooms, Storage, Textiles & Decor, Made to measure (the mockup said
+   "Bespoke"), Showroom, Sale; centre logo
    CASAMIA; right العربية, Search, Account, Bag (0). Mobile: "Menu" and "Bag (0)".
 3. **Hero**: full-screen slideshow (photos v5-living, v4-hero1, v4-hero2, v4-hero-bed), caption
    "The living room, in linen and oak", two-line serif line "Made by hand, / for the way you
@@ -82,7 +84,7 @@ Text links are underlined with a 1 px bottom border (`.u`). Navigation is words,
     mobile); info row Address | Opening hours (placeholders "Your showroom address",
     "Saturday to Thursday, ...").
 11. **Footer** (ivory): newsletter + Subscribe; columns Shop (Living, Bedroom, Dining, Outdoor,
-    Storage, Textiles & Decor), Help (Delivery, Payment & deposits, Bespoke orders, Care),
+    Storage, Textiles & Decor), Help (Delivery, Payment & deposits, Made-to-measure orders, Care),
     Contact (WhatsApp, Instagram, Showroom, العربية); huge "CASAMIA" wordmark; bottom row
     "© 2026 Casamia", payment badges (Visa, Mastercard, meeza, Apple Pay, valU; small monochrome
     outlined), "Privacy · Terms".
@@ -94,7 +96,8 @@ Also on every page: floating WhatsApp button.
 Opens from the right on any "Book a free consultation" link. Title "Book a free consultation",
 sub "100% free, with no commitment. About one hour with our designer." Questions: Where shall we
 meet? (At the showroom / In your home / By video call); What are you planning? (One piece / A
-room / A whole home); Choose a day + time (11:00, 13:00, 15:00, 17:00, 19:00); Your details (Full
+room / A whole home); Choose a day (the next 12 days from tomorrow, Fridays included, per
+decisions.md) + time (11:00, 13:00, 15:00, 17:00, 19:00); Your details (Full
 name, Mobile with +20, Email optional, Anything we should know?). Button "Request appointment",
 note "We call you within a day to confirm. The consultation is free, there is nothing to pay."
 Then a "Thank you" state. In the mockup it sends nothing; in the real build it creates a booking in
@@ -102,8 +105,11 @@ the admin.
 
 ## Open design items
 
-- The header still says "Bespoke"; Adel was offered "Made to measure" or "Custom" as clearer
-  words. Not decided.
+- Decided (5 Dec 2026): the menu says "Made to measure" and the footer Help link
+  "Made-to-measure orders"; all homepage copy may be refined, Adel approves it with the page.
+- Decided (5 Dec 2026): the build may improve on the mockup where clearly better; each difference
+  is listed for Adel's approval. Examples so far: the darker `mute` grey (WCAG AA), self-hosted
+  unhinted fonts, the footer wordmark fitting 320 px phones, the first hero photo shown at once.
 - Eastern/Arab models in designer and showroom photos: revisit with the real photoshoot.
 - Product page, category page, cart and checkout are not designed yet; they must follow these
   rules.

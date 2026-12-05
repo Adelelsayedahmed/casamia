@@ -1,5 +1,31 @@
+# Dependencies
 node_modules/
+
+# Build output
+.next/
+.medusa/
+dist/
+build/
+*.tsbuildinfo
+next-env.d.ts
+
+# Tests and reports
+coverage/
+test-results/
+playwright-report/
+blob-report/
+.lighthouseci/
+
+# Settings: real values never enter git (FR-025)
 .env
 .env.*
 !.env.example
+
+# Logs and editor files
+*.log
 .DS_Store
+Thumbs.db
+*.tmp
+*.swp
+.vscode/
+.idea/

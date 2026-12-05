@@ -1,0 +1,22 @@
+# Keep build contexts small and free of local state and secrets.
+**/node_modules
+**/.next
+**/.medusa
+**/dist
+**/coverage
+**/test-results
+**/playwright-report
+**/.lighthouseci
+.git
+.github
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+specs
+design
+docs
+.specify
+.claude
+**/*.log

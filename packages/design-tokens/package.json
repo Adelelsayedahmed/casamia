@@ -1,0 +1,12 @@
+{
+  "name": "@casamia/design-tokens",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Casamia design tokens: colours, type, motion and breakpoints (Constitution IV).",
+  "type": "module",
+  "exports": {
+    "./tokens.css": "./tokens.css",
+    "./tokens.ts": "./tokens.ts",
+    ".": "./tokens.ts"
+  }
+}

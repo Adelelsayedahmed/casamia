@@ -1,0 +1,2 @@
+# Template: entrypoint.sh replaces BACKUP_SCHEDULE (default "0 3 * * *", in TZ, Africa/Cairo).
+BACKUP_SCHEDULE /usr/local/bin/backup.sh

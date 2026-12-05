@@ -1,0 +1,659 @@
+/*
+ * Homepage sections, ported from design/homepage-mockup.html (FR-001 to FR-004).
+ * Token variables and logical properties only; horizontal motion is multiplied by --dir so the
+ * Arabic page mirrors it. Hidden "before" states apply only under `html.js`.
+ */
+
+/* ---- hero ---------------------------------------------------------------- */
+.hero {
+  position: relative;
+  display: block;
+  height: calc(100vh - 36px);
+  min-height: 620px;
+  background: var(--paper);
+  color: #fff;
+}
+.hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgba(0, 0, 0, 0.38),
+    rgba(0, 0, 0, 0) 20%,
+    rgba(0, 0, 0, 0) 58%,
+    rgba(0, 0, 0, 0.46)
+  );
+}
+.slides {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.slides img {
+  opacity: 0;
+  transition: opacity 2.8s var(--ease);
+}
+.slides img.on {
+  opacity: 1;
+  animation: kb 22s var(--ease) both;
+}
+@keyframes kb {
+  from {
+    transform: scale(1.06);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+/* The first photo shows at once (no script-gated fade, unlike the mockup) so it paints as soon as
+   it loads: it is the page's Largest Contentful Paint (SC-003). The slow zoom still runs. */
+.hcap {
+  position: absolute;
+  z-index: 2;
+  inset-inline: var(--g);
+  inset-block-end: 40px;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: end;
+}
+.hcap h1 {
+  font-family: var(--serif);
+  font-weight: 300;
+  font-size: calc(58px * var(--hs, 1));
+  line-height: 1;
+  letter-spacing: 0.01em;
+  text-align: center;
+}
+.hcap .r {
+  text-align: end;
+}
+.hcap .small {
+  opacity: 0.9;
+}
+.hcap .cap {
+  transition: opacity 0.9s var(--ease);
+}
+.hcap .cap.out {
+  opacity: 0;
+}
+.js .hcap > * {
+  opacity: 0;
+  transform: translateY(12px);
+  transition:
+    opacity 1.8s var(--ease),
+    transform 1.8s var(--ease);
+}
+.loaded .hcap > * {
+  opacity: 1;
+  transform: none;
+}
+.loaded .hcap h1 {
+  transition-delay: 1s;
+}
+.loaded .hcap .l,
+.loaded .hcap .r {
+  transition-delay: 1.5s;
+}
+.bars {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  margin-block-start: 10px;
+}
+/* The bar is 1 px tall; the button around it gives a usable hit area without moving it. */
+.bars .bar {
+  display: block;
+  padding-block: 8px;
+  margin-block: -8px;
+}
+.bars i {
+  display: block;
+  width: 40px;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.35);
+  position: relative;
+}
+.bars .on i::after {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block: 0;
+  width: 0;
+  background: #fff;
+  animation: bar 8s linear forwards;
+}
+@keyframes bar {
+  to {
+    width: 100%;
+  }
+}
+
+/* ---- sale banner: the one livelier place --------------------------------- */
+.sale {
+  position: relative;
+  height: 100vh;
+  min-height: 640px;
+  background: var(--paper);
+}
+.sv {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  color: #fff;
+  will-change: clip-path;
+}
+.sv-z {
+  position: absolute;
+  inset: 0;
+  will-change: transform;
+}
+.sv-z img {
+  opacity: 0;
+  transition: opacity 2.4s var(--ease);
+  animation: skb1 16s ease-in-out infinite alternate;
+}
+.sv-z img:nth-child(2) {
+  animation-name: skb2;
+  animation-duration: 18s;
+}
+.sv-z img:nth-child(3) {
+  animation-name: skb3;
+  animation-duration: 15s;
+}
+.sv-z img.on {
+  opacity: 1;
+}
+@keyframes skb1 {
+  from {
+    transform: scale(1.02) translate3d(0, 0, 0);
+  }
+  to {
+    transform: scale(1.14) translate3d(calc(-2% * var(--dir)), -1%, 0);
+  }
+}
+@keyframes skb2 {
+  from {
+    transform: scale(1.14) translate3d(calc(2% * var(--dir)), 0, 0);
+  }
+  to {
+    transform: scale(1.03) translate3d(calc(-1% * var(--dir)), 1%, 0);
+  }
+}
+@keyframes skb3 {
+  from {
+    transform: scale(1.04) translate3d(calc(-1.5% * var(--dir)), 1%, 0);
+  }
+  to {
+    transform: scale(1.16) translate3d(calc(1.5% * var(--dir)), -1%, 0);
+  }
+}
+.sv::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(18, 14, 10, 0.14) 0%,
+    rgba(18, 14, 10, 0.3) 55%,
+    rgba(18, 14, 10, 0.44) 100%
+  );
+  pointer-events: none;
+}
+.sv-in {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 0 24px;
+  will-change: transform;
+}
+.sv-in .lab {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  transition:
+    letter-spacing 2.6s var(--ease),
+    opacity 1.8s var(--ease);
+}
+.sv-in h2 {
+  font-family: var(--serif);
+  font-weight: 300;
+  font-size: calc(86px * var(--hs, 1));
+  line-height: 1.02;
+  margin: 24px 0 34px;
+}
+.sv-in h2 .ln {
+  display: block;
+  overflow: hidden;
+  padding: 0 0.05em 0.1em;
+}
+.sv-in h2 .ln > span {
+  display: block;
+  transition: transform 1.7s cubic-bezier(0.19, 1, 0.22, 1);
+}
+.sale.in .sv-in h2 .ln:nth-child(1) > span {
+  transition-delay: 0.35s;
+}
+.sale.in .sv-in h2 .ln:nth-child(2) > span {
+  transition-delay: 0.55s;
+}
+.sv-in .u {
+  font-size: 13.5px;
+  transition:
+    opacity 1.4s var(--ease) 1.1s,
+    transform 1.4s var(--ease) 1.1s;
+}
+.sv-ft {
+  position: absolute;
+  z-index: 2;
+  inset-inline: var(--g);
+  inset-block-end: 36px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+  opacity: 0.92;
+  transition: opacity 1.4s var(--ease) 1.4s;
+}
+.sv-c {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-inline-end: 72px;
+}
+.sbars {
+  display: flex;
+  gap: 6px;
+}
+.sbars i {
+  display: block;
+  width: 34px;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.35);
+  position: relative;
+  overflow: hidden;
+}
+.sbars i::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  transform: scaleX(0);
+  transform-origin: var(--start);
+}
+.sbars i.on::after {
+  animation: sfill 6.5s linear forwards;
+}
+@keyframes sfill {
+  to {
+    transform: scaleX(1);
+  }
+}
+/* Before the banner scrolls into view (scripts only). */
+.js .sale:not(.in) .sv-in .lab {
+  letter-spacing: 0.7em;
+  opacity: 0;
+}
+.js .sale:not(.in) .sv-in h2 .ln > span {
+  transform: translate3d(0, 112%, 0);
+}
+.js .sale:not(.in) .sv-in .u {
+  opacity: 0;
+  transform: translateY(10px);
+}
+.js .sale:not(.in) .sv-ft {
+  opacity: 0;
+}
+
+/* ---- rooms, storage, textiles & decor, picked for you ------------------- */
+.rooms {
+  padding: 130px 0 150px;
+}
+.td {
+  padding: 0 0 150px;
+}
+.pieces {
+  padding: 130px 0 150px;
+  background: var(--paper2);
+}
+.pieces .card .im {
+  aspect-ratio: 4/5;
+  background: #e2dcd2;
+}
+.pieces .card .d {
+  font-size: 13.5px;
+  color: var(--mute);
+}
+
+/* ---- made to measure: workshop banner + designer spread ----------------- */
+.besp {
+  padding: 0 0 150px;
+}
+.banner {
+  position: relative;
+  height: 96vh;
+  min-height: 620px;
+  overflow: hidden;
+  color: #fff;
+  margin-block-end: 110px;
+}
+.banner::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(18, 14, 10, 0.42);
+}
+.banner .in {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 0 24px;
+}
+.banner h2 {
+  font-family: var(--serif);
+  font-weight: 300;
+  font-size: calc(76px * var(--hs, 1));
+  line-height: 1.05;
+  margin: 0;
+}
+.banner h2 .ln {
+  display: block;
+}
+.js .banner .in > * {
+  opacity: 0;
+  transform: translateY(12px);
+  transition:
+    opacity 1.8s var(--ease),
+    transform 1.8s var(--ease);
+}
+.js .banner.in .in > * {
+  opacity: 1;
+  transform: none;
+}
+.studio {
+  display: grid;
+  grid-template-columns: 7fr 5fr;
+  gap: calc(var(--g) * 1.6);
+  padding: 0 var(--g);
+  align-items: center;
+}
+.st-im {
+  position: relative;
+  aspect-ratio: 4/5;
+  overflow: hidden;
+  background: var(--paper2);
+}
+.st-t {
+  max-width: 470px;
+}
+.st-q {
+  font-family: var(--serif-italic);
+  font-weight: 300;
+  font-style: italic;
+  font-size: calc(42px * var(--hs, 1));
+  line-height: 1.16;
+  margin-block-end: 22px;
+  text-wrap: balance;
+}
+.st-by {
+  font-size: 12.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--mute);
+  margin-block-end: 52px;
+}
+.st-p {
+  color: var(--mute);
+  max-width: 420px;
+  margin-block-end: 34px;
+}
+
+/* ---- the showroom: centred, an invitation ------------------------------- */
+.show {
+  padding: 20px 0 170px;
+  text-align: center;
+}
+.sr-h {
+  max-width: 640px;
+  margin: 0 auto 56px;
+  padding: 0 var(--g);
+}
+.sr-h h2 {
+  font-family: var(--serif);
+  font-weight: 300;
+  font-size: calc(52px * var(--hs, 1));
+  line-height: 1;
+  margin-block-end: 18px;
+}
+.sr-h p {
+  color: var(--mute);
+  font-size: 15.5px;
+  text-wrap: balance;
+}
+.sr-im {
+  position: relative;
+  margin: 0 var(--g);
+  aspect-ratio: 16/9;
+  max-height: 86vh;
+  overflow: hidden;
+  background: var(--paper2);
+}
+.sr-i {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  max-width: 720px;
+  margin: 58px auto 0;
+  padding: 0 var(--g);
+}
+.sr-i > div {
+  padding: 0 24px;
+}
+.sr-i > div + div {
+  border-inline-start: 1px solid var(--line);
+}
+.sr-i b {
+  display: block;
+  font-weight: 400;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--mute);
+  margin-block-end: 12px;
+}
+.sr-i span {
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: calc(23px * var(--hs, 1));
+  line-height: 1.3;
+}
+
+/* ---- phones (1000 px and below) ----------------------------------------- */
+@media (max-width: 1000px) {
+  .hero {
+    height: calc(92vh - 36px);
+    min-height: 540px;
+  }
+  .hcap {
+    grid-template-columns: 1fr;
+    gap: 10px;
+    inset-block-end: 26px;
+    text-align: start;
+  }
+  .hcap h1 {
+    font-size: calc(38px * var(--hs, 1));
+    line-height: 1.05;
+    text-align: start;
+  }
+  .hcap .l {
+    display: none;
+  }
+  .hcap .r {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    order: -1;
+    text-align: start;
+  }
+  .hcap .r .bars {
+    margin-block-start: 0;
+    justify-content: flex-start;
+  }
+  .bars i {
+    width: 22px;
+  }
+  .hcap .ln {
+    display: block;
+  }
+  .sale {
+    height: 88vh;
+    min-height: 540px;
+  }
+  .sv-in h2 {
+    font-size: calc(46px * var(--hs, 1));
+    margin: 18px 0 26px;
+  }
+  .sv-ft {
+    inset-block-end: 22px;
+    font-size: 12px;
+  }
+  .sv-c {
+    margin-inline-end: 64px;
+  }
+  .sbars i {
+    width: 22px;
+  }
+  .rooms {
+    padding: 80px 0 90px;
+  }
+  .td {
+    padding: 0 0 90px;
+  }
+  .pieces {
+    padding: 80px 0 90px;
+  }
+  .pieces .card .c,
+  .rooms .card .c {
+    flex-direction: column;
+    gap: 2px;
+  }
+  .besp {
+    padding-block-end: 90px;
+  }
+  .banner {
+    height: 82vh;
+    min-height: 520px;
+    margin-block-end: 60px;
+  }
+  .banner h2 {
+    font-size: calc(44px * var(--hs, 1));
+  }
+  .studio {
+    grid-template-columns: 1fr;
+    gap: 40px;
+  }
+  .st-q {
+    font-size: calc(30px * var(--hs, 1));
+  }
+  .st-by {
+    margin-block-end: 30px;
+  }
+  .show {
+    padding: 10px 0 100px;
+  }
+  .sr-h {
+    margin-block-end: 34px;
+  }
+  .sr-h h2 {
+    font-size: calc(36px * var(--hs, 1));
+  }
+  .sr-im {
+    aspect-ratio: 1/1;
+    max-height: none;
+  }
+  .sr-im img {
+    object-position: 18% 60% !important;
+  }
+  .sr-i {
+    grid-template-columns: 1fr;
+    gap: 26px;
+    margin-block-start: 38px;
+  }
+  .sr-i > div + div {
+    border-inline-start: 0;
+    border-block-start: 1px solid var(--line);
+    padding-block-start: 26px;
+  }
+  .sr-i span {
+    font-size: calc(21px * var(--hs, 1));
+  }
+}
+
+/* ---- large screens (1800 px and up) ------------------------------------- */
+@media (min-width: 1800px) {
+  .studio {
+    max-width: 1800px;
+    margin-inline: auto;
+  }
+  .st-p {
+    font-size: 17px;
+  }
+  .st-by {
+    font-size: 13px;
+  }
+  .st-q {
+    font-size: calc(50px * var(--hs, 1));
+  }
+  .st-t {
+    max-width: 540px;
+  }
+  .sr-im {
+    max-width: 1800px;
+    margin: 0 auto;
+  }
+  .sr-h h2 {
+    font-size: calc(64px * var(--hs, 1));
+  }
+  .sr-h p {
+    font-size: 17px;
+  }
+  .sr-i span {
+    font-size: calc(27px * var(--hs, 1));
+  }
+  .sv-in h2 {
+    font-size: calc(104px * var(--hs, 1));
+  }
+  .sv-in .lab,
+  .sv-ft {
+    font-size: 14px;
+  }
+}
+
+/* ---- reduced motion: no slideshow, zoom or parallax (FR-004) ------------ */
+@media (prefers-reduced-motion: reduce) {
+  .sv-z img {
+    animation: none;
+  }
+  .js .hcap > *,
+  .js .banner .in > *,
+  .js .sale:not(.in) .sv-in h2 .ln > span,
+  .js .sale:not(.in) .sv-in .u,
+  .js .sale:not(.in) .sv-ft {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .js .sale:not(.in) .sv-in .lab {
+    opacity: 1 !important;
+    letter-spacing: 0.18em;
+  }
+}

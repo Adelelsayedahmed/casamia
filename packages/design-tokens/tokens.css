@@ -1,0 +1,65 @@
+/*
+ * Casamia design tokens, defined once (Constitution IV, docs/homepage-design.md "Tokens").
+ * Tailwind 4 reads the @theme block; the :root variables below are what hand-written CSS uses.
+ * Keep the values in step with tokens.ts.
+ */
+
+@theme static {
+  --color-paper: #f3efe9;
+  --color-paper2: #ebe6de;
+  --color-ink: #1d1b18;
+  /* Darkened from the mockup's #77716a to meet WCAG AA on paper and paper2 (Adel, 2026-12-05). */
+  --color-mute: #6b655f;
+  --color-line: #d9d2c7;
+
+  /* The font CSS variables are set by next/font in the storefront layout. */
+  --font-serif: var(--font-cormorant), "Cormorant Garamond", serif;
+  --font-sans: var(--font-hanken), "Hanken Grotesk", sans-serif;
+  --font-arabic:
+    var(--font-plex-arabic), var(--font-plex-arabic-latin), "IBM Plex Sans Arabic", sans-serif;
+
+  --ease-casamia: cubic-bezier(0.22, 0.61, 0.36, 1);
+
+  /* Large screens start at 1800 px; phones are 1000 px and below (see the variants below). */
+  --breakpoint-large: 112.5rem;
+  --container-content: 1800px;
+}
+
+/* `mobile:` = up to 1000 px, `large:` = 1800 px and up, as in the approved mockup. */
+@custom-variant mobile (@media (max-width: 1000px));
+@custom-variant large (@media (min-width: 1800px));
+
+:root {
+  --paper: var(--color-paper);
+  --paper2: var(--color-paper2);
+  --ink: var(--color-ink);
+  --mute: var(--color-mute);
+  --line: var(--color-line);
+  --ease: var(--ease-casamia);
+  --serif: var(--font-serif);
+  /* The italic serif is its own font, loaded only where it is used (the designer quote). */
+  --serif-italic: var(--font-cormorant-italic), var(--font-serif);
+  --sans: var(--font-sans);
+  --arabic: var(--font-arabic);
+  /* The wordmark always uses the English serif, in both languages. */
+  --logo: var(--font-serif);
+  --content-max: 1800px;
+  /* Page gutter: 48 px, 18 px on phones. */
+  --g: 48px;
+  /* Direction helpers so one stylesheet serves LTR and RTL (Constitution III). */
+  --dir: 1;
+  --start: left;
+  --end: right;
+}
+
+:root[dir="rtl"] {
+  --dir: -1;
+  --start: right;
+  --end: left;
+}
+
+@media (max-width: 1000px) {
+  :root {
+    --g: 18px;
+  }
+}

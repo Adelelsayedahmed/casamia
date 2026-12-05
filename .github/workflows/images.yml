@@ -1,0 +1,105 @@
+# Multi-architecture images on every push to main (contracts/ci.md "Images", FR-028, FR-030,
+# research.md R17). Each image is built natively per architecture when possible, pushed by
+# digest, then merged into one manifest tagged sha-<short commit> and main.
+name: Images
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: images-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build:
+    name: ${{ matrix.image }} (${{ matrix.platform }})
+    # arm64 on a native arm64 runner when the repository variable ARM_RUNNER is set (needs a
+    # Team plan for private repositories), otherwise under QEMU on the amd64 runner.
+    runs-on: ${{ matrix.platform == 'linux/arm64' && vars.ARM_RUNNER != '' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        image: [storefront, backend, backup]
+        platform: [linux/amd64, linux/arm64]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Image settings
+        id: cfg
+        run: |
+          owner="${GITHUB_REPOSITORY_OWNER,,}"
+          case "${{ matrix.image }}" in
+            storefront) context=.; file=apps/storefront/Dockerfile ;;
+            backend) context=.; file=apps/backend/Dockerfile ;;
+            backup) context=deploy/backup; file=deploy/backup/Dockerfile ;;
+          esac
+          echo "name=ghcr.io/${owner}/casamia-${{ matrix.image }}" >> "$GITHUB_OUTPUT"
+          echo "context=${context}" >> "$GITHUB_OUTPUT"
+          echo "file=${file}" >> "$GITHUB_OUTPUT"
+          echo "pair=${{ matrix.image }}-${{ matrix.platform }}" | tr '/' '-' >> "$GITHUB_OUTPUT"
+      - name: QEMU (arm64 on an amd64 runner)
+        if: matrix.platform == 'linux/arm64' && vars.ARM_RUNNER == ''
+        uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and push by digest
+        id: build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: ${{ steps.cfg.outputs.context }}
+          file: ${{ steps.cfg.outputs.file }}
+          platforms: ${{ matrix.platform }}
+          outputs: type=image,name=${{ steps.cfg.outputs.name }},push-by-digest=true,name-canonical=true,push=true
+          cache-from: type=gha,scope=${{ steps.cfg.outputs.pair }}
+          cache-to: type=gha,mode=max,scope=${{ steps.cfg.outputs.pair }}
+      - name: Keep the digest
+        run: |
+          mkdir -p /tmp/digests
+          digest="${{ steps.build.outputs.digest }}"
+          touch "/tmp/digests/${digest#sha256:}"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: digests-${{ steps.cfg.outputs.pair }}
+          path: /tmp/digests/*
+          if-no-files-found: error
+          retention-days: 1
+
+  merge:
+    name: ${{ matrix.image }} manifest
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        image: [storefront, backend, backup]
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: /tmp/digests
+          pattern: digests-${{ matrix.image }}-*
+          merge-multiple: true
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: One manifest, tagged sha-<short> and main
+        working-directory: /tmp/digests
+        run: |
+          name="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/casamia-${{ matrix.image }}"
+          short="${GITHUB_SHA::7}"
+          docker buildx imagetools create -t "${name}:sha-${short}" -t "${name}:main" \
+            $(printf "${name}@sha256:%s " *)
+          docker buildx imagetools inspect "${name}:sha-${short}"

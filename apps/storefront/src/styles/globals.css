@@ -1,0 +1,994 @@
+/*
+ * Shared styles, ported rule by rule from design/homepage-mockup.html (Constitution IV).
+ * Logical properties only (Constitution III); horizontal moves use --dir from the tokens.
+ * Animated hiding (reveal, rise-in) applies only under `html.js`, so content shows without scripts.
+ */
+@import "tailwindcss";
+@import "@casamia/design-tokens/tokens.css";
+
+/* ---- base ---------------------------------------------------------------- */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-weight: 400;
+  font-size: 15px;
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+}
+/* Arabic pages: IBM Plex Sans Arabic for text and headings (FR-016). */
+:root:lang(ar) {
+  /* IBM Plex Sans Arabic reads larger than Cormorant at the same size: headings scale down. */
+  --hs: 0.78;
+  --serif: var(--arabic);
+  --serif-italic: var(--arabic);
+  --sans: var(--arabic);
+}
+a {
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+.small {
+  font-size: 13px;
+}
+.mute {
+  color: var(--mute);
+}
+/* Text link: a 1 px line under it that slides away on hover. */
+.u {
+  background: linear-gradient(currentColor, currentColor) var(--start) bottom / 100% 1px no-repeat;
+  padding-block-end: 3px;
+  transition: background-size 0.7s var(--ease);
+}
+.u:hover {
+  background-size: 0 1px;
+  background-position: var(--end) bottom;
+}
+/* Visually hidden, still read by screen readers. */
+.vh {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+.skip {
+  position: absolute;
+  inset-inline-start: var(--g);
+  inset-block-start: -100px;
+  z-index: 100;
+  background: var(--paper);
+  color: var(--ink);
+  padding: 8px 14px;
+}
+.skip:focus {
+  inset-block-start: 8px;
+}
+.wrap {
+  max-width: var(--content-max);
+  margin-inline: auto;
+  padding-inline: var(--g);
+}
+
+/* ---- top bar ------------------------------------------------------------- */
+.annc {
+  position: relative;
+  z-index: 21;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  color: var(--ink);
+  background: var(--paper);
+  border-block-end: 1px solid var(--line);
+}
+.annc .line {
+  position: absolute;
+  opacity: 0;
+  transition: opacity 1s;
+}
+.annc .line.on {
+  opacity: 1;
+}
+.sl {
+  display: none;
+  margin: 0;
+}
+.annc.sale-on .line {
+  display: none;
+}
+.annc.sale-on .sl {
+  display: block;
+}
+.annc.sale-on .sl .lg {
+  display: inline;
+}
+.sl .lg {
+  font-style: normal;
+}
+.sl .u {
+  margin-inline-start: 10px;
+}
+
+/* ---- header -------------------------------------------------------------- */
+.hd {
+  position: fixed;
+  inset-block-start: 36px;
+  inset-inline: 0;
+  z-index: 20;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  padding: 22px var(--g);
+  color: #fff;
+  transition:
+    background 0.9s var(--ease),
+    color 0.9s var(--ease),
+    inset-block-start 0.6s var(--ease),
+    padding 0.6s var(--ease),
+    border-color 0.9s;
+}
+.hd.solid {
+  inset-block-start: 0;
+  background: var(--paper);
+  color: var(--ink);
+  padding: 16px var(--g);
+  border-block-end: 1px solid var(--line);
+}
+/* Pages without a hero: solid from the start, below the top bar until the page scrolls. */
+.hd.solid.undocked {
+  inset-block-start: 36px;
+}
+.hd > nav {
+  display: flex;
+  gap: 28px;
+  font-size: 13.5px;
+}
+.hd > nav.r {
+  justify-content: flex-end;
+}
+.hd .ar {
+  font-size: 13.5px;
+}
+/* "العربية" on English pages: a 4 KB cut of IBM Plex Sans Arabic instead of the whole font. */
+.lang-ar {
+  font-family: var(--font-plex-arabic-word), var(--arabic);
+}
+.lang-en {
+  font-family: var(--font-sans);
+}
+.logo {
+  /* The Latin wordmark stays left to right, so its tracking compensation sits on the right side. */
+  direction: ltr;
+  font-family: var(--logo);
+  font-weight: 500;
+  font-size: 25px;
+  letter-spacing: 0.42em;
+  padding-inline-start: 0.42em;
+  line-height: 1;
+}
+.mnav {
+  display: none;
+}
+
+/* ---- section head + cards (shared grammar) ----------------------------- */
+.head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 0 var(--g);
+  margin-block-end: 26px;
+}
+.head h2 {
+  font-family: var(--serif);
+  font-weight: 300;
+  font-size: calc(38px * var(--hs, 1));
+  line-height: 1;
+}
+.head a {
+  font-size: 13.5px;
+}
+.grid4 {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 18px;
+  padding: 0 var(--g);
+}
+.grid2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+  padding: 0 var(--g);
+}
+.card {
+  display: block;
+}
+.card .im {
+  position: relative;
+  aspect-ratio: 3/4;
+  overflow: hidden;
+  background: var(--paper2);
+}
+.grid2 .card .im {
+  aspect-ratio: 5/4;
+}
+.card img {
+  transition: transform 1.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.card:hover img {
+  transform: scale(1.03);
+}
+.card .c {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-block-start: 14px;
+  font-size: 14.5px;
+}
+.card .c .mute {
+  font-size: 13.5px;
+}
+
+/* ---- footer -------------------------------------------------------------- */
+.ft {
+  border-block-start: 1px solid var(--line);
+  padding: 70px var(--g) 30px;
+}
+.fcols {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr 1fr;
+  gap: var(--g);
+  font-size: 14px;
+}
+.fcols b {
+  display: block;
+  font-weight: 400;
+  color: var(--mute);
+  font-size: 12.5px;
+  letter-spacing: 0.06em;
+  margin-block-end: 14px;
+}
+.fcols a {
+  display: block;
+  margin-block-end: 6px;
+  inline-size: fit-content;
+}
+.fcols form {
+  display: flex;
+  border-block-end: 1px solid var(--ink);
+  max-width: 360px;
+  margin-block-start: 10px;
+}
+.fcols form:focus-within {
+  outline: 2px solid currentColor;
+  outline-offset: 4px;
+}
+.fcols input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: none;
+  padding: 10px 0;
+  font: 14px var(--sans);
+  outline: none;
+  color: var(--ink);
+}
+.fcols button {
+  border: 0;
+  background: none;
+  font: 14px var(--sans);
+  cursor: pointer;
+}
+.nl-msg {
+  margin-block-start: 10px;
+  font-size: 13px;
+}
+.nl-msg.err {
+  color: #9a3b2b;
+}
+.fword {
+  direction: ltr;
+  font-family: var(--logo);
+  font-weight: 300;
+  /* 48 px floor (mockup: 64) so it fits a 320 px phone; same as the mockup from ~366 px. */
+  font-size: clamp(48px, 17.5vw, 300px);
+  letter-spacing: 0.06em;
+  line-height: 0.8;
+  text-align: center;
+  margin: 110px 0 30px;
+  color: var(--ink);
+}
+.fbot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 12.5px;
+  color: var(--mute);
+  border-block-start: 1px solid var(--line);
+  padding-block-start: 18px;
+}
+.fbot a:hover {
+  color: var(--ink);
+}
+/* payment badges: small, monochrome, outlined */
+.pbs {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.pb {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 26px;
+  min-width: 46px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  color: var(--ink);
+  opacity: 0.8;
+  font-style: normal;
+}
+.pb svg {
+  height: 13px;
+  width: auto;
+}
+.pb-v svg {
+  height: 22px;
+}
+.pb-a {
+  padding: 0 6px;
+}
+.pb-a svg {
+  height: 30px;
+  margin: -4px 0;
+}
+.pb-m svg {
+  height: 18px;
+}
+.pb-t {
+  font: 500 12px var(--font-sans);
+  letter-spacing: 0.02em;
+}
+.pb-u {
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+/* ---- WhatsApp button ----------------------------------------------------- */
+.wa {
+  position: fixed;
+  inset-inline-end: 22px;
+  inset-block-end: 22px;
+  z-index: 30;
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--paper);
+  display: grid;
+  place-items: center;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity 0.6s,
+    visibility 0.6s;
+}
+.wa.on {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+.wa svg {
+  width: 22px;
+  height: 22px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.3;
+}
+
+/* ---- buttons ------------------------------------------------------------- */
+.btn {
+  display: inline-block;
+  border: 1px solid var(--ink);
+  padding: 15px 30px;
+  font-size: 12.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  transition:
+    background 0.5s var(--ease),
+    color 0.5s var(--ease);
+  cursor: pointer;
+  background: none;
+  color: var(--ink);
+  font-family: var(--sans);
+}
+.btn:hover,
+.btn.solid {
+  background: var(--ink);
+  color: var(--paper);
+}
+.btn.solid:hover {
+  background: #000;
+}
+
+/* ---- booking drawer (native dialog) ------------------------------------- */
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+.bk {
+  position: fixed;
+  inset-block: 0;
+  inset-inline-start: auto;
+  inset-inline-end: 0;
+  margin: 0;
+  width: min(600px, 100%);
+  max-width: 100%;
+  height: 100dvh;
+  max-height: none;
+  border: 0;
+  background: var(--paper);
+  color: var(--ink);
+  overflow-y: auto;
+  padding: 28px 54px 60px;
+  translate: calc(100% * var(--dir)) 0;
+  transition:
+    translate 0.9s var(--ease),
+    display 0.9s allow-discrete,
+    overlay 0.9s allow-discrete;
+}
+.bk[open] {
+  translate: 0 0;
+}
+@starting-style {
+  .bk[open] {
+    translate: calc(100% * var(--dir)) 0;
+  }
+}
+.bk::backdrop {
+  background: rgba(29, 27, 24, 0.38);
+  opacity: 0;
+  transition:
+    opacity 0.7s var(--ease),
+    display 0.7s allow-discrete,
+    overlay 0.7s allow-discrete;
+}
+.bk[open]::backdrop {
+  opacity: 1;
+}
+@starting-style {
+  .bk[open]::backdrop {
+    opacity: 0;
+  }
+}
+.bk-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-block-end: 54px;
+}
+.bk-x {
+  font-size: 13.5px;
+  border-block-end: 1px solid currentColor;
+  padding-block-end: 2px;
+}
+.bk h2 {
+  font-family: var(--serif);
+  font-weight: 300;
+  font-size: calc(44px * var(--hs, 1));
+  line-height: 1.05;
+  margin-block-end: 12px;
+}
+.bk-sub {
+  color: var(--mute);
+  margin-block-end: 44px;
+}
+.bk-q {
+  display: block;
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--mute);
+  margin: 38px 0 14px;
+}
+.bk fieldset {
+  border: 0;
+  min-width: 0;
+}
+.bk-where {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+/* Options are native radio buttons, styled as the mockup's photos and chips. */
+.opt {
+  position: relative;
+  display: block;
+  cursor: pointer;
+}
+.opt:has(input:focus-visible) {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+.bk-where .opt {
+  text-align: start;
+}
+.bk-where .ph {
+  position: relative;
+  display: block;
+  aspect-ratio: 4/5;
+  overflow: hidden;
+  margin-block-end: 10px;
+  outline: 1px solid transparent;
+  outline-offset: 4px;
+  transition: outline-color 0.4s;
+}
+.bk-where .ph img {
+  opacity: 0.55;
+  filter: grayscale(0.4);
+  transition:
+    opacity 0.5s,
+    filter 0.5s;
+}
+.bk-where .lbl {
+  font-size: 13.5px;
+  color: var(--mute);
+  transition: color 0.4s;
+}
+.bk-where .opt:has(input:checked) .ph {
+  outline-color: var(--ink);
+}
+.bk-where .opt:has(input:checked) .ph img {
+  opacity: 1;
+  filter: none;
+}
+.bk-where .opt:has(input:checked) .lbl {
+  color: var(--ink);
+}
+.bk-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.bk-chips .opt {
+  border: 1px solid var(--line);
+  padding: 10px 18px;
+  font-size: 13.5px;
+  transition:
+    border-color 0.4s,
+    background 0.4s,
+    color 0.4s;
+}
+.bk-chips .opt:has(input:checked) {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+}
+.bk-times {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+}
+.bk-times .opt {
+  padding: 10px 0;
+  text-align: center;
+}
+.bk-days {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin-block-end: 12px;
+  padding: 3px;
+  margin-inline: -3px;
+}
+.bk-days::-webkit-scrollbar {
+  display: none;
+}
+.bk-days .opt {
+  flex: 0 0 62px;
+  border: 1px solid var(--line);
+  padding: 12px 0;
+  text-align: center;
+  transition:
+    border-color 0.4s,
+    background 0.4s,
+    color 0.4s;
+}
+.bk-days b {
+  display: block;
+  font-weight: 400;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--mute);
+}
+.bk-days .n {
+  display: block;
+  font-family: var(--serif);
+  font-size: 24px;
+  line-height: 1.1;
+  margin-block-start: 3px;
+}
+.bk-days .opt:has(input:checked) {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+}
+.bk-days .opt:has(input:checked) b {
+  color: rgba(243, 239, 233, 0.7);
+}
+.bk-f {
+  display: block;
+  margin-block-end: 22px;
+}
+.bk-f > .lb {
+  display: block;
+  font-size: 12.5px;
+  color: var(--mute);
+  margin-block-end: 4px;
+}
+.bk-f input,
+.bk-f textarea {
+  width: 100%;
+  border: 0;
+  border-block-end: 1px solid var(--line);
+  background: none;
+  font: inherit;
+  font-size: 16px;
+  color: var(--ink);
+  padding: 8px 0;
+  outline: none;
+  resize: none;
+  transition: border-color 0.4s;
+}
+.bk-f input:focus,
+.bk-f textarea:focus {
+  border-color: var(--ink);
+}
+.bk-f input:focus-visible,
+.bk-f textarea:focus-visible {
+  border-block-end-width: 2px;
+}
+.bk-tel {
+  /* "+20" then the number, left to right, in both languages. */
+  direction: ltr;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.bk-tel em {
+  font-style: normal;
+  color: var(--mute);
+  direction: ltr;
+}
+.bk-f.err input {
+  border-color: #9a3b2b;
+}
+.bk-err {
+  display: block;
+  margin-block-start: 6px;
+  font-size: 13px;
+  color: #9a3b2b;
+}
+.bk-go {
+  width: 100%;
+  margin-block-start: 18px;
+  padding: 18px;
+}
+.bk-note {
+  font-size: 13px;
+  color: var(--mute);
+  text-align: center;
+  margin-block-start: 14px;
+}
+.bk-done {
+  padding-block-start: 40px;
+}
+.bk-done p {
+  color: var(--mute);
+  max-width: 420px;
+  margin: 10px 0 40px;
+  font-size: 16px;
+}
+
+/* ---- phone menu (new design, for Adel's approval) ---------------------- */
+.menu {
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  width: 100%;
+  max-width: 100%;
+  height: 100dvh;
+  max-height: none;
+  border: 0;
+  background: var(--paper);
+  color: var(--ink);
+  padding: 14px var(--g) 40px;
+  overflow-y: auto;
+  opacity: 0;
+  transition:
+    opacity 0.6s var(--ease),
+    display 0.6s allow-discrete,
+    overlay 0.6s allow-discrete;
+}
+.menu[open] {
+  opacity: 1;
+}
+@starting-style {
+  .menu[open] {
+    opacity: 0;
+  }
+}
+.menu-top {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  font-size: 13.5px;
+  padding-block: 0 12px;
+}
+.menu-top .logo {
+  font-size: 19px;
+  letter-spacing: 0.34em;
+  padding-inline-start: 0.34em;
+}
+.menu-main {
+  list-style: none;
+  margin-block-start: 64px;
+}
+.menu-main a {
+  display: inline-block;
+  font-family: var(--serif);
+  font-weight: 300;
+  font-size: calc(34px * var(--hs, 1));
+  line-height: 1.25;
+  padding-block: 4px;
+}
+.menu-more {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 28px;
+  margin-block-start: 48px;
+  padding-block-start: 22px;
+  border-block-start: 1px solid var(--line);
+  font-size: 14px;
+}
+
+/* ---- coming soon + not found ------------------------------------------- */
+.pmsg {
+  padding: 230px var(--g) 170px;
+  text-align: center;
+}
+.pmsg h1 {
+  font-family: var(--serif);
+  font-weight: 300;
+  font-size: calc(52px * var(--hs, 1));
+  line-height: 1;
+  margin-block-end: 18px;
+}
+.pmsg p {
+  color: var(--mute);
+  font-size: 15.5px;
+  max-width: 520px;
+  margin-inline: auto;
+  text-wrap: balance;
+}
+.pmsg .links {
+  display: flex;
+  justify-content: center;
+  gap: 28px;
+  margin-block-start: 34px;
+  font-size: 13.5px;
+}
+
+/* ---- quiet motion: reveal and rise-in (scripts only) -------------------- */
+.js .reveal {
+  opacity: 0;
+  transition: opacity 1.6s var(--ease);
+}
+.js .reveal img {
+  transform: scale(1.035);
+  transition: transform 2.4s var(--ease);
+}
+.js .reveal.in {
+  opacity: 1;
+}
+.js .reveal.in img {
+  transform: scale(1);
+}
+.js .card:hover .reveal.in img {
+  transform: scale(1.02);
+  transition: transform 2s var(--ease);
+}
+.js .up {
+  opacity: 0;
+  transform: translateY(14px);
+  transition:
+    opacity 1.4s var(--ease),
+    transform 1.4s var(--ease);
+}
+.js .up.in {
+  opacity: 1;
+  transform: none;
+}
+.plx {
+  overflow: hidden;
+}
+.plx > .plx-in {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: -5%;
+  height: 110%;
+  will-change: transform;
+}
+.js .fword {
+  opacity: 0;
+  transition: opacity 2.4s var(--ease);
+}
+.js .fword.in {
+  opacity: 1;
+}
+
+/* ---- Arabic type (FR-016) ------------------------------------------------ */
+/* No letter-spacing on Arabic (it breaks the joined letters) and more room for its taller marks. */
+:root:lang(ar)
+  :is(.annc, .hcap h1, .sv-in .lab, .st-by, .btn, .fcols b, .sr-i b, .bk-q, .bk-days b) {
+  letter-spacing: 0 !important;
+}
+:root:lang(ar) :is(.head h2, .hcap h1, .sv-in h2, .banner h2, .sr-h h2, .pmsg h1, .bk h2) {
+  line-height: 1.35;
+}
+:root:lang(ar) .sv-in h2 .ln {
+  padding-block-end: 0.2em;
+}
+:root:lang(ar) :is(.st-q, .sr-i span, .menu-main a) {
+  line-height: 1.6;
+}
+
+/* ---- phones (1000 px and below) ----------------------------------------- */
+@media (max-width: 1000px) {
+  .hd {
+    padding: 14px var(--g);
+  }
+  .hd.solid {
+    padding: 12px var(--g);
+  }
+  .hd > nav {
+    display: none;
+  }
+  .mnav {
+    display: flex;
+    font-size: 13.5px;
+  }
+  .mnav.r {
+    justify-content: flex-end;
+  }
+  .logo {
+    font-size: 19px;
+    letter-spacing: 0.34em;
+    padding-inline-start: 0.34em;
+  }
+  .head h2 {
+    font-size: calc(30px * var(--hs, 1));
+  }
+  .grid4 {
+    grid-template-columns: 1fr 1fr;
+    gap: 22px 12px;
+  }
+  .grid2 {
+    grid-template-columns: 1fr;
+    gap: 26px;
+  }
+  .fcols {
+    grid-template-columns: 1fr 1fr;
+    gap: 34px;
+  }
+  .fcols > div:first-child {
+    grid-column: 1/-1;
+  }
+  .fword {
+    margin: 70px 0 24px;
+  }
+  .bk {
+    padding: 20px 22px 50px;
+  }
+  .bk-top {
+    margin-block-end: 36px;
+  }
+  .bk h2 {
+    font-size: calc(34px * var(--hs, 1));
+  }
+  .bk-sub {
+    margin-block-end: 26px;
+  }
+  .bk-q {
+    margin: 30px 0 12px;
+  }
+  .sl {
+    font-size: 11.5px;
+    padding: 0 12px;
+    text-align: center;
+  }
+  .annc.sale-on .sl .lg {
+    display: none;
+  }
+  .sl .u {
+    margin-inline-start: 6px;
+  }
+  .pmsg {
+    padding: 160px var(--g) 100px;
+  }
+  .pmsg h1 {
+    font-size: calc(36px * var(--hs, 1));
+  }
+}
+
+/* ---- large screens (1800 px and up) ------------------------------------- */
+@media (min-width: 1800px) {
+  body {
+    font-size: 16.5px;
+  }
+  .btn {
+    font-size: 13.5px;
+    padding: 17px 34px;
+  }
+  .u {
+    font-size: 15px !important;
+  }
+}
+
+/* ---- reduced motion: nothing moves, everything shows (FR-004) ----------- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  .reveal,
+  .up,
+  .fword,
+  .js .reveal,
+  .js .up,
+  .js .fword,
+  .card img,
+  .js .reveal img {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}

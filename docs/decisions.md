@@ -71,7 +71,8 @@ The single list of what Adel has confirmed (4 and 5 Dec 2026). This file wins ov
 - Product reviews: verified buyers with a delivered order only; admin approves each before it
   shows.
 - WhatsApp button on the site.
-- Free design consultation booking (showroom, home or video), handled in the admin.
+- Free design consultation booking (showroom, home or video), handled in the admin. Customers
+  can pick any of the next 12 days, Fridays included (5 Dec 2026).
 
 ## Delivery
 

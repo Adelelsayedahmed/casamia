@@ -1,0 +1,20 @@
+{
+  "name": "@casamia/egypt",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Egypt's governorates and Casamia's top-level categories, in English and Arabic.",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test:unit": "vitest run"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "vitest": "5.1.2"
+  }
+}
