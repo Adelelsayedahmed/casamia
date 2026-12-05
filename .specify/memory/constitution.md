@@ -1,50 +1,206 @@
-# [PROJECT_NAME] Constitution
-<!-- Example: Spec Constitution, TaskFlow Constitution, etc. -->
+<!--
+Sync Impact Report
+- Version change: unversioned template -> 1.0.0 (first ratification)
+- Source: docs/constitution-draft.md, checked against docs/decisions.md,
+  docs/homepage-design.md and design/homepage-mockup.html
+- Principles (all new at 1.0.0, titles kept from the draft):
+  I. The Backend Owns Every Business Rule
+  II. Review Before Money
+  III. Bilingual and Right-to-Left From Day One
+  IV. Quiet Luxury, True to the Approved Design
+  V. Tested Money Paths
+  VI. Simple and Portable
+- Added sections: Security, Performance and Accessibility; Development Workflow; Governance
+- Removed sections: none
+- Changed from the draft after the check:
+  - I: open rules (delivery fee) must be configurable per governorate zone, not guessed
+  - II: confirmed money rules added (custom size only, pricing formula, 30% deposit);
+    admin review outcomes; price-difference link; staff-recorded payments include cash on
+    delivery; payment links come from the order, not the Paymob dashboard
+  - IV: full token set, type families, 1800 px cap, complete rejected-pattern list, real
+    photos only, words-not-icons navigation, no homepage payment banner, admin edits content
+    but not layout; Cairo rule clarified so the Cairo governorate in address data is allowed
+  - V: test list extended (balance, price difference, webhook idempotency, status flow)
+  - VI: compose services, backup and one-hour move plan, CI builds and server only pulls,
+    own-products-only scope
+  - Workflow: full Spec Kit sequence; stack fixed by docs/decisions.md
+  - Governance: source-of-truth order and amend-on-conflict rule
+- Templates: plan-template.md ("Constitution Check", "Complexity Tracking"), spec-template.md
+  and tasks-template.md read this file at runtime; none modified by this command.
+- Deferred TODOs: none. Open business items (delivery fee rule, domain, WhatsApp number,
+  showroom address and hours, logo) stay in docs/decisions.md.
+-->
+
+# Casamia Constitution
 
 ## Core Principles
 
-### [PRINCIPLE_1_NAME]
-<!-- Example: I. Library-First -->
-[PRINCIPLE_1_DESCRIPTION]
-<!-- Example: Every feature starts as a standalone library; Libraries must be self-contained, independently testable, documented; Clear purpose required - no organizational-only libraries -->
+### I. The Backend Owns Every Business Rule
 
-### [PRINCIPLE_2_NAME]
-<!-- Example: II. CLI Interface -->
-[PRINCIPLE_2_DESCRIPTION]
-<!-- Example: Every library exposes functionality via CLI; Text in/out protocol: stdin/args → stdout, errors → stderr; Support JSON + human-readable formats -->
+All commerce logic lives in the Medusa backend (`apps/backend`): prices, custom-size pricing,
+deposits, order statuses, delivery fees, Paymob calls, courier calls and notifications.
 
-### [PRINCIPLE_3_NAME]
-<!-- Example: III. Test-First (NON-NEGOTIABLE) -->
-[PRINCIPLE_3_DESCRIPTION]
-<!-- Example: TDD mandatory: Tests written → User approved → Tests fail → Then implement; Red-Green-Refactor cycle strictly enforced -->
+- The storefront (`apps/storefront`) and admin extensions MUST NOT call Paymob, couriers or the
+  database directly. They talk only to the Medusa Store and Admin APIs.
+- A price, deposit or fee shown to a customer MUST be computed by the backend. The storefront
+  MAY show a preview, but the backend value is the one stored and charged.
+- Custom behaviour is built as Medusa modules, workflows, subscribers, API routes and admin
+  widgets, never by patching Medusa core.
+- A business rule that is not decided yet (currently the delivery fee rule) MUST be built as
+  configuration, e.g. fees per governorate zone for all 27 governorates, never as a hard-coded
+  guess.
 
-### [PRINCIPLE_4_NAME]
-<!-- Example: IV. Integration Testing -->
-[PRINCIPLE_4_DESCRIPTION]
-<!-- Example: Focus areas requiring integration tests: New library contract tests, Contract changes, Inter-service communication, Shared schemas -->
+Rationale: one place for rules means one place to test them and no drift between surfaces.
 
-### [PRINCIPLE_5_NAME]
-<!-- Example: V. Observability, VI. Versioning & Breaking Changes, VII. Simplicity -->
-[PRINCIPLE_5_DESCRIPTION]
-<!-- Example: Text I/O ensures debuggability; Structured logging required; Or: MAJOR.MINOR.BUILD format; Or: Start simple, YAGNI principles -->
+### II. Review Before Money
 
-## [SECTION_2_NAME]
-<!-- Example: Additional Constraints, Security Requirements, Performance Standards, etc. -->
+Casamia makes furniture to order in its own workshop, so a furniture order is a request that an
+admin reviews before it becomes a commitment.
 
-[SECTION_2_CONTENT]
-<!-- Example: Technology stack requirements, compliance standards, deployment policies, etc. -->
+- Ready-to-ship items (variant stock above zero, e.g. textiles, decor) are paid at checkout.
+- Furniture checkout MUST create an order request. The customer chooses "Pay deposit now" or
+  "Send request, pay after review".
+- An admin reviews every request: approve, adjust price or details and send it back, or
+  decline. If the price changes after a deposit is paid, the difference is settled by a payment
+  link.
+- A payment is confirmed ONLY by an HMAC-verified Paymob webhook, or by a manual payment that
+  staff record (showroom cash or card machine, cash on delivery). A customer return page MUST
+  NOT mark anything paid.
+- No card data ever touches Casamia servers; all card entry happens on Paymob.
+- Every payment (deposit, balance, price difference, ready-to-ship, refund) MUST be linked to
+  its order. Deposit and balance links are created from the order in the admin, not by hand in
+  the Paymob dashboard.
 
-## [SECTION_3_NAME]
-<!-- Example: Development Workflow, Review Process, Quality Gates, etc. -->
+The confirmed money rules are:
 
-[SECTION_3_CONTENT]
-<!-- Example: Code review requirements, testing gates, deployment approval process, etc. -->
+- Custom SIZE only; no custom fabrics. Fabrics and finishes are always standard options from the
+  shared fabric library.
+- Custom price = nearest standard size price × (custom main dimension ÷ standard main
+  dimension). A custom size smaller than standard keeps the standard price. Example: 220 cm
+  sofa at EGP 68,000, custom 242 cm → EGP 74,800.
+- Deposit default is 30%, a store setting. An admin MAY change it per order, and the order
+  stores the amount actually requested.
+
+Rationale: protects the customer and the workshop, and keeps PCI scope with Paymob.
+
+### III. Bilingual and Right-to-Left From Day One
+
+The site serves English and Arabic equally.
+
+- Every customer-facing route lives under `/en/...` and `/ar/...`; `<html dir>` switches to `rtl`
+  for Arabic.
+- No user-facing string is hard-coded in a component; all copy comes from message files or from
+  translated content in Medusa.
+- Layout uses CSS logical properties (`ms-`, `pe-`, `inset-inline-*`), never left/right, so one
+  stylesheet serves both directions.
+- Currency is EGP only, formatted per locale ("EGP 68,000" / "68,000 ج.م").
+
+Rationale: retrofitting Arabic and RTL later is far more expensive than building it in.
+
+### IV. Quiet Luxury, True to the Approved Design
+
+The storefront MUST match the approved homepage mockup (`design/homepage-mockup.html`, recorded
+in `docs/homepage-design.md`). Pages not designed yet (product, category, cart, checkout) follow
+the same rules.
+
+- Tokens live in one shared package: paper `#f3efe9`, paper2 `#ebe6de`, ink `#1d1b18`, mute
+  `#77716a`, line `#d9d2c7`, ease `cubic-bezier(.22,.61,.36,1)`. Type is Cormorant Garamond
+  (headings), Hanken Grotesk (text and UI) and IBM Plex Sans Arabic (Arabic). Content is capped
+  at 1800 px.
+- Airy and photo-led: lots of white space, little text, large real photos. No drawings or 3D
+  renders.
+- New sections reuse the page's own grammar: a head row (serif title, small underlined link) + a
+  photo grid + short captions. Navigation uses words, not icons.
+- These patterns MUST NOT appear: icon trust strips, list-style sections, a small label + giant
+  title on every section, giant hero headlines, split text/photo blocks with rule lines,
+  paragraphs of "about us" copy, Playfair Display, and a payment banner on the homepage (payment
+  methods are small monochrome outlined badges in the footer).
+- Motion is quiet: slow fades, gentle zoom on hover, soft parallax. The sale banner is the one
+  place for livelier cinematic motion. Everything respects `prefers-reduced-motion`.
+- Admins edit homepage content (hero slides, sale banner, top-bar lines, "Picked for you");
+  section order and design stay in code.
+- Brand copy never mentions Cairo: say "our own workshop"; Egypt appears only for delivery.
+  Address and delivery data (e.g. the Cairo governorate in the address form) are not brand copy.
+- Mockup photos (Unsplash/Pinterest) are placeholders and MUST be replaced by Casamia's own
+  photoshoot before launch.
+
+Rationale: the brand is the product; an off-brand page costs more than a missing feature.
+
+### V. Tested Money Paths
+
+Code that decides an amount of money or an order status MUST have automated tests before merge:
+
+- custom-size pricing, including the smaller-than-standard rule;
+- deposit, balance and price-difference amounts;
+- delivery-zone fees;
+- Paymob webhook HMAC verification and idempotency;
+- order status transitions (request → admin review → deposit link → deposit paid → in
+  production → balance link → balance paid → delivered, plus expiry and resend of unpaid
+  links).
+
+Other code is tested where it pays off; type checks and lint are required everywhere.
+
+Rationale: mistakes in these paths cost real money and customer trust.
+
+### VI. Simple and Portable
+
+- The whole store runs from one `docker-compose.yml` and one `.env` (caddy, storefront,
+  medusa-server, medusa-worker, postgres, redis, backup). Nothing depends on an Oracle-only (or
+  any single-host) service; images and uploads live in S3-compatible storage (Cloudflare R2).
+- Moving host MUST stay a one-hour job: new server, copy the compose file and `.env`, restore the
+  latest nightly backup (pg_dump to R2, kept 30 days), change DNS.
+- GitHub Actions builds container images for both `linux/arm64` and `linux/amd64` and pushes
+  them to GHCR. The server only pulls; nothing is built on it.
+- Prefer Medusa built-ins over new services. No search server, microservice or extra database
+  until the ~100-product catalogue proves it needs one (YAGNI). Casamia sells only its own
+  products, so no multi-vendor or marketplace features.
+- Dependencies are pinned to exact versions.
+
+Rationale: a small team (one engineer) must be able to run, move and understand everything.
+
+## Security, Performance and Accessibility
+
+- Secrets live only in environment variables; `.env` files are never committed (only
+  `.env.example`).
+- Webhooks are verified (Paymob HMAC) and idempotent.
+- Customer data (phone, address) is visible to staff only according to their role
+  (owner, sales, workshop).
+- Largest Contentful Paint under 2.5 s on a mid-range phone over 4G; images served as AVIF/WebP at
+  the right size; the hero slideshow loads only its first photo up front.
+- WCAG 2.2 AA intent: keyboard use, visible focus, alt text on every product photo,
+  reduced motion.
+- SEO: server-rendered pages, product structured data, per-language sitemaps, hreflang.
+
+## Development Workflow
+
+- Work follows Spec Kit: constitution → specify → clarify → plan → tasks → analyze → implement.
+  Adel runs each step; an agent does only the step asked for. Each feature has its own folder
+  under `specs/` and its own branch.
+- Changes land through small pull requests that the owner (Adel) reviews and merges. Nobody
+  merges their own PR without the owner's OK.
+- CI MUST pass before merge: install, lint, type check, tests, and both app builds.
+- The stack is fixed by `docs/decisions.md` (Next.js App Router storefront, Medusa v2 backend,
+  PostgreSQL, Redis, Tailwind CSS, Paymob, Cloudflare R2, Resend). Replacing a component needs
+  Adel's decision recorded there first.
+- TypeScript strict mode everywhere; pnpm workspaces monorepo (`apps/storefront`, `apps/backend`,
+  `packages/*` for shared types and design tokens).
+- Open business questions are recorded in the spec as `[NEEDS CLARIFICATION]` and asked one at a
+  time, as options to pick from; code does not guess at money rules.
 
 ## Governance
-<!-- Example: Constitution supersedes all other practices; Amendments require documentation, approval, migration plan -->
 
-[GOVERNANCE_RULES]
-<!-- Example: All PRs/reviews must verify compliance; Complexity must be justified; Use [GUIDANCE_FILE] for runtime development guidance -->
+This constitution overrides other practices in this repository. Every PR review checks compliance
+with it; any deviation is written down in the plan's Complexity Tracking table with the reason.
 
-**Version**: [CONSTITUTION_VERSION] | **Ratified**: [RATIFICATION_DATE] | **Last Amended**: [LAST_AMENDED_DATE]
-<!-- Example: Version: 2.1.1 | Ratified: 2025-06-13 | Last Amended: 2025-07-16 -->
+Facts about the business come, in order of priority, from Adel's own words, `docs/decisions.md`,
+`docs/tech-spec.md` and `docs/homepage-design.md` (with the mockup), then `docs/plan.md`. When a
+newly confirmed decision conflicts with this constitution, the constitution is amended in the
+same change.
+
+Amendments are made by PR that edits this file, states the version bump and why, and updates any
+dependent spec, plan or template. Versioning is semantic: MAJOR for removing or redefining a
+principle, MINOR for a new principle or materially expanded guidance, PATCH for wording.
+
+Runtime guidance for coding agents lives in `CLAUDE.md`.
+
+**Version**: 1.0.0 | **Ratified**: 2026-12-05 | **Last Amended**: 2026-12-05
