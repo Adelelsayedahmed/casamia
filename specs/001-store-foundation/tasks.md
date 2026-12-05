@@ -51,11 +51,11 @@ Monorepo per plan.md: `apps/backend/`, `apps/storefront/`, `packages/*`, `deploy
 
 **Purpose**: the empty monorepo with pinned tools (research R1–R4).
 
-- [ ] T001 Create root `package.json` (private, `"packageManager": "pnpm@12.26.0"`, `"engines": {"node": ">=24"}`, scripts `lint`, `typecheck`, `test`, `build`, `format` running `pnpm -r` in topological order) and `pnpm-workspace.yaml` (`apps/*`, `packages/*`)
-- [ ] T002 [P] Create `.node-version` (`24.23.0`) and `.npmrc` (`engine-strict=true`, `save-exact=true`)
-- [ ] T003 [P] Create `.editorconfig`, `.prettierrc` and `.prettierignore` (Prettier 3.10.2)
-- [ ] T004 [P] Create `.gitignore` (node_modules, `.next`, `.medusa`, `coverage`, Playwright reports, `.env*` except `.env.example`) and root `.env.example` with one empty section per service from `specs/001-store-foundation/contracts/environment.md`
-- [ ] T005 [P] Create placeholder workspaces `apps/storefront/package.json`, `apps/backend/package.json`, `packages/design-tokens/package.json` with `src/index.ts` exports and the four scripts, exact versions only
+- [X] T001 Create root `package.json` (private, `"packageManager": "pnpm@12.26.0"`, `"engines": {"node": ">=24"}`, scripts `lint`, `typecheck`, `test`, `build`, `format` running `pnpm -r` in topological order) and `pnpm-workspace.yaml` (`apps/*`, `packages/*`)
+- [X] T002 [P] Create `.node-version` (`24.23.0`) and `.npmrc` (`engine-strict=true`, `save-exact=true`)
+- [X] T003 [P] Create `.editorconfig`, `.prettierrc` and `.prettierignore` (Prettier 3.10.2)
+- [X] T004 [P] Create `.gitignore` (node_modules, `.next`, `.medusa`, `coverage`, Playwright reports, `.env*` except `.env.example`) and root `.env.example` with one empty section per service from `specs/001-store-foundation/contracts/environment.md`
+- [X] T005 [P] Create placeholder workspaces `apps/storefront/package.json`, `apps/backend/package.json`, `packages/design-tokens/package.json` with `src/index.ts` exports and the four scripts, exact versions only
 
 ---
 
@@ -65,10 +65,10 @@ Monorepo per plan.md: `apps/backend/`, `apps/storefront/`, `packages/*`, `deploy
 
 **⚠️ CRITICAL**: no user story work starts before this phase is done.
 
-- [ ] T006 Create `packages/tsconfig/base.json` (TypeScript 6.0.3, `strict`, `noUncheckedIndexedAccess`, `noImplicitOverride`, `verbatimModuleSyntax`) and root `tsconfig.base.json` extending it; every workspace `tsconfig.json` extends it
-- [ ] T007 Create `packages/eslint-config/index.js` flat config: ESLint 10.16.0, typescript-eslint 8.74.0 type-aware rules, Prettier-compatible, plus `vitest/no-disabled-tests`, `vitest/no-focused-tests`, `jest/no-disabled-tests`, `jest/no-focused-tests` as errors (a skipped test fails lint, FR-003); root `eslint.config.js` uses it
-- [ ] T008 Create root `vitest.shared.ts` exporting the coverage settings for every Vitest workspace: v8 provider, thresholds 99 for lines, branches, functions and statements, and only the exclusions approved in `.specify/memory/constitution.md` principle V
-- [ ] T009 Create root `vitest.config.ts` for root-level scripts (`scripts/**`) using `vitest.shared.ts`
+- [X] T006 Create `packages/tsconfig/base.json` (TypeScript 6.0.3, `strict`, `noUncheckedIndexedAccess`, `noImplicitOverride`, `verbatimModuleSyntax`) and root `tsconfig.base.json` extending it; every workspace `tsconfig.json` extends it
+- [X] T007 Create `packages/eslint-config/index.js` flat config: ESLint 10.16.0, typescript-eslint 8.74.0 type-aware rules, Prettier-compatible, plus `vitest/no-disabled-tests`, `vitest/no-focused-tests`, `jest/no-disabled-tests`, `jest/no-focused-tests` as errors (a skipped test fails lint, FR-003); root `eslint.config.js` uses it
+- [X] T008 Create root `vitest.shared.ts` exporting the coverage settings for every Vitest workspace: v8 provider, thresholds 99 for lines, branches, functions and statements, and only the exclusions approved in `.specify/memory/constitution.md` principle V
+- [X] T009 Create root `vitest.config.ts` for root-level scripts (`scripts/**`) using `vitest.shared.ts`
 
 **Checkpoint**: shared settings ready.
 
@@ -82,21 +82,21 @@ Monorepo per plan.md: `apps/backend/`, `apps/storefront/`, `packages/*`, `deploy
 
 ### Tests for User Story 1 ⚠️ write first
 
-- [ ] T010 [P] [US1] Unit test `scripts/check-node-version.test.ts`: rejects 22.21.0, 22.23.5 and 23.x with a message naming Node 24; accepts 24.0.0, 24.23.0 and 26.x
-- [ ] T011 [P] [US1] Workspace sanity test `scripts/workspace.test.ts`: every workspace `package.json` has a name and the four scripts, its `exports` resolve to existing files, and every dependency version is exact (no `^`, `~`, `*`)
-- [ ] T012 [P] [US1] Gate test `scripts/gates.test.ts`: copies fixtures from `scripts/fixtures/` into a temp workspace and asserts a non-zero exit for a lint error, a type error, a failing test, a skipped test (`it.skip`) and a failing build, and zero for the clean fixture
-- [ ] T013 [P] [US1] Sample tests `packages/design-tokens/src/index.test.ts` (Vitest) and `apps/storefront/src/index.test.ts` (Vitest) and `apps/backend/src/__tests__/index.unit.spec.ts` (Jest)
+- [X] T010 [P] [US1] Unit test `scripts/check-node-version.test.ts`: rejects 22.21.0, 22.23.5 and 23.x with a message naming Node 24; accepts 24.0.0, 24.23.0 and 26.x
+- [X] T011 [P] [US1] Workspace sanity test `scripts/workspace.test.ts`: every workspace `package.json` has a name and the four scripts, its `exports` resolve to existing files, and every dependency version is exact (no `^`, `~`, `*`)
+- [X] T012 [P] [US1] Gate test `scripts/gates.test.ts`: copies fixtures from `scripts/fixtures/` into a temp workspace and asserts a non-zero exit for a lint error, a type error, a failing test, a skipped test (`it.skip`) and a failing build, and zero for the clean fixture
+- [X] T013 [P] [US1] Sample tests `packages/design-tokens/src/index.test.ts` (Vitest) and `apps/storefront/src/index.test.ts` (Vitest) and `apps/backend/src/__tests__/index.unit.spec.ts` (Jest)
 
 ### Implementation for User Story 1
 
-- [ ] T014 [US1] Implement `scripts/check-node-version.mjs` (exported pure check + CLI) and wire it as the root `preinstall` script
-- [ ] T015 [P] [US1] Create the gate fixtures in `scripts/fixtures/` (clean, lint-error, type-error, failing-test, skipped-test, build-error)
-- [ ] T016 [P] [US1] Add `vitest.config.ts` to `packages/design-tokens` and `apps/storefront` using `vitest.shared.ts`
-- [ ] T017 [P] [US1] Add `apps/backend/jest.config.js` (Jest 30.5.2, `@swc/jest`, `coverageProvider: "v8"`, thresholds 99 per research R5, approved exclusions only) and `apps/backend/package.json` test script
-- [ ] T018 [US1] Create `.github/workflows/ci.yml` on `pull_request` and push to `main`: Node from `.node-version`, Corepack pnpm, cached pnpm store, `pnpm install --frozen-lockfile`, `pnpm lint`, `pnpm typecheck`, `pnpm test` (with coverage), `pnpm build`
-- [ ] T019 [US1] Add an actionlint step to `.github/workflows/ci.yml`
-- [ ] T020 [US1] Write the developer section of root `README.md`: requirements, the five root commands, how CI gates work
-- [ ] T021 [US1] Run `pnpm install && pnpm lint && pnpm typecheck && pnpm test && pnpm build` locally (quickstart Phase 1) and commit `pnpm-lock.yaml`
+- [X] T014 [US1] Implement `scripts/check-node-version.mjs` (exported pure check + CLI) and wire it as the root `preinstall` script
+- [X] T015 [P] [US1] Create the gate fixtures in `scripts/fixtures/` (clean, lint-error, type-error, failing-test, skipped-test, build-error)
+- [X] T016 [P] [US1] Add `vitest.config.ts` to `packages/design-tokens` and `apps/storefront` using `vitest.shared.ts`
+- [X] T017 [P] [US1] Add `apps/backend/jest.config.js` (Jest 30.5.2, `@swc/jest`, `coverageProvider: "v8"`, thresholds 99 per research R5, approved exclusions only) and `apps/backend/package.json` test script
+- [X] T018 [US1] Create `.github/workflows/ci.yml` on `pull_request` and push to `main`: Node from `.node-version`, Corepack pnpm, cached pnpm store, `pnpm install --frozen-lockfile`, `pnpm lint`, `pnpm typecheck`, `pnpm test` (with coverage), `pnpm build`
+- [X] T019 [US1] Add an actionlint step to `.github/workflows/ci.yml`
+- [X] T020 [US1] Write the developer section of root `README.md`: requirements, the five root commands, how CI gates work
+- [X] T021 [US1] Run `pnpm install && pnpm lint && pnpm typecheck && pnpm test && pnpm build` locally (quickstart Phase 1) and commit `pnpm-lock.yaml`
 - [ ] T022 [US1] ⏸ Adel: ask him to make the `ci` check required on `main` in the GitHub branch protection (or to approve doing it with `gh api`); record the setting in `README.md`
 
 **Checkpoint**: PR 1 complete. CI is green and blocks bad changes.

@@ -1,0 +1,18 @@
+node_modules/
+dist/
+build/
+coverage/
+.next/
+.medusa/
+playwright-report/
+test-results/
+pnpm-lock.yaml
+# Hand-written docs, specs and the approved mockup keep their own formatting.
+docs/
+specs/
+design/
+.specify/
+.claude/
+CLAUDE.md
+# Deliberately broken gate fixtures (scripts/gates.test.ts).
+scripts/fixtures/

@@ -1,0 +1,29 @@
+{
+  "name": "casamia",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.26.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "preinstall": "node scripts/check-node-version.mjs",
+    "lint": "pnpm run lint:root && pnpm -r run lint",
+    "lint:root": "eslint . --max-warnings 0 && prettier --check .",
+    "typecheck": "tsc -p tsconfig.json && pnpm -r run typecheck",
+    "test": "vitest run --coverage && pnpm -r run test",
+    "build": "pnpm -r run build",
+    "format": "prettier --write ."
+  },
+  "devDependencies": {
+    "@casamia/eslint-config": "workspace:0.0.0",
+    "@casamia/tsconfig": "workspace:0.0.0",
+    "@types/node": "24.19.4",
+    "@vitest/coverage-v8": "5.1.2",
+    "eslint": "10.16.0",
+    "prettier": "3.10.2",
+    "typescript": "6.0.3",
+    "vite": "8.4.1",
+    "vitest": "5.1.2"
+  }
+}
