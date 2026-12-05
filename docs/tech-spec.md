@@ -1,0 +1,188 @@
+> Exported from the Claude Doc "Casamia technical spec" (https://claude.ai/artifact/5JfLjGvuJzZcKJjvVwzHPn) on 2026-12-05. Diagrams are not included.
+> Hosting is now DECIDED (Oracle Cloud Always Free + Docker Compose), even where a table still says "To decide". Medusa is now 2.23.2. See `decisions.md` for the consolidated list.
+
+# Casamia technical spec
+
+2026-12-05 · @Adel Elsapagh
+
+## Summary
+
+Casamia runs on a Next.js storefront and a Medusa v2 commerce backend on PostgreSQL, with Paymob for payments. The stack is settled. What is still open is a set of business rules that change the data model and the order flow, mainly how custom orders are priced, when money is taken, and how delivery is charged. Those questions are in **Requirement decisions, with the answers so far**.
+
+The one rule that shapes everything: most pieces are made to order in Casamia's own workshop, and an admin reviews every order before any money is taken. So checkout places an order request, not a paid order.
+
+## Tech stack
+
+Everything is TypeScript, so one language covers the storefront, the backend and the admin extensions. Versions are the current stable releases as of this date; pin them when the repos are created.
+
+| Layer | Choice | Version | Why | Status |
+|---|---|---|---|---|
+| Storefront | [Next.js](https://nextjs.org/blog) (App Router, React Server Components) | 16.5 (released 2 Dec 2026) | Server-rendered pages for SEO, built-in image optimisation, Arabic/English routing | Agreed |
+| Commerce backend | [Medusa](https://github.com/medusajs/medusa/releases) | 2.23.1 (26 Nov 2026) | Open source, products, variants, carts, orders, admin dashboard, and custom modules for the made-to-order flow | Agreed |
+| Database | PostgreSQL | 16 or newer | Required by Medusa | Agreed |
+| Cache and job queue | Redis | 7 | Medusa uses it for events, workflows and scheduled jobs in production | Recommended |
+| Payments | [Paymob](https://developers.paymob.com/paymob-docs) Intention API, Unified Checkout, Payment Links | current | Cards, Meeza, Apple Pay, wallets, valU and other installments. No Medusa plugin exists, so we write a small Medusa payment provider | Agreed |
+| Styling | Tailwind CSS with the mockup's design tokens | 4 | Fast to match the approved mockup, RTL support with logical properties | Recommended |
+| Product images | Cloudflare R2 (S3 API, can switch to Amazon S3), served through Cloudflare's CDN | n/a | Medusa stores file links, Next.js resizes for each screen | Recommended |
+| Transactional email | Resend (or Amazon SES) with React Email templates | n/a | Order request received, deposit link, status updates | Recommended |
+| WhatsApp and SMS | WhatsApp Business messages through a provider, SMS fallback | n/a | Egyptian customers expect WhatsApp updates | To decide |
+| Search | Medusa's product search at launch, Meilisearch later | n/a | A catalogue under a few hundred products does not need a search server | Recommended |
+| Analytics | GA4 and Meta Pixel, with a cookie notice | n/a | Ads on Instagram and Facebook are the likely main channel | Recommended |
+| Hosting | Oracle Cloud free tier, everything in Docker Compose, Cloudflare in front | n/a | See Hosting options | To decide |
+| Code | GitHub, one monorepo | n/a | GitHub is already connected | Agreed |
+
+## Architecture
+
+_(diagram in the original doc)_
+
+The storefront and the admin never talk to Paymob, the courier or the database directly; the Medusa backend does, so all business rules live in one place. Code lives in one GitHub monorepo with two apps, `apps/storefront` (Next.js) and `apps/backend` (Medusa, including the custom modules and admin widgets), plus `packages/` for shared types and design tokens.
+
+## Order flow
+
+_(diagram in the original doc)_
+
+Each box is an order status the customer sees on their order page and gets a message for. At review the admin can approve, change the price or details and send it back for the customer to accept, or decline the order. Ready-to-ship items may skip the review and be paid at checkout, depending on question 1. Unpaid deposit links expire after a set number of days, which the admin can resend.
+
+## Product model
+
+A product has a small set of standard options that become Medusa variants, plus a free-text custom request that never becomes a variant. This keeps prices and stock exact for standard pieces and sends anything unusual to the admin review.
+
+| Concept | How it is stored | Example |
+|---|---|---|
+| Category | Medusa category tree, one level of rooms and types | Living > Sofas, Storage > Shoe cabinets, Textiles > Throws |
+| Collection | Medusa collection, for edits and campaigns | Winter sale, Picked for you |
+| Standard size | Product option, becomes a variant | 3-seater 220 cm, 4-seater 260 cm |
+| Fabric or finish | Product option, or a shared material library (see Requirement decisions) | Bouclé ivory, Linen sand, Velvet olive, Walnut, Oak |
+| Price | One EGP price per variant, sale price through Medusa price lists | EGP 68,000, sale EGP 59,000 |
+| Custom request | Line-item metadata: custom size in cm and notes; price scales with the size | 242 cm wide = 10% bigger, 10% more |
+| Lead time | Product field in weeks, shown on the product page | Made to order in 4 to 6 weeks |
+| Ready to ship | Variant with stock above zero | Pillows, throws, decor |
+| Dimensions and weight | Variant fields, used for delivery pricing | 220 x 95 x 80 cm, 65 kg |
+| Arabic and English text | Translations per product, option and category | Name, description, care notes |
+
+Fabric swatches are a separate small product (free or paid) so a customer can order samples before a large piece.
+
+## Payments with Paymob
+
+We build one Medusa payment provider for Paymob and use it for every payment, so deposits, balances and ready-to-ship orders all land in the same order record.
+
+- **Create a payment:** the backend calls Paymob's [Intention API](https://developers.paymob.com/paymob-docs/developers/intention-apis/overview) with the amount, the order id and the allowed methods, and gets a checkout link.
+- **Deposit and balance links:** the admin presses "Request deposit" or "Request balance" on an order. The backend creates an intention for that amount and sends the link by email and WhatsApp. This replaces hand-made [payment links](https://developers.paymob.com/paymob-docs/integration-paths/no-code/payment-links) from the Paymob dashboard, so every payment is tied to its order automatically.
+- **Confirmation:** Paymob's webhook (HMAC-verified) marks the payment captured and moves the order to the next status. The customer's return page only shows a message; it never confirms payment by itself.
+- **Methods:** cards (Visa, Mastercard, Meeza), Apple Pay, mobile wallets, valU and other installment partners, depending on what is activated on the Casamia Paymob account.
+- **Refunds:** started from the Medusa admin through Paymob's refund API.
+- **Showroom payments:** the admin records a cash or card-machine payment manually on the order.
+
+No card data touches our servers, so PCI scope stays with Paymob.
+
+## Delivery across Egypt
+
+Large furniture and small items need two different delivery methods, so each product carries a delivery class.
+
+| Delivery class | Items | Who delivers | Price rule |
+|---|---|---|---|
+| Parcel | Pillows, throws, small decor | Courier with an API, such as [Bosta](https://bosta.freshdesk.com/en/support/solutions/articles/36000414774-bosta-integrations) | Flat fee per governorate zone, from the courier's rate card |
+| Furniture | Sofas, beds, tables, storage | Casamia's own truck or a freight partner, with assembly | Fee per governorate zone, set by Casamia (see Requirement decisions) |
+
+- The checkout asks for governorate, city or area, street, building, floor, apartment, landmark and a mobile number, because Egyptian addresses need all of these.
+- Medusa stores the 27 governorates as zones and picks a shipping option by the delivery class of the items in the cart.
+- The delivery date for made-to-order pieces is agreed after production, so the admin sets it on the order and the customer gets a message.
+- Courier tracking for parcels is pulled from the courier's API into the order page.
+
+## Languages, SEO and speed
+
+- **Two languages:** URLs carry the language, `/en/...` and `/ar/...`, with the HTML direction switched to right-to-left for Arabic. Layout uses CSS logical properties, so one stylesheet serves both. Arabic type follows the mockup's Arabic pairing.
+- **Currency:** EGP only, prices shown as "EGP 68,000" in English and "68,000 ج.م" in Arabic.
+- **SEO:** server-rendered pages, product structured data (price, availability), a sitemap per language, hreflang links between the two languages, and clean product URLs such as `/en/living/sofas/nile-sofa`.
+- **Speed targets:** Largest Contentful Paint under 2.5 s on a mid-range phone over 4G, images served as AVIF or WebP at the right size, and the hero slideshow loading only its first photo up front.
+- **Accessibility:** keyboard use, visible focus, alt text on every product photo, and reduced motion for people who turn animations off.
+
+## Admin and back office
+
+The Medusa admin dashboard covers products, prices, customers, orders, discounts and staff out of the box. We add these screens and widgets for Casamia's own workflow:
+
+| Need | Built as |
+|---|---|
+| Review a new order request: confirm price, custom details, lead time | Order page widget with Approve, Adjust price, Reject |
+| Request a deposit or the balance | Button that creates a Paymob link and sends it |
+| Production stages: in production, quality check, ready | Custom order status field with a timeline |
+| Schedule delivery and assembly | Delivery date and team fields on the order |
+| Consultation bookings (showroom, home, video) | Small Medusa module with a list and calendar view |
+| Homepage content: hero slides, sale banner, top-bar line, picked for you | Content settings page in the admin (see Requirement decisions) |
+| Fabric and finish library | Admin page for swatches with photo, name, price difference |
+| Staff roles | Owner, sales, workshop, each seeing only what they need |
+| Reports | Orders, deposits collected, balances due, best sellers |
+
+## Requirement decisions
+
+Adel answered these on 5 Dec 2026. Still open: delivery fees (6, decide later).
+
+| # | Question | Decision | What it means for the build |
+|---|---|---|---|
+| 1 | Does a customer pay anything at checkout? | Ready-to-ship items are paid at checkout. Furniture is a request, and the customer may also pay the deposit online at checkout. | Checkout offers "Pay deposit now" or "Send request, pay after review" for furniture. If the admin later changes the price, the difference is settled by link. |
+| 2 | How big is the deposit? | Default 30%, admin can change it per order. | Deposit percentage is a store setting; the order stores the amount actually requested. |
+| 3 | Custom fabrics and sizes? | No custom fabrics. Custom size only, priced as a percentage. | Fabric is always a standard option. Price grows with the size: custom price = nearest standard size price × (custom main dimension ÷ standard main dimension). Smaller sizes keep the standard price. Example: 220 cm sofa at EGP 68,000, custom 242 cm (10% bigger) = EGP 74,800. |
+| 4 | How are fabrics and finishes set up? | One shared fabric library; each product picks which of its fabrics it offers. | Same fabric photo and name everywhere, edited once. |
+| 5 | How do customers sign in? | Guest checkout with mobile number, account optional. | Phone number is required at checkout; accounts use email or mobile. |
+| 6 | How is furniture delivery charged? | Decide later. | Build zone pricing per governorate so any rule fits. |
+| 7 | Can the balance be paid on delivery? | Yes, cash is accepted on delivery. | Delivery team records the cash payment on the order; the order closes when it is marked paid. |
+| 8 | Where does it run? | Oracle Cloud free tier first, in Docker, easy to move later. | See Hosting plan. |
+| 9 | Who edits homepage content? | Content page in the Medusa admin, with the layout itself in code. | Admin edits photos, sale banner and top-bar line; section order and design stay in code. |
+| 10 | Extras at launch | Wishlist (signed-in customers only), WhatsApp button, product reviews. | Medusa has no built-in wishlist or reviews, so both are small custom modules. Reviews: only verified buyers with a delivered order, each approved by an admin before it shows. |
+| 11 | Egyptian Tax Authority e-receipts | Handled outside the site. | No tax-authority integration in the build. |
+| 12 | Catalogue size and launch date | About 100 products; date not set. | No search server needed; Medusa's own search is enough. |
+
+## Hosting options
+
+All three can run in a European region, the closest to Egypt. Costs are approximate monthly figures for a store of about 100 products and normal traffic.
+
+| Option | What runs where | Approx. cost per month | What you look after |
+|---|---|---|---|
+| A) Vercel + Railway | Storefront on Vercel Pro; Medusa server, worker, PostgreSQL and Redis on [Railway](https://docs.railway.com/pricing/plans) Pro (USD 20 including USD 20 of usage, then about USD 10 per GB of RAM) | USD 40 to 70 | Deploys from GitHub, backups are a setting. Little server work. |
+| B) One VPS with Docker | Everything on one server with 4 to 8 GB RAM | USD 10 to 30 | Security updates, backups, SSL, monitoring, restarts. Cheapest, most of your time. |
+| C) Medusa Cloud | Backend, database, Redis and storefront hosting by the Medusa team. A custom storefront domain needs the [Launch plan](https://www.medusajs.com/pricing) | from USD 99 | Almost nothing; upgrades and scaling are handled for you. |
+
+These are the paid options for later. The store starts on option B's setup, on Oracle's free server (next section).
+
+## Hosting plan: Docker on Oracle Cloud free tier
+
+Decision (Adel, 5 Dec 2026): start on Oracle Cloud's Always Free tier, packaged with Docker so the whole store moves to any server later by copying one folder and the database. Images go to Cloudflare R2 (or Amazon S3).
+
+**The server.** Oracle's [Always Free](https://docs.oracle.com/en-us/iaas/Content/FreeTier/resourceref.htm) Ampere A1 allowance is now 2 ARM CPUs and 12 GB RAM in total (Oracle [halved it on 15 Jun 2026](https://infoq.com/news/2026/07/oracle-cloud-free-tier-limits/)), plus 200 GB of disk and 10 TB of outbound traffic a month. One 2-CPU, 12 GB instance runs everything below with room to spare.
+
+| Container | Image | Job |
+|---|---|---|
+| caddy | caddy:2 | Reverse proxy, automatic HTTPS for casamia domain, admin and API subdomains |
+| storefront | our Next.js image, standalone build | The customer website |
+| medusa-server | our Medusa image | Store API, admin API, admin dashboard |
+| medusa-worker | same Medusa image, worker mode | Background jobs: emails, Paymob webhooks follow-up, scheduled tasks |
+| postgres | postgres:16 | Database, data on a named volume |
+| redis | redis:7 | Events, job queue, cache |
+| backup | small cron container | Nightly pg_dump, gzipped, uploaded to R2, keeps 30 days |
+
+**How it stays easy to move**
+
+- One `docker-compose.yml` and one `.env` file describe the whole store. Nothing depends on an Oracle-only service.
+- GitHub Actions builds the storefront and Medusa images for both ARM (Oracle) and x86 (most other hosts) and pushes them to GitHub's container registry. The server only pulls and restarts.
+- All images and uploads live in R2, not on the server, so moving means: new server, copy `docker-compose.yml` and `.env`, restore the latest database backup, point DNS. About an hour.
+- Cloudflare sits in front for DNS, CDN and DDoS protection on its free plan, so switching servers is a DNS change with no downtime for cached pages.
+
+**Product images on Cloudflare R2.** Medusa's S3 file provider works with [R2](https://developers.cloudflare.com/r2/pricing) because R2 speaks the S3 API, so switching to Amazon S3 later is a change of four environment variables. R2 is the better start: 10 GB a month free, then USD 0.015 per GB, and no charge for downloads, while S3 charges for every image served. 100 products with about 8 photos each is roughly 1 to 3 GB. Images are served from a subdomain such as `media.` through Cloudflare's CDN.
+
+**Risks on the free tier**
+
+- Oracle can reclaim an Always Free instance that sits idle for 7 days (CPU, network and memory all under 20%). Upgrading the account to Pay As You Go, while staying inside the free limits, removes this risk and costs nothing.
+- Free ARM capacity is sometimes unavailable when creating the instance ("out of host capacity"); retrying later or in another availability domain usually works.
+- One server means no failover. Nightly backups to R2 and the one-hour move plan cover this until traffic justifies a paid host.
+
+## Build phases
+
+Each phase ends with something you can open and click. Timings depend on question 12.
+
+1. **Foundation:** monorepo, Medusa backend with PostgreSQL and Redis, Next.js storefront, both languages, deployed to a staging address.
+2. **Catalogue:** categories, products, options, fabric library, product and category pages in the approved design, homepage wired to real data.
+3. **Cart and order requests:** cart, checkout with Egyptian address fields, order request emails, delivery zones.
+4. **Payments:** Paymob provider, deposit and balance links, webhooks, refunds, tested in Paymob's test mode.
+5. **Back office:** order review widget, production stages, delivery scheduling, consultation bookings, homepage content page.
+6. **Launch prep:** real product photos, Arabic copy, SEO, analytics, speed and accessibility checks, live Paymob keys, domain.
+

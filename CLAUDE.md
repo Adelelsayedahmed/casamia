@@ -1,0 +1,27 @@
+# Casamia – notes for Claude Code
+
+Casamia is an online store for a furniture brand with its own workshop (Egypt, Arabic + English,
+EGP). Build it with the Spec Kit skills in `.claude/skills/` (/speckit-constitution,
+/speckit-specify, /speckit-clarify, /speckit-plan, /speckit-tasks, /speckit-analyze,
+/speckit-implement). Adel runs each step himself; do only the step asked for.
+
+## Read before any /speckit-* step
+
+1. `docs/decisions.md` – confirmed decisions. Highest priority after Adel's own words.
+2. `docs/tech-spec.md` – stack, architecture, order flow, payments, delivery, hosting, phases.
+3. `docs/homepage-design.md` – the approved design, taste rules, tokens, motion, homepage copy.
+4. `design/homepage-mockup.html` + `design/img/` – the approved homepage itself. Storefront UI
+   must match it.
+5. `docs/plan.md` – the early plan (feature lists, market). Older; decisions/tech-spec win.
+6. `docs/constitution-draft.md` – a draft for /speckit-constitution; Adel may change it.
+
+## Rules that are easy to miss
+
+- Never mention Cairo in brand copy.
+- Furniture checkout is an order request reviewed by an admin; only a verified Paymob webhook
+  marks money paid.
+- Custom SIZE only (no custom fabrics); price = nearest standard price × custom/standard main
+  dimension; smaller keeps the standard price. Deposit default 30%.
+- Arabic is RTL from day one; use CSS logical properties.
+- Ask business questions one at a time; Adel likes being shown options and picking one.
+- Mockup photos are placeholders; replace before launch.

@@ -16,7 +16,10 @@ Open this folder in Claude Code and run, in order:
 
 The skills live in `.claude/skills/`; scripts and templates in `.specify/`.
 
-## Reference
+## Context
+
+- `docs/` – decisions, technical spec, homepage design notes, early plan and a constitution draft. Start with `docs/README.md`.
+- `CLAUDE.md` – tells Claude Code to read `docs/` and `design/` before each step.
 
 - `design/homepage-mockup.html` – the approved homepage mockup, with its placeholder photos in
   `design/img/` (Unsplash/Pinterest, mockup only, replace before launch).
