@@ -1,5 +1,5 @@
 import { ESLint, type Linter } from "eslint";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import { createConfig, testFiles, testRules } from "../index.js";
 
 const root = new URL("..", import.meta.url).pathname;
@@ -25,6 +25,12 @@ async function lint(code: string, filePath: string): Promise<Linter.LintMessage[
 }
 
 describe("createConfig", () => {
+  // The first type-aware lint builds the TypeScript program (several seconds on a busy CI
+  // runner); do it once here so each test below measures only its own lint.
+  beforeAll(async () => {
+    await lint("export {};\n", "warm-up.ts");
+  }, 30_000);
+
   it("ignores build output, coverage and the extra paths given", () => {
     const [first] = createConfig({ tsconfigRootDir: root, ignores: ["fixtures/**"] });
     expect(first?.ignores).toEqual(
