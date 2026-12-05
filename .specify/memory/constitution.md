@@ -1,36 +1,3 @@
-<!--
-Sync Impact Report
-- Version change: unversioned template -> 1.0.0 (first ratification)
-- Source: docs/constitution-draft.md, checked against docs/decisions.md,
-  docs/homepage-design.md and design/homepage-mockup.html
-- Principles (all new at 1.0.0, titles kept from the draft):
-  I. The Backend Owns Every Business Rule
-  II. Review Before Money
-  III. Bilingual and Right-to-Left From Day One
-  IV. Quiet Luxury, True to the Approved Design
-  V. Tested Money Paths
-  VI. Simple and Portable
-- Added sections: Security, Performance and Accessibility; Development Workflow; Governance
-- Removed sections: none
-- Changed from the draft after the check:
-  - I: open rules (delivery fee) must be configurable per governorate zone, not guessed
-  - II: confirmed money rules added (custom size only, pricing formula, 30% deposit);
-    admin review outcomes; price-difference link; staff-recorded payments include cash on
-    delivery; payment links come from the order, not the Paymob dashboard
-  - IV: full token set, type families, 1800 px cap, complete rejected-pattern list, real
-    photos only, words-not-icons navigation, no homepage payment banner, admin edits content
-    but not layout; Cairo rule clarified so the Cairo governorate in address data is allowed
-  - V: test list extended (balance, price difference, webhook idempotency, status flow)
-  - VI: compose services, backup and one-hour move plan, CI builds and server only pulls,
-    own-products-only scope
-  - Workflow: full Spec Kit sequence; stack fixed by docs/decisions.md
-  - Governance: source-of-truth order and amend-on-conflict rule
-- Templates: plan-template.md ("Constitution Check", "Complexity Tracking"), spec-template.md
-  and tasks-template.md read this file at runtime; none modified by this command.
-- Deferred TODOs: none. Open business items (delivery fee rule, domain, WhatsApp number,
-  showroom address and hours, logo) stay in docs/decisions.md.
--->
-
 # Casamia Constitution
 
 ## Core Principles
