@@ -12,7 +12,12 @@ Do not start a phase until the previous phase's PR is merged.
 **Design rule (phases 3–5):** the mockup sets the direction and style, not a 100% match. Before
 building each section, show Adel how it will look (short description, sketch or screenshot, with
 options where there is a real choice) and wait for his answer. A front-end phase is done only when
-Adel approves it. Stack and versions:
+Adel approves it.
+
+**Testing rule (every phase):** each phase ships many automated tests in the same PR, written
+with or before the code, covering every "done when" item, edge cases and error paths. CI runs
+them all; the PR is not mergeable while any test fails or is skipped. Coverage of new code ≥ 80%
+(100% on money paths). The test lists below are the minimum, not the whole set. Stack and versions:
 `docs/decisions.md`. Design: `docs/homepage-design.md` + `design/homepage-mockup.html`.
 
 ---
@@ -32,6 +37,13 @@ Adel approves it. Stack and versions:
 - `pnpm install && pnpm lint && pnpm typecheck && pnpm test && pnpm build` passes locally.
 - The PR shows a green CI run.
 
+**Tests (minimum)**
+- Test runner (Vitest) wired in every workspace; a sample test per package runs in CI.
+- CI fails on a lint error, a type error, a failing test and a failing build (prove each once
+  with a throwaway commit or a script test).
+- Workspace sanity test: every package builds and its `exports` resolve.
+- Script test: the Node version check rejects Node < 22.22.
+
 **Not in this phase:** Medusa, Next.js, Docker.
 
 ---
@@ -49,6 +61,18 @@ Adel approves it. Stack and versions:
   `ADMIN_EMAIL` / `ADMIN_PASSWORD`.
 - Integration test: seed runs twice without duplicates; Store API lists the 7 categories.
 - CI gets Postgres and Redis service containers.
+
+**Tests (minimum)**
+- Seed: creates store/EGP, region Egypt, 27 governorates with correct ISO codes and Arabic names,
+  7 categories with handles, ranks and Arabic names, the owner admin, the publishable key.
+- Seed is idempotent: running it 2 and 3 times leaves the same counts.
+- Seed with existing partial data only adds what is missing.
+- Seed fails clearly when `ADMIN_EMAIL` / `ADMIN_PASSWORD` are missing.
+- Store API with the publishable key lists the 7 active categories in rank order; without the
+  key it is rejected.
+- Admin login works for the owner and fails with a wrong password.
+- Backend boots with Redis modules when `REDIS_URL` is set and with in-memory modules when not.
+- Unit tests for the governorate and category data files (no duplicates, all names present).
 
 **Done when**
 - `docker compose -f docker-compose.dev.yml up -d`, `pnpm --filter backend dev`, seed, then
@@ -74,6 +98,21 @@ Adel approves it. Stack and versions:
 - Branded 404 and "coming soon" page for links to pages not built yet.
 - Homepage route renders the shell with an empty main area.
 
+**Tests (minimum)**
+- `/` redirects: saved cookie wins, then `Accept-Language` (ar → `/ar`, others → `/en`).
+- Paths without a locale redirect to the same path with a locale; `/fr/...` gives the branded 404.
+- `<html lang dir>` is `en`/`ltr` and `ar`/`rtl`.
+- Language switch keeps the current path and sets the cookie.
+- Every key in `en.json` exists in `ar.json` and vice versa; no empty strings.
+- No brand copy contains "Cairo" (test over both message files).
+- Lint rule rejects physical left/right classes (test with a fixture).
+- Price/number formatter: "EGP 48,000" and "48,000 ج.م"; zero and large numbers.
+- Header turns solid on scroll; phone menu opens, traps focus, closes on Esc and on link click.
+- Top bar rotates lines and stops rotating with reduced motion.
+- WhatsApp button links to `wa.me/<number from env>`; hidden if the env is empty.
+- Playwright at 375, 768, 1440 and 2560 px in both languages: no horizontal scroll, header and
+  footer visible; axe finds no serious issues.
+
 **Done when**
 - Adel approves the header, footer and phone menu. `/en` and `/ar` work at 375, 768, 1440 and 2560 px,
   Arabic mirrored correctly, language switch keeps the page.
@@ -92,6 +131,21 @@ Adel approves it. Stack and versions:
 - Content comes from one typed file `src/content/home.ts` (later replaced by the admin content
   page). Placeholder photos from `design/img` copied to `public/img`.
 
+**Tests (minimum)**
+- `home.ts` content is valid against its type and every image file exists.
+- Hero: renders 4 slides, only the first has `priority`, counter shows 01/04, advances on the
+  timer (fake timers), pauses when the tab is hidden, no slideshow with reduced motion.
+- Sale banner: renders its 3 photos and copy; expands on scroll (Playwright); static with
+  reduced motion.
+- Rooms, Storage, Textiles & Decor, Picked for you: correct number of cards, links, captions and
+  formatted prices in both languages.
+- Every image has alt text in both languages.
+- Section order on the page matches `docs/homepage-design.md`.
+- Playwright visual snapshots of each section at 375 and 1440 px in en and ar (baseline approved
+  by Adel).
+- Lighthouse/LCP check: hero image is the LCP element and loads under the budget on throttled
+  mobile.
+
 **Done when**
 - Adel approves these sections on desktop and phone, in both languages.
 
@@ -108,6 +162,18 @@ Adel approves it. Stack and versions:
 - `prefers-reduced-motion`: no slideshow, zoom or parallax anywhere.
 - Medusa JS SDK client; footer/nav category list read from the Store API (cached 5 min), silent
   fallback if the backend is down.
+
+**Tests (minimum)**
+- Booking drawer: opens from every "Book a free consultation" link, closes on Esc/overlay/Close,
+  traps focus; required fields (name, Egyptian mobile +20 format) validated with messages in both
+  languages; email optional but validated if given; submit shows the thank-you state; no network
+  request is sent yet.
+- Showroom: address and hours come from config; renders in both languages.
+- Reduced motion: no animation anywhere on the page (Playwright with emulated reduced motion).
+- Categories from the backend: listed in rank order with Arabic names on `/ar`; cached; when
+  the backend is down or slow (timeout) the page still renders and logs once.
+- Full-page Playwright in en and ar at 375 and 1440 px; axe has no serious issues; keyboard-only
+  walk through the whole page reaches every link and button with visible focus.
 
 **Done when**
 - Adel approves the whole homepage; with the backend stopped the page still renders; with
@@ -127,6 +193,16 @@ Adel approves it. Stack and versions:
 - Backup container: nightly `pg_dump | gzip` to R2 (S3 API), delete after 30 days; restore script.
 - `deploy/.env.example` documenting every variable.
 
+**Tests (minimum)**
+- Both images build for amd64 and arm64 and start; containers run as non-root.
+- Compose smoke test script: all services healthy; storefront 200; admin 200; Store API
+  categories 200 through Caddy.
+- Worker container does not serve the admin; server does.
+- Backup script: produces a valid gzip dump, uploads to an S3-compatible test bucket (MinIO in
+  CI), deletes objects older than 30 days (test with back-dated objects), and the restore script
+  restores into an empty database with the same row counts.
+- Missing required env variables make the containers fail fast with a clear message.
+
 **Done when**
 - `docker compose -f deploy/docker-compose.yml up` on a laptop serves the storefront and admin
   through Caddy, and a manual backup run lands a file in the bucket.
@@ -143,6 +219,14 @@ Adel approves it. Stack and versions:
 - `deploy/README.md`: create the Oracle Always Free A1 instance, install Docker, firewall ports
   80/443, copy `deploy/` + `.env`, pull and start, restore a backup, move to another host in
   under an hour.
+
+**Tests (minimum)**
+- Image workflow runs on `main` only and tags with SHA and `main` (workflow lint, e.g.
+  actionlint).
+- Image manifest lists both `linux/amd64` and `linux/arm64`.
+- The full Playwright + axe suite runs in CI against the built storefront and backend.
+- Post-deploy smoke test script against the staging URL: HTTPS valid, `/en` and `/ar` 200,
+  admin login page 200, security headers present.
 
 **Done when**
 - Images for both CPU types appear in GHCR after merge, and the staging server shows the site

@@ -26,5 +26,7 @@ EGP). Build it with the Spec Kit skills in `.claude/skills/` (/speckit-constitut
 - Arabic is RTL from day one; use CSS logical properties.
 - Ask business questions one at a time; Adel likes being shown options and picking one.
 - Mockup photos are placeholders; replace before launch.
+- Every phase ships many tests (unit, integration, Playwright e2e, accessibility) in the same PR;
+  see the Tests lists in `docs/phases.md`. Nothing merges with a failing or skipped test.
 - Front-end work: Adel decides the look. Before building or visibly changing a section or page,
   show him the options (short description, sketch or screenshot) and wait for his pick.

@@ -98,7 +98,7 @@ not designed yet (product, category, cart, checkout) follow the same rules.
 
 Rationale: the brand is the product; an off-brand page costs more than a missing feature.
 
-### V. Tested Money Paths
+### V. Thoroughly Tested
 
 Code that decides an amount of money or an order status MUST have automated tests before merge:
 
@@ -110,7 +110,18 @@ Code that decides an amount of money or an order status MUST have automated test
   production → balance link → balance paid → delivered, plus expiry and resend of unpaid
   links).
 
-Other code is tested where it pays off; type checks and lint are required everywhere.
+Beyond money paths, every phase ships many tests (Adel, 5 Dec 2026):
+
+- Tests are written alongside or before the code they cover, in the same PR, and run in CI.
+- Every user story and acceptance scenario has at least one automated test; edge cases and error
+  paths (invalid input, backend down, duplicates, empty states) are tested, not only the happy
+  path.
+- Layers: unit (Vitest), backend integration (Medusa test runner with Postgres/Redis), end-to-end
+  (Playwright, English and Arabic, phone and desktop widths), accessibility (axe).
+- Line coverage of new code is at least 80%, and 100% on money paths.
+- A phase is not done, and its PR not mergeable, while any test fails or is skipped.
+
+Type checks and lint are required everywhere.
 
 Rationale: mistakes in these paths cost real money and customer trust.
 
@@ -175,4 +186,4 @@ principle, MINOR for a new principle or materially expanded guidance, PATCH for 
 
 Runtime guidance for coding agents lives in `CLAUDE.md`.
 
-**Version**: 1.1.0 | **Ratified**: 2026-12-05 | **Last Amended**: 2026-12-05
+**Version**: 1.2.0 | **Ratified**: 2026-12-05 | **Last Amended**: 2026-12-05
