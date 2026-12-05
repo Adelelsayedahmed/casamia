@@ -82,6 +82,12 @@ The single list of what Adel has confirmed (4 and 5 Dec 2026). This file wins ov
 
 - Homepage content (hero slides, sale banner, top-bar line, "Picked for you") edited on a content
   page in the Medusa admin; section order and design stay in code.
+- Rooms (categories) and collections are added, edited, reordered and hidden from the admin
+  (Adel, 5 Dec 2026). The storefront MUST NOT hard-code them: homepage sections, navigation,
+  footer and category pages show whatever the admin defines, in its order, with photo and
+  English + Arabic names, and layouts adapt to any count. The 7 seeded categories are only a
+  starting set. How the photo, Arabic name and "show on homepage" flag are stored is a data
+  model decision for Adel.
 - Admin extras: order review widget, deposit/balance buttons, production stages, delivery
   scheduling, consultation bookings, fabric library, staff roles (owner, sales, workshop), reports.
 

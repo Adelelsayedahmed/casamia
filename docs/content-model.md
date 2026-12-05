@@ -13,4 +13,6 @@ are admin-editable; section order and layout stay in code.
 | Top bar | Sale line and rotating lines | Admin | | 2026-12-05 |
 | Sale banner | Photos, title, text, link, end date | Admin | | 2026-12-05 |
 | Picked for you | Which products | Admin | | 2026-12-05 |
+| Rooms, Storage, Textiles & Decor | Which rooms/categories and collections exist, their order, photo, EN/AR name, visibility | Admin | Adel can add new rooms and collections; nothing hard-coded | 2026-12-05 |
+| Navigation and footer | Room/collection links | Admin | Follow the admin's categories | 2026-12-05 |
 | Layout | Section order and design | Code | | 2026-12-05 |

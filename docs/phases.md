@@ -141,8 +141,10 @@ their Arabic names are stored. Stack and versions:
   image `priority`, others lazy.
 - Sale banner: cinematic 3-photo slideshow, inset → full-bleed on scroll, lines rise in,
   counter and bars.
-- Rooms (4 cards), Storage (2), Textiles & Decor (2), Picked for you (4 product cards with
-  prices formatted per locale: "EGP 48,000" / "48,000 ج.م").
+- Rooms, Storage, Textiles & Decor, Picked for you (product cards with prices formatted per
+  locale: "EGP 48,000" / "48,000 ج.م"). Card grids take ANY number of items (rooms and
+  collections are added from the admin), so the layout must look right with 1 to 8 cards; show
+  Adel how 3, 5 and 6 rooms look.
 - Content comes from one typed file `src/content/home.ts` (later replaced by the admin content
   page). Placeholder photos from `design/img` copied to `public/img`.
 
@@ -175,8 +177,11 @@ their Arabic names are stored. Stack and versions:
   and sends nothing yet.
 - Showroom section (title, line, 16:9 photo, Address | Opening hours from env/messages).
 - `prefers-reduced-motion`: no slideshow, zoom or parallax anywhere.
-- Medusa JS SDK client; footer/nav category list read from the Store API (cached 5 min), silent
-  fallback if the backend is down.
+- Medusa JS SDK client. Rooms, Storage and Textiles & Decor cards, the navigation and the footer
+  read categories and collections from the Store API (cached 5 min) instead of `home.ts`, so a
+  room or collection added in the admin appears without a code change; silent fallback if the
+  backend is down. Before this, agree with Adel (database rule) how a category/collection stores
+  its photo, Arabic name, homepage section and visibility.
 
 **Tests (minimum)**
 - Booking drawer: opens from every "Book a free consultation" link, closes on Esc/overlay/Close,
@@ -185,6 +190,9 @@ their Arabic names are stored. Stack and versions:
   request is sent yet.
 - Showroom: address and hours come from config; renders in both languages.
 - Reduced motion: no animation anywhere on the page (Playwright with emulated reduced motion).
+- A category or collection created in the admin (integration test through the Admin API)
+  appears on the homepage, nav and footer; hiding or reordering it there changes the site; a
+  deleted one disappears; one without a photo or Arabic name falls back gracefully.
 - Categories from the backend: listed in rank order with Arabic names on `/ar`; cached; when
   the backend is down or slow (timeout) the page still renders and logs once.
 - Full-page Playwright in en and ar at 375 and 1440 px; axe has no serious issues; keyboard-only

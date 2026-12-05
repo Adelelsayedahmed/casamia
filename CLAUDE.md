@@ -33,6 +33,8 @@ EGP). Build it with the Spec Kit skills in `.claude/skills/` (/speckit-constitut
   exclusions, no mocking the code under test, no test-only branches. If stuck, stop and ask Adel.
 - Admin-editable or fixed: for every text, image, link, promotion or setting in the front end,
   ask Adel whether it must be editable from the admin. Record answers in `docs/content-model.md`.
+- Rooms (categories) and collections are created in the admin. Never hard-code them in the
+  storefront; layouts must handle any number of them.
 - Database design: Adel decides. Show him any new or changed data model (tables, fields,
   relations, migrations, metadata) with options and wait for approval before writing it.
 - Front-end work: Adel decides the look. Before building or visibly changing a section or page,
