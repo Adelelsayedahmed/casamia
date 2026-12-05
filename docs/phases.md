@@ -265,5 +265,6 @@ their Arabic names are stored. Stack and versions:
 
 ## After feature 001
 
-Next features, each with its own `/speckit-specify` and its own phases: 002 catalogue, 003 cart
+Next features, each with its own `/speckit-specify` and its own phases: 002 catalogue (includes
+the product page with its full list of approved reviews), 003 cart
 and order requests, 004 Paymob payments, 005 back office, 006 launch prep.

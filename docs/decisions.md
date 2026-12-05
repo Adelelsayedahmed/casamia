@@ -88,6 +88,9 @@ The single list of what Adel has confirmed (4 and 5 Dec 2026). This file wins ov
   English + Arabic names, and layouts adapt to any count. The 7 seeded categories are only a
   starting set. How the photo, Arabic name and "show on homepage" flag are stored is a data
   model decision for Adel.
+- Every product page shows the list of that product's approved reviews (verified buyers only,
+  each approved by an admin). Built with the product page (feature 002 catalogue) and the
+  reviews module. How reviews are stored is a data model decision for Adel.
 - Homepage gets a customer reviews section (Adel, 5 Dec 2026). It shows approved reviews from
   verified buyers (same rules as product reviews); the admin picks which ones appear. Placement:
   just before the footer, after the showroom (Adel). Look: Adel chooses from options. Until real reviews exist it uses placeholder reviews
