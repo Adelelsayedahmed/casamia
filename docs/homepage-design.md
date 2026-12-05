@@ -90,6 +90,10 @@ Text links are underlined with a 1 px bottom border (`.u`). Navigation is words,
 
 Also on every page: floating WhatsApp button.
 
+**New (5 Dec 2026): customer reviews section.** Not in the mockup yet. Placement is being decided
+by Adel; look to be chosen from options during phase 5, following the taste rules (quiet, no
+star-heavy widgets).
+
 ## Booking drawer
 
 Opens from the right on any "Book a free consultation" link. Title "Book a free consultation",

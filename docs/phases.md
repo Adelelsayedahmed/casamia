@@ -176,6 +176,10 @@ their Arabic names are stored. Stack and versions:
 - Booking drawer (questions and copy as in the mockup); submitting shows the thank-you state
   and sends nothing yet.
 - Showroom section (title, line, 16:9 photo, Address | Opening hours from env/messages).
+- Customer reviews section (placement per Adel's choice in `docs/homepage-design.md`). Show Adel
+  2–3 quiet, on-brand layout options first (no star-heavy widget look). Placeholder reviews in
+  the content file until the reviews module exists (later feature); built so it can switch to
+  approved reviews picked in the admin.
 - `prefers-reduced-motion`: no slideshow, zoom or parallax anywhere.
 - Medusa JS SDK client. Rooms, Storage and Textiles & Decor cards, the navigation and the footer
   read categories and collections from the Store API (cached 5 min) instead of `home.ts`, so a
@@ -189,6 +193,8 @@ their Arabic names are stored. Stack and versions:
   languages; email optional but validated if given; submit shows the thank-you state; no network
   request is sent yet.
 - Showroom: address and hours come from config; renders in both languages.
+- Reviews section: renders 0, 1 and many reviews correctly (hidden when there are none),
+  long text wraps, Arabic reviews render RTL, names/initials only (no phone or email shown).
 - Reduced motion: no animation anywhere on the page (Playwright with emulated reduced motion).
 - A category or collection created in the admin (integration test through the Admin API)
   appears on the homepage, nav and footer; hiding or reordering it there changes the site; a
