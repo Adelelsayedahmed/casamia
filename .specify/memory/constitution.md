@@ -118,7 +118,14 @@ Beyond money paths, every phase ships many tests (Adel, 5 Dec 2026):
   path.
 - Layers: unit (Vitest), backend integration (Medusa test runner with Postgres/Redis), end-to-end
   (Playwright, English and Arabic, phone and desktop widths), accessibility (axe).
-- Line coverage of new code is at least 80%, and 100% on money paths.
+- Coverage (lines, branches, functions and statements) is at least 99% overall and 100% on
+  money paths, enforced by CI thresholds. Excluding a file from coverage (config, generated code)
+  needs Adel's approval and a listed reason.
+- No workarounds to make tests pass. The agent MUST NOT: skip, delete or weaken a test or
+  assertion; change expected values to match wrong output; add `istanbul ignore`/`c8 ignore` or
+  coverage exclusions; mock the code under test; add test-only branches or environment checks in
+  production code; lower thresholds; or disable lint/type rules. When a test cannot pass honestly,
+  the agent stops and asks Adel.
 - A phase is not done, and its PR not mergeable, while any test fails or is skipped.
 
 Type checks and lint are required everywhere.
@@ -154,6 +161,13 @@ Rationale: a small team (one engineer) must be able to run, move and understand 
   reduced motion.
 - SEO: server-rendered pages, product structured data, per-language sitemaps, hreflang.
 
+## Data Model Decisions
+
+Adel decides the database design. Before adding or changing any data model (a Medusa module,
+table, field, relation, index, metadata convention or migration), the agent MUST present the
+proposed design (entities, fields with types, relations, constraints, and why) with options where
+there is a real choice, and wait for Adel's approval. No migration is written before that.
+
 ## Development Workflow
 
 - Work follows Spec Kit: constitution → specify → clarify → plan → tasks → analyze → implement.
@@ -186,4 +200,4 @@ principle, MINOR for a new principle or materially expanded guidance, PATCH for 
 
 Runtime guidance for coding agents lives in `CLAUDE.md`.
 
-**Version**: 1.2.0 | **Ratified**: 2026-12-05 | **Last Amended**: 2026-12-05
+**Version**: 1.3.0 | **Ratified**: 2026-12-05 | **Last Amended**: 2026-12-05

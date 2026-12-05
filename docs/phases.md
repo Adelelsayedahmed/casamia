@@ -16,8 +16,16 @@ Adel approves it.
 
 **Testing rule (every phase):** each phase ships many automated tests in the same PR, written
 with or before the code, covering every "done when" item, edge cases and error paths. CI runs
-them all; the PR is not mergeable while any test fails or is skipped. Coverage of new code ≥ 80%
-(100% on money paths). The test lists below are the minimum, not the whole set. Stack and versions:
+them all; the PR is not mergeable while any test fails or is skipped. Coverage ≥ 99% (lines,
+branches, functions, statements) and 100% on money paths, enforced in CI. No workarounds: never
+skip, weaken or delete a test, change expected values to fit, add coverage-ignore comments or
+exclusions, mock the code under test, or add test-only code paths. If a test can't pass honestly,
+stop and ask Adel. The test lists below are the minimum, not the whole set.
+
+**Database rule (every phase):** before creating or changing any data model (module, table, field,
+relation, index, metadata convention, migration, or seed structure), show Adel the proposed design
+with options and wait for his approval. In phase 2 this covers how governorates, categories and
+their Arabic names are stored. Stack and versions:
 `docs/decisions.md`. Design: `docs/homepage-design.md` + `design/homepage-mockup.html`.
 
 ---
