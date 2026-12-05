@@ -39,3 +39,20 @@ EGP). Build it with the Spec Kit skills in `.claude/skills/` (/speckit-constitut
   relations, migrations, metadata) with options and wait for approval before writing it.
 - Front-end work: Adel decides the look. Before building or visibly changing a section or page,
   show him the options (short description, sketch or screenshot) and wait for his pick.
+
+## Design research and photos
+
+Adel wants the agent to look for high-end, premium, elegant references and photos when a design
+or section needs them.
+
+- Search the web for inspiration: Pinterest, luxury furniture brands (e.g. Soho Home, Liaigre,
+  Arhaus, Coco Republic, Poliform, B&B Italia), interior magazines. Use WebSearch/WebFetch, or a
+  browser tool if one is available. Pinterest pages often block plain fetches; image files on
+  `i.pinimg.com` and `images.unsplash.com` usually download fine.
+- Pick real photographs. Reject AI-generated and 3D-render images (most "premium interior" results
+  are renders); say which ones look real and why.
+- Prefer free-licence photos (Unsplash, Pexels) for anything committed. Pinterest or brand photos
+  are allowed only as private placeholders: list every downloaded photo with its source URL in
+  `design/PHOTO-SOURCES.md`, and all of them get replaced by Casamia's own photoshoot before
+  launch.
+- Show Adel the options (2–5, with thumbnails or links) and let him pick before using one.
