@@ -1,0 +1,148 @@
+import { expect, other, test } from "./fixtures";
+
+// T066, contracts/routes.md, FR-012 to FR-014, FR-026.
+test.describe("addresses and languages", () => {
+  test("the root address goes to the browser's language, or the saved one", async ({
+    request,
+    siteLocale,
+  }) => {
+    const accept = siteLocale === "ar" ? "ar-EG,ar;q=0.9" : "fr-FR";
+    const byBrowser = await request.get("/", {
+      headers: { "accept-language": accept },
+      maxRedirects: 0,
+    });
+    expect(byBrowser.status()).toBe(307);
+    expect(new URL(byBrowser.headers().location ?? "", "http://x").pathname).toBe(`/${siteLocale}`);
+    const saved = await request.get("/", {
+      headers: { "accept-language": "ar", cookie: `NEXT_LOCALE=${siteLocale}` },
+      maxRedirects: 0,
+    });
+    expect(new URL(saved.headers().location ?? "", "http://x").pathname).toBe(`/${siteLocale}`);
+  });
+
+  test("an address without a language keeps its path and query", async ({
+    request,
+    siteLocale,
+  }) => {
+    const response = await request.get("/showroom?ref=ig", {
+      headers: { cookie: `NEXT_LOCALE=${siteLocale}` },
+      maxRedirects: 0,
+    });
+    expect(response.headers().location).toMatch(new RegExp(`/${siteLocale}/showroom\\?ref=ig$`));
+  });
+
+  test("the language switch opens the same page in the other language and remembers it", async ({
+    page,
+    siteLocale,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`/${siteLocale}/coming-soon`);
+    await expect(page.locator("html")).toHaveAttribute("lang", siteLocale);
+    await page
+      .getByRole("banner")
+      .getByRole("link", {
+        name: siteLocale === "en" ? "اقرأ الموقع بالعربية" : "Read the site in English",
+      })
+      .click();
+    await expect(page).toHaveURL(new RegExp(`/${other(siteLocale)}/coming-soon$`));
+    await expect(page.locator("html")).toHaveAttribute("lang", other(siteLocale));
+    await expect(page.locator("html")).toHaveAttribute(
+      "dir",
+      other(siteLocale) === "ar" ? "rtl" : "ltr",
+    );
+    const cookie = (await page.context().cookies()).find((c) => c.name === "NEXT_LOCALE");
+    expect(cookie?.value).toBe(other(siteLocale));
+  });
+
+  test("an unsupported language shows the English 404 without a redirect", async ({ page }) => {
+    for (const path of ["/fr/x", "/en-gb/x"]) {
+      const response = await page.goto(path);
+      expect(response?.status()).toBe(404);
+      expect(new URL(page.url()).pathname).toBe(path);
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText("Page not found");
+      await expect(page.locator("html")).toHaveAttribute("lang", "en");
+    }
+  });
+
+  test("an unknown page shows the branded 404 in its language", async ({ page, siteLocale }) => {
+    const response = await page.goto(`/${siteLocale}/unknown`);
+    expect(response?.status()).toBe(404);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      siteLocale === "en" ? "Page not found" : "الصفحة غير موجودة",
+    );
+    await expect(page.locator("html")).toHaveAttribute("lang", siteLocale);
+    await expect(page.getByRole("banner")).toBeVisible();
+    await expect(page.getByRole("contentinfo")).toBeVisible();
+  });
+
+  test("pages not built yet show the coming-soon page", async ({ page, siteLocale }) => {
+    const response = await page.goto(`/${siteLocale}/coming-soon`);
+    expect(response?.status()).toBe(200);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      siteLocale === "en" ? "Coming soon" : "قريبًا",
+    );
+  });
+});
+
+test.describe("header", () => {
+  for (const width of [1440, 2560]) {
+    test(`the shop words sit on one line with room for 8 groups at ${String(width)} px`, async ({
+      page,
+      siteLocale,
+    }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(`/${siteLocale}`);
+      const nav = page.getByRole("navigation", {
+        name: siteLocale === "en" ? "Main" : "القائمة الرئيسية",
+      });
+      const words = nav.locator(":scope > ul > li");
+      const boxes = await words.evaluateAll((items) =>
+        items.map((li) => li.getBoundingClientRect()),
+      );
+      expect(boxes.length).toBe(8);
+      expect(new Set(boxes.map((b) => Math.round(b.top))).size).toBe(1);
+      // Today: 5 groups and 3 links. Three more groups of the widest word's size must still fit.
+      const used = Math.max(...boxes.map((b) => b.right)) - Math.min(...boxes.map((b) => b.left));
+      const widest = Math.max(...boxes.map((b) => b.width));
+      const gap = 28;
+      const room = await nav.evaluate((el) => el.getBoundingClientRect().width);
+      expect(used + 3 * (widest + gap)).toBeLessThanOrEqual(room);
+    });
+  }
+
+  test("pointing at Furniture opens its room cards", async ({ page, siteLocale }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`/${siteLocale}`);
+    await page
+      .getByRole("link", { name: siteLocale === "en" ? "Furniture" : "الأثاث", exact: true })
+      .hover();
+    const panel = page.getByRole("region", {
+      name: siteLocale === "en" ? "Furniture: rooms" : "الأثاث: الغرف",
+    });
+    await expect(panel).toBeVisible();
+    await expect(panel.getByRole("listitem")).toHaveCount(5);
+  });
+
+  test("the phone menu opens full screen and shows the rooms", async ({ page, siteLocale }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto(`/${siteLocale}`);
+    await page.getByRole("button", { name: siteLocale === "en" ? "Menu" : "القائمة" }).click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toBeVisible();
+    expect(await dialog.evaluate((el) => el.getBoundingClientRect().height)).toBe(812);
+    await dialog
+      .getByRole("button", { name: siteLocale === "en" ? "Furniture" : "الأثاث" })
+      .click();
+    await expect(dialog.getByRole("listitem")).toHaveCount(5);
+    // Clicks reach Back and Close: nothing (top bar, header) covers the menu.
+    await dialog.getByRole("button", { name: siteLocale === "en" ? "Back" : "رجوع" }).click();
+    await expect(
+      dialog.getByRole("button", { name: siteLocale === "en" ? "Furniture" : "الأثاث" }),
+    ).toBeFocused();
+    await dialog.getByRole("button", { name: siteLocale === "en" ? "Close" : "إغلاق" }).click();
+    await expect(dialog).toBeHidden();
+    await page.getByRole("button", { name: siteLocale === "en" ? "Menu" : "القائمة" }).click();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+  });
+});

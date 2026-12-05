@@ -152,56 +152,56 @@ Monorepo per plan.md: `apps/backend/`, `apps/storefront/`, `packages/*`, `deploy
 
 ### Gates
 
-- [ ] T048 [US3] ⏸ Adel: show design samples (screenshots or sketches) of the header and its menus with the starting words, including how Furniture shows its rooms and Bespoke vs "Made to measure" vs "Custom"; also the footer and phone menu. Record his picks in `docs/homepage-design.md`
-- [ ] T049 [US3] ⏸ Adel: for every text, link and setting in the top bar, header, footer, newsletter and WhatsApp button, ask admin-editable or fixed; record answers in `docs/content-model.md`
+- [X] T048 [US3] ⏸ Adel: show design samples (screenshots or sketches) of the header and its menus with the starting words, including how Furniture shows its rooms and Bespoke vs "Made to measure" vs "Custom"; also the footer and phone menu. Record his picks in `docs/homepage-design.md`
+- [X] T049 [US3] ⏸ Adel: for every text, link and setting in the top bar, header, footer, newsletter and WhatsApp button, ask admin-editable or fixed; record answers in `docs/content-model.md`
 
 ### Tests for User Story 3 ⚠️ write first
 
-- [ ] T050 [P] [US3] Proxy unit test `apps/storefront/src/proxy.test.ts`: every row of `contracts/routes.md` "Language negotiation" (cookie wins, `ar*` → `/ar`, others → `/en`, no-locale paths keep path and query, `/fr/...` and `/en-gb/x` → English 404 without redirect, invalid cookie ignored)
-- [ ] T051 [P] [US3] Messages test `apps/storefront/src/messages/messages.test.ts`: same keys in `en.json` and `ar.json`, no empty strings, no "Cairo" (case ignored) in either (FR-017, FR-018)
-- [ ] T052 [P] [US3] RTL lint fixture test `packages/eslint-config/test/rtl.test.ts`: physical classes (`ml-4`, `pr-2`, `left-0`, `text-left`, `border-l`, `rounded-r-md`) error; logical ones pass (research R8)
-- [ ] T053 [P] [US3] CSS logical-property test `apps/storefront/src/app/css.test.ts`: no `left`, `right`, `margin-left`, `padding-right` etc. in `src/**/*.css`
-- [ ] T054 [P] [US3] Price formatter test `apps/storefront/src/lib/format/price.test.ts`: "EGP 48,000" / "48,000 ج.م", zero, EGP 1,250,000, rejects non-integers (100% coverage, FR-019)
-- [ ] T055 [P] [US3] Env test `apps/storefront/src/lib/env.test.ts`: valid settings parse; WhatsApp number and Instagram handle optional
-- [ ] T056 [P] [US3] Routes test `apps/storefront/src/lib/routes.test.ts`: built pages link to themselves, all others to `/{locale}/coming-soon` (FR-026)
-- [ ] T057 [P] [US3] Design tokens test `packages/design-tokens/src/tokens.test.ts`: token values match `docs/homepage-design.md` "Tokens" and the CSS variables file matches the TS values
-- [ ] T058 [P] [US3] TopBar test `apps/storefront/src/components/layout/TopBar.test.tsx`: shows the sale line, rotates lines on a timer (fake timers), does not rotate with reduced motion
-- [ ] T059 [P] [US3] Header test `apps/storefront/src/components/layout/Header.test.tsx`: transparent at top, solid after scroll; group words come from the categories in rank order; a renamed category shows its new name; Search, Account, Bag (0), language switch present
-- [ ] T060 [P] [US3] PhoneMenu test `apps/storefront/src/components/layout/PhoneMenu.test.tsx`: opens full screen, traps focus, closes on Escape and on link click, returns focus to "Menu"
-- [ ] T061 [P] [US3] LanguageSwitch test `apps/storefront/src/components/layout/LanguageSwitch.test.tsx`: links to the same path in the other locale and sets `NEXT_LOCALE`
-- [ ] T062 [P] [US3] Newsletter test `apps/storefront/src/components/layout/Newsletter.test.tsx`: empty and invalid email show a message in both languages; valid email shows the thank-you; no network request (data-model.md Newsletter sign-up.email, FR-024)
-- [ ] T063 [P] [US3] WhatsAppButton test `apps/storefront/src/components/layout/WhatsAppButton.test.tsx`: links to `wa.me/<number>`; hidden when the number is empty; Instagram link follows the same rule (FR-025)
-- [ ] T064 [P] [US3] Footer test `apps/storefront/src/components/layout/Footer.test.tsx`: newsletter, Shop column from categories, Help and Contact columns, wordmark, "© <year> Casamia", 5 payment badges, Privacy · Terms; no dead links
-- [ ] T065 [P] [US3] Layout test `apps/storefront/src/app/[locale]/layout.test.tsx`: `<html lang dir>` is `en`/`ltr` and `ar`/`rtl`; hreflang alternates present
-- [ ] T066 [P] [US3] Playwright `apps/storefront/e2e/shell.spec.ts`: redirects, language switch keeps the page, `/fr/x` English 404, `/en/unknown` and `/ar/unknown` branded 404 in that language, coming-soon page, header 3 to 8 groups fit at 1440 and 2560 px without wrapping
-- [ ] T067 [P] [US3] Playwright `apps/storefront/e2e/responsive.spec.ts`: at 375, 768, 1440, 2560 px in en and ar, no horizontal scroll, header and footer visible; axe finds no serious or critical issues (SC-002, SC-004)
-- [ ] T068 [P] [US3] Playwright `apps/storefront/e2e/links.spec.ts`: follows every `<a href>` on the homepage, header, footer and phone menu in en and ar; each reaches a built page, a section of the page or the coming-soon page with status 200 (FR-026, `contracts/routes.md`)
+- [X] T050 [P] [US3] Proxy unit test `apps/storefront/src/proxy.test.ts`: every row of `contracts/routes.md` "Language negotiation" (cookie wins, `ar*` → `/ar`, others → `/en`, no-locale paths keep path and query, `/fr/...` and `/en-gb/x` → English 404 without redirect, invalid cookie ignored)
+- [X] T051 [P] [US3] Messages test `apps/storefront/src/messages/messages.test.ts`: same keys in `en.json` and `ar.json`, no empty strings, no "Cairo" (case ignored) in either (FR-017, FR-018)
+- [X] T052 [P] [US3] RTL lint fixture test `packages/eslint-config/test/rtl.test.ts`: physical classes (`ml-4`, `pr-2`, `left-0`, `text-left`, `border-l`, `rounded-r-md`) error; logical ones pass (research R8)
+- [X] T053 [P] [US3] CSS logical-property test `apps/storefront/src/app/css.test.ts`: no `left`, `right`, `margin-left`, `padding-right` etc. in `src/**/*.css`
+- [X] T054 [P] [US3] Price formatter test `apps/storefront/src/lib/format/price.test.ts`: "EGP 48,000" / "48,000 ج.م", zero, EGP 1,250,000, rejects non-integers (100% coverage, FR-019)
+- [X] T055 [P] [US3] Env test `apps/storefront/src/lib/env.test.ts`: valid settings parse; missing or invalid required settings are named (WhatsApp number and Instagram account are admin content, not settings: Adel, 5 Dec 2026)
+- [X] T056 [P] [US3] Routes test `apps/storefront/src/lib/routes.test.ts`: built pages link to themselves, all others to `/{locale}/coming-soon` (FR-026)
+- [X] T057 [P] [US3] Design tokens test `packages/design-tokens/src/tokens.test.ts`: token values match `docs/homepage-design.md` "Tokens" and the CSS variables file matches the TS values
+- [X] T058 [P] [US3] TopBar test `apps/storefront/src/components/layout/TopBar.test.tsx`: shows the sale line, rotates lines on a timer (fake timers), does not rotate with reduced motion
+- [X] T059 [P] [US3] Header test `apps/storefront/src/components/layout/Header.test.tsx`: transparent at top, solid after scroll; group words come from the categories in rank order; a renamed category shows its new name; Search, Account, Bag (0), language switch present
+- [X] T060 [P] [US3] PhoneMenu test `apps/storefront/src/components/layout/PhoneMenu.test.tsx`: opens full screen, traps focus, closes on Escape and on link click, returns focus to "Menu"
+- [X] T061 [P] [US3] LanguageSwitch test `apps/storefront/src/components/layout/LanguageSwitch.test.tsx`: links to the same path in the other locale and sets `NEXT_LOCALE`
+- [X] T062 [P] [US3] Newsletter test `apps/storefront/src/components/layout/Newsletter.test.tsx`: empty and invalid email show a message in both languages; valid email shows the thank-you; no network request (data-model.md Newsletter sign-up.email, FR-024)
+- [X] T063 [P] [US3] WhatsAppButton test `apps/storefront/src/components/layout/WhatsAppButton.test.tsx`: links to `wa.me/<number>`; hidden when the number is empty; Instagram link follows the same rule (FR-025)
+- [X] T064 [P] [US3] Footer test `apps/storefront/src/components/layout/Footer.test.tsx`: newsletter, Shop column from categories, Help and Contact columns, wordmark, "© <year> Casamia", 5 payment badges, Privacy · Terms; no dead links
+- [X] T065 [P] [US3] Layout test `apps/storefront/src/app/[locale]/layout.test.tsx`: `<html lang dir>` is `en`/`ltr` and `ar`/`rtl`; hreflang alternates present
+- [X] T066 [P] [US3] Playwright `apps/storefront/e2e/shell.spec.ts`: redirects, language switch keeps the page, `/fr/x` English 404, `/en/unknown` and `/ar/unknown` branded 404 in that language, coming-soon page, header 3 to 8 groups fit at 1440 and 2560 px without wrapping
+- [X] T067 [P] [US3] Playwright `apps/storefront/e2e/responsive.spec.ts`: at 375, 768, 1440, 2560 px in en and ar, no horizontal scroll, header and footer visible; axe finds no serious or critical issues (SC-002, SC-004)
+- [X] T068 [P] [US3] Playwright `apps/storefront/e2e/links.spec.ts`: follows every `<a href>` on the homepage, header, footer and phone menu in en and ar; each reaches a built page, a section of the page or the coming-soon page with status 200 (FR-026, `contracts/routes.md`)
 
 ### Implementation for User Story 3
 
-- [ ] T069 [US3] Scaffold Next.js 16.5.0 in `apps/storefront` (React 19.3.1, Tailwind 4.3.5, next-intl 4.16.3, zod 4.6.7, all pinned): `package.json`, `next.config.ts` (`output: "standalone"`), `tsconfig.json`, `postcss.config.mjs`
-- [ ] T070 [P] [US3] Configure `apps/storefront/vitest.config.ts` (happy-dom, Testing Library, `vitest.shared.ts`, 100% per-file threshold for `src/lib/format/price.ts`) and `apps/storefront/playwright.config.ts` (en/ar projects, the four widths)
-- [ ] T071 [P] [US3] Fill `packages/design-tokens/src/tokens.ts` and `packages/design-tokens/src/tokens.css` (paper, paper2, ink, mute, line, gutters 48/18 px, 1800 px cap, larger type ≥ 1800 px, breakpoints, ease)
-- [ ] T072 [US3] Add `eslint-plugin-rtl-friendly` 0.5.1 (`no-physical-properties` as error) to `packages/eslint-config/index.js`; add a local rule in `packages/eslint-config/rules/` only if T052 shows a gap
-- [ ] T073 [US3] Create `apps/storefront/src/app/globals.css`: Tailwind 4 theme from the tokens, logical properties only, reduced-motion base rules
-- [ ] T074 [P] [US3] Create `apps/storefront/src/app/fonts.ts` (`next/font/google`: Cormorant Garamond 300/300i/400/500, Hanken Grotesk 300/400/500, IBM Plex Sans Arabic 300/400, swap, CSS variables)
-- [ ] T075 [US3] Create `apps/storefront/src/i18n/routing.ts`, `request.ts` and `navigation.ts` (locales en/ar, `localePrefix: "always"`, detection on, `NEXT_LOCALE` cookie 1 year)
-- [ ] T076 [US3] Implement `apps/storefront/src/proxy.ts`: unsupported language-code prefix → English 404 rewrite, then `createMiddleware(routing)` (research R6, `contracts/routes.md`)
-- [ ] T077 [P] [US3] Write `apps/storefront/src/messages/en.json` and `ar.json` (Arabic drafted for Adel's review)
-- [ ] T078 [P] [US3] Implement `apps/storefront/src/lib/format/price.ts`, `src/lib/env.ts` (zod) and `src/lib/routes.ts`
-- [ ] T079 [US3] Create the content source skeleton `apps/storefront/src/content/source.ts`, `schema.ts` and `home.ts` with the `categories` key only (`NavCategory` shape from `contracts/store-api.md`, filled from the 10 starting categories), per `contracts/content-source.md`
-- [ ] T080 [P] [US3] Create UI helpers `apps/storefront/src/components/ui/Link.tsx` (route-aware), `useFocusTrap.ts`, `useReducedMotion.ts`
-- [ ] T081 [P] [US3] Implement `apps/storefront/src/components/layout/TopBar.tsx`
-- [ ] T082 [US3] Implement `apps/storefront/src/components/layout/Header.tsx` and `NavMenu.tsx` per Adel's pick in T048 (group words from categories, Bespoke, Showroom, Sale, language switch, Search, Account, Bag (0))
-- [ ] T083 [P] [US3] Implement `apps/storefront/src/components/layout/PhoneMenu.tsx` and `LanguageSwitch.tsx`
-- [ ] T084 [P] [US3] Implement `apps/storefront/src/components/layout/Newsletter.tsx` and `WhatsAppButton.tsx`
-- [ ] T085 [US3] Implement `apps/storefront/src/components/layout/Footer.tsx`
-- [ ] T086 [US3] Create `apps/storefront/src/app/[locale]/layout.tsx` (fonts, `lang`/`dir`, hreflang, top bar, header, footer, WhatsApp) and `src/app/[locale]/page.tsx` (empty main area)
-- [ ] T087 [P] [US3] Create `apps/storefront/src/app/[locale]/coming-soon/page.tsx`, `src/app/[locale]/not-found.tsx` and the English `src/app/not-found.tsx`
-- [ ] T088 [US3] Add the Playwright job (browsers cached, build then `next start`) to `.github/workflows/ci.yml`
-- [ ] T089 [US3] Add `apps/storefront/.env.example` with every storefront variable from `contracts/environment.md`
-- [ ] T090 [US3] ⏸ Adel: review the Arabic in `apps/storefront/src/messages/ar.json`; apply his corrections
-- [ ] T091 [US3] ⏸ Adel: approve header, footer and phone menu at phone and desktop in both languages (spec SC-013); note the approval date in `docs/homepage-design.md`
+- [X] T069 [US3] Scaffold Next.js 16.5.0 in `apps/storefront` (React 19.3.1, Tailwind 4.3.5, next-intl 4.16.3, zod 4.6.7, all pinned): `package.json`, `next.config.ts` (`output: "standalone"`), `tsconfig.json`, `postcss.config.mjs`
+- [X] T070 [P] [US3] Configure `apps/storefront/vitest.config.ts` (happy-dom, Testing Library, `vitest.shared.ts`, 100% per-file threshold for `src/lib/format/price.ts`) and `apps/storefront/playwright.config.ts` (en/ar projects, the four widths)
+- [X] T071 [P] [US3] Fill `packages/design-tokens/src/tokens.ts` and `packages/design-tokens/src/tokens.css` (paper, paper2, ink, mute, line, gutters 48/18 px, 1800 px cap, larger type ≥ 1800 px, breakpoints, ease)
+- [X] T072 [US3] Add `eslint-plugin-rtl-friendly` 0.5.1 (`no-physical-properties` as error) to `packages/eslint-config/index.js`; add a local rule in `packages/eslint-config/rules/` only if T052 shows a gap
+- [X] T073 [US3] Create `apps/storefront/src/app/globals.css`: Tailwind 4 theme from the tokens, logical properties only, reduced-motion base rules
+- [X] T074 [P] [US3] Create `apps/storefront/src/app/fonts.ts` (`next/font/google`: Cormorant Garamond 300/300i/400/500, Hanken Grotesk 300/400/500, IBM Plex Sans Arabic 300/400, swap, CSS variables)
+- [X] T075 [US3] Create `apps/storefront/src/i18n/routing.ts`, `request.ts` and `navigation.ts` (locales en/ar, `localePrefix: "always"`, detection on, `NEXT_LOCALE` cookie 1 year)
+- [X] T076 [US3] Implement `apps/storefront/src/proxy.ts`: unsupported language-code prefix → English 404 rewrite, then `createMiddleware(routing)` (research R6, `contracts/routes.md`)
+- [X] T077 [P] [US3] Write `apps/storefront/src/messages/en.json` and `ar.json` (Arabic drafted for Adel's review)
+- [X] T078 [P] [US3] Implement `apps/storefront/src/lib/format/price.ts`, `src/lib/env.ts` (zod) and `src/lib/routes.ts`
+- [X] T079 [US3] Create the content source skeleton `apps/storefront/src/content/source.ts`, `schema.ts` and `home.ts` with the `categories` key (`NavCategory` shape from `contracts/store-api.md`, filled from the 10 starting categories) and the site content of the shell (`SiteContent`: top bar, header links, Help links, WhatsApp and Instagram, newsletter line, payment badges; T049), per `contracts/content-source.md`
+- [X] T080 [P] [US3] Create UI helpers `apps/storefront/src/components/ui/Link.tsx` (route-aware), `useFocusTrap.ts`, `useReducedMotion.ts`
+- [X] T081 [P] [US3] Implement `apps/storefront/src/components/layout/TopBar.tsx`
+- [X] T082 [US3] Implement `apps/storefront/src/components/layout/Header.tsx` and `NavMenu.tsx` per Adel's pick in T048 (group words from categories, Bespoke, Showroom, Sale, language switch, Search, Account, Bag (0))
+- [X] T083 [P] [US3] Implement `apps/storefront/src/components/layout/PhoneMenu.tsx` and `LanguageSwitch.tsx`
+- [X] T084 [P] [US3] Implement `apps/storefront/src/components/layout/Newsletter.tsx` and `WhatsAppButton.tsx`
+- [X] T085 [US3] Implement `apps/storefront/src/components/layout/Footer.tsx`
+- [X] T086 [US3] Create `apps/storefront/src/app/[locale]/layout.tsx` (fonts, `lang`/`dir`, hreflang, top bar, header, footer, WhatsApp) and `src/app/[locale]/page.tsx` (empty main area)
+- [X] T087 [P] [US3] Create `apps/storefront/src/app/[locale]/coming-soon/page.tsx`, `src/app/[locale]/not-found.tsx` and the English `src/app/not-found.tsx`
+- [X] T088 [US3] Add the Playwright job (browsers cached, build then `next start`) to `.github/workflows/ci.yml`
+- [X] T089 [US3] Add `apps/storefront/.env.example` with every storefront variable from `contracts/environment.md`
+- [X] T090 [US3] ⏸ Adel: review the Arabic in `apps/storefront/src/messages/ar.json`; apply his corrections
+- [X] T091 [US3] ⏸ Adel: approve header, footer and phone menu at phone and desktop in both languages (spec SC-013); note the approval date in `docs/homepage-design.md`
 
 **Checkpoint**: PR 3 complete. The shell works in English and Arabic.
 

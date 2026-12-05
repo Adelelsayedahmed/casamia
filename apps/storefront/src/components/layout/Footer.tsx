@@ -1,0 +1,132 @@
+// Footer B (homepage-design.md): the newsletter; a column per group with rooms; a Shop column
+// with the other groups and the extra shop links; Help; Contact; the wordmark; then ©, the
+// payment badges and Privacy · Terms. Columns follow the admin's categories (FR-042).
+import { useLocale, useTranslations } from "next-intl";
+import type { CSSProperties } from "react";
+import { Link } from "@/components/ui/Link";
+import type { PaymentBadge } from "@/content/schema";
+import type { NavCategory, SiteLink } from "@/content/source";
+import { paths } from "@/lib/routes";
+import { LanguageSwitch } from "./LanguageSwitch";
+import { Newsletter } from "./Newsletter";
+import { badgeNames, PaymentBadgeIcon } from "./PaymentBadges";
+import { whatsAppHref } from "./WhatsAppButton";
+
+export interface FooterProps {
+  categories: NavCategory[];
+  shopLinks: SiteLink[];
+  helpLinks: SiteLink[];
+  contact: { whatsapp: string; instagram: string };
+  newsletterLine: string;
+  paymentBadges: PaymentBadge[];
+  year: number;
+}
+
+export function instagramHref(account: string): string {
+  return `https://www.instagram.com/${account}/`;
+}
+
+function Column({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <h2 className="mb-3.5 text-[12.5px] tracking-[.06em] text-mute">{title}</h2>
+      <ul className="flex flex-col gap-1.5">{children}</ul>
+    </div>
+  );
+}
+
+export function Footer(props: FooterProps) {
+  const t = useTranslations("footer");
+  const locale = useLocale();
+  const withRooms = props.categories.filter((c) => c.children.length > 0);
+  const others = props.categories.filter((c) => c.children.length === 0);
+  const external = { target: "_blank", rel: "noopener" } as const;
+  const methods = new Intl.ListFormat(locale, { type: "conjunction" }).format(
+    props.paymentBadges.map((b) => badgeNames[b]),
+  );
+
+  return (
+    <footer className="border-t border-line px-gutter-mobile pt-[70px] pb-[30px] desktop:px-gutter">
+      <div
+        style={{ "--columns": withRooms.length + 3 } as CSSProperties}
+        className="mx-auto grid max-w-content grid-cols-2 gap-x-gutter-mobile gap-y-10 text-sm desktop:grid-cols-[2fr_repeat(var(--columns),minmax(0,1fr))] desktop:gap-gutter"
+      >
+        <div className="col-span-2 desktop:col-span-1">
+          <Newsletter line={props.newsletterLine} />
+        </div>
+        {withRooms.map((group) => (
+          <Column key={group.id} title={group.name}>
+            {group.children.map((room) => (
+              <li key={room.id}>
+                <Link href={paths.category(room.handle)}>{room.name}</Link>
+              </li>
+            ))}
+          </Column>
+        ))}
+        <Column title={t("shop")}>
+          {others.map((group) => (
+            <li key={group.id}>
+              <Link href={paths.category(group.handle)}>{group.name}</Link>
+            </li>
+          ))}
+          {props.shopLinks.map((link) => (
+            <li key={link.href + link.label}>
+              <Link href={link.href}>{link.label}</Link>
+            </li>
+          ))}
+        </Column>
+        <Column title={t("help")}>
+          {props.helpLinks.map((link) => (
+            <li key={link.href + link.label}>
+              <Link href={link.href}>{link.label}</Link>
+            </li>
+          ))}
+        </Column>
+        <Column title={t("contact")}>
+          {props.contact.whatsapp !== "" && (
+            <li>
+              <a href={whatsAppHref(props.contact.whatsapp)} {...external}>
+                {t("whatsapp")}
+              </a>
+            </li>
+          )}
+          {props.contact.instagram !== "" && (
+            <li>
+              <a href={instagramHref(props.contact.instagram)} {...external}>
+                {t("instagram")}
+              </a>
+            </li>
+          )}
+          <li>
+            <Link href={paths.showroom}>{t("showroom")}</Link>
+          </li>
+          <li>
+            <LanguageSwitch />
+          </li>
+        </Column>
+      </div>
+      <p
+        aria-hidden="true"
+        className="mt-[110px] mb-[30px] text-center font-serif text-[clamp(64px,17.5vw,300px)] leading-[.8] font-light tracking-[.06em]"
+      >
+        CASAMIA
+      </p>
+      <div className="mx-auto flex max-w-content flex-wrap items-center justify-between gap-2.5 border-t border-line pt-[18px] text-[12.5px] text-mute">
+        <span>{t("copyright", { year: props.year })}</span>
+        {props.paymentBadges.length > 0 && (
+          <ul aria-label={t("payments", { methods })} className="flex flex-wrap items-center gap-2">
+            {props.paymentBadges.map((badge) => (
+              <li key={badge}>
+                <PaymentBadgeIcon badge={badge} />
+              </li>
+            ))}
+          </ul>
+        )}
+        <span>
+          <Link href={paths.privacy}>{t("privacy")}</Link> ·{" "}
+          <Link href={paths.terms}>{t("terms")}</Link>
+        </span>
+      </div>
+    </footer>
+  );
+}

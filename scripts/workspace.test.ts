@@ -100,9 +100,16 @@ describe("pnpm workspace", () => {
       }
     });
 
+    // Shared packages are used through their exports. An app (the Next storefront) is run, not
+    // imported, so it may export nothing; whatever it does export must exist.
+    if (dir.startsWith("packages/")) {
+      it("exports at least one file", () => {
+        expect(exportTargets(pkg.exports).length).toBeGreaterThan(0);
+      });
+    }
+
     it("exports only files that exist", () => {
       const targets = exportTargets(pkg.exports);
-      expect(targets.length).toBeGreaterThan(0);
       for (const target of targets) {
         expect(existsSync(join(root, dir, target)), target).toBe(true);
       }

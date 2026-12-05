@@ -142,7 +142,7 @@ with options and wait for his approval. In phase 2 this covers how governorates,
 - Newsletter: empty or invalid email shows a message in both languages; a valid one shows the
   thank-you; no network request is sent.
 - Top bar rotates lines and stops rotating with reduced motion.
-- WhatsApp button links to `wa.me/<number from env>`; hidden if the env is empty.
+- WhatsApp button links to `wa.me/<number>`, the number from the site content (admin-editable, Adel 5 Dec 2026); hidden when it is empty.
 - Playwright at 375, 768, 1440 and 2560 px in both languages: no horizontal scroll, header and
   footer visible; axe finds no serious issues.
 

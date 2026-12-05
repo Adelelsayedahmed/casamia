@@ -1,0 +1,63 @@
+{
+  "meta": {
+    "title": "Casamia",
+    "description": "Furniture made by hand in our own workshop, delivered and installed anywhere in Egypt."
+  },
+  "a11y": {
+    "skipToContent": "Skip to content",
+    "mainNav": "Main",
+    "footerNav": "Footer",
+    "announcements": "Announcements"
+  },
+  "topBar": {
+    "shopSale": "Shop the sale"
+  },
+  "header": {
+    "home": "CASAMIA, home",
+    "menu": "Menu",
+    "close": "Close",
+    "back": "Back",
+    "search": "Search",
+    "account": "Account",
+    "bag": "Bag ({count})",
+    "rooms": "{group}: rooms",
+    "all": "All {group}"
+  },
+  "language": {
+    "switchTo": "العربية",
+    "switchLabel": "اقرأ الموقع بالعربية"
+  },
+  "footer": {
+    "newsletter": "Newsletter",
+    "shop": "Shop",
+    "help": "Help",
+    "contact": "Contact",
+    "whatsapp": "WhatsApp",
+    "instagram": "Instagram",
+    "showroom": "Showroom",
+    "copyright": "© {year} Casamia",
+    "privacy": "Privacy",
+    "terms": "Terms",
+    "payments": "We accept {methods}"
+  },
+  "newsletter": {
+    "email": "Email address",
+    "subscribe": "Subscribe",
+    "empty": "Please enter your email address.",
+    "invalid": "Please enter a valid email address, like name@example.com.",
+    "thanks": "Thank you. We'll write to you when there's something new."
+  },
+  "whatsapp": {
+    "chat": "Chat with us on WhatsApp"
+  },
+  "comingSoon": {
+    "title": "Coming soon",
+    "text": "This page is still being made. Please come back soon.",
+    "home": "Back to the homepage"
+  },
+  "notFound": {
+    "title": "Page not found",
+    "text": "We couldn't find this page. It may have moved, or the address may be mistyped.",
+    "home": "Back to the homepage"
+  }
+}

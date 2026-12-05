@@ -1,0 +1,142 @@
+"use client";
+// The desktop shop words (Header A, second row) and menu B: pointing at, or tabbing to, a group
+// with rooms opens a full-width panel with one photo card per room (homepage-design.md).
+import Image from "next/image";
+import { useLocale, useTranslations } from "next-intl";
+import { useId, useState } from "react";
+import { Link } from "@/components/ui/Link";
+import type { NavCategory, SiteLink } from "@/content/source";
+import { paths } from "@/lib/routes";
+
+interface Props {
+  categories: NavCategory[];
+  links: SiteLink[];
+  onOpenChange: (open: boolean) => void;
+}
+
+export function NavMenu({ categories, links, onOpenChange }: Props) {
+  const t = useTranslations();
+  const locale = useLocale();
+  const panelId = useId();
+  const [openHandle, setOpenHandle] = useState<string | null>(null);
+  const open = categories.find((c) => c.handle === openHandle && c.children.length > 0);
+
+  function show(handle: string | null) {
+    setOpenHandle(handle);
+    onOpenChange(handle !== null);
+  }
+
+  return (
+    <nav
+      aria-label={t("a11y.mainNav")}
+      onMouseLeave={() => {
+        show(null);
+      }}
+      onKeyDown={(event) => {
+        if (event.key === "Escape") show(null);
+      }}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) show(null);
+      }}
+    >
+      <ul className="flex justify-center gap-x-7 pt-4 text-[13.5px] whitespace-nowrap">
+        {categories.map((group) => {
+          const hasRooms = group.children.length > 0;
+          const enter = () => {
+            show(hasRooms ? group.handle : null);
+          };
+          return (
+            <li key={group.id} onMouseEnter={enter} onFocus={enter}>
+              <Link
+                href={paths.category(group.handle)}
+                aria-expanded={hasRooms ? open?.handle === group.handle : undefined}
+                aria-controls={hasRooms ? panelId : undefined}
+                className={open?.handle === group.handle ? "border-b border-current" : ""}
+              >
+                {group.name}
+              </Link>
+              {open?.handle === group.handle && (
+                <div
+                  id={panelId}
+                  role="region"
+                  aria-label={t("header.rooms", { group: open.name })}
+                  className="menu-in absolute inset-x-0 top-full border-y border-line bg-paper px-gutter pt-9 pb-12 whitespace-normal text-ink"
+                >
+                  <div className="mx-auto flex max-w-content items-baseline justify-between">
+                    <p className="font-serif text-[30px] leading-none font-light">{open.name}</p>
+                    <Link
+                      href={paths.category(open.handle)}
+                      className="border-b border-current text-[13.5px]"
+                    >
+                      {t("header.all", { group: open.name.toLocaleLowerCase(locale) })}
+                    </Link>
+                  </div>
+                  <ul className="mx-auto mt-[22px] grid max-w-content grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-[18px]">
+                    {open.children.map((room) => (
+                      <li key={room.id}>
+                        <Link
+                          href={paths.category(room.handle)}
+                          className="group flex flex-col gap-3"
+                        >
+                          <RoomPhoto
+                            src={room.imageUrl}
+                            sizes="(min-width: 1800px) 20vw, 18vw"
+                            ratio="aspect-[3/4]"
+                          />
+                          <span className="text-sm">
+                            {room.name}
+                            {room.caption !== null && (
+                              <span className="block text-[13px] text-mute">{room.caption}</span>
+                            )}
+                          </span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </li>
+          );
+        })}
+        {links.map((link) => (
+          <li
+            key={link.href + link.label}
+            onMouseEnter={() => {
+              show(null);
+            }}
+            onFocus={() => {
+              show(null);
+            }}
+          >
+            <Link href={link.href}>{link.label}</Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
+/** A room's photo, or a quiet paper tile when it has none yet. */
+export function RoomPhoto({
+  src,
+  sizes,
+  ratio,
+}: {
+  src: string | null;
+  sizes: string;
+  ratio: string;
+}) {
+  return (
+    <span className={`relative block overflow-hidden bg-paper2 ${ratio}`}>
+      {src !== null && (
+        <Image
+          src={src}
+          alt=""
+          fill
+          sizes={sizes}
+          className="object-cover transition-transform duration-[1600ms] ease-casamia group-hover:scale-[1.03]"
+        />
+      )}
+    </span>
+  );
+}

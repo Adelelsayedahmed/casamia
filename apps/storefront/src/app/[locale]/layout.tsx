@@ -1,0 +1,57 @@
+// Every page's frame in one language (FR-012 to FR-016): lang and dir, fonts, top bar, header,
+// footer and WhatsApp button.
+import type { Metadata } from "next";
+import { getMessages, getTranslations } from "next-intl/server";
+import type { ReactNode } from "react";
+import { fontVariables } from "@/app/fonts";
+import { SiteShell } from "@/components/layout/SiteShell";
+import { contentSource } from "@/content/source";
+import { locales } from "@/i18n/locales";
+import { frameLocale } from "@/i18n/segment";
+import { readEnv } from "@/lib/env";
+import "../globals.css";
+
+interface Props {
+  children: ReactNode;
+  params: Promise<{ locale: string }>;
+}
+
+export function generateStaticParams() {
+  return locales.map((locale) => ({ locale }));
+}
+
+export async function generateMetadata({ params }: Omit<Props, "children">): Promise<Metadata> {
+  const locale = frameLocale((await params).locale);
+  const t = await getTranslations({ locale, namespace: "meta" });
+  const env = readEnv(process.env);
+  return {
+    metadataBase: new URL(env.siteUrl),
+    title: { default: t("title"), template: `%s · ${t("title")}` },
+    description: t("description"),
+    robots: env.siteIndexable ? undefined : { index: false, follow: false },
+  };
+}
+
+export default async function LocaleLayout({ children, params }: Props) {
+  // An address outside both languages gets the English frame; its page shows the 404.
+  const locale = frameLocale((await params).locale);
+  const [messages, t, site, categories] = await Promise.all([
+    getMessages({ locale }),
+    getTranslations({ locale, namespace: "a11y" }),
+    contentSource.getSiteContent(),
+    contentSource.getNavCategories(locale),
+  ]);
+  return (
+    <SiteShell
+      locale={locale}
+      messages={messages}
+      site={site}
+      categories={categories}
+      fontClasses={fontVariables}
+      skipLabel={t("skipToContent")}
+      year={new Date().getFullYear()}
+    >
+      {children}
+    </SiteShell>
+  );
+}

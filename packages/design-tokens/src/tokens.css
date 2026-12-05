@@ -1,0 +1,17 @@
+/* Casamia's design tokens as a Tailwind 4 theme (the same values as tokens.ts; tokens.test.ts
+   checks that they match). Imported by the storefront's globals.css. */
+@theme {
+  --color-paper: #f3efe9;
+  --color-paper2: #ebe6de;
+  --color-ink: #1d1b18;
+  --color-mute: #716b64;
+  --color-line: #d9d2c7;
+  --spacing-gutter: 48px;
+  --spacing-gutter-mobile: 18px;
+  --container-content: 1800px;
+  --breakpoint-desktop: 1001px;
+  --breakpoint-large: 1800px;
+  --text-body: 15px;
+  --text-body-large: 16.5px;
+  --ease-casamia: cubic-bezier(.22,.61,.36,1);
+}

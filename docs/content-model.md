@@ -16,4 +16,14 @@ are admin-editable; section order and layout stay in code.
 | Category sections (Rooms, Storage, Textiles & Decor; Mattresses banner and For the table if kept) | Which categories (groups and rooms) and collections exist, their order, photo, EN/AR name, visibility | Admin | Adel can add new groups, rooms and collections; nothing hard-coded. Starting structure in `docs/decisions.md`, final pick from design samples | 2026-12-05 |
 | Navigation and footer | Category (group and room) and collection links, including the header's group words | Admin | Follow the admin's categories | 2026-12-05 |
 | Reviews | Which approved reviews show on the homepage | Admin | Placeholders until the reviews module exists | 2026-12-05 |
+| Header | Made to measure, Showroom and Sale (words and links, after the category words) | Admin | Rename, reorder, add or remove; EN/AR | 2026-12-05 |
+| Header | Wordmark, Search, Account, Bag, language switch | Code | | 2026-12-05 |
+| Footer | Help links (Delivery, Payment & deposits, Made-to-measure orders, Care) | Admin | Rename, reorder, add or remove; EN/AR | 2026-12-05 |
+| Footer | Links after the groups in the Shop column (Sale) | Admin | Follows the header links answer | 2026-12-05 |
+| Footer and WhatsApp button | WhatsApp number, Instagram account | Admin | Empty hides the button or link. Was a server setting in the plan | 2026-12-05 |
+| Footer | Contact column's Showroom link and العربية switch | Code | | 2026-12-05 |
+| Footer | Newsletter line ("New pieces and fabrics, once a month.") | Admin | EN/AR | 2026-12-05 |
+| Footer | Newsletter heading, Subscribe button, thank-you and error messages | Code | | 2026-12-05 |
+| Footer | Payment badges (Visa, Mastercard, meeza, Apple Pay, valU) | Admin | Each switched on or off | 2026-12-05 |
+| Footer | "© <year> Casamia" (year updates itself), Privacy · Terms | Code | | 2026-12-05 |
 | Layout | Section order and design | Code | | 2026-12-05 |
