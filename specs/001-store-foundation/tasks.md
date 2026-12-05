@@ -1,0 +1,497 @@
+---
+description: "Task list for feature 001 – Store foundation"
+---
+
+# Tasks: Store foundation
+
+**Input**: Design documents from `specs/001-store-foundation/` (plan.md, spec.md, research.md,
+data-model.md, contracts/, quickstart.md)
+
+**Prerequisites**: plan.md, spec.md, research.md, data-model.md, contracts/
+
+**Tests**: REQUIRED. The spec (FR-055 to FR-057) and constitution V require tests in the same PR,
+written with or before the code. In each story, test tasks come first and must fail before the
+code they cover exists. Coverage ≥ 99% per workspace (100% for `src/lib/format/price.ts`). No
+skipped, weakened or mocked-away tests. When a test cannot pass honestly, stop and ask Adel.
+
+**Organization**: Tasks are grouped by user story. Each story is delivered by one of the 7
+pull requests in `docs/phases.md`.
+
+## How the task sections map to delivery phases (one PR each)
+
+`/speckit-implement Phase N only` means the delivery phase N of `docs/phases.md`. Do exactly
+these sections, then stop, commit, push and open the PR:
+
+| Delivery phase (PR) | Task sections | Task IDs |
+|---|---|---|
+| 1 – Monorepo skeleton and CI | Phase 1 Setup, Phase 2 Foundational, Phase 3 US1 | T001–T022 |
+| 2 – Medusa backend and Egypt seed | Phase 4 US2 | T023–T047 |
+| 3 – Storefront shell | Phase 5 US3 | T048–T091 |
+| 4 – Homepage part 1 | Phase 6 US4 | T092–T118 |
+| 5 – Homepage part 2 and backend connection | Phase 7 US5, Phase 8 US6 | T119–T168 |
+| 6 – Production Docker | Phase 9 US7 | T169–T188 |
+| 7 – Ship to staging | Phase 10 US8, Phase 11 Polish | T189–T207 |
+
+Every PR also: lists any improvements over the mockup for Adel; keeps `docs/content-model.md`
+and `design/PHOTO-SOURCES.md` up to date; passes CI with no skipped tests.
+
+## Format: `[ID] [P?] [Story] Description`
+
+- **[P]**: can run in parallel (different files, no dependency on an unfinished task)
+- **[Story]**: the user story (US1 … US8 from spec.md)
+- **⏸ Adel**: a gate. Show Adel the options and wait for his pick before the tasks after it.
+
+## Path conventions
+
+Monorepo per plan.md: `apps/backend/`, `apps/storefront/`, `packages/*`, `deploy/`, root configs.
+
+---
+
+## Phase 1: Setup (shared infrastructure) · PR 1
+
+**Purpose**: the empty monorepo with pinned tools (research R1–R4).
+
+- [ ] T001 Create root `package.json` (private, `"packageManager": "pnpm@12.26.0"`, `"engines": {"node": ">=24"}`, scripts `lint`, `typecheck`, `test`, `build`, `format` running `pnpm -r` in topological order) and `pnpm-workspace.yaml` (`apps/*`, `packages/*`)
+- [ ] T002 [P] Create `.node-version` (`24.23.0`) and `.npmrc` (`engine-strict=true`, `save-exact=true`)
+- [ ] T003 [P] Create `.editorconfig`, `.prettierrc` and `.prettierignore` (Prettier 3.10.2)
+- [ ] T004 [P] Create `.gitignore` (node_modules, `.next`, `.medusa`, `coverage`, Playwright reports, `.env*` except `.env.example`) and root `.env.example` with one empty section per service from `specs/001-store-foundation/contracts/environment.md`
+- [ ] T005 [P] Create placeholder workspaces `apps/storefront/package.json`, `apps/backend/package.json`, `packages/design-tokens/package.json` with `src/index.ts` exports and the four scripts, exact versions only
+
+---
+
+## Phase 2: Foundational (blocking prerequisites) · PR 1
+
+**Purpose**: shared TypeScript, lint and test settings that every later phase uses.
+
+**⚠️ CRITICAL**: no user story work starts before this phase is done.
+
+- [ ] T006 Create `packages/tsconfig/base.json` (TypeScript 6.0.3, `strict`, `noUncheckedIndexedAccess`, `noImplicitOverride`, `verbatimModuleSyntax`) and root `tsconfig.base.json` extending it; every workspace `tsconfig.json` extends it
+- [ ] T007 Create `packages/eslint-config/index.js` flat config: ESLint 10.16.0, typescript-eslint 8.74.0 type-aware rules, Prettier-compatible, plus `vitest/no-disabled-tests`, `vitest/no-focused-tests`, `jest/no-disabled-tests`, `jest/no-focused-tests` as errors (a skipped test fails lint, FR-003); root `eslint.config.js` uses it
+- [ ] T008 Create root `vitest.shared.ts` exporting the coverage settings for every Vitest workspace: v8 provider, thresholds 99 for lines, branches, functions and statements, and only the exclusions approved in `.specify/memory/constitution.md` principle V
+- [ ] T009 Create root `vitest.config.ts` for root-level scripts (`scripts/**`) using `vitest.shared.ts`
+
+**Checkpoint**: shared settings ready.
+
+---
+
+## Phase 3: User Story 1 - Every change is checked before it lands (Priority: P1) 🎯 MVP · PR 1
+
+**Goal**: a change with a lint error, type error, failing or skipped test, or broken build cannot merge.
+
+**Independent Test**: open a change with each kind of failure; each blocks the merge; a clean change passes.
+
+### Tests for User Story 1 ⚠️ write first
+
+- [ ] T010 [P] [US1] Unit test `scripts/check-node-version.test.ts`: rejects 22.21.0, 22.23.5 and 23.x with a message naming Node 24; accepts 24.0.0, 24.23.0 and 26.x
+- [ ] T011 [P] [US1] Workspace sanity test `scripts/workspace.test.ts`: every workspace `package.json` has a name and the four scripts, its `exports` resolve to existing files, and every dependency version is exact (no `^`, `~`, `*`)
+- [ ] T012 [P] [US1] Gate test `scripts/gates.test.ts`: copies fixtures from `scripts/fixtures/` into a temp workspace and asserts a non-zero exit for a lint error, a type error, a failing test, a skipped test (`it.skip`) and a failing build, and zero for the clean fixture
+- [ ] T013 [P] [US1] Sample tests `packages/design-tokens/src/index.test.ts` (Vitest) and `apps/storefront/src/index.test.ts` (Vitest) and `apps/backend/src/__tests__/index.unit.spec.ts` (Jest)
+
+### Implementation for User Story 1
+
+- [ ] T014 [US1] Implement `scripts/check-node-version.mjs` (exported pure check + CLI) and wire it as the root `preinstall` script
+- [ ] T015 [P] [US1] Create the gate fixtures in `scripts/fixtures/` (clean, lint-error, type-error, failing-test, skipped-test, build-error)
+- [ ] T016 [P] [US1] Add `vitest.config.ts` to `packages/design-tokens` and `apps/storefront` using `vitest.shared.ts`
+- [ ] T017 [P] [US1] Add `apps/backend/jest.config.js` (Jest 30.5.2, `@swc/jest`, `coverageProvider: "v8"`, thresholds 99 per research R5, approved exclusions only) and `apps/backend/package.json` test script
+- [ ] T018 [US1] Create `.github/workflows/ci.yml` on `pull_request` and push to `main`: Node from `.node-version`, Corepack pnpm, cached pnpm store, `pnpm install --frozen-lockfile`, `pnpm lint`, `pnpm typecheck`, `pnpm test` (with coverage), `pnpm build`
+- [ ] T019 [US1] Add an actionlint step to `.github/workflows/ci.yml`
+- [ ] T020 [US1] Write the developer section of root `README.md`: requirements, the five root commands, how CI gates work
+- [ ] T021 [US1] Run `pnpm install && pnpm lint && pnpm typecheck && pnpm test && pnpm build` locally (quickstart Phase 1) and commit `pnpm-lock.yaml`
+- [ ] T022 [US1] ⏸ Adel: ask him to make the `ci` check required on `main` in the GitHub branch protection (or to approve doing it with `gh api`); record the setting in `README.md`
+
+**Checkpoint**: PR 1 complete. CI is green and blocks bad changes.
+
+---
+
+## Phase 4: User Story 2 - The owner signs in to a store set up for Egypt (Priority: P1) · PR 2
+
+**Goal**: Medusa 2.23.2 backend, idempotent Egypt seed, owner login (FR-006 to FR-011).
+
+**Independent Test**: quickstart Phase 2: start DB, seed twice, sign in, see region, 27 zones and 10 categories.
+
+### Tests for User Story 2 ⚠️ write first
+
+- [ ] T023 [P] [US2] Unit test `apps/backend/src/scripts/seed-data/__tests__/categories.unit.spec.ts`: exactly 10 entries; handles unique and match `^[a-z0-9-]+$` (data-model.md `ProductCategory.handle`); ranks unique among siblings from 0 (`ProductCategory.rank`); EN `ProductCategory.name` and AR translation non-empty; the 5 rooms have `ProductCategory.parent_category_id` = furniture (D5); all `ProductCategory.is_active` true and `ProductCategory.is_internal` false
+- [ ] T024 [P] [US2] Unit test `apps/backend/src/scripts/seed-data/__tests__/governorates.unit.spec.ts`: exactly 27 entries, ISO 3166-2 codes unique (data-model.md `ServiceZone.metadata` `iso_code`, `GeoZone.province_code`), English `ServiceZone.name` and Arabic `name_ar` non-empty
+- [ ] T025 [P] [US2] Unit test `apps/backend/src/config/__tests__/modules.unit.spec.ts`: with `REDIS_URL` the Redis event bus, workflow engine, locking and cache modules are registered; without it none are; `WORKER_MODE` and `ADMIN_DISABLED` map to `workerMode` and `admin.disable`
+- [ ] T026 [P] [US2] Integration test `apps/backend/integration-tests/http/seed.spec.ts` (calls `runSeed` in-process inside `medusaIntegrationTestRunner`, never through a child process, so coverage counts): on an empty DB the seed creates the store (EGP), sales channel, publishable key, region Egypt, stock location "Workshop", fulfillment set with 27 service zones, 10 categories with `ar-EG` translations and the owner (SC-008)
+- [ ] T027 [P] [US2] Integration test in `apps/backend/integration-tests/http/seed-idempotent.spec.ts` (calls `runSeed` in-process): running the seed 2 and 3 times keeps every count; with partial data only the missing parts are added; without `ADMIN_EMAIL` or `ADMIN_PASSWORD` it fails with a clear message and writes nothing
+- [ ] T028 [P] [US2] Integration test `apps/backend/integration-tests/http/store-categories.spec.ts` per `contracts/store-api.md` "Phase 2 check": with the key, groups in rank order and rooms as children of furniture; `x-medusa-locale: ar-EG` returns Arabic names; without the key the request is refused (FR-009)
+- [ ] T029 [P] [US2] Integration test `apps/backend/integration-tests/http/auth.spec.ts`: the owner signs in with the right password and is refused with a wrong one
+
+### Implementation for User Story 2
+
+- [ ] T030 [US2] Scaffold Medusa 2.23.2 in `apps/backend` (all `@medusajs/*` pinned to 2.23.2), trim the starter's demo code, keep `src/api`, `src/scripts`, `src/workflows`, `src/admin`
+- [ ] T031 [P] [US2] Create `docker-compose.dev.yml` at the root: Postgres 16 and Redis 7 with health checks and named volumes
+- [ ] T032 [P] [US2] Create `apps/backend/.env.example` with every backend variable from `contracts/environment.md`
+- [ ] T033 [US2] Implement `apps/backend/src/config/modules.ts` (pure builder of the module list, worker mode and admin flag, research R9) and `apps/backend/medusa-config.ts` that only calls it with `process.env`
+- [ ] T034 [P] [US2] Create `apps/backend/src/scripts/seed-data/categories.ts`: the 10 starting categories from data-model.md "Starting categories" (`ProductCategory.handle`, `.name`, `.rank`, `.parent_category_id`, `.is_active`, `.is_internal`) with Arabic names for the `ar-EG` translation (D1)
+- [ ] T035 [P] [US2] Create `apps/backend/src/scripts/seed-data/governorates.ts`: the 27 governorates (ISO code, EN name, AR name) per data-model.md "Governorates" and D4
+- [ ] T036 [US2] Implement create-if-missing steps in `apps/backend/src/workflows/seed/ensure-store.ts`, `ensure-sales-channel.ts`, `ensure-publishable-key.ts`, `ensure-region.ts` and `ensure-stock-location.ts` using `@medusajs/core-flows` workflows, each looking up by a stable key first
+- [ ] T037 [US2] Implement `apps/backend/src/workflows/seed/ensure-delivery-zones.ts`: fulfillment set "Egypt delivery" (type shipping) with one service zone per governorate (`ServiceZone.name`, `ServiceZone.metadata` per data-model.md D4) and one province geo zone each (`GeoZone.province_code`); no shipping options or fees
+- [ ] T038 [US2] Implement `apps/backend/src/workflows/seed/ensure-categories.ts` (tree per D5, parents before children) and `ensure-translations.ts` (`ar-EG` translations of `ProductCategory.name` through the Translation Module, D1)
+- [ ] T039 [US2] Implement `apps/backend/src/workflows/seed/ensure-owner.ts`: owner user and email/password auth identity from `ADMIN_EMAIL` / `ADMIN_PASSWORD`
+- [ ] T040 [US2] Implement `apps/backend/src/scripts/seed.ts`: export `runSeed(container)`, which does all the work; the default export used by `medusa exec` only calls it. `runSeed` checks owner credentials before any write, runs the ensure steps in order, prints the publishable key and "nothing to add" when nothing changed; add `"seed": "medusa exec ./src/scripts/seed.ts"` to `apps/backend/package.json`
+- [ ] T041 [US2] Add `apps/backend/integration-tests/setup.js` (MetadataStorage clear) and the `test:integration:http` / `test:unit` scripts per research R5
+- [ ] T042 [US2] Add Postgres 16 and Redis 7 service containers and the backend integration test step to `.github/workflows/ci.yml`
+- [ ] T043 [US2] Add a test that boots the backend with Redis modules (`REDIS_URL` set) and in-memory (unset) in `apps/backend/integration-tests/http/boot.spec.ts`
+- [ ] T044 [US2] Document backend dev commands (quickstart Phase 2) in `apps/backend/README.md`
+- [ ] T045 [US2] Run quickstart Phase 2 by hand: admin at `http://localhost:9000/app` shows region, zones and categories with Arabic translations
+- [ ] T046 [US2] Confirm backend coverage ≥ 99% in `apps/backend/coverage/` and fix gaps with real tests only
+- [ ] T047 [US2] ⏸ Adel: show him the 10 categories and Arabic names in the admin for review; apply his corrections to `apps/backend/src/scripts/seed-data/categories.ts`
+
+**Checkpoint**: PR 2 complete. The owner can sign in to a store set up for Egypt.
+
+---
+
+## Phase 5: User Story 3 - A visitor gets the site in their language (Priority: P1) · PR 3
+
+**Goal**: the bilingual, RTL-ready storefront shell (FR-012 to FR-026).
+
+**Independent Test**: quickstart Phase 3: redirects, language switch, phone menu, 404, at 375/768/1440/2560 px in both languages.
+
+### Gates
+
+- [ ] T048 [US3] ⏸ Adel: show design samples (screenshots or sketches) of the header and its menus with the starting words, including how Furniture shows its rooms and Bespoke vs "Made to measure" vs "Custom"; also the footer and phone menu. Record his picks in `docs/homepage-design.md`
+- [ ] T049 [US3] ⏸ Adel: for every text, link and setting in the top bar, header, footer, newsletter and WhatsApp button, ask admin-editable or fixed; record answers in `docs/content-model.md`
+
+### Tests for User Story 3 ⚠️ write first
+
+- [ ] T050 [P] [US3] Proxy unit test `apps/storefront/src/proxy.test.ts`: every row of `contracts/routes.md` "Language negotiation" (cookie wins, `ar*` → `/ar`, others → `/en`, no-locale paths keep path and query, `/fr/...` and `/en-gb/x` → English 404 without redirect, invalid cookie ignored)
+- [ ] T051 [P] [US3] Messages test `apps/storefront/src/messages/messages.test.ts`: same keys in `en.json` and `ar.json`, no empty strings, no "Cairo" (case ignored) in either (FR-017, FR-018)
+- [ ] T052 [P] [US3] RTL lint fixture test `packages/eslint-config/test/rtl.test.ts`: physical classes (`ml-4`, `pr-2`, `left-0`, `text-left`, `border-l`, `rounded-r-md`) error; logical ones pass (research R8)
+- [ ] T053 [P] [US3] CSS logical-property test `apps/storefront/src/app/css.test.ts`: no `left`, `right`, `margin-left`, `padding-right` etc. in `src/**/*.css`
+- [ ] T054 [P] [US3] Price formatter test `apps/storefront/src/lib/format/price.test.ts`: "EGP 48,000" / "48,000 ج.م", zero, EGP 1,250,000, rejects non-integers (100% coverage, FR-019)
+- [ ] T055 [P] [US3] Env test `apps/storefront/src/lib/env.test.ts`: valid settings parse; WhatsApp number and Instagram handle optional
+- [ ] T056 [P] [US3] Routes test `apps/storefront/src/lib/routes.test.ts`: built pages link to themselves, all others to `/{locale}/coming-soon` (FR-026)
+- [ ] T057 [P] [US3] Design tokens test `packages/design-tokens/src/tokens.test.ts`: token values match `docs/homepage-design.md` "Tokens" and the CSS variables file matches the TS values
+- [ ] T058 [P] [US3] TopBar test `apps/storefront/src/components/layout/TopBar.test.tsx`: shows the sale line, rotates lines on a timer (fake timers), does not rotate with reduced motion
+- [ ] T059 [P] [US3] Header test `apps/storefront/src/components/layout/Header.test.tsx`: transparent at top, solid after scroll; group words come from the categories in rank order; a renamed category shows its new name; Search, Account, Bag (0), language switch present
+- [ ] T060 [P] [US3] PhoneMenu test `apps/storefront/src/components/layout/PhoneMenu.test.tsx`: opens full screen, traps focus, closes on Escape and on link click, returns focus to "Menu"
+- [ ] T061 [P] [US3] LanguageSwitch test `apps/storefront/src/components/layout/LanguageSwitch.test.tsx`: links to the same path in the other locale and sets `NEXT_LOCALE`
+- [ ] T062 [P] [US3] Newsletter test `apps/storefront/src/components/layout/Newsletter.test.tsx`: empty and invalid email show a message in both languages; valid email shows the thank-you; no network request (data-model.md Newsletter sign-up.email, FR-024)
+- [ ] T063 [P] [US3] WhatsAppButton test `apps/storefront/src/components/layout/WhatsAppButton.test.tsx`: links to `wa.me/<number>`; hidden when the number is empty; Instagram link follows the same rule (FR-025)
+- [ ] T064 [P] [US3] Footer test `apps/storefront/src/components/layout/Footer.test.tsx`: newsletter, Shop column from categories, Help and Contact columns, wordmark, "© <year> Casamia", 5 payment badges, Privacy · Terms; no dead links
+- [ ] T065 [P] [US3] Layout test `apps/storefront/src/app/[locale]/layout.test.tsx`: `<html lang dir>` is `en`/`ltr` and `ar`/`rtl`; hreflang alternates present
+- [ ] T066 [P] [US3] Playwright `apps/storefront/e2e/shell.spec.ts`: redirects, language switch keeps the page, `/fr/x` English 404, `/en/unknown` and `/ar/unknown` branded 404 in that language, coming-soon page, header 3 to 8 groups fit at 1440 and 2560 px without wrapping
+- [ ] T067 [P] [US3] Playwright `apps/storefront/e2e/responsive.spec.ts`: at 375, 768, 1440, 2560 px in en and ar, no horizontal scroll, header and footer visible; axe finds no serious or critical issues (SC-002, SC-004)
+- [ ] T068 [P] [US3] Playwright `apps/storefront/e2e/links.spec.ts`: follows every `<a href>` on the homepage, header, footer and phone menu in en and ar; each reaches a built page, a section of the page or the coming-soon page with status 200 (FR-026, `contracts/routes.md`)
+
+### Implementation for User Story 3
+
+- [ ] T069 [US3] Scaffold Next.js 16.5.0 in `apps/storefront` (React 19.3.1, Tailwind 4.3.5, next-intl 4.16.3, zod 4.6.7, all pinned): `package.json`, `next.config.ts` (`output: "standalone"`), `tsconfig.json`, `postcss.config.mjs`
+- [ ] T070 [P] [US3] Configure `apps/storefront/vitest.config.ts` (happy-dom, Testing Library, `vitest.shared.ts`, 100% per-file threshold for `src/lib/format/price.ts`) and `apps/storefront/playwright.config.ts` (en/ar projects, the four widths)
+- [ ] T071 [P] [US3] Fill `packages/design-tokens/src/tokens.ts` and `packages/design-tokens/src/tokens.css` (paper, paper2, ink, mute, line, gutters 48/18 px, 1800 px cap, larger type ≥ 1800 px, breakpoints, ease)
+- [ ] T072 [US3] Add `eslint-plugin-rtl-friendly` 0.5.1 (`no-physical-properties` as error) to `packages/eslint-config/index.js`; add a local rule in `packages/eslint-config/rules/` only if T052 shows a gap
+- [ ] T073 [US3] Create `apps/storefront/src/app/globals.css`: Tailwind 4 theme from the tokens, logical properties only, reduced-motion base rules
+- [ ] T074 [P] [US3] Create `apps/storefront/src/app/fonts.ts` (`next/font/google`: Cormorant Garamond 300/300i/400/500, Hanken Grotesk 300/400/500, IBM Plex Sans Arabic 300/400, swap, CSS variables)
+- [ ] T075 [US3] Create `apps/storefront/src/i18n/routing.ts`, `request.ts` and `navigation.ts` (locales en/ar, `localePrefix: "always"`, detection on, `NEXT_LOCALE` cookie 1 year)
+- [ ] T076 [US3] Implement `apps/storefront/src/proxy.ts`: unsupported language-code prefix → English 404 rewrite, then `createMiddleware(routing)` (research R6, `contracts/routes.md`)
+- [ ] T077 [P] [US3] Write `apps/storefront/src/messages/en.json` and `ar.json` (Arabic drafted for Adel's review)
+- [ ] T078 [P] [US3] Implement `apps/storefront/src/lib/format/price.ts`, `src/lib/env.ts` (zod) and `src/lib/routes.ts`
+- [ ] T079 [US3] Create the content source skeleton `apps/storefront/src/content/source.ts`, `schema.ts` and `home.ts` with the `categories` key only (`NavCategory` shape from `contracts/store-api.md`, filled from the 10 starting categories), per `contracts/content-source.md`
+- [ ] T080 [P] [US3] Create UI helpers `apps/storefront/src/components/ui/Link.tsx` (route-aware), `useFocusTrap.ts`, `useReducedMotion.ts`
+- [ ] T081 [P] [US3] Implement `apps/storefront/src/components/layout/TopBar.tsx`
+- [ ] T082 [US3] Implement `apps/storefront/src/components/layout/Header.tsx` and `NavMenu.tsx` per Adel's pick in T048 (group words from categories, Bespoke, Showroom, Sale, language switch, Search, Account, Bag (0))
+- [ ] T083 [P] [US3] Implement `apps/storefront/src/components/layout/PhoneMenu.tsx` and `LanguageSwitch.tsx`
+- [ ] T084 [P] [US3] Implement `apps/storefront/src/components/layout/Newsletter.tsx` and `WhatsAppButton.tsx`
+- [ ] T085 [US3] Implement `apps/storefront/src/components/layout/Footer.tsx`
+- [ ] T086 [US3] Create `apps/storefront/src/app/[locale]/layout.tsx` (fonts, `lang`/`dir`, hreflang, top bar, header, footer, WhatsApp) and `src/app/[locale]/page.tsx` (empty main area)
+- [ ] T087 [P] [US3] Create `apps/storefront/src/app/[locale]/coming-soon/page.tsx`, `src/app/[locale]/not-found.tsx` and the English `src/app/not-found.tsx`
+- [ ] T088 [US3] Add the Playwright job (browsers cached, build then `next start`) to `.github/workflows/ci.yml`
+- [ ] T089 [US3] Add `apps/storefront/.env.example` with every storefront variable from `contracts/environment.md`
+- [ ] T090 [US3] ⏸ Adel: review the Arabic in `apps/storefront/src/messages/ar.json`; apply his corrections
+- [ ] T091 [US3] ⏸ Adel: approve header, footer and phone menu at phone and desktop in both languages (spec SC-013); note the approval date in `docs/homepage-design.md`
+
+**Checkpoint**: PR 3 complete. The shell works in English and Arabic.
+
+---
+
+## Phase 6: User Story 4 - A visitor browses the homepage (Priority: P2) · PR 4
+
+**Goal**: hero, sale banner, category sections, the proposed new spots and "Picked for you" (FR-027 to FR-031, FR-037 to FR-039).
+
+**Independent Test**: quickstart Phase 4: compare each section with the approved design in both languages, with and without reduced motion.
+
+### Gates
+
+- [ ] T092 [US4] ⏸ Adel: show samples of the hero, sale banner, Rooms grid with 3, 5 and 6 cards, Storage, Textiles & Decor, Picked for you, and the Mattresses banner and "For the table"; he picks whether each new spot stays and where. Record in `docs/homepage-design.md`
+- [ ] T093 [US4] ⏸ Adel: ask admin-editable or fixed for every item in these sections; record in `docs/content-model.md`
+
+### Tests for User Story 4 ⚠️ write first
+
+- [ ] T094 [P] [US4] Content test `apps/storefront/src/content/home.test.ts`: `home.ts` passes the zod schema and every image path exists in `public/` (data-model.md Homepage content, `contracts/content-source.md`)
+- [ ] T095 [P] [US4] Dates test `apps/storefront/src/lib/dates.test.ts`: sale shows through the end date and is gone from 00:00 the next day, Egypt time, around midnight; null end date → always shows with no date text (data-model.md Homepage content `sale.endDate`, FR-029)
+- [ ] T096 [P] [US4] Hero test `apps/storefront/src/components/home/Hero.test.tsx`: 4 slides, only the first has `priority`, counter 01/04, advances on the timer, pauses when the tab is hidden, still with reduced motion
+- [ ] T097 [P] [US4] SaleBanner test `apps/storefront/src/components/home/SaleBanner.test.tsx`: 3 photos and copy, end date text only when set; with a past end date the banner and the TopBar sale line are not rendered; static with reduced motion
+- [ ] T098 [P] [US4] CardSection test `apps/storefront/src/components/home/CardSection.test.tsx`: 0 cards hides the section; 1 to 8 cards render with captions and links; piece count shown only when above zero; missing photo or Arabic name falls back (FR-030, FR-043)
+- [ ] T099 [P] [US4] FeatureBanner test `apps/storefront/src/components/home/FeatureBanner.test.tsx`: one photo, one line, a link to Mattresses, both languages (only if kept in T092)
+- [ ] T100 [P] [US4] PickedForYou test `apps/storefront/src/components/home/PickedForYou.test.tsx`: name, material, price "EGP 48,000" / "48,000 ج.م"
+- [ ] T101 [P] [US4] Homepage test `apps/storefront/src/app/[locale]/page.test.tsx`: section order matches `docs/homepage-design.md`; every image has alt text in both languages (FR-037)
+- [ ] T102 [P] [US4] Playwright `apps/storefront/e2e/home-part1.spec.ts`: sale banner grows from inset to full width on scroll; reduced motion stops every movement; visual snapshots of each section at 375 and 1440 px in en and ar
+- [ ] T103 [P] [US4] Playwright `apps/storefront/e2e/lcp.spec.ts`: on throttled mobile the hero image is the LCP element and LCP < 2.5 s (SC-003)
+
+### Implementation for User Story 4
+
+- [ ] T104 [US4] Extend `apps/storefront/src/content/schema.ts` and `home.ts` with top bar, hero, sale, pickedForYou and reviews per `contracts/content-source.md` and data-model.md Homepage content (`sale.endDate` nullable)
+- [ ] T105 [P] [US4] Copy the placeholder photos used by these sections from `design/img/` to `apps/storefront/public/img/` and list any new ones in `design/PHOTO-SOURCES.md`
+- [ ] T106 [P] [US4] Implement `apps/storefront/src/lib/dates.ts` (Egypt-time day logic with the clock passed in, research R13)
+- [ ] T107 [P] [US4] Implement `apps/storefront/src/components/home/Hero.tsx`
+- [ ] T108 [P] [US4] Implement `apps/storefront/src/components/home/SaleBanner.tsx` and the sale-line rule in `src/components/layout/TopBar.tsx`
+- [ ] T109 [P] [US4] Implement `apps/storefront/src/components/home/CardSection.tsx` (head row, grid for any count, captions, fallbacks)
+- [ ] T110 [P] [US4] Implement `apps/storefront/src/components/home/FeatureBanner.tsx` (Mattresses banner, if kept)
+- [ ] T111 [P] [US4] Implement `apps/storefront/src/components/home/PickedForYou.tsx`
+- [ ] T112 [US4] Compose the sections in `apps/storefront/src/app/[locale]/page.tsx` in Adel's order, reading categories by `homeSection` (rooms, storage, table, textiles_decor, mattress_banner; data-model.md D3) from the content source
+- [ ] T113 [US4] Add the homepage section-key enum `apps/storefront/src/content/sections.ts` holding only the sections Adel kept in T092
+- [ ] T114 [US4] Add a Lighthouse CI (or LCP check) step for the homepage to `.github/workflows/ci.yml`
+- [ ] T115 [US4] ⏸ Adel: approve the visual snapshot baselines in `apps/storefront/e2e/__snapshots__/`
+- [ ] T116 [US4] ⏸ Adel: review new Arabic copy in `apps/storefront/src/messages/ar.json` and `src/content/home.ts`
+- [ ] T117 [US4] Confirm storefront coverage ≥ 99% and 100% for `src/lib/format/price.ts`
+- [ ] T118 [US4] ⏸ Adel: approve these sections on desktop and phone in both languages; note the approval date in `docs/homepage-design.md`
+
+**Checkpoint**: PR 4 complete. Homepage part 1 is approved.
+
+---
+
+## Phase 7: User Story 5 - A visitor books a free consultation and finds the showroom (Priority: P2) · PR 5
+
+**Goal**: made-to-measure banner, designer spread, booking drawer, showroom, reviews (FR-032 to FR-036, FR-038).
+
+**Independent Test**: quickstart Phase 5: drawer from every link, empty/bad/valid submits in both languages; reviews with 0, 1 and many.
+
+### Gates
+
+- [ ] T119 [US5] ⏸ Adel: show samples of the made-to-measure banner, designer spread, booking drawer and showroom, and 2 to 3 quiet layouts for the reviews section; record picks in `docs/homepage-design.md`
+- [ ] T120 [US5] ⏸ Adel: ask admin-editable or fixed for every item in these sections; record in `docs/content-model.md`
+
+### Tests for User Story 5 ⚠️ write first
+
+- [ ] T121 [P] [US5] Phone test `apps/storefront/src/lib/phone.test.ts`: accepts 10/11/12/15 prefixes with `+20`, `0020`, leading 0, spaces, dashes; rejects other prefixes and lengths; returns E.164 (data-model.md Consultation request.mobile, research R14)
+- [ ] T122 [P] [US5] Booking days test in `apps/storefront/src/lib/dates.test.ts`: the next 12 days from tomorrow without Fridays, Egypt time; times 11:00, 13:00, 15:00, 17:00, 19:00 (data-model.md Consultation request.day, .time)
+- [ ] T123 [P] [US5] BookingDrawer test `apps/storefront/src/components/booking/BookingDrawer.test.tsx`: opens from every "Book a free consultation" link; focus trapped; closes on Escape, the dimmed background and Close; name and valid mobile required; email optional but validated; messages in both languages; thank-you shows first name, place, day, time and mobile; no network request (data-model.md Consultation request fields, FR-033, FR-034)
+- [ ] T124 [P] [US5] MadeToMeasure and DesignerSpread tests `apps/storefront/src/components/home/MadeToMeasure.test.tsx` and `DesignerSpread.test.tsx`: photo + one line only; quote, text, button
+- [ ] T125 [P] [US5] Showroom test `apps/storefront/src/components/home/Showroom.test.tsx`: title, line, photo, address and hours from configuration in both languages, placeholders when unset
+- [ ] T126 [P] [US5] Reviews test `apps/storefront/src/components/home/Reviews.test.tsx`: hidden with 0, renders 1 and many, long text wraps, Arabic reviews `dir="rtl"`, names or initials only (data-model.md Review, FR-036)
+- [ ] T127 [P] [US5] Playwright `apps/storefront/e2e/home-part2.spec.ts`: full-page en and ar at 375 and 1440 px; booking a consultation completes in at most 4 steps with only the required answers (SC-012); `e2e/links.spec.ts` passes on the full homepage; reduced motion → nothing moves anywhere; keyboard-only walk reaches every link and button with visible focus; axe clean (SC-004, SC-007, SC-012)
+
+### Implementation for User Story 5
+
+- [ ] T128 [P] [US5] Implement `apps/storefront/src/lib/phone.ts` and the booking-day functions in `src/lib/dates.ts`
+- [ ] T129 [P] [US5] Implement `apps/storefront/src/components/home/MadeToMeasure.tsx` and `DesignerSpread.tsx`
+- [ ] T130 [US5] Implement `apps/storefront/src/components/booking/BookingDrawer.tsx`, `DayPicker.tsx` and `fields.tsx`, opened from a shared provider in `src/components/booking/BookingProvider.tsx`
+- [ ] T131 [P] [US5] Implement `apps/storefront/src/components/home/Showroom.tsx` (settings from `src/lib/env.ts`)
+- [ ] T132 [P] [US5] Implement `apps/storefront/src/components/home/Reviews.tsx` reading placeholder reviews from the content source
+- [ ] T133 [US5] Add these sections to `apps/storefront/src/app/[locale]/page.tsx` in the order of `docs/homepage-design.md` (reviews just before the footer)
+- [ ] T134 [P] [US5] Copy their placeholder photos to `apps/storefront/public/img/` and update `design/PHOTO-SOURCES.md`
+- [ ] T135 [US5] Audit every animated component for `prefers-reduced-motion` (FR-038) in `apps/storefront/src/components/`
+- [ ] T136 [US5] ⏸ Adel: review the Arabic of the new copy in `apps/storefront/src/messages/ar.json`
+- [ ] T137 [US5] ⏸ Adel: time one real booking on his phone; record the time in `specs/001-store-foundation/checklists/success-criteria.md` (SC-012)
+
+**Checkpoint**: the second half of the homepage works on the content file.
+
+---
+
+## Phase 8: User Story 6 - The owner's categories and collections drive the storefront (Priority: P2) · PR 5
+
+**Goal**: categories and collections come from the admin with photos and Arabic names, with the saved-copy fallback (FR-040 to FR-043, SC-005, SC-006).
+
+**Independent Test**: create, reorder, hide and delete a category and a collection in the admin; check homepage, nav, footer in both languages; stop the backend and reload.
+
+### Tests for User Story 6 ⚠️ write first
+
+- [ ] T138 [P] [US6] Module test `apps/backend/src/modules/category-media/__tests__/service.spec.ts` (`moduleIntegrationTestRunner`): create, update, delete a `CategoryImage` with `CategoryImage.url`, `CategoryImage.file_id`, `CategoryImage.alt_en`, `CategoryImage.alt_ar` per data-model.md D2
+- [ ] T139 [P] [US6] Integration test `apps/backend/integration-tests/http/category-media.spec.ts`: an image linked to a category and to a collection comes back on the Store API read used by the storefront (`contracts/store-api.md`); deleting the category removes the link
+- [ ] T140 [P] [US6] Integration test `apps/backend/integration-tests/http/admin-categories.spec.ts`: through the Admin API create a room with photo, `ar-EG` name, caption (`ProductCategory.description`) and `ProductCategory.metadata` `home_section`; reorder (`ProductCategory.rank`), hide (`ProductCategory.is_active`), delete; the Store API reflects each change; a collection with an `ar-EG` `ProductCollection.title` (D1) and `ProductCollection.metadata` `rank` and `hidden` (data-model.md D3)
+- [ ] T141 [P] [US6] Catalogue reader test `apps/storefront/src/lib/catalog/navigation.test.ts` (fake timers, fake fetch): sends the publishable key and `x-medusa-locale`; validates with zod (invalid → failure); sorts by rank at each level; drops hidden collections and sorts by `metadata.rank` then title; unknown `home_section` → null; fresh copy for 5 min; refetch after TTL; 2.5 s timeout counts as down; on failure returns the last good copy, else "unavailable"; logs once per outage (research R11, data-model.md state transitions)
+- [ ] T142 [P] [US6] Section fallback test `apps/storefront/src/app/[locale]/page.fallback.test.tsx`: with "unavailable", category and collection cards and links are left out of the homepage, header and footer and every other section renders (FR-042)
+- [ ] T143 [P] [US6] Source scan test `apps/storefront/src/content/no-categories.test.ts`: after this phase the storefront source contains no list of category handles or names (FR-042)
+- [ ] T144 [P] [US6] Playwright `apps/storefront/e2e/catalogue.spec.ts` against a running backend: a category created through the Admin API appears on homepage, nav and footer in en and ar after the cache expires (test TTL via setting); stop the backend → page renders from the saved copy; restart the storefront with the backend stopped → cards and links left out, rest of the page shows
+
+### Implementation for User Story 6
+
+- [ ] T145 [US6] Create the `category_media` module in `apps/backend/src/modules/category-media/` (`models/category-image.ts` with data-model.md `CategoryImage.url`, `.file_id`, `.alt_en`, `.alt_ar`; `service.ts`; `index.ts`) and generate its migration
+- [ ] T146 [US6] Create module links `apps/backend/src/links/category-image.ts` (ProductCategory 1-to-1) and `apps/backend/src/links/collection-image.ts` (ProductCollection 1-to-1)
+- [ ] T147 [US6] Register the module and the S3 file provider (R2, from `S3_*`; local file provider when unset) in `apps/backend/src/config/modules.ts`, with tests added to `src/config/__tests__/modules.unit.spec.ts`
+- [ ] T148 [US6] Expose the linked image on the Store API: allow the image relation in `fields` through `apps/backend/src/api/middlewares.ts`, or if Medusa refuses linked fields there, add `apps/backend/src/api/store/navigation/route.ts`; update `contracts/store-api.md` to match
+- [ ] T149 [US6] Admin API routes for the widget: `apps/backend/src/api/admin/category-images/route.ts` (upload via the file module, set, delete) with validation
+- [ ] T150 [US6] Admin widget `apps/backend/src/admin/widgets/category-image.tsx` on the category and collection detail pages: upload/replace/remove photo, EN/AR alt text, and a select for `metadata.home_section` (data-model.md D3); collection widget also edits `metadata.rank` and `metadata.hidden`
+- [ ] T151 [US6] Widget tests `apps/backend/src/admin/widgets/__tests__/category-image.unit.spec.tsx` (Jest + Testing Library): upload, replace, remove, section select
+- [ ] T152 [US6] Add the S3 variables to `apps/backend/.env.example`
+- [ ] T153 [US6] Implement `apps/storefront/src/lib/catalog/navigation.ts` (fills `productCount` per `contracts/store-api.md`; server-only, `@medusajs/js-sdk` 2.23.2, zod, TTL + last good copy + timeout + log once) and `src/lib/catalog/schema.ts`
+- [ ] T154 [US6] Switch the header, phone menu, footer and homepage card sections to `src/lib/catalog/navigation.ts`; homepage renders per request (`await connection()`) in `apps/storefront/src/app/[locale]/page.tsx` and `layout.tsx`
+- [ ] T155 [US6] Delete the `categories` key from `apps/storefront/src/content/home.ts`, `schema.ts` and `source.ts`
+- [ ] T156 [US6] Add `MEDUSA_BACKEND_URL` and `MEDUSA_PUBLISHABLE_KEY` handling to `apps/storefront/src/lib/env.ts` and `.env.example`
+- [ ] T157 [US6] Add a CI job in `.github/workflows/ci.yml` that seeds the backend and runs `apps/storefront/e2e/catalogue.spec.ts` against it
+- [ ] T158 [US6] ⏸ Adel: in the admin, set photos, captions, Arabic names and homepage sections for the starting categories (or approve the agent doing it with the placeholder photos); create Shoe cabinets and Bookcases as child categories of Storage (D6)
+- [ ] T159 [US6] Confirm coverage ≥ 99% in `apps/backend/coverage/` and `apps/storefront/coverage/`; fix gaps with real tests only
+- [ ] T160 [US6] Run `specs/001-store-foundation/quickstart.md` Phase 5 by hand, including backend-stopped checks
+
+### PR 5 close-out
+
+- [ ] T161 [US6] Full-page review: section order, spacing and motion against `docs/homepage-design.md` at 375, 768, 1440 and 2560 px in both languages
+- [ ] T162 [P] [US6] Update `docs/content-model.md` with every answer from T093, T120 and the catalogue items
+- [ ] T163 [P] [US6] Update `docs/homepage-design.md` with the final section order and any new design choices
+- [ ] T164 [P] [US6] Check `design/PHOTO-SOURCES.md` lists every photo in `apps/storefront/public/img/` (add a test `apps/storefront/src/content/photo-sources.test.ts` that compares the two)
+- [ ] T165 [US6] List improvements over the mockup for Adel in the PR description and in `docs/homepage-design.md`
+- [ ] T166 [US6] Run the whole test suite with coverage locally; no skipped tests
+- [ ] T167 [US6] ⏸ Adel: approve the whole homepage on desktop and phone in both languages (SC-013); note it in `docs/homepage-design.md`
+- [ ] T168 [US6] ⏸ Adel: confirm the page still renders with the backend stopped and nothing moves with reduced motion (phase 5 "done when")
+
+**Checkpoint**: PR 5 complete. The homepage is approved and driven by the admin.
+
+---
+
+## Phase 9: User Story 7 - The engineer runs the whole store from one portable package (Priority: P3) · PR 6
+
+**Goal**: production images, one compose file, HTTPS, nightly backups and restore (FR-044 to FR-049).
+
+**Independent Test**: quickstart Phase 6.
+
+### Tests for User Story 7 ⚠️ write first
+
+- [ ] T169 [P] [US7] Smoke test `deploy/tests/smoke.test.ts` (Vitest): with the compose stack up, every service healthy; storefront 200; admin 200; Store API categories 200 through Caddy
+- [ ] T170 [P] [US7] Worker test in `deploy/tests/worker.test.ts`: the worker container does not serve `/app`; the server does (FR-046)
+- [ ] T171 [P] [US7] Env fail-fast test `deploy/tests/env.test.ts`: removing each required variable makes that container exit with a message naming it (FR-047)
+- [ ] T172 [P] [US7] Backup test `deploy/tests/backup.test.ts` against Postgres and MinIO: produces a valid gzip dump with a dated name; deletes objects older than 30 days (back-dated objects) and keeps newer ones; `restore.sh` into an empty database gives the same row count in every table (SC-009)
+- [ ] T173 [P] [US7] Image test `deploy/tests/images.test.ts`: both images build for amd64 and arm64 and run as a non-root user
+
+### Implementation for User Story 7
+
+- [ ] T174 [P] [US7] Create `apps/storefront/Dockerfile` (multi-stage, `node:24.23.0-bookworm-slim`, standalone output, user `node`)
+- [ ] T175 [P] [US7] Create `apps/backend/Dockerfile` (multi-stage, `medusa build`, production install, user `node`) and `apps/backend/docker-entrypoint.sh` (checks required env, runs `db:migrate` only when `WORKER_MODE=server`, then `medusa start`)
+- [ ] T176 [P] [US7] Create `apps/storefront/docker-entrypoint.sh` (checks required env, starts `server.js`)
+- [ ] T177 [US7] Create `deploy/docker-compose.yml`: caddy, storefront, medusa-server, medusa-worker, postgres, redis, backup; named volumes; health checks; images from GHCR by `IMAGE_TAG`
+- [ ] T178 [P] [US7] Create `deploy/Caddyfile` with `SITE_HOST`, `ADMIN_HOST`, `API_HOST` site blocks and automatic HTTPS
+- [ ] T179 [P] [US7] Create `deploy/backup/Dockerfile` (postgres 16 client, rclone, supercronic), `deploy/backup/backup.sh`, `deploy/backup/restore.sh`, `deploy/backup/crontab`, with `BACKUP_SCHEDULE` and `BACKUP_KEEP_DAYS` (research R15)
+- [ ] T180 [US7] Create `deploy/.env.example` documenting every variable from `contracts/environment.md` (FR-049)
+- [ ] T181 [US7] Add security headers in `apps/storefront/next.config.ts` per `contracts/routes.md` "Every response", with a test in `apps/storefront/src/headers.test.ts`
+- [ ] T182 [US7] Add a `deploy` job to `.github/workflows/ci.yml`: build both images (buildx, both platforms), start the stack with MinIO, run `deploy/tests`
+- [ ] T183 [US7] Add `pnpm test:deploy` to root `package.json` and `deploy/vitest.config.ts`
+- [ ] T184 [US7] Write the local-run section of `deploy/README.md` (quickstart Phase 6)
+- [ ] T185 [US7] Run `specs/001-store-foundation/quickstart.md` Phase 6 on a laptop: storefront and admin through Caddy, manual backup lands in the bucket
+- [ ] T186 [US7] Check memory use of all 7 containers fits the 12 GB free server with headroom; note it in `deploy/README.md`
+- [ ] T187 [US7] Confirm no secret is in any image layer or committed file (`docker history`, repo scan)
+- [ ] T188 [US7] ⏸ Adel: create the R2 backup bucket and access keys (values go only in the server's `deploy/.env`), or approve the agent doing it with his account
+
+**Checkpoint**: PR 6 complete. The whole store runs from one package.
+
+---
+
+## Phase 10: User Story 8 - The team sees the store on a staging address (Priority: P3) · PR 7
+
+**Goal**: multi-arch images on GHCR, open but not-indexed staging over HTTPS, move guide (FR-050 to FR-054).
+
+**Independent Test**: quickstart Phase 7.
+
+### Tests for User Story 8 ⚠️ write first
+
+- [ ] T189 [P] [US8] Workflow test: actionlint on `.github/workflows/images.yml` in CI, plus `scripts/images-workflow.test.ts` asserting it runs only on push to `main`, builds `linux/amd64,linux/arm64` and tags `sha-<short>` and `main`
+- [ ] T190 [P] [US8] Robots test `apps/storefront/src/app/robots.test.ts`: `SITE_INDEXABLE=false` → `Disallow: /`, robots meta `noindex, nofollow` and `X-Robots-Tag` header; `true` → allowed
+- [ ] T191 [P] [US8] Post-deploy check `deploy/tests/post-deploy.test.ts` (run with `STAGING_URL`): valid HTTPS certificate, `/en` and `/ar` 200, admin sign-in page 200, security headers and `X-Robots-Tag: noindex` present, no password prompt (FR-053, FR-054)
+- [ ] T192 [P] [US8] Manifest check `deploy/tests/manifest.test.ts`: `docker buildx imagetools inspect` of both images lists `linux/amd64` and `linux/arm64`
+
+### Implementation for User Story 8
+
+- [ ] T193 [US8] Create `.github/workflows/images.yml` (push to `main`: QEMU, buildx, `build-push-action`, GHCR login with `GITHUB_TOKEN`, tags SHA and `main`, research R16)
+- [ ] T194 [US8] Implement `apps/storefront/src/app/robots.ts`, the robots metadata in `src/app/[locale]/layout.tsx` and the `X-Robots-Tag` header in `next.config.ts` from `SITE_INDEXABLE`
+- [ ] T195 [US8] Add the full Playwright + axe suite against the built storefront and backend (compose) to `.github/workflows/ci.yml` (FR-051)
+- [ ] T196 [US8] Add `pnpm test:post-deploy` to root `package.json`
+- [ ] T197 [US8] Complete `deploy/README.md`: create the Oracle Always Free A1 instance, install Docker, open ports 80/443, copy `deploy/` and `.env`, pull and start, restore a backup, move to another host in under an hour (FR-052, SC-010)
+- [ ] T198 [US8] ⏸ Adel: create the Oracle instance and give access, or follow `deploy/README.md` himself; set the staging `.env` (`SITE_INDEXABLE=false`, sslip.io hosts)
+- [ ] T199 [US8] Deploy staging and run `STAGING_URL=https://<ip>.sslip.io pnpm test:post-deploy`
+- [ ] T200 [US8] Time a restore-and-move rehearsal following `deploy/README.md`; record the time in the README
+
+**Checkpoint**: PR 7 user story complete. Staging serves the site.
+
+---
+
+## Phase 11: Polish & cross-cutting concerns · PR 7
+
+- [ ] T201 [P] Walk every success criterion SC-001 to SC-014 in `specs/001-store-foundation/spec.md` and note the test or check that proves each in `specs/001-store-foundation/checklists/success-criteria.md`
+- [ ] T202 [P] Run `specs/001-store-foundation/quickstart.md` end to end on a clean clone; fix any step that fails
+- [ ] T203 [P] Re-check `docs/content-model.md`, `docs/homepage-design.md` and `design/PHOTO-SOURCES.md` are complete for everything in feature 001
+- [ ] T204 [P] Re-run the version check from research R2 (`npm view`) and take safe patch updates only if CI stays green; record versions in `specs/001-store-foundation/research.md`
+- [ ] T205 Security pass: dependency audit (`pnpm audit`), headers, no secrets, containers non-root; fix or list findings in the PR
+- [ ] T206 Accessibility pass on staging: axe and a keyboard walk in both languages (SC-004)
+- [ ] T207 ⏸ Adel: final review of staging in both languages on his phone and his 2560 px screen; record open points in `specs/001-store-foundation/checklists/success-criteria.md`
+
+---
+
+## Dependencies & execution order
+
+### Phase dependencies
+
+- **Setup (Phase 1) → Foundational (Phase 2) → US1 (Phase 3)**: all in PR 1, in that order.
+- **Each later PR starts only after the previous PR is merged** (`docs/phases.md`): US2 → US3 →
+  US4 → US5 + US6 → US7 → US8 + Polish.
+- Inside a story: ⏸ gates first, then tests (failing), then implementation, then approvals.
+
+### User story dependencies
+
+- **US1 (P1)**: none.
+- **US2 (P1)**: US1 (CI must run the backend tests).
+- **US3 (P1)**: US1. Independent of US2: the header reads categories from the content file.
+- **US4 (P2)**: US3 (layout, tokens, content source).
+- **US5 (P2)**: US4 (page composition). Independent of US6.
+- **US6 (P2)**: US2 (backend and seed) and US4 (card sections). Delivered in the same PR as US5.
+- **US7 (P3)**: US2 and US3 (both apps exist).
+- **US8 (P3)**: US7.
+
+### Parallel opportunities
+
+- Within each story, all test tasks marked [P] can be written in parallel.
+- Data files T034/T035, Dockerfiles T174–T176, component implementations marked [P] touch
+  different files and can run in parallel.
+- US5 and US6 can be built in parallel inside PR 5 (different files; they meet only in `page.tsx`,
+  T133 and T154, which run one after the other).
+
+---
+
+## Parallel example: User Story 3
+
+```bash
+# Write the failing tests together:
+Task: "Proxy unit test apps/storefront/src/proxy.test.ts"
+Task: "Messages test apps/storefront/src/messages/messages.test.ts"
+Task: "RTL lint fixture test packages/eslint-config/test/rtl.test.ts"
+Task: "Price formatter test apps/storefront/src/lib/format/price.test.ts"
+
+# Then build independent pieces together:
+Task: "Fill packages/design-tokens/src/tokens.ts and tokens.css"
+Task: "Create apps/storefront/src/app/fonts.ts"
+Task: "Write apps/storefront/src/messages/en.json and ar.json"
+```
+
+## Parallel example: User Story 6
+
+```bash
+Task: "Module test apps/backend/src/modules/category-media/__tests__/service.spec.ts"
+Task: "Catalogue reader test apps/storefront/src/lib/catalog/navigation.test.ts"
+Task: "Section fallback test apps/storefront/src/app/[locale]/page.fallback.test.tsx"
+```
+
+---
+
+## Implementation strategy
+
+### MVP first
+
+1. PR 1 (Setup, Foundational, US1): the safety net every later change relies on.
+2. Stop and validate: CI blocks each kind of failure.
+
+### Incremental delivery
+
+One PR per delivery phase, in order, each started in a fresh session with
+`/speckit-implement Phase N only`, each merged by Adel before the next begins:
+PR 2 store for Egypt → PR 3 bilingual shell → PR 4 homepage part 1 → PR 5 homepage part 2 and
+admin-driven catalogue → PR 6 portable package → PR 7 staging.
+
+---
+
+## Notes
+
+- [P] = different files, no dependency on an unfinished task.
+- ⏸ gates are part of the work: never settle a visual, content or data choice alone.
+- Data model changes beyond `data-model.md` (approved 5 Dec 2026) go back to Adel first.
+- Never mention Cairo in brand copy; `Africa/Cairo` appears only as a time zone id in code.
+- Commit in small steps; never skip, weaken or delete a test.

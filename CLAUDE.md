@@ -33,8 +33,8 @@ EGP). Build it with the Spec Kit skills in `.claude/skills/` (/speckit-constitut
   exclusions, no mocking the code under test, no test-only branches. If stuck, stop and ask Adel.
 - Admin-editable or fixed: for every text, image, link, promotion or setting in the front end,
   ask Adel whether it must be editable from the admin. Record answers in `docs/content-model.md`.
-- Rooms (categories) and collections are created in the admin. Never hard-code them in the
-  storefront; layouts must handle any number of them.
+- Categories (groups and rooms) and collections are created in the admin. Never hard-code them in
+  the storefront; layouts must handle any number of them.
 - Database design: Adel decides. Show him any new or changed data model (tables, fields,
   relations, migrations, metadata) with options and wait for approval before writing it.
 - Front-end work: Adel decides the look. Before building or visibly changing a section or page,
@@ -51,8 +51,8 @@ or section needs them.
   `i.pinimg.com` and `images.unsplash.com` usually download fine.
 - Pick real photographs. Reject AI-generated and 3D-render images (most "premium interior" results
   are renders); say which ones look real and why.
-- Prefer free-licence photos (Unsplash, Pexels) for anything committed. Pinterest or brand photos
-  are allowed only as private placeholders: list every downloaded photo with its source URL in
-  `design/PHOTO-SOURCES.md`, and all of them get replaced by Casamia's own photoshoot before
-  launch.
+- Pinterest, brand and free-licence photos (Unsplash, Pexels) can all be used as placeholders,
+  including on the open staging site (Adel, 5 Dec 2026). List every downloaded photo with its
+  source URL in `design/PHOTO-SOURCES.md`; all of them get replaced by Casamia's own photoshoot
+  before launch.
 - Show Adel the options (2–5, with thumbnails or links) and let him pick before using one.

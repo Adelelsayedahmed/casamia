@@ -121,11 +121,17 @@ Beyond money paths, every phase ships many tests (Adel, 5 Dec 2026):
 - Every user story and acceptance scenario has at least one automated test; edge cases and error
   paths (invalid input, backend down, duplicates, empty states) are tested, not only the happy
   path.
-- Layers: unit (Vitest), backend integration (Medusa test runner with Postgres/Redis), end-to-end
-  (Playwright, English and Arabic, phone and desktop widths), accessibility (axe).
+- Layers: unit (Vitest in the storefront and shared packages; Jest in the backend, because
+  Medusa's test runners support only Jest, so the backend keeps one runner and one coverage
+  report), backend integration (Medusa test runner with Postgres/Redis), end-to-end (Playwright,
+  English and Arabic, phone and desktop widths), accessibility (axe).
 - Coverage (lines, branches, functions and statements) is at least 99% overall and 100% on
   money paths, enforced by CI thresholds. Excluding a file from coverage (config, generated code)
-  needs Adel's approval and a listed reason.
+  needs Adel's approval and a listed reason. Approved list (Adel, 5 Dec 2026): framework config
+  files with no logic, generated output (`.next/`, `.medusa/`), type-only `*.d.ts` files, the
+  test files themselves, and shell scripts (`deploy/backup/*.sh`, `apps/*/docker-entrypoint.sh`),
+  which coverage tools cannot measure; their behaviour is covered by the integration tests in
+  `deploy/tests`.
 - No workarounds to make tests pass. The agent MUST NOT: skip, delete or weaken a test or
   assertion; change expected values to match wrong output; add `istanbul ignore`/`c8 ignore` or
   coverage exclusions; mock the code under test; add test-only branches or environment checks in
@@ -205,4 +211,9 @@ principle, MINOR for a new principle or materially expanded guidance, PATCH for 
 
 Runtime guidance for coding agents lives in `CLAUDE.md`.
 
-**Version**: 1.4.0 | **Ratified**: 2026-12-05 | **Last Amended**: 2026-12-05
+**Version**: 1.5.1 | **Ratified**: 2026-12-05 | **Last Amended**: 2026-12-05
+
+1.5.0 (5 Dec 2026): backend unit tests run on Jest (Medusa's runners need it); approved coverage
+exclusion list added to principle V.
+1.5.1 (5 Dec 2026): shell scripts added to the approved exclusion list; they are tested by the
+deployment integration tests.

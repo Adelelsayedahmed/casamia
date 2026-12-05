@@ -1,0 +1,101 @@
+# Quickstart: validate feature 001, phase by phase
+
+Each block is the run-and-check for one phase's "done when" (`docs/phases.md`). Commands run from
+the repository root. Settings: `contracts/environment.md`. Routes: `contracts/routes.md`.
+
+## Prerequisites
+
+- Node at the pinned version (`.node-version`, research R1), Corepack enabled (`corepack
+  enable`), so pnpm 12.26.0 is used automatically.
+- Docker with Compose v2 (phases 2, 6).
+- Playwright browsers for e2e: `pnpm --filter storefront exec playwright install --with-deps`.
+
+## Phase 1: monorepo and CI
+
+```bash
+pnpm install && pnpm lint && pnpm typecheck && pnpm test && pnpm build
+```
+
+Expect: all five pass; coverage summary at ≥ 99% for each workspace. Open a PR: the CI run is
+green. Proof of the gates (US1): each of a lint error, type error, failing test and failing build
+on a throwaway branch turns CI red. With an older Node, `pnpm install` stops with a message
+naming the required version.
+
+## Phase 2: backend and Egypt seed
+
+```bash
+docker compose -f docker-compose.dev.yml up -d          # Postgres 16 + Redis 7
+cp apps/backend/.env.example apps/backend/.env          # set ADMIN_EMAIL / ADMIN_PASSWORD
+pnpm --filter backend exec medusa db:migrate
+pnpm --filter backend seed                              # prints the publishable key
+pnpm --filter backend seed                              # second run: "nothing to add"
+pnpm --filter backend dev
+```
+
+Expect: `http://localhost:9000/app` accepts the owner login; Settings show region Egypt (EGP), the
+"Workshop" location, 27 service zones; Products → Categories shows the 5 groups and the 5 rooms
+inside Furniture, with Arabic translations. A wrong password is refused.
+
+```bash
+curl -s -H "x-publishable-api-key: $KEY" "localhost:9000/store/product-categories?include_descendants_tree=true&parent_category_id=null" | jq '.product_categories[].handle'
+curl -s -o /dev/null -w "%{http_code}\n" localhost:9000/store/product-categories   # refused without key
+pnpm --filter backend test                              # unit + integration (Jest), coverage ≥ 99%
+```
+
+## Phase 3: storefront shell
+
+```bash
+pnpm --filter storefront dev                            # http://localhost:3000
+pnpm --filter storefront test && pnpm --filter storefront test:e2e
+```
+
+Expect: `/` goes to `/en` (or `/ar` with an Arabic browser or saved choice); `/ar` is mirrored;
+the switch keeps the page; `/fr/x` shows the English 404; header turns solid on scroll; phone
+menu traps focus and closes on Esc; newsletter thanks a valid email and sends no request.
+Playwright at 375, 768, 1440, 2560 px in both languages, axe clean. Adel approves header, footer
+and phone menu from the design samples.
+
+## Phase 4: homepage part 1
+
+Expect: hero (4 slides, 01/04, pauses in a hidden tab), sale banner (grows on scroll; gone after
+its end date with a fake clock), Rooms / Storage / Textiles & Decor / Picked for you, plus the
+Mattresses banner and "For the table" if Adel keeps them, prices "EGP 48,000" / "48,000 ج.م";
+reduced motion stops every movement; LCP check passes. Adel approves each section.
+
+## Phase 5: homepage part 2 and backend connection
+
+```bash
+pnpm --filter backend dev & pnpm --filter storefront dev
+```
+
+Expect: booking drawer validation and thank-you (no network request); showroom; reviews hidden
+with none. Create a room in the admin, give it a photo and a homepage section → it appears on the
+homepage, in the nav and footer within 5 minutes (both languages). Stop the backend: the page
+still renders from the saved copy; restart the storefront with the backend still stopped: the
+category cards and links are left out and every other section shows; one log line per outage.
+
+## Phase 6: production Docker
+
+```bash
+cp deploy/.env.example deploy/.env                      # fill in; hosts can be localhost names
+docker compose -f deploy/docker-compose.yml up -d
+pnpm test:deploy                                        # smoke test: all healthy, 200s through Caddy
+docker compose -f deploy/docker-compose.yml run --rm backup backup-now
+```
+
+Expect: storefront and admin through Caddy over HTTPS; the worker does not serve `/app`; a
+backup file lands in the bucket; `restore.sh` into an empty database gives the same row counts.
+Removing a required variable makes that container exit with a message naming it.
+
+## Phase 7: staging
+
+Merge to `main` → `images.yml` pushes `casamia-storefront` and `casamia-backend` for amd64 and
+arm64 (`docker buildx imagetools inspect ghcr.io/<owner>/casamia-storefront:main` lists both).
+Follow `deploy/README.md` on the Oracle instance, then:
+
+```bash
+STAGING_URL=https://<ip>.sslip.io pnpm test:post-deploy
+```
+
+Expect: valid HTTPS, `/en` and `/ar` 200, admin sign-in 200, security headers and
+`X-Robots-Tag: noindex` present; no password prompt.
