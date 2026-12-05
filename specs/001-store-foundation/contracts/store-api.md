@@ -17,8 +17,9 @@ Phases 2 and 5. The storefront talks only to the Store API (constitution I), thr
 
 `GET /store/product-categories`
 
-Query: `fields=id,name,handle,description,rank,parent_category_id,metadata` (+ the photo relation
-from `category_media`, D2), `include_descendants_tree=true`, `parent_category_id=null`, `limit=100`.
+Query: `fields=id,name,handle,description,rank,parent_category_id,metadata,*category_children`
+(+ the photo relation from `category_media`, D2). With a `fields` list, Medusa returns the children
+only when `*category_children` is in it (found in phase 2), `include_descendants_tree=true`, `parent_category_id=null`, `limit=100`.
 
 The Store API returns only active, non-internal categories, which gives FR-009's "active
 categories". The storefront sorts by `rank` at each level and does not trust response order.

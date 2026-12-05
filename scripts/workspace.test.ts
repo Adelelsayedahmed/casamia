@@ -16,10 +16,13 @@ interface PackageJson {
 
 const readJson = (path: string) => JSON.parse(readFileSync(path, "utf8")) as PackageJson;
 
-/** The workspace globs from pnpm-workspace.yaml, e.g. ["apps/*", "packages/*"]. */
-function workspaceGlobs(): string[] {
-  const yaml = readFileSync(join(root, "pnpm-workspace.yaml"), "utf8");
-  return [...yaml.matchAll(/^\s*-\s*["']?([^"'\s]+)["']?\s*$/gm)].map((m) => m[1] ?? "");
+/**
+ * The workspace globs from pnpm-workspace.yaml, e.g. ["apps/*", "packages/*"]: the list under the
+ * top-level `packages:` key only (the file also holds other lists, such as hoist patterns).
+ */
+function workspaceGlobs(yaml = readFileSync(join(root, "pnpm-workspace.yaml"), "utf8")): string[] {
+  const block = /^packages:\n((?:[ \t]+.*\n?)*)/m.exec(yaml)?.[1] ?? "";
+  return [...block.matchAll(/^\s*-\s*["']?([^"'\s]+)["']?\s*$/gm)].map((m) => m[1] ?? "");
 }
 
 /** Every folder matched by a workspace glob that holds a package.json. */
@@ -60,6 +63,13 @@ function inexactDependencies(pkg: PackageJson): string[] {
 describe("pnpm workspace", () => {
   it("covers apps/* and packages/*", () => {
     expect(workspaceGlobs()).toEqual(["apps/*", "packages/*"]);
+  });
+
+  it("reads only the packages list, not the file's other lists", () => {
+    const yaml =
+      'packages:\n  - "apps/*"\nallowBuilds:\n  esbuild: true\npublicHoistPattern:\n  - "*x*"\n';
+    expect(workspaceGlobs(yaml)).toEqual(["apps/*"]);
+    expect(workspaceGlobs("publicHoistPattern:\n  - a\n")).toEqual([]);
   });
 
   it("holds the five planned workspaces", () => {
