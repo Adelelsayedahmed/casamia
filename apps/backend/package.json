@@ -2,24 +2,45 @@
   "name": "@casamia/backend",
   "version": "0.0.0",
   "private": true,
+  "description": "Casamia commerce backend and admin (Medusa 2.23.2).",
   "exports": {
-    ".": "./src/index.ts"
+    "./seed": "./src/scripts/seed.ts"
   },
   "scripts": {
+    "dev": "medusa develop",
+    "build": "medusa build",
+    "start": "medusa start",
+    "seed": "medusa exec ./src/scripts/seed.ts",
     "lint": "eslint . --max-warnings 0",
-    "typecheck": "tsc -p tsconfig.json",
-    "test": "jest --coverage",
-    "build": "tsc -p tsconfig.build.json"
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "NODE_OPTIONS=--experimental-vm-modules jest --coverage --runInBand --forceExit",
+    "test:unit": "TEST_TYPE=unit NODE_OPTIONS=--experimental-vm-modules jest --runInBand --forceExit",
+    "test:integration:http": "TEST_TYPE=integration:http NODE_OPTIONS=--experimental-vm-modules jest --runInBand --forceExit"
+  },
+  "dependencies": {
+    "@medusajs/admin-sdk": "2.23.2",
+    "@medusajs/cli": "2.23.2",
+    "@medusajs/framework": "2.23.2",
+    "@medusajs/medusa": "2.23.2"
   },
   "devDependencies": {
     "@casamia/eslint-config": "workspace:0.0.0",
     "@casamia/tsconfig": "workspace:0.0.0",
     "@jest/globals": "30.5.2",
+    "@medusajs/core-flows": "2.23.2",
+    "@medusajs/test-utils": "2.23.2",
     "@swc/core": "1.16.22",
     "@swc/jest": "0.2.39",
     "@types/node": "24.19.4",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@typescript/typescript6": "6.0.2",
     "eslint": "10.16.0",
+    "ioredis": "6.1.1",
     "jest": "30.5.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "ts-node": "10.9.2",
     "typescript": "6.0.3"
   }
 }

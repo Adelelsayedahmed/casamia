@@ -18,6 +18,8 @@ blob-report/
 .env
 .env.*
 !.env.example
+# Throwaway test settings (no secrets), read by the backend tests.
+!apps/backend/.env.test
 
 # Logs and editor files
 *.log

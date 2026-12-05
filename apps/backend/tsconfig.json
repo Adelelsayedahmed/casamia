@@ -2,12 +2,28 @@
   "$schema": "https://json.schemastore.org/tsconfig",
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2023"],
     "module": "node16",
     "moduleResolution": "node16",
     "verbatimModuleSyntax": false,
+    "esModuleInterop": true,
+    "experimentalDecorators": true,
+    "emitDecoratorMetadata": true,
+    "jsx": "react-jsx",
+    "noEmit": false,
+    "declaration": false,
+    "sourceMap": false,
+    "inlineSourceMap": true,
+    "outDir": "./.medusa/server",
+    "rootDir": "./",
     "allowJs": true,
     "checkJs": true,
     "types": ["node"]
   },
-  "include": ["src", "*.ts", "*.js", "*.mjs"]
+  "ts-node": {
+    "swc": true
+  },
+  "include": ["src", "integration-tests", "*.ts", "*.js", "*.mjs", ".medusa/types/*"],
+  "exclude": ["node_modules", ".medusa/server", ".medusa/admin", ".cache"]
 }

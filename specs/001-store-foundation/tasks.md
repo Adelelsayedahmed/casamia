@@ -111,34 +111,34 @@ Monorepo per plan.md: `apps/backend/`, `apps/storefront/`, `packages/*`, `deploy
 
 ### Tests for User Story 2 ⚠️ write first
 
-- [ ] T023 [P] [US2] Unit test `apps/backend/src/scripts/seed-data/__tests__/categories.unit.spec.ts`: exactly 10 entries; handles unique and match `^[a-z0-9-]+$` (data-model.md `ProductCategory.handle`); ranks unique among siblings from 0 (`ProductCategory.rank`); EN `ProductCategory.name` and AR translation non-empty; the 5 rooms have `ProductCategory.parent_category_id` = furniture (D5); all `ProductCategory.is_active` true and `ProductCategory.is_internal` false
-- [ ] T024 [P] [US2] Unit test `apps/backend/src/scripts/seed-data/__tests__/governorates.unit.spec.ts`: exactly 27 entries, ISO 3166-2 codes unique (data-model.md `ServiceZone.metadata` `iso_code`, `GeoZone.province_code`), English `ServiceZone.name` and Arabic `name_ar` non-empty
-- [ ] T025 [P] [US2] Unit test `apps/backend/src/config/__tests__/modules.unit.spec.ts`: with `REDIS_URL` the Redis event bus, workflow engine, locking and cache modules are registered; without it none are; `WORKER_MODE` and `ADMIN_DISABLED` map to `workerMode` and `admin.disable`
-- [ ] T026 [P] [US2] Integration test `apps/backend/integration-tests/http/seed.spec.ts` (calls `runSeed` in-process inside `medusaIntegrationTestRunner`, never through a child process, so coverage counts): on an empty DB the seed creates the store (EGP), sales channel, publishable key, region Egypt, stock location "Workshop", fulfillment set with 27 service zones, 10 categories with `ar-EG` translations and the owner (SC-008)
-- [ ] T027 [P] [US2] Integration test in `apps/backend/integration-tests/http/seed-idempotent.spec.ts` (calls `runSeed` in-process): running the seed 2 and 3 times keeps every count; with partial data only the missing parts are added; without `ADMIN_EMAIL` or `ADMIN_PASSWORD` it fails with a clear message and writes nothing
-- [ ] T028 [P] [US2] Integration test `apps/backend/integration-tests/http/store-categories.spec.ts` per `contracts/store-api.md` "Phase 2 check": with the key, groups in rank order and rooms as children of furniture; `x-medusa-locale: ar-EG` returns Arabic names; without the key the request is refused (FR-009)
-- [ ] T029 [P] [US2] Integration test `apps/backend/integration-tests/http/auth.spec.ts`: the owner signs in with the right password and is refused with a wrong one
+- [X] T023 [P] [US2] Unit test `apps/backend/src/scripts/seed-data/__tests__/categories.unit.spec.ts`: exactly 10 entries; handles unique and match `^[a-z0-9-]+$` (data-model.md `ProductCategory.handle`); ranks unique among siblings from 0 (`ProductCategory.rank`); EN `ProductCategory.name` and AR translation non-empty; the 5 rooms have `ProductCategory.parent_category_id` = furniture (D5); all `ProductCategory.is_active` true and `ProductCategory.is_internal` false
+- [X] T024 [P] [US2] Unit test `apps/backend/src/scripts/seed-data/__tests__/governorates.unit.spec.ts`: exactly 27 entries, ISO 3166-2 codes unique (data-model.md `ServiceZone.metadata` `iso_code`, `GeoZone.province_code`), English `ServiceZone.name` and Arabic `name_ar` non-empty
+- [X] T025 [P] [US2] Unit test `apps/backend/src/config/__tests__/modules.unit.spec.ts`: with `REDIS_URL` the Redis event bus, workflow engine, locking and cache modules are registered; without it none are; `WORKER_MODE` and `ADMIN_DISABLED` map to `workerMode` and `admin.disable`
+- [X] T026 [P] [US2] Integration test `apps/backend/integration-tests/http/seed.spec.ts` (calls `runSeed` in-process inside `medusaIntegrationTestRunner`, never through a child process, so coverage counts): on an empty DB the seed creates the store (EGP), sales channel, publishable key, region Egypt, stock location "Workshop", fulfillment set with 27 service zones, 10 categories with `ar-EG` translations and the owner (SC-008)
+- [X] T027 [P] [US2] Integration test in `apps/backend/integration-tests/http/seed-idempotent.spec.ts` (calls `runSeed` in-process): running the seed 2 and 3 times keeps every count; with partial data only the missing parts are added; without `ADMIN_EMAIL` or `ADMIN_PASSWORD` it fails with a clear message and writes nothing
+- [X] T028 [P] [US2] Integration test `apps/backend/integration-tests/http/store-categories.spec.ts` per `contracts/store-api.md` "Phase 2 check": with the key, groups in rank order and rooms as children of furniture; `x-medusa-locale: ar-EG` returns Arabic names; without the key the request is refused (FR-009)
+- [X] T029 [P] [US2] Integration test `apps/backend/integration-tests/http/auth.spec.ts`: the owner signs in with the right password and is refused with a wrong one
 
 ### Implementation for User Story 2
 
-- [ ] T030 [US2] Scaffold Medusa 2.23.2 in `apps/backend` (all `@medusajs/*` pinned to 2.23.2), trim the starter's demo code, keep `src/api`, `src/scripts`, `src/workflows`, `src/admin`
-- [ ] T031 [P] [US2] Create `docker-compose.dev.yml` at the root: Postgres 16 and Redis 7 with health checks and named volumes
-- [ ] T032 [P] [US2] Create `apps/backend/.env.example` with every backend variable from `contracts/environment.md`
-- [ ] T033 [US2] Implement `apps/backend/src/config/modules.ts` (pure builder of the module list, worker mode and admin flag, research R9) and `apps/backend/medusa-config.ts` that only calls it with `process.env`
-- [ ] T034 [P] [US2] Create `apps/backend/src/scripts/seed-data/categories.ts`: the 10 starting categories from data-model.md "Starting categories" (`ProductCategory.handle`, `.name`, `.rank`, `.parent_category_id`, `.is_active`, `.is_internal`) with Arabic names for the `ar-EG` translation (D1)
-- [ ] T035 [P] [US2] Create `apps/backend/src/scripts/seed-data/governorates.ts`: the 27 governorates (ISO code, EN name, AR name) per data-model.md "Governorates" and D4
-- [ ] T036 [US2] Implement create-if-missing steps in `apps/backend/src/workflows/seed/ensure-store.ts`, `ensure-sales-channel.ts`, `ensure-publishable-key.ts`, `ensure-region.ts` and `ensure-stock-location.ts` using `@medusajs/core-flows` workflows, each looking up by a stable key first
-- [ ] T037 [US2] Implement `apps/backend/src/workflows/seed/ensure-delivery-zones.ts`: fulfillment set "Egypt delivery" (type shipping) with one service zone per governorate (`ServiceZone.name`, `ServiceZone.metadata` per data-model.md D4) and one province geo zone each (`GeoZone.province_code`); no shipping options or fees
-- [ ] T038 [US2] Implement `apps/backend/src/workflows/seed/ensure-categories.ts` (tree per D5, parents before children) and `ensure-translations.ts` (`ar-EG` translations of `ProductCategory.name` through the Translation Module, D1)
-- [ ] T039 [US2] Implement `apps/backend/src/workflows/seed/ensure-owner.ts`: owner user and email/password auth identity from `ADMIN_EMAIL` / `ADMIN_PASSWORD`
-- [ ] T040 [US2] Implement `apps/backend/src/scripts/seed.ts`: export `runSeed(container)`, which does all the work; the default export used by `medusa exec` only calls it. `runSeed` checks owner credentials before any write, runs the ensure steps in order, prints the publishable key and "nothing to add" when nothing changed; add `"seed": "medusa exec ./src/scripts/seed.ts"` to `apps/backend/package.json`
-- [ ] T041 [US2] Add `apps/backend/integration-tests/setup.js` (MetadataStorage clear) and the `test:integration:http` / `test:unit` scripts per research R5
-- [ ] T042 [US2] Add Postgres 16 and Redis 7 service containers and the backend integration test step to `.github/workflows/ci.yml`
-- [ ] T043 [US2] Add a test that boots the backend with Redis modules (`REDIS_URL` set) and in-memory (unset) in `apps/backend/integration-tests/http/boot.spec.ts`
-- [ ] T044 [US2] Document backend dev commands (quickstart Phase 2) in `apps/backend/README.md`
-- [ ] T045 [US2] Run quickstart Phase 2 by hand: admin at `http://localhost:9000/app` shows region, zones and categories with Arabic translations
-- [ ] T046 [US2] Confirm backend coverage ≥ 99% in `apps/backend/coverage/` and fix gaps with real tests only
-- [ ] T047 [US2] ⏸ Adel: show him the 10 categories and Arabic names in the admin for review; apply his corrections to `apps/backend/src/scripts/seed-data/categories.ts`
+- [X] T030 [US2] Scaffold Medusa 2.23.2 in `apps/backend` (all `@medusajs/*` pinned to 2.23.2), trim the starter's demo code, keep `src/api`, `src/scripts`, `src/workflows`, `src/admin`
+- [X] T031 [P] [US2] Create `docker-compose.dev.yml` at the root: Postgres 16 and Redis 7 with health checks and named volumes
+- [X] T032 [P] [US2] Create `apps/backend/.env.example` with every backend variable from `contracts/environment.md`
+- [X] T033 [US2] Implement `apps/backend/src/config/modules.ts` (pure builder of the module list, worker mode and admin flag, research R9) and `apps/backend/medusa-config.ts` that only calls it with `process.env`
+- [X] T034 [P] [US2] Create `apps/backend/src/scripts/seed-data/categories.ts`: the 10 starting categories from data-model.md "Starting categories" (`ProductCategory.handle`, `.name`, `.rank`, `.parent_category_id`, `.is_active`, `.is_internal`) with Arabic names for the `ar-EG` translation (D1)
+- [X] T035 [P] [US2] Create `apps/backend/src/scripts/seed-data/governorates.ts`: the 27 governorates (ISO code, EN name, AR name) per data-model.md "Governorates" and D4
+- [X] T036 [US2] Implement create-if-missing steps in `apps/backend/src/workflows/seed/ensure-store.ts`, `ensure-sales-channel.ts`, `ensure-publishable-key.ts`, `ensure-region.ts` and `ensure-stock-location.ts` using `@medusajs/core-flows` workflows, each looking up by a stable key first
+- [X] T037 [US2] Implement `apps/backend/src/workflows/seed/ensure-delivery-zones.ts`: fulfillment set "Egypt delivery" (type shipping) with one service zone per governorate (`ServiceZone.name`, `ServiceZone.metadata` per data-model.md D4) and one province geo zone each (`GeoZone.province_code`); no shipping options or fees
+- [X] T038 [US2] Implement `apps/backend/src/workflows/seed/ensure-categories.ts` (tree per D5, parents before children) and `ensure-translations.ts` (`ar-EG` translations of `ProductCategory.name` through the Translation Module, D1)
+- [X] T039 [US2] Implement `apps/backend/src/workflows/seed/ensure-owner.ts`: owner user and email/password auth identity from `ADMIN_EMAIL` / `ADMIN_PASSWORD`
+- [X] T040 [US2] Implement `apps/backend/src/scripts/seed.ts`: export `runSeed(container)`, which does all the work; the default export used by `medusa exec` only calls it. `runSeed` checks owner credentials before any write, runs the ensure steps in order, prints the publishable key and "nothing to add" when nothing changed; add `"seed": "medusa exec ./src/scripts/seed.ts"` to `apps/backend/package.json`
+- [X] T041 [US2] Add `apps/backend/integration-tests/setup.js` (MetadataStorage clear) and the `test:integration:http` / `test:unit` scripts per research R5
+- [X] T042 [US2] Add Postgres 16 and Redis 7 service containers and the backend integration test step to `.github/workflows/ci.yml`
+- [X] T043 [US2] Add a test that boots the backend with Redis modules (`REDIS_URL` set) and in-memory (unset) in `apps/backend/integration-tests/http/boot.spec.ts`
+- [X] T044 [US2] Document backend dev commands (quickstart Phase 2) in `apps/backend/README.md`
+- [X] T045 [US2] Run quickstart Phase 2 by hand: admin at `http://localhost:9000/app` shows region, zones and categories with Arabic translations
+- [X] T046 [US2] Confirm backend coverage ≥ 99% in `apps/backend/coverage/` and fix gaps with real tests only
+- [X] T047 [US2] ⏸ Adel: show him the 10 categories and Arabic names in the admin for review; apply his corrections to `apps/backend/src/scripts/seed-data/categories.ts`
 
 **Checkpoint**: PR 2 complete. The owner can sign in to a store set up for Egypt.
 
@@ -358,7 +358,7 @@ Monorepo per plan.md: `apps/backend/`, `apps/storefront/`, `packages/*`, `deploy
 ### Implementation for User Story 7
 
 - [ ] T174 [P] [US7] Create `apps/storefront/Dockerfile` (multi-stage, `node:24.23.0-bookworm-slim`, standalone output, user `node`)
-- [ ] T175 [P] [US7] Create `apps/backend/Dockerfile` (multi-stage, `medusa build`, production install, user `node`) and `apps/backend/docker-entrypoint.sh` (checks required env, runs `db:migrate` only when `WORKER_MODE=server`, then `medusa start`)
+- [ ] T175 [P] [US7] Create `apps/backend/Dockerfile` (multi-stage, `medusa build`, production install, user `node`) and `apps/backend/docker-entrypoint.sh` (checks required env, runs `db:migrate` only when `WORKER_MODE=server`, then `medusa start`) Add `apps/backend/.dockerignore` that keeps every `.env*` file (including the committed `.env.test`) out of the image.
 - [ ] T176 [P] [US7] Create `apps/storefront/docker-entrypoint.sh` (checks required env, starts `server.js`)
 - [ ] T177 [US7] Create `deploy/docker-compose.yml`: caddy, storefront, medusa-server, medusa-worker, postgres, redis, backup; named volumes; health checks; images from GHCR by `IMAGE_TAG`
 - [ ] T178 [P] [US7] Create `deploy/Caddyfile` with `SITE_HOST`, `ADMIN_HOST`, `API_HOST` site blocks and automatic HTTPS

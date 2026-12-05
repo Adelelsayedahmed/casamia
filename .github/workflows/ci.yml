@@ -1,4 +1,5 @@
 # Every pull request and every push to main must pass these gates before it can merge (US1).
+# `pnpm test` includes the backend's unit and integration tests (Jest, against Postgres and Redis).
 # A lint error, type error, failing or skipped test, coverage below 99% or a broken build fails
 # the `ci` check.
 name: ci
@@ -20,6 +21,31 @@ jobs:
     name: ci
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    # The backend's integration tests need Postgres and Redis (same versions and logins as
+    # docker-compose.dev.yml; apps/backend/.env.test points the tests at them).
+    services:
+      postgres:
+        image: postgres:16.16-alpine
+        env:
+          POSTGRES_USER: casamia
+          POSTGRES_PASSWORD: casamia
+          POSTGRES_DB: casamia
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U casamia -d casamia"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      redis:
+        image: redis:7.4.12-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - name: Check out
         uses: actions/checkout@v7
@@ -62,6 +88,15 @@ jobs:
 
       - name: Build
         run: pnpm build
+        env:
+          # `medusa build` loads medusa-config.ts, which refuses to start without these.
+          # Throwaway values: the build connects to nothing.
+          DATABASE_URL: postgres://casamia:casamia@localhost:5432/casamia
+          JWT_SECRET: ci-build-only
+          COOKIE_SECRET: ci-build-only
+          STORE_CORS: http://localhost:3000
+          ADMIN_CORS: http://localhost:9000
+          AUTH_CORS: http://localhost:9000
 
       - name: Upload coverage reports
         if: always()

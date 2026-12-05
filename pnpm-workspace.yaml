@@ -2,5 +2,15 @@ packages:
   - "apps/*"
   - "packages/*"
 allowBuilds:
+  "@medusajs/telemetry": false
   "@parcel/watcher": true
   "@swc/core": true
+  esbuild: true
+  msgpackr-extract: false
+  protobufjs: false
+# Medusa's admin dashboard resolves these from the project root, so pnpm must hoist them.
+publicHoistPattern:
+  - "*@medusajs/*"
+  - "@tanstack/react-query"
+  - "react-i18next"
+  - "react-router-dom"
