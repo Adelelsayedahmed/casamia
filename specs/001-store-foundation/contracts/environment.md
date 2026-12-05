@@ -12,8 +12,8 @@ missing variable.
 | `REDIS_URL` | no (dev), yes (deploy) | `redis://redis:6379`; unset → in-memory modules |
 | `JWT_SECRET`, `COOKIE_SECRET` | yes | long random strings |
 | `STORE_CORS`, `ADMIN_CORS`, `AUTH_CORS` | yes | site, admin and API origins |
-| `WORKER_MODE` | no | `shared` (default), `server`, `worker` |
-| `ADMIN_DISABLED` | no | `true` on the worker |
+| `WORKER_MODE` | no | `shared` (default), `server`, `worker`; `server` and `worker` need `REDIS_URL` (start-up stops otherwise) |
+| `ADMIN_DISABLED` | no | `true` on the worker; only `true` or `false` (unset = `false`), anything else stops start-up |
 | `MEDUSA_BACKEND_URL` | yes (deploy) | public API URL used by the admin |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | seed only | owner account; seed stops without them |
 | `S3_*` (file module: endpoint, bucket, region, access key, secret, public URL) | phase 5 (category photos, D2) | Cloudflare R2 |

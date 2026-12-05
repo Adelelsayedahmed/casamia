@@ -23,14 +23,38 @@ describe("governorates", () => {
     expect(new Set(GOVERNORATES.map((g) => g.nameAr)).size).toBe(27);
   });
 
-  it.each([
-    ["EG-C", "Cairo", "القاهرة"],
-    ["EG-GZ", "Giza", "الجيزة"],
-    ["EG-ALX", "Alexandria", "الإسكندرية"],
-    ["EG-SUZ", "Suez", "السويس"],
-    ["EG-ASN", "Aswan", "أسوان"],
-  ])("includes %s %s %s", (isoCode, name, nameAr) => {
-    expect(GOVERNORATES).toContainEqual({ isoCode, name, nameAr });
+  // The full table, in ISO code order, so a typo in any code or name fails here.
+  it("matches ISO 3166-2:EG with the agreed English and Arabic names", () => {
+    const byCode = [...GOVERNORATES].sort((a, b) => a.isoCode.localeCompare(b.isoCode));
+    expect(byCode.map((g) => [g.isoCode, g.name, g.nameAr])).toEqual([
+      ["EG-ALX", "Alexandria", "الإسكندرية"],
+      ["EG-ASN", "Aswan", "أسوان"],
+      ["EG-AST", "Asyut", "أسيوط"],
+      ["EG-BA", "Red Sea", "البحر الأحمر"],
+      ["EG-BH", "Beheira", "البحيرة"],
+      ["EG-BNS", "Beni Suef", "بني سويف"],
+      ["EG-C", "Cairo", "القاهرة"],
+      ["EG-DK", "Dakahlia", "الدقهلية"],
+      ["EG-DT", "Damietta", "دمياط"],
+      ["EG-FYM", "Faiyum", "الفيوم"],
+      ["EG-GH", "Gharbia", "الغربية"],
+      ["EG-GZ", "Giza", "الجيزة"],
+      ["EG-IS", "Ismailia", "الإسماعيلية"],
+      ["EG-JS", "South Sinai", "جنوب سيناء"],
+      ["EG-KB", "Qalyubia", "القليوبية"],
+      ["EG-KFS", "Kafr El Sheikh", "كفر الشيخ"],
+      ["EG-KN", "Qena", "قنا"],
+      ["EG-LX", "Luxor", "الأقصر"],
+      ["EG-MN", "Minya", "المنيا"],
+      ["EG-MNF", "Monufia", "المنوفية"],
+      ["EG-MT", "Matrouh", "مطروح"],
+      ["EG-PTS", "Port Said", "بورسعيد"],
+      ["EG-SHG", "Sohag", "سوهاج"],
+      ["EG-SHR", "Sharqia", "الشرقية"],
+      ["EG-SIN", "North Sinai", "شمال سيناء"],
+      ["EG-SUZ", "Suez", "السويس"],
+      ["EG-WAD", "New Valley", "الوادي الجديد"],
+    ]);
   });
 
   it("writes the geo zone province code as the lowercase ISO code", () => {

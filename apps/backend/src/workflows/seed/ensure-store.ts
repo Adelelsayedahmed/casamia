@@ -65,6 +65,17 @@ export async function ensureStore(container: MedusaContainer, report: SeedReport
   return store.id;
 }
 
+type DefaultField = "default_sales_channel_id" | "default_region_id" | "default_location_id";
+
+/** The id the store holds as its default channel, region or location, if any. */
+export async function storeDefaultId(
+  container: MedusaContainer,
+  storeId: string,
+  field: DefaultField,
+): Promise<string | null | undefined> {
+  return (await container.resolve(Modules.STORE).retrieveStore(storeId))[field];
+}
+
 /**
  * Set the store's default channel, region or location when it has none. An existing default is
  * left alone: the owner may have chosen another one, and Medusa does not let a default channel be
@@ -74,11 +85,10 @@ export async function ensureStoreDefault(
   container: MedusaContainer,
   report: SeedReport,
   storeId: string,
-  field: "default_sales_channel_id" | "default_region_id" | "default_location_id",
+  field: DefaultField,
   id: string,
 ) {
-  const store = await container.resolve(Modules.STORE).retrieveStore(storeId);
-  if (store[field]) return;
+  if (await storeDefaultId(container, storeId, field)) return;
   await updateStoresWorkflow(container).run({
     input: { selector: { id: storeId }, update: { [field]: id } },
   });

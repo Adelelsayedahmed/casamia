@@ -1,16 +1,23 @@
 import { afterAll, describe, expect, it, jest } from "@jest/globals";
 import { Modules } from "@medusajs/framework/utils";
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils";
+import { Redis } from "ioredis";
 import { runSeed } from "../../src/scripts/seed";
 import { countAll, OWNER_ENV } from "../helpers";
 
 // FR-010: with REDIS_URL the backend uses Redis for events, workflows, locks and cache.
 // Read by medusa-config.ts when the runner boots the app, after this line. Jest runs every file in
 // one process, so the setting is put back afterwards for the files that follow.
+// Redis database 9 is this test's own: keys left in it by a developer's server cannot pass for
+// keys this boot wrote. It is emptied afterwards.
 const savedRedisUrl = process.env.REDIS_URL;
-process.env.REDIS_URL = process.env.TEST_REDIS_URL ?? "redis://localhost:6379";
-afterAll(() => {
+const redisUrl = process.env.TEST_REDIS_URL ?? "redis://localhost:6379/9";
+process.env.REDIS_URL = redisUrl;
+const redis = new Redis(redisUrl, { lazyConnect: true });
+afterAll(async () => {
   process.env.REDIS_URL = savedRedisUrl;
+  await redis.flushdb();
+  redis.disconnect();
 });
 jest.setTimeout(240_000);
 
@@ -23,10 +30,24 @@ medusaIntegrationTestRunner({
         expect(container.resolve(Modules.CACHE).constructor.name).toBe("RedisCacheService");
       });
 
+      it("keeps locks in Redis", async () => {
+        const locking = getContainer().resolve(Modules.LOCKING);
+        const key = `casamia-boot-test-${String(Date.now())}`;
+        await locking.acquire(key);
+        expect(await redis.exists(`medusa_lock:${key}`)).toBe(1);
+        await locking.release(key);
+        expect(await redis.exists(`medusa_lock:${key}`)).toBe(0);
+      });
+
       it("runs the seed's workflows on the Redis workflow engine", async () => {
         const container = getContainer();
         await runSeed(container, OWNER_ENV);
         expect(await countAll(container)).toMatchObject({ categories: 10, serviceZones: 27 });
+        // The Redis engine's queues live in Redis; the in-memory engine writes none.
+        const queues = new Set(
+          (await redis.keys("bull:*")).map((k) => k.split(":").slice(0, 2).join(":")),
+        );
+        expect(queues).toContain("bull:medusa-workflows");
       });
     });
   },

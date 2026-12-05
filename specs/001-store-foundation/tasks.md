@@ -358,7 +358,7 @@ Monorepo per plan.md: `apps/backend/`, `apps/storefront/`, `packages/*`, `deploy
 ### Implementation for User Story 7
 
 - [ ] T174 [P] [US7] Create `apps/storefront/Dockerfile` (multi-stage, `node:24.23.0-bookworm-slim`, standalone output, user `node`)
-- [ ] T175 [P] [US7] Create `apps/backend/Dockerfile` (multi-stage, `medusa build`, production install, user `node`) and `apps/backend/docker-entrypoint.sh` (checks required env, runs `db:migrate` only when `WORKER_MODE=server`, then `medusa start`)
+- [ ] T175 [P] [US7] Create `apps/backend/Dockerfile` (multi-stage, `medusa build`, production install, user `node`) and `apps/backend/docker-entrypoint.sh` (checks required env, runs `db:migrate` only when `WORKER_MODE=server`, then `medusa start`) Add `apps/backend/.dockerignore` that keeps every `.env*` file (including the committed `.env.test`) out of the image.
 - [ ] T176 [P] [US7] Create `apps/storefront/docker-entrypoint.sh` (checks required env, starts `server.js`)
 - [ ] T177 [US7] Create `deploy/docker-compose.yml`: caddy, storefront, medusa-server, medusa-worker, postgres, redis, backup; named volumes; health checks; images from GHCR by `IMAGE_TAG`
 - [ ] T178 [P] [US7] Create `deploy/Caddyfile` with `SITE_HOST`, `ADMIN_HOST`, `API_HOST` site blocks and automatic HTTPS

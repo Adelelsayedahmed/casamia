@@ -37,6 +37,14 @@ store is already set up. It never changes a record that exists, so names, order 
 owner changed in the admin are kept. Without `ADMIN_EMAIL` or `ADMIN_PASSWORD` it stops before
 writing anything.
 
+Renaming is safe. The seed finds the sales channel and the Workshop through the store's defaults,
+the key through its link to the channel, the delivery set through the Workshop, a delivery zone by
+its ISO code, name or province, and a category by its handle or by its name under the same
+parent. A starting category or zone that was deleted is added back on the next run.
+
+If an email/password sign-in for `ADMIN_EMAIL` exists but is not the owner's (left by a deleted
+admin user, or a customer's), the seed stops and says so instead of linking it.
+
 The starting categories and governorates live in `src/scripts/seed-data/`.
 
 ## Settings
@@ -45,7 +53,8 @@ Every setting is in `.env.example`. Required: `DATABASE_URL`, `JWT_SECRET`, `COO
 `STORE_CORS`, `ADMIN_CORS`, `AUTH_CORS`; the backend stops at start with a message naming any
 that is missing. With `REDIS_URL` the backend uses Redis for events, workflows, locks and cache;
 without it, Medusa's in-memory modules. `WORKER_MODE` (`shared`, `server`, `worker`) and
-`ADMIN_DISABLED` split the server and the worker in production.
+`ADMIN_DISABLED` (`true` or `false`) split the server and the worker in production; `server`
+and `worker` need `REDIS_URL`, and the backend stops at start without it.
 
 ## Tests
 

@@ -1,7 +1,7 @@
 import type { CreateServiceZoneDTO, MedusaContainer } from "@medusajs/framework/types";
-import { Modules } from "@medusajs/framework/utils";
+import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils";
 import { createLocationFulfillmentSetWorkflow } from "@medusajs/medusa/core-flows";
-import { GOVERNORATES, provinceCode } from "../../scripts/seed-data/governorates";
+import { GOVERNORATES, type Governorate, provinceCode } from "../../scripts/seed-data/governorates";
 import type { SeedReport } from "./report";
 
 // data-model.md "Delivery zones" and D4: the fulfillment set "Egypt delivery" (shipping) on the
@@ -14,12 +14,27 @@ type ServiceZoneInput = CreateServiceZoneDTO & {
   metadata: { iso_code: string; name_ar: string };
 };
 
-/** Fulfillment set names are unique in Medusa, so the name finds the set. */
-async function findSet(container: MedusaContainer) {
-  const sets = await container
-    .resolve(Modules.FULFILLMENT)
-    .listFulfillmentSets({ name: FULFILLMENT_SET_NAME });
-  return sets[0];
+interface LinkedSet {
+  id: string;
+  name: string;
+  type: string;
+}
+
+/**
+ * The Workshop's delivery set: the one named "Egypt delivery", else its shipping set, so a set the
+ * owner renamed is kept.
+ */
+async function findSet(container: MedusaContainer, locationId: string) {
+  const { data } = await container.resolve(ContainerRegistrationKeys.QUERY).graph({
+    entity: "stock_location",
+    fields: ["fulfillment_sets.id", "fulfillment_sets.name", "fulfillment_sets.type"],
+    filters: { id: locationId },
+  });
+  const records: unknown[] = data;
+  const [{ fulfillment_sets: sets }] = records as [{ fulfillment_sets: LinkedSet[] }];
+  return (
+    sets.find((s) => s.name === FULFILLMENT_SET_NAME) ?? sets.find((s) => s.type === "shipping")
+  );
 }
 
 export async function ensureDeliveryZones(
@@ -27,7 +42,7 @@ export async function ensureDeliveryZones(
   report: SeedReport,
   locationId: string,
 ): Promise<void> {
-  let set = await findSet(container);
+  let set = await findSet(container, locationId);
   if (!set) {
     await createLocationFulfillmentSetWorkflow(container).run({
       input: {
@@ -36,20 +51,27 @@ export async function ensureDeliveryZones(
       },
     });
     report.add(`fulfillment set "${FULFILLMENT_SET_NAME}"`);
-    set = await findSet(container);
+    set = await findSet(container, locationId);
   }
-  const setId = (set as { id: string }).id;
+  const setId = (set as LinkedSet).id;
 
-  // A zone is found by its ISO code, so a zone the owner renamed is not added again.
+  // A governorate's zone is there when a zone has its ISO code, its name (zone names are unique in
+  // Medusa) or its province, so a zone the owner renamed or whose metadata changed is not added
+  // again.
   const fulfillment = container.resolve(Modules.FULFILLMENT);
   const zones = await fulfillment.listServiceZones(
     { fulfillment_set: { id: setId } },
-    { take: null },
+    { relations: ["geo_zones"], take: null },
   );
-  const have = new Set(zones.map((z) => z.metadata?.iso_code));
-  const missing = GOVERNORATES.filter((g) => !have.has(g.isoCode));
+  const present = (g: Governorate) =>
+    zones.some(
+      (z) =>
+        z.metadata?.iso_code === g.isoCode ||
+        z.name === g.name ||
+        z.geo_zones.some((geo) => geo.province_code === provinceCode(g.isoCode)),
+    );
+  const missing = GOVERNORATES.filter((g) => !present(g));
   if (missing.length === 0) return;
-
   const data: ServiceZoneInput[] = missing.map((g) => ({
     name: g.name,
     fulfillment_set_id: setId,

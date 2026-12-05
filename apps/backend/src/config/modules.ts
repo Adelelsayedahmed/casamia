@@ -31,6 +31,15 @@ function workerMode(env: Env): WorkerMode {
   return mode;
 }
 
+/** ADMIN_DISABLED: "true" or "false" (unset means false). Any other value is refused. */
+function adminDisabled(env: Env): boolean {
+  const value = read(env, "ADMIN_DISABLED") ?? "false";
+  if (value !== "true" && value !== "false") {
+    throw new Error(`ADMIN_DISABLED must be true or false (got "${value}")`);
+  }
+  return value === "true";
+}
+
 /**
  * The Redis-backed event bus, workflow engine, locking and cache (FR-010). Without a Redis URL
  * Medusa uses its in-memory modules, which is enough for local development.
@@ -66,12 +75,20 @@ export function buildMedusaConfig(env: Env) {
   }
   const setting = (name: (typeof REQUIRED_SETTINGS)[number]) => read(env, name) as string;
   const redisUrl = read(env, "REDIS_URL");
+  const mode = workerMode(env);
+  // A separate server and worker share events, jobs and locks only through Redis; in-memory
+  // modules would leave each process with its own, and jobs would never reach the worker.
+  if (mode !== "shared" && !redisUrl) {
+    throw new Error(
+      `WORKER_MODE=${mode} needs REDIS_URL: the server and worker share events and jobs through Redis.`,
+    );
+  }
 
   return {
     projectConfig: {
       databaseUrl: setting("DATABASE_URL"),
       redisUrl,
-      workerMode: workerMode(env),
+      workerMode: mode,
       http: {
         storeCors: setting("STORE_CORS"),
         adminCors: setting("ADMIN_CORS"),
@@ -82,7 +99,7 @@ export function buildMedusaConfig(env: Env) {
     },
     admin: {
       // The worker container serves no dashboard (FR-046).
-      disable: read(env, "ADMIN_DISABLED") === "true",
+      disable: adminDisabled(env),
       backendUrl: read(env, "MEDUSA_BACKEND_URL") ?? "/",
     },
     modules: redisModules(redisUrl),

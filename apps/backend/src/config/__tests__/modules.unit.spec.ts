@@ -78,8 +78,21 @@ describe("buildMedusaConfig", () => {
   });
 
   it.each(["shared", "server", "worker"] as const)("maps WORKER_MODE=%s to workerMode", (mode) => {
-    expect(buildMedusaConfig({ ...required, WORKER_MODE: mode }).projectConfig.workerMode).toBe(
-      mode,
+    const env = { ...required, REDIS_URL: "redis://localhost:6379", WORKER_MODE: mode };
+    expect(buildMedusaConfig(env).projectConfig.workerMode).toBe(mode);
+  });
+
+  it.each(["server", "worker"])("refuses WORKER_MODE=%s without REDIS_URL", (mode) => {
+    for (const redis of [undefined, " "]) {
+      expect(() => buildMedusaConfig({ ...required, WORKER_MODE: mode, REDIS_URL: redis })).toThrow(
+        `WORKER_MODE=${mode} needs REDIS_URL`,
+      );
+    }
+  });
+
+  it("runs shared mode without Redis", () => {
+    expect(buildMedusaConfig({ ...required, WORKER_MODE: "shared" }).projectConfig.workerMode).toBe(
+      "shared",
     );
   });
 
@@ -97,6 +110,12 @@ describe("buildMedusaConfig", () => {
     expect(buildMedusaConfig({ ...required, ADMIN_DISABLED: "true" }).admin.disable).toBe(true);
     expect(buildMedusaConfig({ ...required, ADMIN_DISABLED: "false" }).admin.disable).toBe(false);
     expect(buildMedusaConfig(required).admin.disable).toBe(false);
+  });
+
+  it.each(["TRUE", "1", "yes", "off"])("refuses ADMIN_DISABLED=%s instead of guessing", (value) => {
+    expect(() => buildMedusaConfig({ ...required, ADMIN_DISABLED: value })).toThrow(
+      `ADMIN_DISABLED must be true or false (got "${value}")`,
+    );
   });
 
   it("serves the admin from MEDUSA_BACKEND_URL, or the same origin when unset", () => {

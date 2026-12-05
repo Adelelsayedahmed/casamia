@@ -1,13 +1,18 @@
 import { describe, expect, it, jest } from "@jest/globals";
-import type { Logger } from "@medusajs/framework/types";
+import type { Logger, UpdateServiceZoneDTO } from "@medusajs/framework/types";
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils";
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils";
 import {
   deleteProductCategoriesWorkflow,
   linkSalesChannelsToApiKeyWorkflow,
   linkSalesChannelsToStockLocationWorkflow,
+  updateApiKeysWorkflow,
+  updateSalesChannelsWorkflow,
+  updateStockLocationsWorkflow,
 } from "@medusajs/medusa/core-flows";
 import { runSeed } from "../../src/scripts/seed";
+import { ensureOwner } from "../../src/workflows/seed/ensure-owner";
+import { SeedReport } from "../../src/workflows/seed/report";
 import { arabicName, canSignIn, countAll, defined, OWNER_ENV, single } from "../helpers";
 
 // FR-008, SC-008: safe to run any number of times; fails before writing without credentials.
@@ -115,6 +120,59 @@ medusaIntegrationTestRunner({
       });
     });
 
+    describe("after the owner renamed what the seed made", () => {
+      it("finds every record again and adds nothing", async () => {
+        const container = getContainer();
+        await runSeed(container, OWNER_ENV);
+        const full = await countAll(container);
+        const products = container.resolve(Modules.PRODUCT);
+        const fulfillment = container.resolve(Modules.FULFILLMENT);
+
+        const channel = single(
+          await container.resolve(Modules.SALES_CHANNEL).listSalesChannels({}),
+        );
+        await updateSalesChannelsWorkflow(container).run({
+          input: { selector: { id: channel.id }, update: { name: "Casamia online" } },
+        });
+        const workshop = single(
+          await container.resolve(Modules.STOCK_LOCATION).listStockLocations({}),
+        );
+        await updateStockLocationsWorkflow(container).run({
+          input: { selector: { id: workshop.id }, update: { name: "Main workshop" } },
+        });
+        const key = single(
+          await container.resolve(Modules.API_KEY).listApiKeys({ type: "publishable" }),
+        );
+        await updateApiKeysWorkflow(container).run({
+          input: { selector: { id: key.id }, update: { title: "Website key" } },
+        });
+        const set = single(await fulfillment.listFulfillmentSets({}));
+        await fulfillment.updateFulfillmentSets({ id: set.id, name: "Egypt shipping" });
+        const zones = await fulfillment.listServiceZones({}, { take: null });
+        const zone = (iso: string) =>
+          defined(
+            zones.find((z) => z.metadata?.iso_code === iso),
+            iso,
+          );
+        // Suez loses its ISO code; Giza loses it and is renamed (only its province is left).
+        // Medusa's service zone has a metadata column; its update type does not list it.
+        const updateZone = (
+          id: string,
+          data: UpdateServiceZoneDTO & { metadata: Record<string, unknown> | null },
+        ) => fulfillment.updateServiceZones(id, data);
+        await updateZone(zone("EG-SUZ").id, { metadata: null });
+        await updateZone(zone("EG-GZ").id, { name: "Giza and 6th of October", metadata: {} });
+        const furniture = single(await products.listProductCategories({ handle: "furniture" }));
+        await products.updateProductCategories(furniture.id, { handle: "furniture-collection" });
+
+        const result = await runSeed(container, OWNER_ENV);
+
+        expect(result.created).toEqual([]);
+        expect(result.publishableKey).toBe(key.token);
+        expect(await countAll(container)).toEqual(full);
+      });
+    });
+
     describe("when records the seed relies on are gone", () => {
       it("builds the store, channel and key itself when Medusa's own defaults are missing", async () => {
         const container = getContainer();
@@ -182,16 +240,69 @@ medusaIntegrationTestRunner({
         );
         expect(await countAll(container)).toMatchObject({ salesChannels: 1, apiKeys: 1 });
       });
+    });
 
-      it("stops with a clear message when the owner's sign-in exists without the user", async () => {
+    describe("the owner account", () => {
+      it("stops on every run, adding no user, when the sign-in is left over from a deleted user", async () => {
         const container = getContainer();
         await runSeed(container, OWNER_ENV);
         const users = container.resolve(Modules.USER);
         await users.deleteUsers((await users.listUsers({})).map((u) => u.id));
 
+        // The second run must stop the same way, not report that all is well.
+        for (let run = 0; run < 2; run++) {
+          await expect(runSeed(container, OWNER_ENV)).rejects.toThrow(
+            `An email/password sign-in for ${OWNER_ENV.ADMIN_EMAIL} already exists but is not linked to an admin user`,
+          );
+          expect(await users.listUsers({})).toEqual([]);
+        }
+      });
+
+      it("stops when the owner's email has a sign-in that is not the owner's, such as a customer's", async () => {
+        const container = getContainer();
+        await runSeed(container, OWNER_ENV);
+        const auth = container.resolve(Modules.AUTH);
+        await auth.deleteAuthIdentities((await auth.listAuthIdentities({})).map((a) => a.id));
+        // A sign-in for the same email that no admin user is linked to.
+        await auth.register("emailpass", {
+          body: { email: OWNER_ENV.ADMIN_EMAIL, password: "Customer-Password-3" },
+        });
+        const before = await countAll(container);
+
         await expect(runSeed(container, OWNER_ENV)).rejects.toThrow(
-          `Could not create the owner's sign-in for ${OWNER_ENV.ADMIN_EMAIL}`,
+          "already exists but is not linked to that admin user",
         );
+        expect(await countAll(container)).toEqual(before);
+      });
+
+      it("adds the sign-in again when the user is there without one", async () => {
+        const container = getContainer();
+        await runSeed(container, OWNER_ENV);
+        const auth = container.resolve(Modules.AUTH);
+        await auth.deleteAuthIdentities((await auth.listAuthIdentities({})).map((a) => a.id));
+        expect(await canSignIn(container, OWNER_ENV.ADMIN_EMAIL, OWNER_ENV.ADMIN_PASSWORD)).toBe(
+          false,
+        );
+
+        const result = await runSeed(container, OWNER_ENV);
+
+        expect(result.created).toEqual([`owner sign-in ${OWNER_ENV.ADMIN_EMAIL}`]);
+        expect(await countAll(container)).toMatchObject({ users: 1, authIdentities: 1 });
+        expect(await canSignIn(container, OWNER_ENV.ADMIN_EMAIL, OWNER_ENV.ADMIN_PASSWORD)).toBe(
+          true,
+        );
+        expect((await runSeed(container, OWNER_ENV)).created).toEqual([]);
+      });
+
+      it("leaves no user behind when the sign-in cannot be made", async () => {
+        const container = getContainer();
+        const users = container.resolve(Modules.USER);
+        // Medusa refuses an email/password sign-in without a password.
+        await expect(
+          ensureOwner(container, new SeedReport(), { email: OWNER_ENV.ADMIN_EMAIL, password: "" }),
+        ).rejects.toThrow(`Could not create the owner's sign-in for ${OWNER_ENV.ADMIN_EMAIL}`);
+        expect(await users.listUsers({})).toEqual([]);
+        expect(await countAll(container)).toMatchObject({ users: 0, authIdentities: 0 });
       });
     });
 
