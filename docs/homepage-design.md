@@ -56,12 +56,15 @@ Text links are underlined with a 1 px bottom border (`.u`). Navigation is words,
    sale", then rotating lines: "Delivered and installed anywhere in Egypt", "Made to order in our
    own workshop", "Pay in installments with valU", "No payment until we review your order".
 2. **Header**: left nav Rooms, Storage, Textiles & Decor, Bespoke, Showroom, Sale; centre logo
-   CASAMIA; right العربية, Search, Account, Bag (0). Mobile: "Menu" and "Bag (0)".
+   CASAMIA; right العربية, Search, Account, Bag (0). Mobile: "Menu" and "Bag (0)". The build
+   starts from new words instead (see "Shop structure" below).
 3. **Hero**: full-screen slideshow (photos v5-living, v4-hero1, v4-hero2, v4-hero-bed), caption
    "The living room, in linen and oak", two-line serif line "Made by hand, / for the way you
    live.", counter 01/04. No intro section after it (Adel chose to go straight to rooms).
 4. **Sale banner** (cinematic, see Motion): label "The Winter Sale", "Up to 20% off selected
-   pieces.", "Shop the sale", "Until 31 January", photos sh-main, sale-2, sale-3.
+   pieces.", "Shop the sale", "Until 31 January", photos sh-main, sale-2, sale-3. The end date
+   is optional (Adel, 5 Dec 2026): when set and that day has ended (Egypt time), the banner and
+   the top bar's sale line disappear; with no date, no date text shows.
 5. **Rooms**: head "Rooms" + "All furniture"; 4 photo cards Living (38 pieces), Bedroom (24),
    Dining (19), Outdoor (12).
 6. **Storage**: head "Storage" + "Shop all"; 2 large cards Shoe cabinets ("Oak, walnut,
@@ -82,8 +85,10 @@ Text links are underlined with a 1 px bottom border (`.u`). Navigation is words,
     fabrics, and choose with our designer."; one 16:9 editorial photo (so-editorial; 1:1 on
     mobile); info row Address | Opening hours (placeholders "Your showroom address",
     "Saturday to Thursday, ...").
-11. **Footer** (ivory): newsletter + Subscribe; columns Shop (Living, Bedroom, Dining, Outdoor,
-    Storage, Textiles & Decor), Help (Delivery, Payment & deposits, Bespoke orders, Care),
+11. **Footer** (ivory): newsletter + Subscribe (in feature 001 it checks the email and says
+    thank you but saves nothing; it works fully with the first feature that sends email);
+    columns Shop (Living, Bedroom, Dining, Outdoor, Storage, Textiles & Decor; in the build it
+    follows the admin's categories), Help (Delivery, Payment & deposits, Bespoke orders, Care),
     Contact (WhatsApp, Instagram, Showroom, العربية); huge "CASAMIA" wordmark; bottom row
     "© 2026 Casamia", payment badges (Visa, Mastercard, meeza, Apple Pay, valU; small monochrome
     outlined), "Privacy · Terms".
@@ -93,6 +98,23 @@ Also on every page: floating WhatsApp button.
 **New (5 Dec 2026): customer reviews section.** Not in the mockup yet. Placement (Adel, 5 Dec 2026):
 just before the footer, after the showroom. Look to be chosen from options during phase 5, following the taste rules (quiet, no
 star-heavy widgets).
+
+**New (5 Dec 2026): shop structure, a starting proposal.** Not in the mockup yet. Casamia also
+sells mattresses, tableware, tables and TV units. Adel chose structure B ("own lines", like
+Ariika) to start; he confirms or changes it after seeing design samples (header and menus in
+phase 3, homepage in phase 4). Details in `docs/decisions.md`.
+
+- Header words: Furniture, Mattresses, Tableware, Textiles, Decor, Bespoke, Showroom, Sale. The
+  group words come from the admin's categories. How the menus open (for example Furniture
+  showing its rooms) is picked from samples.
+- Furniture is shopped by room (Living, Bedroom, Dining, Outdoor, Storage); tables and TV units
+  sit inside the rooms.
+- **Mattresses banner**: one large photo, one short line and a link to Mattresses, like the
+  made-to-measure banner. Proposed place: after Rooms.
+- **For the table**: head row + tableware photo cards with short captions, the same grammar as
+  Storage. Proposed place: after Storage.
+- Card captions say what a category holds (e.g. "Sofas, armchairs, TV units"), so the homepage
+  shows the full range.
 
 ## Booking drawer
 
@@ -109,6 +131,8 @@ the admin.
 
 - The header still says "Bespoke"; Adel was offered "Made to measure" or "Custom" as clearer
   words. Not decided.
+- Shop structure (header words, menus, the Mattresses banner, "For the table" and their places):
+  a starting proposal; Adel picks the final version from design samples.
 - Eastern/Arab models in designer and showroom photos: revisit with the real photoshoot.
 - Product page, category page, cart and checkout are not designed yet; they must follow these
   rules.

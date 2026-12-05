@@ -12,7 +12,9 @@ Do not start a phase until the previous phase's PR is merged.
 **Design rule (phases 3–5):** the mockup sets the direction and style, not a 100% match. Before
 building each section, show Adel how it will look (short description, sketch or screenshot, with
 options where there is a real choice) and wait for his answer. A front-end phase is done only when
-Adel approves it.
+Adel approves it. The shop structure in `docs/decisions.md` (header words, groups, rooms and the
+new homepage spots) is a starting proposal: Adel confirms or changes it from these samples, so
+build it to change easily.
 
 **Editable-content rule (phases 3–5):** for each section, list every text, image, link, promotion
 and setting it shows and ask Adel which must be editable from the admin and which stay fixed in
@@ -31,8 +33,8 @@ stop and ask Adel. The test lists below are the minimum, not the whole set.
 
 **Database rule (every phase):** before creating or changing any data model (module, table, field,
 relation, index, metadata convention, migration, or seed structure), show Adel the proposed design
-with options and wait for his approval. In phase 2 this covers how governorates, categories and
-their Arabic names are stored. Stack and versions:
+with options and wait for his approval. In phase 2 this covers how governorates, categories
+(groups and the rooms inside Furniture) and their Arabic names are stored. Stack and versions:
 `docs/decisions.md`. Design: `docs/homepage-design.md` + `design/homepage-mockup.html`.
 
 ---
@@ -42,7 +44,7 @@ their Arabic names are stored. Stack and versions:
 **Scope**
 - pnpm workspaces: `apps/storefront`, `apps/backend`, `packages/tsconfig`, `packages/design-tokens`
   (empty placeholders except configs).
-- Node 22 LTS pinned (`.node-version`, `engines`), exact dependency versions.
+- Node 24 LTS pinned (24.23.0 in `.node-version`, `engines` `>=24`), exact dependency versions.
 - Shared strict `tsconfig.base.json`, ESLint (flat config), Prettier, `.editorconfig`.
 - `.gitignore`, `.env.example` (empty sections for later phases).
 - GitHub Actions `ci.yml` on pull requests: install (cached), lint, typecheck, test, build.
@@ -53,11 +55,12 @@ their Arabic names are stored. Stack and versions:
 - The PR shows a green CI run.
 
 **Tests (minimum)**
-- Test runner (Vitest) wired in every workspace; a sample test per package runs in CI.
+- Test runners wired in every workspace (Vitest in the storefront and packages, Jest in the
+  backend); a sample test per package runs in CI.
 - CI fails on a lint error, a type error, a failing test and a failing build (prove each once
   with a throwaway commit or a script test).
 - Workspace sanity test: every package builds and its `exports` resolve.
-- Script test: the Node version check rejects Node < 22.22.
+- Script test: the Node version check rejects Node < 24.
 
 **Not in this phase:** Medusa, Next.js, Docker.
 
@@ -66,24 +69,27 @@ their Arabic names are stored. Stack and versions:
 ## Phase 2 – Medusa backend and Egypt seed
 
 **Scope**
-- Medusa 2.23.2 in `apps/backend` (scaffolded, then trimmed), Node ≥ 22.22.
+- Medusa 2.23.2 in `apps/backend` (scaffolded, then trimmed), on the pinned Node 24.
 - `docker-compose.dev.yml` at the root: Postgres 16 + Redis 7 only (apps run with `pnpm dev`).
 - Redis modules for cache, events, workflows and locking when `REDIS_URL` is set.
 - Idempotent seed script (`pnpm --filter backend seed`): store with EGP, sales channel
   "Casamia web", publishable API key, region Egypt, stock location "Workshop", fulfillment set
-  with the 27 governorates as service zones (EN + AR names), 7 top-level categories (living,
-  bedroom, dining, outdoor, storage, textiles, decor; AR names in metadata), owner admin from
-  `ADMIN_EMAIL` / `ADMIN_PASSWORD`.
-- Integration test: seed runs twice without duplicates; Store API lists the 7 categories.
+  with the 27 governorates as service zones (EN + AR names), the 10 starting categories from the
+  shop structure in `docs/decisions.md` (groups furniture, mattresses, tableware, textiles, decor;
+  inside furniture the rooms living, bedroom, dining, outdoor, storage; EN + AR names), owner
+  admin from `ADMIN_EMAIL` / `ADMIN_PASSWORD`. The categories are a starting set: keep them in one
+  data list so a change after the design samples touches only that list and its tests.
+- Integration test: seed runs twice without duplicates; Store API lists the 10 categories.
 - CI gets Postgres and Redis service containers.
 
 **Tests (minimum)**
 - Seed: creates store/EGP, region Egypt, 27 governorates with correct ISO codes and Arabic names,
-  7 categories with handles, ranks and Arabic names, the owner admin, the publishable key.
+  10 categories (5 groups, 5 rooms under Furniture) with handles, parents, ranks and Arabic names,
+  the owner admin, the publishable key.
 - Seed is idempotent: running it 2 and 3 times leaves the same counts.
 - Seed with existing partial data only adds what is missing.
 - Seed fails clearly when `ADMIN_EMAIL` / `ADMIN_PASSWORD` are missing.
-- Store API with the publishable key lists the 7 active categories in rank order; without the
+- Store API with the publishable key lists the 10 active categories in rank order; without the
   key it is rejected.
 - Admin login works for the owner and fails with a wrong password.
 - Backend boots with Redis modules when `REDIS_URL` is set and with in-memory modules when not.
@@ -108,7 +114,15 @@ their Arabic names are stored. Stack and versions:
   gutter 48/18 px, 1800 px cap, larger type ≥ 1800 px).
 - Layout components: top bar (rotating lines), header (transparent over hero, solid on scroll,
   word navigation, العربية switch), phone menu (simple full-screen overlay in the same style),
-  footer (columns, big wordmark, payment badges), floating WhatsApp button (number from env).
+  footer (newsletter box, columns, big wordmark, payment badges), floating WhatsApp button
+  (number from env).
+- Header words to start: Furniture, Mattresses, Tableware, Textiles, Decor, Bespoke, Showroom,
+  Sale. The group words come from the categories in their order (from the content file until
+  phase 5), never typed into the header. Before building, show Adel design samples of the header
+  and its menus (for example how Furniture shows its rooms, and Bespoke vs Made to measure vs
+  Custom); he picks the final words and layout.
+- Newsletter box: checks the email and shows a thank-you; it saves and sends nothing until the
+  first feature that sends email (currently 003).
 - All copy in `messages/en.json` and `messages/ar.json` (Arabic drafted, Adel reviews).
 - Branded 404 and "coming soon" page for links to pages not built yet.
 - Homepage route renders the shell with an empty main area.
@@ -123,6 +137,10 @@ their Arabic names are stored. Stack and versions:
 - Lint rule rejects physical left/right classes (test with a fixture).
 - Price/number formatter: "EGP 48,000" and "48,000 ج.م"; zero and large numbers.
 - Header turns solid on scroll; phone menu opens, traps focus, closes on Esc and on link click.
+- Header shows the group words in category order; 3 to 8 groups fit at 1440 and 2560 px without
+  wrapping, and a renamed group shows its new name with no code change.
+- Newsletter: empty or invalid email shows a message in both languages; a valid one shows the
+  thank-you; no network request is sent.
 - Top bar rotates lines and stops rotating with reduced motion.
 - WhatsApp button links to `wa.me/<number from env>`; hidden if the env is empty.
 - Playwright at 375, 768, 1440 and 2560 px in both languages: no horizontal scroll, header and
@@ -140,11 +158,16 @@ their Arabic names are stored. Stack and versions:
 - Hero: full-screen cross-fading slideshow, caption, two-line serif line, 01/04 counter; first
   image `priority`, others lazy.
 - Sale banner: cinematic 3-photo slideshow, inset → full-bleed on scroll, lines rise in,
-  counter and bars.
+  counter and bars. The end date is optional: when set and that day has ended (Egypt time), the
+  banner and the top bar's sale line are removed; with no date both show, without date text.
 - Rooms, Storage, Textiles & Decor, Picked for you (product cards with prices formatted per
   locale: "EGP 48,000" / "48,000 ج.م"). Card grids take ANY number of items (rooms and
   collections are added from the admin), so the layout must look right with 1 to 8 cards; show
-  Adel how 3, 5 and 6 rooms look.
+  Adel how 3, 5 and 6 rooms look. Card captions say what a category holds (e.g. "Sofas,
+  armchairs, TV units").
+- Proposed new spots: a Mattresses banner (one photo, one line, a link) and "For the table"
+  (tableware cards in the same grammar as Storage). Show Adel design samples first; he picks
+  whether each stays and where (proposed: banner after Rooms, "For the table" after Storage).
 - Content comes from one typed file `src/content/home.ts` (later replaced by the admin content
   page). Placeholder photos from `design/img` copied to `public/img`.
 
@@ -154,8 +177,11 @@ their Arabic names are stored. Stack and versions:
   timer (fake timers), pauses when the tab is hidden, no slideshow with reduced motion.
 - Sale banner: renders its 3 photos and copy; expands on scroll (Playwright); static with
   reduced motion.
-- Rooms, Storage, Textiles & Decor, Picked for you: correct number of cards, links, captions and
-  formatted prices in both languages.
+- Sale end date (fake clock, Egypt time): on the end date the banner and the top-bar sale line
+  show; the day after both are gone; with no date both show without date text.
+- Rooms, Storage, Textiles & Decor, Picked for you, and the Mattresses banner and "For the
+  table" if kept: correct number of cards, links, captions and formatted prices in both
+  languages.
 - Every image has alt text in both languages.
 - Section order on the page matches `docs/homepage-design.md`.
 - Playwright visual snapshots of each section at 375 and 1440 px in en and ar (baseline approved
@@ -181,11 +207,15 @@ their Arabic names are stored. Stack and versions:
   the content file until the reviews module exists (later feature); built so it can switch to
   approved reviews picked in the admin.
 - `prefers-reduced-motion`: no slideshow, zoom or parallax anywhere.
-- Medusa JS SDK client. Rooms, Storage and Textiles & Decor cards, the navigation and the footer
-  read categories and collections from the Store API (cached 5 min) instead of `home.ts`, so a
-  room or collection added in the admin appears without a code change; silent fallback if the
-  backend is down. Before this, agree with Adel (database rule) how a category/collection stores
-  its photo, Arabic name, homepage section and visibility.
+- Medusa JS SDK client. The category sections (Rooms, Storage, Textiles & Decor, and the
+  Mattresses banner and "For the table" if kept), the navigation and the footer read categories
+  and collections from the Store API (cached 5 min) instead of `home.ts`, so a category or
+  collection added in the admin appears without a code change. If the backend is down they use
+  the last saved copy; with none, those cards and links are left out and the rest of the page
+  shows. The storefront keeps no category list of its own. Storage follows the approved data
+  model (`specs/001-store-foundation/data-model.md`): photos in a small `category_media` module
+  with an admin upload widget, Arabic names through Medusa translations, homepage section in
+  metadata.
 
 **Tests (minimum)**
 - Booking drawer: opens from every "Book a free consultation" link, closes on Esc/overlay/Close,
@@ -199,8 +229,10 @@ their Arabic names are stored. Stack and versions:
 - A category or collection created in the admin (integration test through the Admin API)
   appears on the homepage, nav and footer; hiding or reordering it there changes the site; a
   deleted one disappears; one without a photo or Arabic name falls back gracefully.
-- Categories from the backend: listed in rank order with Arabic names on `/ar`; cached; when
-  the backend is down or slow (timeout) the page still renders and logs once.
+- Categories from the backend: listed in rank order with Arabic names on `/ar`; cached. When
+  the backend is down or slow (timeout): with a saved copy the page renders in full from it; with
+  none, the category and collection cards and links are left out and every other section shows;
+  the failure is logged once.
 - Full-page Playwright in en and ar at 375 and 1440 px; axe has no serious issues; keyboard-only
   walk through the whole page reaches every link and button with visible focus.
 
@@ -245,6 +277,8 @@ their Arabic names are stored. Stack and versions:
   `ghcr.io/<owner>/casamia-storefront` and `casamia-backend` tagged with SHA and `main`.
 - Playwright tests: homepage in en and ar at 375 and 1440 px, language switch, reduced motion,
   axe accessibility audit (score ≥ 90). Added to CI.
+- Staging is open to anyone with the link (no password), may show the placeholder photos, and
+  tells search engines not to index it until launch.
 - `deploy/README.md`: create the Oracle Always Free A1 instance, install Docker, firewall ports
   80/443, copy `deploy/` + `.env`, pull and start, restore a backup, move to another host in
   under an hour.
@@ -255,7 +289,7 @@ their Arabic names are stored. Stack and versions:
 - Image manifest lists both `linux/amd64` and `linux/arm64`.
 - The full Playwright + axe suite runs in CI against the built storefront and backend.
 - Post-deploy smoke test script against the staging URL: HTTPS valid, `/en` and `/ar` 200,
-  admin login page 200, security headers present.
+  admin login page 200, security headers present, "do not index" signal present.
 
 **Done when**
 - Images for both CPU types appear in GHCR after merge, and the staging server shows the site
@@ -267,4 +301,5 @@ their Arabic names are stored. Stack and versions:
 
 Next features, each with its own `/speckit-specify` and its own phases: 002 catalogue (includes
 the product page with its full list of approved reviews), 003 cart
-and order requests, 004 Paymob payments, 005 back office, 006 launch prep.
+and order requests (the first feature that sends email, so it also makes the newsletter fully
+work), 004 Paymob payments, 005 back office, 006 launch prep.

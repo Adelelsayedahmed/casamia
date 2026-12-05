@@ -1,5 +1,29 @@
+# Dependencies
 node_modules/
+
+# Build output
+dist/
+build/
+.next/
+.medusa/
+*.tsbuildinfo
+
+# Tests
+coverage/
+playwright-report/
+test-results/
+blob-report/
+
+# Settings: real values are never committed
 .env
 .env.*
 !.env.example
+
+# Logs and editor files
+*.log
 .DS_Store
+Thumbs.db
+*.tmp
+*.swp
+.vscode/
+.idea/

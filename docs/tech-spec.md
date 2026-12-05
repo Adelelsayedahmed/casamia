@@ -49,7 +49,7 @@ A product has a small set of standard options that become Medusa variants, plus 
 
 | Concept | How it is stored | Example |
 |---|---|---|
-| Category | Medusa category tree, one level of rooms and types | Living > Sofas, Storage > Shoe cabinets, Textiles > Throws |
+| Category | Medusa category tree: groups, with rooms inside Furniture (starting structure in `decisions.md`); product types come with feature 002 (sub-categories or filters: Adel decides) | Furniture > Living, Furniture > Dining, Mattresses, Tableware, Textiles |
 | Collection | Medusa collection, for edits and campaigns | Winter sale, Picked for you |
 | Standard size | Product option, becomes a variant | 3-seater 220 cm, 4-seater 260 cm |
 | Fabric or finish | Product option, or a shared material library (see Requirement decisions) | Bouclé ivory, Linen sand, Velvet olive, Walnut, Oak |

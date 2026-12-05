@@ -1,0 +1,261 @@
+# Research: Store foundation (feature 001)
+
+Phase 0 of `/speckit-plan`, 2026-12-05. Versions were read from the npm registry and
+nodejs.org on this date. Each item: **Decision**, **Rationale**, **Alternatives considered**.
+Adel approved every recommendation on 5 Dec 2026 (Node version, test runners, coverage
+exclusions, data model D1–D6).
+
+## R1. Runtime: Node.js version (decided: Node 24)
+
+- **Decision (Adel, 5 Dec 2026)**: **Node 24 LTS, pinned to 24.23.0** in `.node-version`,
+  `engines` (`>=24`) and the Docker base images. The install check rejects Node below 24.
+- **Rationale**: Node 22 reaches end of life on 30 April 2027, about 5 months away and probably
+  before launch. Node 24 is supported until April 2028. Medusa 2.23.2 (`>=22.22.0`), Next.js 16.5
+  (`>=20.9.0`) and every other tool below accept it.
+- **Alternatives**: Node 26 (newest LTS, "Lithium", 26.14.0): longest support, but brand-new and
+  less tried with Medusa. Node 22 (22.23.5): needs a runtime upgrade within months.
+- Recorded in `docs/decisions.md` and `docs/phases.md`.
+
+## R2. Package and tool versions (pinned exactly)
+
+| Tool | Version | Note |
+|---|---|---|
+| pnpm | 12.26.0 | `packageManager` field + Corepack |
+| Next.js | 16.5.0 | `eslint-config-next` 16.5.0; `proxy.ts` replaces `middleware.ts` since 16 |
+| React / React DOM | 19.3.1 | Medusa 2.23.2 also peers on react-dom ^19.3.1 |
+| next-intl | 4.16.3 | peers on Next ^16 |
+| Medusa | 2.23.2 (`@medusajs/medusa`, `framework`, `cli`, `js-sdk`, `test-utils`) | Express 5, admin on React 19 / Vite 8 |
+| Tailwind CSS | 4.3.5 | |
+| TypeScript | **6.0.3** | see R3 |
+| ESLint | 10.16.0, typescript-eslint 8.74.0 | flat config |
+| Prettier | 3.10.2 | |
+| Vitest + @vitest/coverage-v8 | 5.1.2 | storefront and packages |
+| Jest | 30.5.2 (+ `@swc/jest`) | backend only, see R5 |
+| Playwright | 1.65.2, `@axe-core/playwright` 4.14.1 | |
+| Testing Library React | 16.3.3, happy-dom 21.0.4 | component tests |
+| zod | 4.6.7 | validates content and backend responses at the boundary |
+| eslint-plugin-rtl-friendly | 0.5.1 | see R8 |
+
+Versions are re-checked when phase 1 starts; any newer patch is taken only if CI passes.
+
+## R3. TypeScript 6.0.3, not 7
+
+- **Decision**: TypeScript 6.0.3 everywhere, `strict: true`.
+- **Rationale**: npm's `latest` is 7.0.2 (the new native compiler), but typescript-eslint 8.74.0
+  peers on `typescript >=4.8.4 <6.1.0`, and Medusa's CLI itself depends on
+  `@typescript/typescript6`. TypeScript 7 would break type-aware linting.
+- **Alternatives**: TS 7 for type checking only plus TS 6 for lint: two compilers, more moving
+  parts. Revisit when typescript-eslint supports 7.
+
+## R4. Monorepo layout and scripts
+
+- **Decision**: pnpm workspaces: `apps/storefront`, `apps/backend`, `packages/tsconfig`,
+  `packages/design-tokens`, `packages/eslint-config`. Root scripts `lint`, `typecheck`, `test`,
+  `build` run each workspace with `pnpm -r`. No Turborepo/Nx.
+- **Rationale**: two apps and three small packages; `pnpm -r` with workspace topological order is
+  enough (constitution VI, YAGNI).
+- **Alternatives**: Turborepo (remote caching not needed at this size).
+
+## R5. Test runners and coverage (decided: Jest in the backend)
+
+- **Finding**: Medusa's integration test runners (`medusaIntegrationTestRunner`,
+  `moduleIntegrationTestRunner` from `@medusajs/test-utils`) are documented for **Jest only**
+  (`@swc/jest`, `TEST_TYPE=integration:http|integration:modules|unit`). No source shows them
+  working under Vitest.
+- **Decision (Adel, 5 Dec 2026)**: the backend uses **Jest for all its tests** (unit and
+  integration), with one coverage report and one 99% threshold. Storefront and packages use
+  **Vitest**. Constitution V was amended to say so (version 1.5.0).
+- **Alternatives**: (B) backend unit tests in Vitest, integration in Jest, coverage merged with
+  `istanbul-lib-coverage` and checked by a script: honours the wording, more tooling. (C) run the
+  Medusa runners under Vitest's Jest-compatible globals: unsupported, likely to break on upgrades.
+- **Coverage**: v8 provider in Vitest, `coverageProvider: "v8"` in Jest; thresholds 99% for lines,
+  branches, functions and statements per workspace; 100% for money code (the price formatter in
+  this feature) through per-file thresholds. CI fails below them.
+- **Coverage exclusions (approved by Adel, 5 Dec 2026; listed in constitution V)**: framework
+  config files that
+  hold no logic (`next.config.ts`, `medusa-config.ts`, `vitest.config.ts`, `jest.config.js`,
+  `playwright.config.ts`, `eslint.config.js`, `postcss.config.mjs`), generated output (`.next/`,
+  `.medusa/`), type-only `*.d.ts`, test files themselves, and shell scripts
+  (`deploy/backup/*.sh`, `apps/*/docker-entrypoint.sh`), which are tested by `deploy/tests`
+  (constitution 1.5.1). Nothing else.
+
+## R6. Locale routing (next-intl 4 on Next.js 16)
+
+- **Decision**: `next-intl` with `localePrefix: "always"`, locales `en` and `ar`, default `en`,
+  `localeDetection: true` and the locale cookie (`NEXT_LOCALE`). The `proxy.ts` default export is
+  `createMiddleware(routing)`, wrapped by a small function that first checks unsupported locale
+  prefixes (below).
+- **Rationale**: next-intl's negotiation order is cookie → `Accept-Language` → default, which is
+  exactly FR-013. `[locale]` segment + `setRequestLocale` keeps pages server-rendered.
+- **Unsupported prefix**: plain next-intl would redirect `/fr/x` to `/en/fr/x` (or `/ar/fr/x`
+  for Arabic browsers). Spec says `/fr/...` shows the branded 404 **in English**. The wrapper
+  treats a first segment matching a language-code pattern (`^[a-z]{2}(-[a-z]{2})?$`, case
+  ignored) that is not `en`/`ar` as unsupported and rewrites to the English not-found page with
+  status 404.
+- **Alternatives**: next-i18next v16 (more config), hand-written proxy (re-implements
+  negotiation).
+
+## R7. Fonts
+
+- **Decision**: `next/font/google` for Cormorant Garamond (300, 300 italic, 400, 500), Hanken
+  Grotesk (300, 400, 500) and IBM Plex Sans Arabic (300, 400), `display: "swap"`, exposed as CSS
+  variables used by the design tokens. Fonts are downloaded at build time and served from the
+  site itself.
+- **Alternatives**: `@fontsource/*` packages (no network at build, but manual subsetting).
+
+## R8. Ban on left/right styling (FR-015)
+
+- **Decision**: `eslint-plugin-rtl-friendly` 0.5.1, rule `no-physical-properties` as an
+  **error**, in the shared ESLint config. It flags Tailwind classes such as `ml-*`, `pr-*`,
+  `left-*`, `text-left`, `border-l-*`, `rounded-r-*` and suggests logical ones (`ms-*`, `pe-*`,
+  `start-*`, `text-start`). Peer ranges: ESLint ≥9, Tailwind ≥3.3 or ≥4.
+- **Proof**: a fixture test lints a file with physical classes and expects errors, and a clean
+  file and expects none (phase 3 test). If the fixture shows a gap (the plugin is 0.x beta), a
+  small local rule in `packages/eslint-config` fills it, with its own RuleTester tests.
+- **Plain CSS**: the few hand-written CSS rules (`globals.css`) use only logical properties; a
+  unit test greps the CSS files for `left`, `right`, `margin-left`, etc.
+- **Alternatives**: `eslint-plugin-tailwind-rtl` (warning by default, smaller user base);
+  better-tailwindcss `enforce-logical-properties` (pulls in a whole rule set).
+
+## R9. Medusa backend setup (phase 2)
+
+- **Decision**: Medusa 2.23.2 project in `apps/backend`, trimmed of the starter's demo code.
+  `medusa-config.ts` reads everything from env. When `REDIS_URL` is set, it registers the Redis
+  modules shipped with 2.23.2: event bus (`@medusajs/event-bus-redis`), workflow engine
+  (`@medusajs/workflow-engine-redis`), locking (Redis provider `@medusajs/locking-redis`) and
+  cache. Without `REDIS_URL` Medusa falls back to its in-memory modules (FR-010).
+- **Cache module detail**: 2.23.2 ships both the older `@medusajs/cache-redis` and the newer
+  Caching Module (`@medusajs/medusa/caching` with provider `@medusajs/caching-redis`), which the
+  docs still put behind `featureFlags: { caching: true }`. Use the one that needs no feature
+  flag (`cache-redis`) unless the 2.23 docs mark it deprecated when phase 2 starts.
+- **Worker mode**: `projectConfig.workerMode` from `WORKER_MODE` (`server` | `worker` |
+  `shared`), `admin.disable` from `ADMIN_DISABLED` (`true` on the worker). Same image, two
+  containers (FR-046).
+- **Seed**: a Medusa exec script (`medusa exec ./src/scripts/seed.ts`) built from workflows in
+  `@medusajs/core-flows` (store, sales channel, publishable key, region, stock location,
+  fulfillment set with service zones, categories, translations). Each step looks up by a stable
+  key (handle, name, code) and creates only what is missing (FR-008). The owner user is created
+  with `medusa user` logic inside the script, from `ADMIN_EMAIL` / `ADMIN_PASSWORD`; missing
+  values stop the script before any write.
+- **Starting data in one list**: the categories and governorates are typed data files
+  (`src/scripts/seed-data/`), so a change after the design samples touches only that list and
+  its tests (spec Assumptions).
+
+## R10. Arabic names, photos and homepage placement in Medusa (data model, decided)
+
+- **Finding**: the Translation Module is **stable and on by default since Medusa 2.22.7** (no
+  feature flag). It translates `ProductCategory.name` and `.description`,
+  `ProductCollection.title`, and product fields. Translations are created with
+  `POST /admin/translations/batch` (workflow `batchTranslationsWorkflow`) or the Translation
+  Module service in a workflow step; the admin has a bulk translation editor. The storefront asks
+  for a locale with the `locale` query parameter or the `x-medusa-locale` header; missing
+  translations fall back to the original (English) value. Metadata is not translatable.
+- **Finding**: core Medusa has **no photo field on categories or collections**. Medusa's own
+  tutorial adds a small module with an image model linked to `ProductCategory` plus an admin
+  widget for upload.
+- **Finding**: categories already have `rank`, `is_active`, `is_internal`, `parent_category_id`
+  and `description`. Collections have only `title`, `handle` and `metadata` (no order or
+  visibility).
+- **Decision (Adel, 5 Dec 2026)**: the recommended options in `data-model.md`: Translation
+  Module for Arabic (D1), a small `category_media` module with an upload widget for photos (D2),
+  `metadata.home_section` + translated `description` as caption + metadata order/visibility for
+  collections (D3), governorate Arabic names in service zone metadata (D4), groups with rooms as
+  children of Furniture (D5), Storage cards as child categories (D6).
+
+## R11. Categories and collections in the storefront: cache and fallback (phase 5)
+
+- **Decision**: one server-only module, `src/lib/catalog/navigation.ts`, is the only reader of
+  categories and collections. It calls the Store API through `@medusajs/js-sdk` with the
+  publishable key and the locale header, validates the response with zod, and keeps:
+  - a fresh copy for 5 minutes (TTL 300 s, FR-041);
+  - the **last good copy** in memory after the TTL;
+  - a request timeout (2.5 s) so a slow backend counts as down.
+  On failure it returns the last good copy; with none it returns "unavailable" and the sections
+  leave their cards and links out (FR-042). The failure is logged once until the next success.
+- **Rendering**: pages that show this data render per request (`await connection()`), so a build
+  never needs the backend and a restart starts with no saved copy, as the spec expects.
+- **Rationale**: Next.js `"use cache"` serves stale data only within its own cache lifetime and
+  throws when a refetch fails after expiry; the spec needs "last copy, else leave out" no matter
+  how old. An explicit module is fully unit-testable with fake timers and fake fetch.
+- **Alternatives**: ISR `revalidate: 300` (needs the backend at build time; behaviour on failure
+  is framework-internal and hard to test); Next `cacheComponents` (same problem after expiry).
+
+## R12. Content source for homepage content (phases 4–5)
+
+- **Decision**: `src/content/` holds the typed content (`home.ts`, EN and AR values, image paths)
+  behind one interface `ContentSource` (`contracts/content-source.md`). Sections only call
+  `getHomeContent(locale)`; feature 005 swaps the implementation for the admin content page.
+  The data is validated by a zod schema in a unit test (and at runtime once it comes from the
+  admin).
+- **Rationale**: FR-039; sections never import the data file directly.
+
+## R13. Dates in Egypt time (sale end date, booking days)
+
+- **Decision**: all "which day is it" logic uses the `Africa/Cairo` time zone through
+  `Intl.DateTimeFormat` (no date library). The sale shows through the whole end date and is gone
+  from the next day 00:00 Egypt time (FR-029). Booking days: the next 12 days from tomorrow,
+  skipping Fridays (FR-033). Both are pure functions with the clock passed in, tested with fixed
+  dates around midnight and DST changes.
+- **Note**: `Africa/Cairo` is only the IANA zone identifier in code, never brand copy.
+
+## R14. Egyptian mobile validation
+
+- **Decision**: a pure function normalises input (strip spaces, dashes; accept `+20`, `0020`,
+  leading `0`) and accepts 10 digits starting `10`, `11`, `12` or `15` (spec Assumptions).
+  Returns the E.164 form `+201XXXXXXXXX`.
+
+## R15. Production Docker (phase 6)
+
+- **Storefront image**: multi-stage, `node:<pinned>-bookworm-slim`, `output: "standalone"`, runs
+  `node server.js` as user `node`.
+- **Backend image**: multi-stage, `medusa build` output (`.medusa/server`), production install,
+  runs as `node`; `WORKER_MODE` and `ADMIN_DISABLED` choose the role; an entrypoint runs
+  `medusa db:migrate` only in `server` mode, then `medusa start`.
+- **Caddy**: `caddy:2`, Caddyfile with three site blocks from env (`SITE_HOST`, `ADMIN_HOST`,
+  `API_HOST`), temporary `<ip>.sslip.io` hostnames until the domain exists.
+- **Backup**: a small image (postgres 16 client + rclone + supercronic) runs nightly:
+  `pg_dump | gzip` → upload to R2 (S3 API) with a dated name → `rclone delete --min-age 30d`.
+  A `restore.sh` downloads a chosen backup and restores it into an empty database. Tested in CI
+  against MinIO with back-dated objects (phase 6 tests). The scripts are shell; their tests are
+  Vitest integration tests that run them against real Postgres and MinIO containers.
+- **Fail fast on missing settings**: each entrypoint checks its required variables and exits
+  with a message naming the missing one (FR-047).
+- **Alternatives**: R2 lifecycle rules for the 30-day deletion (not portable to MinIO tests or
+  other providers).
+
+## R16. Staging and "do not index" (phase 7)
+
+- **Decision**: env `SITE_INDEXABLE=false` on staging. The storefront then serves `robots.txt`
+  with `Disallow: /`, a `noindex, nofollow` robots meta tag, and an `X-Robots-Tag: noindex`
+  header (set in `next.config.ts` headers). No password (FR-054). The post-deploy check asserts
+  the header.
+- **Images workflow**: `images.yml` on push to `main`: `docker/setup-qemu-action`,
+  `docker/setup-buildx-action`, `docker/build-push-action` with `platforms:
+  linux/amd64,linux/arm64`, tags `sha-<short>` and `main`, GHCR login with `GITHUB_TOKEN`.
+  Checked by actionlint in CI.
+- **Alternative**: native arm64 runners with a manifest merge (faster builds); kept for later if
+  QEMU builds are too slow.
+
+## R17. Page speed and images
+
+- Hero: first slide `next/image` with `priority` and `fetchPriority="high"`, the rest lazy;
+  AVIF/WebP via Next image optimisation; `sizes` set per layout. LCP budget 2.5 s on throttled
+  mobile is checked by a Playwright test that reads the LCP entry (phase 4), plus a Lighthouse CI
+  run on the homepage.
+
+## R18. Product sourcing
+
+Not researched or asked: Adel decides what Casamia sells (5 Dec 2026).
+
+## Sources
+
+- npm registry (`npm view`), nodejs.org/dist/index.json, read 2026-12-05.
+- [Medusa Translation Module](https://docs.medusajs.com/resources/commerce-modules/translation),
+  [Translations generally available](https://medusajs.com/blog/translations-generally-available)
+- [Medusa worker mode](https://docs.medusajs.com/learn/production/worker-mode)
+- [Medusa caching module](https://docs.medusajs.com/resources/infrastructure-modules/caching)
+- [Medusa testing tools](https://docs.medusajs.com/learn/debugging-and-testing/testing-tools)
+- [Medusa category images tutorial](https://medusajs.com/blog/category-images-tutorial/)
+- [Next.js 16.5](https://nextjs.org/blog/next-16-5)
+- [next-intl proxy / middleware](https://next-intl.dev/docs/routing/middleware)
+- [eslint-plugin-rtl-friendly](https://github.com/AhmedBaset/eslint-plugin-rtl-friendly)

@@ -1,0 +1,139 @@
+# Data model: Store foundation (feature 001)
+
+Phase 1 of `/speckit-plan`, 2026-12-05.
+
+**Status: approved by Adel on 5 Dec 2026**: the recommended option in each decision (D1 A, D2 B,
+D3 A, D4 A, D5 A, D6 A). The other options stay below for the record. Any change to this design
+goes back to Adel first (constitution, Data Model Decisions).
+
+Feature 001 adds **one small custom module** (`category_media`, D2) in phase 5. Everything else
+uses Medusa 2.23.2's own models.
+
+## Entities that use Medusa's own models
+
+| Spec entity | Medusa model (module) | Seeded values |
+|---|---|---|
+| Store | `Store` (store) | name "Casamia", supported currency `egp` (default), default sales channel, default region and location |
+| Sales channel | `SalesChannel` (sales channel) | "Casamia web" |
+| Storefront access key | `ApiKey` type `publishable` (api key), linked to the sales channel | title "Casamia storefront" |
+| Region | `Region` (region) | "Egypt", currency `egp`, country `eg` |
+| Stock location | `StockLocation` (stock location), linked to the sales channel | "Workshop" |
+| Delivery zones | `FulfillmentSet` "Egypt delivery" (type `shipping`) with 27 `ServiceZone`s, each with one `GeoZone` `{ type: "province", country_code: "eg", province_code: <ISO code> }` | see Governorates below |
+| Category | `ProductCategory` (product): `name`, `handle`, `description`, `rank`, `is_active`, `is_internal`, `parent_category_id`, `metadata` | see Categories below |
+| Collection | `ProductCollection` (product): `title`, `handle`, `metadata` | none seeded |
+| Owner account | `User` (user) + `AuthIdentity` with email/password provider (auth) | from `ADMIN_EMAIL` / `ADMIN_PASSWORD` |
+| Arabic text | `Translation` (translation, on by default since 2.22.7), locale `ar-EG` | Arabic names and captions of the starting categories (D1) |
+| Category / collection photo | `CategoryImage` (custom module `category_media`, D2) | none seeded; added in the admin |
+
+No shipping options or fees are created: the fee rule is not decided (decisions.md, Delivery).
+
+## Validation rules (from the spec)
+
+- Category handles are unique, lowercase, `a-z0-9-`. Ranks are unique among siblings and start at 0.
+- Every starting category has a non-empty English and Arabic name (unit test over the data file).
+- 27 governorates, ISO 3166-2 codes unique, English and Arabic names non-empty (unit test).
+- Re-running the seed changes no counts (FR-008, SC-008).
+- A category that the storefront receives without a photo or Arabic name still renders (FR-043).
+  The photo falls back to a plain paper2 tile, the Arabic name to the English name.
+
+## Starting categories (D5)
+
+To start, from `docs/decisions.md` "Shop structure". Adel may change it after the design samples.
+
+| Handle | EN name | AR name (draft, Adel reviews) | Parent | Rank |
+|---|---|---|---|---|
+| furniture | Furniture | الأثاث | none | 0 |
+| mattresses | Mattresses | المراتب | none | 1 |
+| tableware | Tableware | أدوات المائدة | none | 2 |
+| textiles | Textiles | المفروشات | none | 3 |
+| decor | Decor | الديكور | none | 4 |
+| living | Living | المعيشة | furniture | 0 |
+| bedroom | Bedroom | غرفة النوم | furniture | 1 |
+| dining | Dining | السفرة | furniture | 2 |
+| outdoor | Outdoor | الخارجي | furniture | 3 |
+| storage | Storage | التخزين | furniture | 4 |
+
+All are `is_active: true`, `is_internal: false`. The captions ("Sofas, armchairs, TV units") go
+in `description` (D3).
+
+## Governorates (D4)
+
+27 entries in a typed data file: ISO 3166-2 code, English name, Arabic name, e.g.
+`EG-C` Cairo القاهرة, `EG-GZ` Giza الجيزة, `EG-ALX` Alexandria الإسكندرية … `EG-SUZ` Suez السويس. The
+full list is written and unit-tested in phase 2. Cairo appears here only as address data, which
+is not brand copy (constitution IV).
+
+## Decisions (approved by Adel, 5 Dec 2026)
+
+### D1. Arabic names of categories and collections (phase 2)
+
+| Option | How | Good | Less good |
+|---|---|---|---|
+| **A (approved)** | Medusa's Translation Module: locale `ar-EG` translations of category `name` and `description`, and collection `title` | Built in and stable; the admin has a translation editor; the Store API returns Arabic when asked (`x-medusa-locale: ar-EG`), falling back to English; product names in feature 002 work the same way | One more request header to set; the seed writes translations through a workflow |
+| B | `metadata.name_ar` (and `metadata.description_ar`) on each category/collection | Simple; visible in the admin's metadata editor | Hand-typed JSON keys, no fallback, a second pattern again for products in 002 |
+
+### D2. Photo for a category or collection (phase 5)
+
+| Option | How | Good | Less good |
+|---|---|---|---|
+| A | `metadata.image_url`: a URL pasted into the admin's metadata editor | No new table, no migration | No upload button; the owner must upload elsewhere and paste a link |
+| **B (approved)** | Small custom module `category_media` (one table `category_image`: `id`, `url`, `file_id`, `alt_en`, `alt_ar`, timestamps), linked 1-to-1 to `ProductCategory` and to `ProductCollection` with module links, plus an admin widget with an upload button (files go to R2 through Medusa's file module) | Proper upload in the admin; alt text in both languages (FR-037); Medusa's own tutorial pattern | One migration and an admin widget to build and test |
+
+### D3. Homepage section, caption and order (phase 5)
+
+| Item | Option A (approved) | Option B |
+|---|---|---|
+| Which homepage section a category/collection appears in | `metadata.home_section`, one of `rooms`, `storage`, `table`, `textiles_decor`, `mattress_banner`, or empty (not on the homepage); validated by the storefront, unknown values ignored | A field on the D2 module |
+| Caption ("Sofas, armchairs, TV units") | Category `description`, translated (D1) | `metadata.caption_en/_ar` |
+| Order and visibility of categories | Native `rank`, `is_active`, `is_internal` | same |
+| Order and visibility of collections (no native fields) | `metadata.rank` (number) and `metadata.hidden` (boolean) | Fields on the D2 module |
+
+The list of section keys is a small enum in the storefront; the sections themselves stay in code
+(decisions.md: section order and design in code). If Adel drops the Mattresses banner or
+"For the table" after the samples, its key is removed from the enum.
+
+### D4. Governorate Arabic names and codes (phase 2)
+
+| Option | How | Good | Less good |
+|---|---|---|---|
+| **A (approved)** | Service zone `name` = English name; `metadata` = `{ iso_code, name_ar }`; geo zone carries the ISO code as `province_code` | All in Medusa; checkout (feature 003) reads one place | Arabic in metadata (service zones are not translatable) |
+| B | Shared package `packages/egypt-geo` with the 27 entries, used by the seed and later the storefront address form | Typed, one source for both apps | Data outside the database; the admin can't edit it (it rarely changes) |
+
+### D5. Category tree and handles (phase 2)
+
+| Option | How |
+|---|---|
+| **A (approved)** | Groups are top-level categories; rooms are children of `furniture` (`parent_category_id`), as in the table above. Product types (sofas, TV units, plates) wait for feature 002. |
+| B | All 10 flat at top level, with `metadata.group` naming the parent |
+
+A is Medusa's native tree, which the admin shows and reorders by drag and drop.
+
+### D6. "Shoe cabinets" and "Bookcases" cards in the Storage section (phase 5)
+
+| Option | How |
+|---|---|
+| **A (approved)** | Child categories of `storage` (`shoe-cabinets`, `bookcases`), created in the admin (not seeded, so the seed keeps exactly 10 categories, SC-008) |
+| B | Collections placed in the `storage` homepage section |
+
+A keeps "what a thing is" in categories and leaves collections for edits and campaigns.
+
+## Storefront-only data (not stored in this feature)
+
+| Entity | Fields | Where it lives in 001 |
+|---|---|---|
+| Homepage content | hero slides (photo, alt EN/AR, caption EN/AR); sale (photos, title, text, link, optional `endDate` as `YYYY-MM-DD`); top-bar lines; "Picked for you" products (name, material, price in EGP, photo, link); homepage reviews | `apps/storefront/src/content/home.ts` behind `ContentSource` (`contracts/content-source.md`) |
+| Review (placeholder) | name or initials, text, language (`en` / `ar`) | content file |
+| Consultation request | place (`showroom` / `home` / `video`), plan (`piece` / `room` / `home`), day (`YYYY-MM-DD`), time (`11:00` … `19:00`), full name, mobile (E.164), optional email, note | form state only; nothing sent |
+| Newsletter sign-up | email, locale | form state only; nothing sent |
+| Saved copy of categories/collections | last good Store API response per locale, fetched-at time | storefront server memory (`research.md` R11) |
+
+## State transitions
+
+- **Sale banner**: `hidden` when no sale content; `showing` when there is no end date or today
+  (Egypt time) ≤ end date; `ended` (removed, with the top-bar sale line) from the day after the
+  end date.
+- **Saved catalogue copy**: `none` → `fresh` (success, < 5 min) → `stale` (after 5 min; the next
+  request refetches, waiting at most 2.5 s) → `fresh` on success. On failure the copy stays
+  `stale` and is served, or stays `none` and the sections leave their cards out. A failure is
+  logged once, then not again until a success.
+- **Booking drawer**: `closed` → `open` → `submitted` (thank-you) → `closed`.

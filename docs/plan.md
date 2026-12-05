@@ -191,6 +191,7 @@ Design and build overlap, and each phase ends with a gate. The slowest steps out
    - Answer: All of Egypt.
 3. What does Casamia sell?
    - Answer: Furniture, furniture accessories, and pillows, blankets and other textiles.
+   - Later (5 Dec 2026): also mattresses, tableware, tables and TV units (see `decisions.md`).
 4. Which rooms at launch?
    - Answer: All of them: living, bedroom, dining and outdoor.
 5. Product options?

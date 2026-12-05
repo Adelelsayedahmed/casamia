@@ -1,0 +1,118 @@
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+
+const root = new URL("..", import.meta.url).pathname;
+
+interface PackageJson {
+  name?: string;
+  scripts?: Record<string, string>;
+  exports?: unknown;
+  dependencies?: Record<string, string>;
+  devDependencies?: Record<string, string>;
+  peerDependencies?: Record<string, string>;
+  optionalDependencies?: Record<string, string>;
+}
+
+const readJson = (path: string) => JSON.parse(readFileSync(path, "utf8")) as PackageJson;
+
+/** The workspace globs from pnpm-workspace.yaml, e.g. ["apps/*", "packages/*"]. */
+function workspaceGlobs(): string[] {
+  const yaml = readFileSync(join(root, "pnpm-workspace.yaml"), "utf8");
+  return [...yaml.matchAll(/^\s*-\s*["']?([^"'\s]+)["']?\s*$/gm)].map((m) => m[1] ?? "");
+}
+
+/** Every folder matched by a workspace glob that holds a package.json. */
+function workspaceDirs(): string[] {
+  return workspaceGlobs().flatMap((glob) => {
+    const parent = glob.replace(/\/\*$/, "");
+    return readdirSync(join(root, parent), { withFileTypes: true })
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => join(parent, entry.name))
+      .filter((dir) => existsSync(join(root, dir, "package.json")));
+  });
+}
+
+/** Every file path named in an `exports` field, through nested conditions. */
+function exportTargets(exportsField: unknown): string[] {
+  if (typeof exportsField === "string") return [exportsField];
+  if (exportsField && typeof exportsField === "object") {
+    return Object.values(exportsField).flatMap(exportTargets);
+  }
+  return [];
+}
+
+const exactVersion = /^(?:workspace:)?\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
+
+function inexactDependencies(pkg: PackageJson): string[] {
+  const groups = [
+    pkg.dependencies,
+    pkg.devDependencies,
+    pkg.peerDependencies,
+    pkg.optionalDependencies,
+  ];
+  return groups
+    .flatMap((group) => Object.entries(group ?? {}))
+    .filter(([, version]) => !exactVersion.test(version))
+    .map(([name, version]) => `${name}@${version}`);
+}
+
+describe("pnpm workspace", () => {
+  it("covers apps/* and packages/*", () => {
+    expect(workspaceGlobs()).toEqual(["apps/*", "packages/*"]);
+  });
+
+  it("holds the five planned workspaces", () => {
+    const names = workspaceDirs().map((dir) => readJson(join(root, dir, "package.json")).name);
+    expect(names.sort()).toEqual([
+      "@casamia/backend",
+      "@casamia/design-tokens",
+      "@casamia/eslint-config",
+      "@casamia/storefront",
+      "@casamia/tsconfig",
+    ]);
+  });
+
+  it("pins every root dependency exactly", () => {
+    expect(inexactDependencies(readJson(join(root, "package.json")))).toEqual([]);
+  });
+
+  describe.each(workspaceDirs())("%s", (dir) => {
+    const pkg = readJson(join(root, dir, "package.json"));
+
+    it("has a name", () => {
+      expect(pkg.name).toMatch(/^@casamia\/[a-z-]+$/);
+    });
+
+    it("has the lint, typecheck, test and build scripts", () => {
+      for (const script of ["lint", "typecheck", "test", "build"]) {
+        expect(pkg.scripts?.[script], script).toBeTruthy();
+      }
+    });
+
+    it("exports only files that exist", () => {
+      const targets = exportTargets(pkg.exports);
+      expect(targets.length).toBeGreaterThan(0);
+      for (const target of targets) {
+        expect(existsSync(join(root, dir, target)), target).toBe(true);
+      }
+    });
+
+    it("pins every dependency exactly (no ^, ~ or *)", () => {
+      expect(inexactDependencies(pkg)).toEqual([]);
+    });
+  });
+});
+
+describe("exactVersion", () => {
+  it.each(["1.2.3", "10.16.0", "1.0.0-beta.2", "workspace:0.0.0"])("accepts %s", (v) => {
+    expect(exactVersion.test(v)).toBe(true);
+  });
+
+  it.each(["^1.2.3", "~1.2.3", "*", "latest", ">=1", "1.2", "workspace:*", "workspace:^"])(
+    "rejects %s",
+    (v) => {
+      expect(exactVersion.test(v)).toBe(false);
+    },
+  );
+});

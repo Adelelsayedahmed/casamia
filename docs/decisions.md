@@ -8,17 +8,43 @@ The single list of what Adel has confirmed (4 and 5 Dec 2026). This file wins ov
 - Casamia sells ONLY its own products, made in its own workshop: furniture, furniture
   accessories, and textiles (pillows, blankets, throws, bed linen), plus decor (mirrors, vases,
   lighting) and storage (shoe cabinets, bookcases).
+- The range also includes mattresses, tableware, tables and TV units (Adel, 5 Dec 2026).
 - Delivers anywhere in Egypt. Arabic and English. Prices in EGP.
 - Has a commercial register, a business bank account and a physical showroom.
 - About 100 products at launch. Launch date not set.
 - Custom-built website (not Shopify), built by Adel (software engineer) with Claude.
 - Brand must NOT mention Cairo ("our own workshop"; Egypt only for delivery).
 
+## Shop structure (starting proposal, 5 Dec 2026)
+
+Adel chose structure B, "own lines" like Ariika, after research on luxury brand menus and Baymard
+navigation studies. It is a starting proposal and stays flexible: Adel confirms or changes it after
+seeing design samples (header and menus in feature 001 phase 3, homepage in phase 4).
+
+- Header words to start: Furniture · Mattresses · Tableware · Textiles · Decor · Bespoke ·
+  Showroom · Sale. The group words come from the admin's categories, so they change without code.
+- 10 starting categories: the groups Furniture, Mattresses, Tableware, Textiles and Decor, and
+  inside Furniture the rooms Living, Bedroom, Dining, Outdoor and Storage.
+- Tables and TV units are furniture, inside their rooms: coffee and side tables and TV units in
+  Living, dining tables in Dining.
+- Two new homepage spots: a Mattresses banner (one photo, one line, a link) and a "For the table"
+  section of tableware cards. Proposed placement: the banner after Rooms, "For the table" after
+  Storage. Adel picks whether and where from the samples.
+- Card captions say what a category holds (e.g. "Sofas, armchairs, TV units"), so the homepage
+  shows the full range.
+- Product types inside a category (sofas, TV units, plates) come with feature 002; whether they
+  are sub-categories or filters is a data model decision for Adel then. Research advises few,
+  well-filled categories for about 100 products.
+
 ## Stack
 
 - Monorepo: `apps/storefront` (Next.js 16.5, App Router), `apps/backend` (Medusa 2.23.2),
   `packages/*` (shared types, design tokens). TypeScript everywhere.
-- PostgreSQL 16, Redis 7. Tailwind CSS 4. Medusa needs Node ≥ 22.22.
+- PostgreSQL 16, Redis 7. Tailwind CSS 4. Node 24 LTS, pinned to 24.23.0 (Adel, 5 Dec 2026;
+  Node 22 loses support on 30 Apr 2027). Medusa needs Node ≥ 22.22.
+- TypeScript 6.0.3 (not 7: typescript-eslint and Medusa's CLI need 6).
+- Tests: Vitest in the storefront and packages, Jest in the backend (Medusa's test runners need
+  it), Playwright + axe end to end (Adel, 5 Dec 2026).
 - Payments: Paymob (Intention API) via a custom Medusa payment provider; HMAC-verified webhook is
   the only thing that confirms a payment.
 - Images: Cloudflare R2 through Medusa's S3 file provider (swappable to S3).
@@ -33,6 +59,8 @@ The single list of what Adel has confirmed (4 and 5 Dec 2026). This file wins ov
 - GitHub Actions builds multi-arch images (arm64 + amd64) to GHCR; the server only pulls.
 - Cloudflare DNS/CDN in front. Must stay easy to move to another host (one compose file + one
   `.env` + restore backup + DNS change).
+- Staging (Adel, 5 Dec 2026): open to anyone with the link, no password, and tells search engines
+  not to index it. It may show Pinterest, brand and free-licence placeholder photos.
 
 ## Orders and money
 
@@ -71,6 +99,9 @@ The single list of what Adel has confirmed (4 and 5 Dec 2026). This file wins ov
 - Product reviews: verified buyers with a delivered order only; admin approves each before it
   shows.
 - WhatsApp button on the site.
+- Newsletter sign-up in the footer (Adel, 5 Dec 2026). In feature 001 it checks the email and
+  shows a thank-you but saves and sends nothing. It becomes fully working (sign-ups saved, emails
+  sent) in the first feature that adds email sending, currently 003.
 - Free design consultation booking (showroom, home or video), handled in the admin.
 
 ## Delivery
@@ -82,12 +113,26 @@ The single list of what Adel has confirmed (4 and 5 Dec 2026). This file wins ov
 
 - Homepage content (hero slides, sale banner, top-bar line, "Picked for you") edited on a content
   page in the Medusa admin; section order and design stay in code.
-- Rooms (categories) and collections are added, edited, reordered and hidden from the admin
-  (Adel, 5 Dec 2026). The storefront MUST NOT hard-code them: homepage sections, navigation,
+- The sale's end date is optional (Adel, 5 Dec 2026). When it is set and that day has ended
+  (Egypt time), the sale banner and the top bar's sale line are removed; with no date both stay
+  until changed, with no date text.
+- Categories (groups and rooms) and collections are added, edited, reordered and hidden from the
+  admin (Adel, 5 Dec 2026). The storefront MUST NOT hard-code them: homepage sections, navigation,
   footer and category pages show whatever the admin defines, in its order, with photo and
-  English + Arabic names, and layouts adapt to any count. The 7 seeded categories are only a
-  starting set. How the photo, Arabic name and "show on homepage" flag are stored is a data
-  model decision for Adel.
+  English + Arabic names, and layouts adapt to any count. The 10 seeded categories (see Shop
+  structure) are only a starting set.
+- How they are stored (Adel, 5 Dec 2026; details in `specs/001-store-foundation/data-model.md`):
+  - Arabic names and captions use Medusa's Translation Module (`ar-EG`); the caption is the
+    category description.
+  - Photos go in a small `category_media` module, with an upload button in the admin.
+  - The homepage section is stored in `metadata.home_section`. Collection order and visibility
+    are stored in `metadata.rank` and `metadata.hidden`.
+  - The rooms are child categories of Furniture. The Storage cards (Shoe cabinets, Bookcases) are
+    child categories of Storage.
+  - Governorate Arabic names and ISO codes are stored in the service zones' metadata.
+- Backend down (Adel, 5 Dec 2026): the storefront uses its last saved copy of the categories and
+  collections; with no saved copy it leaves those cards and links out and shows every other
+  section. It never keeps its own list of categories.
 - Every product page shows the list of that product's approved reviews (verified buyers only,
   each approved by an admin). Built with the product page (feature 002 catalogue) and the
   reviews module. How reviews are stored is a data model decision for Adel.
