@@ -7,7 +7,12 @@ something you can run, and is implemented in a fresh Claude Code session:
 /speckit-implement Phase N only. Stop when Phase N is done, then commit, push and open a PR.
 ```
 
-Do not start a phase until the previous phase's PR is merged. Stack and versions:
+Do not start a phase until the previous phase's PR is merged.
+
+**Design rule (phases 3–5):** the mockup sets the direction and style, not a 100% match. Before
+building each section, show Adel how it will look (short description, sketch or screenshot, with
+options where there is a real choice) and wait for his answer. A front-end phase is done only when
+Adel approves it. Stack and versions:
 `docs/decisions.md`. Design: `docs/homepage-design.md` + `design/homepage-mockup.html`.
 
 ---
@@ -70,14 +75,14 @@ Do not start a phase until the previous phase's PR is merged. Stack and versions
 - Homepage route renders the shell with an empty main area.
 
 **Done when**
-- `/en` and `/ar` show header and footer matching the mockup at 375, 768, 1440 and 2560 px,
+- Adel approves the header, footer and phone menu. `/en` and `/ar` work at 375, 768, 1440 and 2560 px,
   Arabic mirrored correctly, language switch keeps the page.
 
 ---
 
 ## Phase 4 – Homepage part 1
 
-**Scope** (copy, photos and order exactly as in `docs/homepage-design.md`)
+**Scope** (sections, copy and order from `docs/homepage-design.md`; details may improve with Adel's OK)
 - Hero: full-screen cross-fading slideshow, caption, two-line serif line, 01/04 counter; first
   image `priority`, others lazy.
 - Sale banner: cinematic 3-photo slideshow, inset → full-bleed on scroll, lines rise in,
@@ -88,7 +93,7 @@ Do not start a phase until the previous phase's PR is merged. Stack and versions
   page). Placeholder photos from `design/img` copied to `public/img`.
 
 **Done when**
-- Side by side with the mockup, these sections match on desktop and phone, in both languages.
+- Adel approves these sections on desktop and phone, in both languages.
 
 ---
 
@@ -105,7 +110,7 @@ Do not start a phase until the previous phase's PR is merged. Stack and versions
   fallback if the backend is down.
 
 **Done when**
-- The whole homepage matches the mockup; with the backend stopped the page still renders; with
+- Adel approves the whole homepage; with the backend stopped the page still renders; with
   reduced motion on nothing moves.
 
 ---

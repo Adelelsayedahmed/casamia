@@ -10,8 +10,8 @@ EGP). Build it with the Spec Kit skills in `.claude/skills/` (/speckit-constitut
 1. `docs/decisions.md` – confirmed decisions. Highest priority after Adel's own words.
 2. `docs/tech-spec.md` – stack, architecture, order flow, payments, delivery, hosting, phases.
 3. `docs/homepage-design.md` – the approved design, taste rules, tokens, motion, homepage copy.
-4. `design/homepage-mockup.html` + `design/img/` – the approved homepage itself. Storefront UI
-   must match it.
+4. `design/homepage-mockup.html` + `design/img/` – the approved homepage. Storefront UI follows
+   its direction and style; it is not a 100% match requirement.
 5. `docs/plan.md` – the early plan (feature lists, market). Older; decisions/tech-spec win.
 6. `docs/phases.md` – the 7 phases for feature 001; plan, tasks and implement follow them, one phase per PR.
 7. `docs/constitution-draft.md` – a draft for /speckit-constitution; Adel may change it.
@@ -26,3 +26,5 @@ EGP). Build it with the Spec Kit skills in `.claude/skills/` (/speckit-constitut
 - Arabic is RTL from day one; use CSS logical properties.
 - Ask business questions one at a time; Adel likes being shown options and picking one.
 - Mockup photos are placeholders; replace before launch.
+- Front-end work: Adel decides the look. Before building or visibly changing a section or page,
+  show him the options (short description, sketch or screenshot) and wait for his pick.

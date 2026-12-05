@@ -66,9 +66,14 @@ Rationale: retrofitting Arabic and RTL later is far more expensive than building
 
 ### IV. Quiet Luxury, True to the Approved Design
 
-The storefront MUST match the approved homepage mockup (`design/homepage-mockup.html`, recorded
-in `docs/homepage-design.md`). Pages not designed yet (product, category, cart, checkout) follow
-the same rules.
+The storefront MUST follow the direction and style of the approved homepage mockup
+(`design/homepage-mockup.html`, recorded in `docs/homepage-design.md`). It is a guide, not a
+pixel-perfect spec: layouts may improve, but the feel, tokens, type and taste rules stay. Pages
+not designed yet (product, category, cart, checkout) follow the same rules.
+
+- Adel decides on design. In front-end work, before building a section or page, or changing the
+  look in any visible way, the agent MUST show Adel the options (a short description, sketch or
+  screenshot) and wait for his choice. It never settles a visual question on its own.
 
 - Tokens live in one shared package: paper `#f3efe9`, paper2 `#ebe6de`, ink `#1d1b18`, mute
   `#77716a`, line `#d9d2c7`, ease `cubic-bezier(.22,.61,.36,1)`. Type is Cormorant Garamond
@@ -170,4 +175,4 @@ principle, MINOR for a new principle or materially expanded guidance, PATCH for 
 
 Runtime guidance for coding agents lives in `CLAUDE.md`.
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-05 | **Last Amended**: 2026-12-05
+**Version**: 1.1.0 | **Ratified**: 2026-12-05 | **Last Amended**: 2026-12-05

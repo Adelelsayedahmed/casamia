@@ -2,8 +2,9 @@
 
 The approved homepage is `design/homepage-mockup.html` (photos in `design/img/`), also online at
 https://claude.ai/artifact/MVJJxLhGcDjmwzdQebnX27. Adel approved it on 4–5 Dec 2026 ("very very
-very good"). The storefront MUST reproduce it. This file records what it contains and the taste
-rules behind it, so new pages match.
+very good"). The storefront follows its direction and style; it is a guide, not a pixel-perfect
+spec (Adel, 5 Dec 2026). Adel decides every visual choice during the build: show him options and
+wait for his pick. This file records what the mockup contains and the taste rules behind it.
 
 ## Taste rules (from Adel's feedback)
 
