@@ -71,3 +71,11 @@ The check is called `ci`. Any of these makes it fail:
 
 `scripts/gates.test.ts` proves this: it runs the gates on small broken packages in
 `scripts/fixtures/` and expects each one to fail at the right step.
+
+### Branch protection on `main`
+
+Not set yet. GitHub allows branch protection on a private repository only with GitHub Pro (or
+on a public repository). Until then CI runs on every pull request and marks failures with a red ✗,
+but GitHub does not block the merge button, so **merge only when `ci` is green**. When the
+account has Pro, make `ci` a required check on `main` (up to date with `main`, no force-pushes,
+no branch deletion) and update this section (task T022).
