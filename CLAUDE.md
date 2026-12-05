@@ -31,6 +31,8 @@ EGP). Build it with the Spec Kit skills in `.claude/skills/` (/speckit-constitut
 - Coverage ≥ 99% (100% on money code), enforced in CI. NO workarounds or hacks to pass tests: no
   skipping/weakening tests, no changing expected values to fit, no coverage-ignore comments or
   exclusions, no mocking the code under test, no test-only branches. If stuck, stop and ask Adel.
+- Admin-editable or fixed: for every text, image, link, promotion or setting in the front end,
+  ask Adel whether it must be editable from the admin. Record answers in `docs/content-model.md`.
 - Database design: Adel decides. Show him any new or changed data model (tables, fields,
   relations, migrations, metadata) with options and wait for approval before writing it.
 - Front-end work: Adel decides the look. Before building or visibly changing a section or page,

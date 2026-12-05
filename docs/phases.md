@@ -14,6 +14,13 @@ building each section, show Adel how it will look (short description, sketch or 
 options where there is a real choice) and wait for his answer. A front-end phase is done only when
 Adel approves it.
 
+**Editable-content rule (phases 3–5):** for each section, list every text, image, link, promotion
+and setting it shows and ask Adel which must be editable from the admin and which stay fixed in
+code. Record the answers in `docs/content-model.md`. Until the admin content page exists (feature
+005, back office), admin-editable items live in the typed content file behind one content layer,
+in English and Arabic, ready to switch to the admin. If an item needs a new data model, the
+database rule applies.
+
 **Testing rule (every phase):** each phase ships many automated tests in the same PR, written
 with or before the code, covering every "done when" item, edge cases and error paths. CI runs
 them all; the PR is not mergeable while any test fails or is skipped. Coverage ≥ 99% (lines,
