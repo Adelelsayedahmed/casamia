@@ -89,8 +89,8 @@ The single list of what Adel has confirmed (4 and 5 Dec 2026). This file wins ov
   starting set. How the photo, Arabic name and "show on homepage" flag are stored is a data
   model decision for Adel.
 - Homepage gets a customer reviews section (Adel, 5 Dec 2026). It shows approved reviews from
-  verified buyers (same rules as product reviews); the admin picks which ones appear. Placement
-  and look: Adel chooses from options. Until real reviews exist it uses placeholder reviews
+  verified buyers (same rules as product reviews); the admin picks which ones appear. Placement:
+  just before the footer, after the showroom (Adel). Look: Adel chooses from options. Until real reviews exist it uses placeholder reviews
   behind the content layer.
 - Admin extras: order review widget, deposit/balance buttons, production stages, delivery
   scheduling, consultation bookings, fabric library, staff roles (owner, sales, workshop), reports.
