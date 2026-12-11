@@ -2,6 +2,7 @@
 // footer and WhatsApp button.
 import type { Metadata } from "next";
 import { getMessages, getTranslations } from "next-intl/server";
+import { connection } from "next/server";
 import type { ReactNode } from "react";
 import { fontVariables } from "@/app/fonts";
 import { SiteShell } from "@/components/layout/SiteShell";
@@ -15,9 +16,6 @@ interface Props {
   children: ReactNode;
   params: Promise<{ locale: string }>;
 }
-
-// The top bar's sale line goes once the sale has ended (FR-029); checked at least every minute.
-export const revalidate = 60;
 
 export function generateStaticParams() {
   return locales.map((locale) => ({ locale }));
@@ -38,6 +36,9 @@ export async function generateMetadata({ params }: Omit<Props, "children">): Pro
 export default async function LocaleLayout({ children, params }: Props) {
   // An address outside both languages gets the English frame; its page shows the 404.
   const locale = frameLocale((await params).locale);
+  // Drawn for each visit, like the homepage: the top bar's sale line goes once the sale has ended
+  // (FR-029), checked as the page is shown.
+  await connection();
   const [messages, t, site, home, categories] = await Promise.all([
     getMessages({ locale }),
     getTranslations({ locale, namespace: "a11y" }),

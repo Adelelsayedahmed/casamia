@@ -1,11 +1,13 @@
 import { act, fireEvent, screen } from "@testing-library/react";
+import { Profiler } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { prefersReducedMotion, renderIn } from "@/test/intl";
 import { SALE_MS, SaleBanner, expansion } from "./SaleBanner";
 
 // T097, FR-029: 3 photos and the copy, the end date only when set, a frame that grows from inset
-// to full width as it scrolls into view, and a still banner with reduced motion. (Whether an
-// ended sale shows at all is the page's rule: content/source.test.ts "the sale's end date".)
+// to full width as it scrolls into view (following the scroll only while the banner is in the
+// window), and a still banner with reduced motion whose buttons still change the photo. (Whether
+// an ended sale shows at all is the page's rule: app/[locale]/page.test.tsx.)
 const photos = [
   { src: "/img/sh-main.jpg", alt: "A curved sofa", focus: "50% 72%" },
   { src: "/img/sale-2.jpg", alt: "A linen sofa" },
@@ -20,18 +22,47 @@ const props = {
   until: null,
 };
 
-/** The banner's "is it in view" callbacks (40% in view), which the test calls itself. */
-let inView: ((entries: { isIntersecting: boolean }[]) => void)[] = [];
+type Seen = (entries: { isIntersecting: boolean }[]) => void;
+/** The banner's observers, which the test calls itself: 40% in view (the text comes in), and in
+ * the window at all (the frame follows the scroll). */
+let inView: Seen[] = [];
+let inWindow: Seen[] = [];
 class FakeObserver {
-  constructor(
-    callback: (entries: { isIntersecting: boolean }[]) => void,
-    options?: IntersectionObserverInit,
-  ) {
-    if (options?.threshold === 0.4) inView.push(callback);
+  readonly callback: Seen;
+  readonly threshold: IntersectionObserverInit["threshold"];
+  constructor(callback: Seen, options?: IntersectionObserverInit) {
+    this.callback = callback;
+    this.threshold = options?.threshold;
   }
-  observe() {}
+  observe(el: Element) {
+    // Only the banner's own observers: Next's links watch the window too, to prefetch.
+    if (el.getAttribute("data-section") !== "sale") return;
+    (this.threshold === 0.4 ? inView : inWindow).push(this.callback);
+  }
   unobserve() {}
   disconnect() {}
+}
+
+/** Tells the banner whether it is in the window. */
+function windowSees(visible: boolean) {
+  act(() => {
+    for (const callback of inWindow) callback([{ isIntersecting: visible }]);
+  });
+}
+
+/** Draws each frame at once, and counts the frames asked for. */
+const drawAtOnce = () =>
+  vi.spyOn(window, "requestAnimationFrame").mockImplementation((draw) => {
+    draw(0);
+    return 0;
+  });
+
+/** Scrolls the page so the banner's top is `top` px below the window's top. */
+function scrollTo(section: HTMLElement, top: number) {
+  vi.spyOn(section, "getBoundingClientRect").mockReturnValue({ top } as DOMRect);
+  act(() => {
+    window.dispatchEvent(new Event("scroll"));
+  });
 }
 
 function shownPhoto() {
@@ -47,6 +78,7 @@ describe("SaleBanner", () => {
     vi.useFakeTimers();
     prefersReducedMotion(false);
     inView = [];
+    inWindow = [];
     vi.stubGlobal("IntersectionObserver", FakeObserver);
   });
   afterEach(() => {
@@ -106,25 +138,74 @@ describe("SaleBanner", () => {
   });
 
   it("starts inset and grows as it scrolls into view", () => {
-    vi.spyOn(window, "requestAnimationFrame").mockImplementation((draw) => {
-      draw(0);
-      return 0;
-    });
+    drawAtOnce();
     renderIn("en", <SaleBanner {...props} />);
     const section = screen.getByRole("region");
-    const at = (top: number) => {
-      vi.spyOn(section, "getBoundingClientRect").mockReturnValue({ top } as DOMRect);
-      act(() => {
-        window.dispatchEvent(new Event("scroll"));
-      });
-    };
-    at(window.innerHeight); // its top at the bottom of the window
+    windowSees(true);
+    scrollTo(section, window.innerHeight); // its top at the bottom of the window
     expect(frame().style.clipPath).toBe("inset(12.00% 9.00%)");
-    at(0); // its top at the top of the window
+    scrollTo(section, 0); // its top at the top of the window
     expect(frame().style.clipPath).toBe("inset(0.00% 0.00%)");
   });
 
-  it("is a still photo with its text, without growing, with reduced motion", () => {
+  it("follows the scroll only while it is in the window", () => {
+    const frames = drawAtOnce();
+    renderIn("en", <SaleBanner {...props} />);
+    const section = screen.getByRole("region");
+    scrollTo(section, 5000); // far below the window: no work
+    expect(frames).not.toHaveBeenCalled();
+    windowSees(true);
+    scrollTo(section, window.innerHeight);
+    expect(frames).toHaveBeenCalledTimes(1);
+    expect(frame().style.clipPath).toBe("inset(12.00% 9.00%)");
+    windowSees(false);
+    scrollTo(section, 0);
+    expect(frames).toHaveBeenCalledTimes(1);
+  });
+
+  it("measures at most once per frame, however often the page scrolls", () => {
+    const waiting: FrameRequestCallback[] = [];
+    vi.spyOn(window, "requestAnimationFrame").mockImplementation((draw) => {
+      waiting.push(draw);
+      return waiting.length;
+    });
+    renderIn("en", <SaleBanner {...props} />);
+    const section = screen.getByRole("region");
+    windowSees(true);
+    const measured = vi.spyOn(section, "getBoundingClientRect").mockReturnValue({
+      top: window.innerHeight,
+    } as DOMRect);
+    act(() => {
+      for (let i = 0; i < 5; i++) window.dispatchEvent(new Event("scroll"));
+    });
+    expect(waiting).toHaveLength(1);
+    act(() => {
+      waiting[0]?.(0);
+    });
+    expect(measured).toHaveBeenCalledTimes(1);
+    expect(frame().style.clipPath).toBe("inset(12.00% 9.00%)");
+  });
+
+  it("draws again only when its frame changes", () => {
+    drawAtOnce();
+    const commits = vi.fn();
+    renderIn(
+      "en",
+      <Profiler id="sale" onRender={commits}>
+        <SaleBanner {...props} />
+      </Profiler>,
+    );
+    const section = screen.getByRole("region");
+    windowSees(true);
+    scrollTo(section, -100); // its top past the window's top: full width
+    const drawn = commits.mock.calls.length;
+    for (let top = -150; top > -2600; top -= 50) scrollTo(section, top); // still full width
+    expect(commits).toHaveBeenCalledTimes(drawn);
+    scrollTo(section, window.innerHeight / 2); // back up: the frame changes
+    expect(commits).toHaveBeenCalledTimes(drawn + 1);
+  });
+
+  it("stays on the first photo, without growing or moving bars, with reduced motion, until the visitor picks one", () => {
     prefersReducedMotion(true);
     renderIn("en", <SaleBanner {...props} />);
     act(() => {
@@ -135,6 +216,17 @@ describe("SaleBanner", () => {
     expect(label().className).toContain("opacity-100");
     expect(document.querySelector(".bar-fill")).toBeNull();
     expect(inView).toHaveLength(0);
+    expect(inWindow).toHaveLength(0);
+    const second = screen.getByRole("button", { name: "Show photo 2 of 3" });
+    fireEvent.click(second);
+    expect(shownPhoto()).toBe("A linen sofa");
+    expect(second.getAttribute("aria-current")).toBe("true");
+    expect(screen.getByText("02 / 03")).toBeTruthy();
+    expect(document.querySelector(".bar-fill")).toBeNull();
+    act(() => {
+      vi.advanceTimersByTime(SALE_MS * 3);
+    });
+    expect(shownPhoto()).toBe("A linen sofa"); // still no slideshow
   });
 
   it("has no counter with a single photo", () => {

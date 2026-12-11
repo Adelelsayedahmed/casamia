@@ -1,5 +1,6 @@
 // The only way the storefront reads admin-editable content (contracts/content-source.md, FR-039).
 // Sections get strings already chosen for the page's language.
+import { cache } from "react";
 import type { Locale } from "@/i18n/locales";
 import { saleShowing } from "@/lib/dates";
 import { categories, homeContent, siteContent } from "./home";
@@ -108,17 +109,23 @@ export function currentSiteContent(site: SiteContent, home: HomeContent, now: Da
   return ended ? { ...site, topBar: { ...site.topBar, saleLine: null } } : site;
 }
 
+// Each is read once per visit, however many parts of the page ask (React's cache lasts one
+// request): the frame and the homepage both need the content and the categories.
+const readSiteContent = cache(() => siteContentSchema.parse(siteContent));
+const readHomeContent = cache(() => homeContentSchema.parse(homeContent));
+const readNavCategories = cache((locale: Locale) =>
+  toNavCategories(categoryContentSchema.array().parse(categories), locale),
+);
+
 export const contentSource = {
-  getSiteContent() {
-    return Promise.resolve(siteContentSchema.parse(siteContent));
+  getSiteContent(): Promise<SiteContent> {
+    return Promise.resolve(readSiteContent());
   },
   getHomeContent(): Promise<HomeContent> {
-    return Promise.resolve(homeContentSchema.parse(homeContent));
+    return Promise.resolve(readHomeContent());
   },
   /** The groups in rank order, each with its rooms in rank order. */
   getNavCategories(locale: Locale): Promise<NavCategory[]> {
-    return Promise.resolve(
-      toNavCategories(categoryContentSchema.array().parse(categories), locale),
-    );
+    return Promise.resolve(readNavCategories(locale));
   },
 };

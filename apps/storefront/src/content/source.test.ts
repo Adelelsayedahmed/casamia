@@ -16,7 +16,6 @@ import {
   sectionCards,
   toNavCategories,
 } from "./source";
-import { toHomeSection } from "./sections";
 
 // T079, contracts/content-source.md: the content file matches its schema, every photo exists in
 // public/, and sections get strings in one language.
@@ -196,7 +195,6 @@ describe("homepage sections (data-model.md D3)", () => {
     expect(names("storage")).toEqual(["Bookcases", "Shoe cabinets"]);
     expect(names("textiles_decor")).toEqual(["Textiles", "Decor"]); // not their sub-categories
     expect(names("table")).toEqual(["Dinnerware", "Serveware", "Glassware"]);
-    expect(names("textiles_decor")).toEqual(["Textiles", "Decor"]);
     expect(names("mattress_banner")).toEqual(["Mattresses"]);
     expect(sectionCards(tree, "rooms").parent?.handle).toBe("furniture");
     expect(sectionCards(tree, "table").parent?.handle).toBe("tableware");
@@ -213,17 +211,6 @@ describe("homepage sections (data-model.md D3)", () => {
       { ...mattresses, homeSection: "rooms" as const },
     ];
     expect(sectionCards(mixed, "rooms").parent).toBeNull();
-  });
-
-  it.each([
-    ["rooms", "rooms"],
-    ["mattress_banner", "mattress_banner"],
-    ["", null],
-    ["bespoke", null],
-    [undefined, null],
-    [3, null],
-  ])("reads the admin's section key %j as %j", (value, section) => {
-    expect(toHomeSection(value)).toBe(section);
   });
 });
 

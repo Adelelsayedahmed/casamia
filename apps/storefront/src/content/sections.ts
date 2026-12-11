@@ -8,8 +8,3 @@ export const homeSections = [
   "mattress_banner",
 ] as const;
 export type HomeSection = (typeof homeSections)[number];
-
-/** A section key from the admin, or null for an empty or unknown value (D3: unknown is ignored). */
-export function toHomeSection(value: unknown): HomeSection | null {
-  return homeSections.find((section) => section === value) ?? null;
-}

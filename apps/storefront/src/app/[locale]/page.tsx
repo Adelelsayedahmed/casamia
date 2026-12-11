@@ -3,6 +3,7 @@
 // (docs/homepage-design.md "Homepage part 1"). Phase 5 adds the rest below.
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
+import { connection } from "next/server";
 import { CardSection } from "@/components/home/CardSection";
 import { FeatureBanner } from "@/components/home/FeatureBanner";
 import { Hero } from "@/components/home/Hero";
@@ -16,10 +17,6 @@ import { pageLocale } from "@/i18n/segment";
 import { formatDay } from "@/lib/dates";
 import { paths } from "@/lib/routes";
 import { alternates } from "@/lib/seo";
-
-// The sale's end date is checked again at least every minute (FR-029: gone from 00:00 the next
-// day, Egypt time).
-export const revalidate = 60;
 
 interface Props {
   params: Promise<{ locale: string }>;
@@ -39,6 +36,10 @@ const photo = (image: Image, locale: Locale) => ({
 
 export default async function HomePage({ params }: Props) {
   const locale = pageLocale((await params).locale);
+  // Drawn for each visit (research R11), so the sale's end date is checked as the page is shown:
+  // an ended sale is gone from 00:00 the next day, Egypt time (FR-029), never served from a copy
+  // drawn before.
+  await connection();
   const [home, tree, t, header] = await Promise.all([
     contentSource.getHomeContent(),
     contentSource.getNavCategories(locale),

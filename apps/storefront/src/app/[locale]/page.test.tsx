@@ -3,12 +3,21 @@ import { readFileSync } from "node:fs";
 import { PathnameContext } from "next/dist/shared/lib/hooks-client-context.shared-runtime.js";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { contentSource } from "@/content/source";
 import LocaleLayout from "./layout";
-import HomePage, { revalidate } from "./page";
+import HomePage from "./page";
 
 // T101, FR-027 to FR-031, FR-037: the homepage's sections in Adel's order, every photo described
-// in both languages, prices in the page's language.
+// in both languages, prices in the page's language, and the sale gone from Egypt midnight after
+// its end date (FR-029).
 const params = (locale: string) => ({ params: Promise.resolve({ locale }) });
+
+// Next's "wait for the visit" needs a real request, which a unit test has none of.
+const connection = vi.hoisted(() => vi.fn(() => Promise.resolve()));
+vi.mock("next/server", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/server")>()),
+  connection,
+}));
 
 async function home(locale: "en" | "ar") {
   const layout = await LocaleLayout({
@@ -117,7 +126,61 @@ describe("homepage", () => {
     expect(section).toContain(">Shop all</a>");
   });
 
-  it("is checked again every minute, so an ended sale goes away (FR-029)", () => {
-    expect(revalidate).toBe(60);
+  it("is drawn for each visit, so no copy drawn before the sale ended is shown after (FR-029)", async () => {
+    connection.mockClear();
+    await home("en");
+    // The page (the sale banner) and the frame (the top bar's sale line) each wait for the visit
+    // before reading the clock.
+    expect(connection).toHaveBeenCalledTimes(2);
   });
+});
+
+describe("homepage: the sale's end date (FR-029, Egypt time)", () => {
+  /** The content, with a sale that ends on the given day. */
+  async function saleEnding(endDate: string) {
+    const content = await contentSource.getHomeContent();
+    expect(content.sale).not.toBeNull();
+    vi.spyOn(contentSource, "getHomeContent").mockResolvedValue({
+      ...content,
+      sale: content.sale && { ...content.sale, endDate },
+    });
+  }
+  /** The moment the page is drawn (Egypt is UTC+2 in winter). */
+  const at = (iso: string) => {
+    vi.useFakeTimers({ now: new Date(iso), toFake: ["Date"] });
+  };
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  it.each([
+    ["en", "Until 31 January", "The Winter Sale: up to 20% off"],
+    ["ar", "حتى 31 يناير", "تخفيضات الشتاء: خصم حتى 20%"],
+  ] as const)(
+    "shows the sale with its end date, and the top bar's line, through the last day (%s)",
+    async (locale, until, topBarLine) => {
+      await saleEnding("2027-01-31");
+      at("2027-01-31T21:59:59Z"); // 23:59:59 on 31 January in Egypt
+      const html = await home(locale);
+      expect(sections(html)).toContain("sale");
+      expect(html).toContain(`>${until}</span>`);
+      expect(html).toContain(topBarLine);
+    },
+  );
+
+  it.each([
+    ["en", "Until 31 January", "The Winter Sale"],
+    ["ar", "حتى 31 يناير", "تخفيضات الشتاء"],
+  ] as const)(
+    "leaves the sale and the top bar's line out from 00:00 the next day (%s)",
+    async (locale, until, saleName) => {
+      await saleEnding("2027-01-31");
+      at("2027-01-31T22:00:00Z"); // 00:00 on 1 February in Egypt
+      const html = await home(locale);
+      expect(sections(html)).toEqual(documentedOrder().filter((key) => key !== "sale"));
+      expect(html).not.toContain(until);
+      expect(html).not.toContain(saleName);
+    },
+  );
 });

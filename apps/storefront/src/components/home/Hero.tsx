@@ -50,8 +50,6 @@ export function Hero({ slides, line }: Props) {
     };
   }, [playing, shown, count]);
 
-  const active = shown;
-
   return (
     <section
       data-section="hero"
@@ -67,11 +65,11 @@ export function Hero({ slides, line }: Props) {
           sizes="100vw"
           preload={i === 0}
           fetchPriority={i === 0 ? "high" : "auto"}
-          aria-hidden={i !== active}
+          aria-hidden={i !== shown}
           style={slide.focus === undefined ? undefined : { objectPosition: slide.focus }}
           className={`object-cover transition-opacity duration-[2.8s] ease-casamia ${
-            i === active ? "hero-zoom opacity-100" : "opacity-0"
-          } ${i !== active && !hydrated ? "hidden" : ""}`}
+            i === shown ? "hero-zoom opacity-100" : "opacity-0"
+          } ${i !== shown && !hydrated ? "hidden" : ""}`}
         />
       ))}
       <span
@@ -82,7 +80,7 @@ export function Hero({ slides, line }: Props) {
         <div className="hidden text-[13px] opacity-90 desktop:block">
           {slides.map(
             (slide, i) =>
-              i === active && (
+              i === shown && (
                 <p key={slide.src} className="fade-in">
                   {slide.caption}
                 </p>
@@ -103,7 +101,7 @@ export function Hero({ slides, line }: Props) {
         {count > 1 && (
           <div className="order-first flex items-center gap-3.5 text-[13px] opacity-90 desktop:order-none desktop:flex-col desktop:items-end desktop:gap-0">
             <span aria-hidden>
-              {twoDigits(active + 1)} / {twoDigits(count)}
+              {twoDigits(shown + 1)} / {twoDigits(count)}
             </span>
             <div className="flex gap-2">
               {slides.map((slide, i) => (
@@ -111,14 +109,14 @@ export function Hero({ slides, line }: Props) {
                   key={slide.src}
                   type="button"
                   aria-label={t("showPhoto", { number: i + 1, total: count })}
-                  aria-current={i === active}
+                  aria-current={i === shown}
                   onClick={() => {
                     setShown(i);
                   }}
                   className="relative h-6 w-[22px] cursor-pointer desktop:w-10"
                 >
                   <span className="absolute inset-x-0 top-1/2 h-px bg-white/35" />
-                  {i === active && (
+                  {i === shown && (
                     <span
                       key={shown}
                       style={{ "--bar-ms": `${String(HERO_MS)}ms` } as CSSProperties}

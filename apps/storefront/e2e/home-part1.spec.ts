@@ -2,10 +2,10 @@ import { fileURLToPath } from "node:url";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 
-// T102, FR-028, FR-029, FR-038: the sale banner grows from inset to full width as it scrolls into
-// view; with reduced motion nothing moves; each section, and the solid header past the hero, looks
-// as Adel approved it (visual snapshots at 375 and 1440 px in both languages; baselines in
-// e2e/__snapshots__/).
+// T102, FR-028, FR-029, FR-038: the page is drawn for each visit; the sale banner grows from inset
+// to full width as it scrolls into view; with reduced motion nothing moves; each section, and the
+// solid header past the hero, looks as Adel approved it (visual snapshots at 375 and 1440 px in
+// both languages; baselines in e2e/__snapshots__/).
 const sections = [
   "hero",
   "sale",
@@ -27,6 +27,14 @@ async function placeSale(page: Page, fromTop: number) {
     window.scrollTo(0, sale.getBoundingClientRect().top + window.scrollY - offset);
   }, fromTop);
 }
+
+test("is drawn for each visit, never served from a saved copy", async ({ request, siteLocale }) => {
+  // FR-029: an ended sale is gone from 00:00 the next day, Egypt time, so no visitor may get a
+  // copy of the page drawn before then.
+  const response = await request.get(`/${siteLocale}`);
+  expect(response.headers()["cache-control"]).toContain("no-store");
+  expect(response.headers()["x-nextjs-cache"]).toBeUndefined();
+});
 
 test("the sale banner grows from inset to full width on scroll", async ({ page, siteLocale }) => {
   await page.setViewportSize({ width: 1440, height: 900 });

@@ -2,8 +2,10 @@
 // The sale banner (FR-029, homepage-design.md "Sale banner"), the page's one livelier place: three
 // photos that cross-fade with a slow zoom and pan; the frame grows from inset to full width as it
 // scrolls into view; the label opens up and the title's lines rise in; a counter and progress
-// bars; the end date when there is one. With reduced motion it is a still photo with its text.
-// Whether the sale still shows (its end date, Egypt time) is decided by the page.
+// bars; the end date when there is one. With reduced motion it stays on the first photo, without
+// zoom, pan or growing, until the visitor picks another with the buttons (shown at once, without
+// a fade), as the hero does. Whether the sale still shows (its end date, Egypt time) is decided
+// by the page.
 import Image from "next/image";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useTranslations } from "next-intl";
@@ -87,34 +89,53 @@ export function SaleBanner({ label, title, linkText, href, photos, until }: Prop
     };
   }, [reduced]);
 
-  // The frame grows to full width as the banner scrolls up (measured once per frame).
+  // The frame grows to full width as the banner scrolls up. It follows the scroll (measured once
+  // per frame) only while the banner is in the window, and draws again only when the frame
+  // changes, so a page scrolled far from it does no work.
   useEffect(() => {
     const el = section.current;
     if (reduced || el === null) return;
     let queued = false;
+    let following = false;
     const measure = () => {
       queued = false;
       const top = el.getBoundingClientRect().top;
-      setScroll({
-        progress: (window.innerHeight - top) / window.innerHeight,
-        phone: window.innerWidth <= 1000,
-      });
+      const progress = Math.min(1, Math.max(0, (window.innerHeight - top) / window.innerHeight));
+      const phone = window.innerWidth <= 1000;
+      setScroll((last) =>
+        last.progress === progress && last.phone === phone ? last : { progress, phone },
+      );
     };
     const onScroll = () => {
       if (queued) return;
       queued = true;
       requestAnimationFrame(measure);
     };
+    const follow = (on: boolean) => {
+      if (on === following) return;
+      following = on;
+      if (on) {
+        window.addEventListener("scroll", onScroll, { passive: true });
+        window.addEventListener("resize", onScroll);
+      } else {
+        window.removeEventListener("scroll", onScroll);
+        window.removeEventListener("resize", onScroll);
+      }
+    };
+    const observer = new IntersectionObserver((entries) => {
+      follow(entries.at(-1)?.isIntersecting === true);
+      // Once more as it comes or goes, so the frame rests fully inset below the window and at
+      // full width above it.
+      measure();
+    });
+    observer.observe(el);
     measure();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll);
     return () => {
-      window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
+      observer.disconnect();
+      follow(false);
     };
   }, [reduced]);
 
-  const active = reduced ? 0 : shown;
   const shownText = reduced || seen;
   const e = expansion(scroll.progress, scroll.phone);
   const moving = !reduced;
@@ -147,11 +168,11 @@ export function SaleBanner({ label, title, linkText, href, photos, until }: Prop
               alt={photo.alt}
               fill
               sizes="100vw"
-              aria-hidden={i !== active}
+              aria-hidden={i !== shown}
               style={photo.focus === undefined ? undefined : { objectPosition: photo.focus }}
               className={`object-cover transition-opacity duration-[2.4s] ease-casamia sale-pan-${String(i % 3)} ${
-                i === active ? "opacity-100" : "opacity-0"
-              } ${i !== active && !hydrated ? "hidden" : ""}`}
+                i === shown ? "opacity-100" : "opacity-0"
+              } ${i !== shown && !hydrated ? "hidden" : ""}`}
             />
           ))}
         </div>
@@ -203,7 +224,7 @@ export function SaleBanner({ label, title, linkText, href, photos, until }: Prop
           {count > 1 && (
             <span className="me-16 flex items-center gap-4 desktop:me-[72px]">
               <span aria-hidden>
-                {twoDigits(active + 1)} / {twoDigits(count)}
+                {twoDigits(shown + 1)} / {twoDigits(count)}
               </span>
               <span className="flex gap-1.5">
                 {photos.map((photo, i) => (
@@ -211,14 +232,14 @@ export function SaleBanner({ label, title, linkText, href, photos, until }: Prop
                     key={photo.src}
                     type="button"
                     aria-label={t("showPhoto", { number: i + 1, total: count })}
-                    aria-current={i === active}
+                    aria-current={i === shown}
                     onClick={() => {
                       setShown(i);
                     }}
                     className="relative h-6 w-[22px] cursor-pointer desktop:w-[34px]"
                   >
                     <span className="absolute inset-x-0 top-1/2 h-px bg-white/35" />
-                    {i === active && (
+                    {i === shown && (
                       <span
                         key={shown}
                         style={{ "--bar-ms": `${String(SALE_MS)}ms` } as CSSProperties}

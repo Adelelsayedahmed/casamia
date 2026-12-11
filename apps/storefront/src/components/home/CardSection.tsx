@@ -129,18 +129,11 @@ export function CardSection({ section, title, link, cards, layout }: Props) {
         className={`mx-auto max-w-content px-gutter-mobile desktop:px-gutter ${list}`}
       >
         {cards.map((card, index) => {
-          const mosaic = grid === null ? mosaicCell(index, cards.length) : null;
-          const cell = mosaic ?? (grid as GridCells);
-          const item =
-            mosaic === null
-              ? (grid as GridCells).item
-              : `${index === 0 ? "col-span-2" : ""} ${SPAN[mosaic.span]} ${mosaic.tall ? "desktop:row-span-2" : ""} desktop:flex desktop:flex-col`;
+          // A grid gives every card the same cell; the mosaic places each card on its own.
+          const cell = grid ?? mosaicCard(index, cards.length);
           return (
-            <li key={card.id} className={item}>
-              <Link
-                href={paths.category(card.handle)}
-                className={`group block ${mosaic === null ? "" : "desktop:flex desktop:flex-1 desktop:flex-col"}`}
-              >
+            <li key={card.id} className={cell.item}>
+              <Link href={paths.category(card.handle)} className={`group block ${cell.link}`}>
                 <Photo
                   src={card.imageUrl}
                   alt={card.imageAlt}
@@ -177,12 +170,29 @@ export function CardSection({ section, title, link, cards, layout }: Props) {
   );
 }
 
-interface GridCells {
-  cols: number;
-  list: string;
+/** One card's classes: its list item, its link and its photo box, and its photo's widths. */
+interface CardCell {
   item: string;
+  link: string;
   shape: string;
   sizes: string;
+}
+
+/** A card's cell in the mosaic. */
+function mosaicCard(index: number, count: number): CardCell {
+  const cell = mosaicCell(index, count);
+  return {
+    item: `${index === 0 ? "col-span-2" : ""} ${SPAN[cell.span]} ${cell.tall ? "desktop:row-span-2" : ""} desktop:flex desktop:flex-col`,
+    link: "desktop:flex desktop:flex-1 desktop:flex-col",
+    shape: cell.shape,
+    sizes: cell.sizes,
+  };
+}
+
+/** A grid's columns and list classes, and the one cell every card gets. */
+interface GridCells extends CardCell {
+  cols: number;
+  list: string;
 }
 
 /** The classes of the "rooms" and "large" grids: every card the same size. */
@@ -205,6 +215,7 @@ function gridCells(count: number, layout: GridLayout): GridCells {
     cols,
     list,
     item: scrolls ? "shrink-0 basis-[74%] snap-start desktop:basis-auto" : "",
+    link: "",
     shape,
     sizes: `(min-width: 1800px) ${String(Math.round(1800 / cols))}px, (min-width: 1001px) ${String(Math.round(100 / cols))}vw, ${phoneWidth}`,
   };

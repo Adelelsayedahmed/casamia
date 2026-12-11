@@ -8,9 +8,12 @@ const baseURL = `http://localhost:${String(port)}`;
 
 export default defineConfig<SiteOptions>({
   testDir: "./e2e",
-  // Visual baselines (approved by Adel, T115), one set per language.
+  // Visual baselines (approved by Adel, T115), one set per language. At most 10 pixels may
+  // differ: one changed price digit is 33 pixels (measured 11 Dec 2026), and the pictures repeat
+  // exactly from run to run, so 10 leaves room only for small rendering differences between
+  // computers.
   snapshotPathTemplate: "{testDir}/__snapshots__/{projectName}/{arg}{ext}",
-  expect: { toHaveScreenshot: { maxDiffPixelRatio: 0.01 } },
+  expect: { toHaveScreenshot: { maxDiffPixels: 10 } },
   forbidOnly: !!process.env.CI,
   retries: 0,
   reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
