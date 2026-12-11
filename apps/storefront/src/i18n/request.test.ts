@@ -40,7 +40,7 @@ describe("request config", () => {
   it("is what next-intl uses: the segment from next/root-params, or the language asked for", async () => {
     setLocaleSegment("ar");
     expect(await getLocale()).toBe("ar");
-    expect((await getTranslations("footer"))("shop")).toBe(ar.footer.shop);
-    expect((await getTranslations({ locale: "en", namespace: "footer" }))("shop")).toBe("Shop");
+    expect((await getTranslations("footer"))("more")).toBe(ar.footer.more);
+    expect((await getTranslations({ locale: "en", namespace: "footer" }))("more")).toBe("More");
   });
 });

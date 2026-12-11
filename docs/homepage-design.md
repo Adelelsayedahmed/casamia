@@ -10,6 +10,12 @@ The built storefront shell (top bar, header, desktop menu, phone menu, footer) w
 Adel on 6 Dec 2026, at phone and desktop widths in English and Arabic (task T091, spec SC-013),
 from the review page https://claude.ai/artifact/DmuLNyaGKBv8koiSmJeLKS.
 
+Homepage part 1 (hero, sale banner, Rooms, mattresses banner, Storage, For the table, Textiles &
+Decor, Picked for you) was approved by Adel on 11 Dec 2026, at phone and desktop widths in English
+and Arabic, with shop structure A (task T118), from the review page
+https://claude.ai/artifact/NgZKrUyccCaSZYc5ZP9DNp. Its test pictures and new Arabic text were
+approved the same day (T115, T116).
+
 ## Taste rules (from Adel's feedback)
 
 - Quiet luxury, "very very elegant", airy: lots of white space, little text, large photos.
@@ -115,8 +121,8 @@ phase 3, homepage in phase 4). Details in `docs/decisions.md`.
 - Header words: Furniture, Mattresses, Tableware, Textiles, Decor, Made to measure, Showroom,
   Sale. The group words come from the admin's categories. How the menus open was picked from
   samples (see "Header, menus, phone menu and footer" below).
-- Furniture is shopped by room (Living, Bedroom, Dining, Outdoor, Storage); tables and TV units
-  sit inside the rooms.
+- Furniture is shopped by room (Living, Bedroom, Dining, Entrance, Outdoor; Entrance replaced
+  Storage on 11 Dec 2026); tables, TV units and storage pieces sit inside the rooms.
 - **Mattresses banner**: one large photo, one short line and a link to Mattresses, like the
   made-to-measure banner. Proposed place: after Rooms.
 - **For the table**: head row + tableware photo cards with short captions, the same grammar as
@@ -141,9 +147,38 @@ options, in the mockup's look). Adel picked:
 - **Phone menu B**: full screen. The first screen lists the groups (serif), then Made to
   measure, Showroom, Sale, and العربية, Search, Account at the bottom. Tapping a group with rooms
   slides in a second screen of room photo tiles with "← Back" and "All furniture".
-- **Footer B**: Newsletter; one column per group that has rooms (Furniture: Living, Bedroom,
-  Dining, Outdoor, Storage); a Shop column with the other groups and Sale; Help; Contact; the
-  wordmark; © year, payment badges, Privacy · Terms.
+- **Footer B**: Newsletter; one column per group that has sub-categories (Furniture, Tableware,
+  Textiles, Decor); a More column with the other groups (Mattresses), Made to measure and Sale
+  (shop structure A, 11 Dec 2026; it was "Shop"); Help; Contact; the wordmark; © year, payment
+  badges, Privacy · Terms.
+
+## Homepage part 1 (Adel, 6 Dec 2026, from design samples)
+
+Samples: https://claude.ai/artifact/6XYFzkGMUUpUQG48h7XdDu (task T092). Adel picked:
+
+- **Order**: top bar, header, hero, sale banner, Rooms, Mattresses banner, Storage, For the table,
+  Textiles & Decor, Picked for you; then (phase 5) Made to measure, the showroom, reviews.
+- **Rooms grid, balanced rows (C)**: up to 4 cards in a row; more than 4 split into two even rows
+  (5 = 3 + 2, 6 = 3 + 3, 7 = 4 + 3, 8 = 4 + 4). Phones: 2 per row. Each card: photo, name,
+  caption ("Sofas, armchairs, TV units"); the piece count shows only when above zero.
+- **Mattresses banner: kept**, right after Rooms, full width: one photo, "Mattresses, for every
+  kind of sleep." and "Shop mattresses".
+- **For the table: kept**, after Storage: head row with "Shop all", then one photo card per
+  tableware category with a caption, as **one mosaic (C)** (Adel, 6 Dec 2026, after seeing the
+  built page; samples https://claude.ai/artifact/WshdM7mdePewdUnAvf1w6e): the first category
+  large (3/5 of the width), the next two stacked beside it; more follow in even rows below. One
+  category alone is one wide photo; two sit side by side. Phones: the first full width, the
+  others two to a row.
+- **Storage only as a section**: the Rooms section shows the rooms (since shop structure A on
+  11 Dec 2026: Living, Bedroom, Dining, Entrance, Outdoor); the Storage section shows the storage
+  categories from their rooms (Bookcases from Living, Shoe cabinets from Entrance). Which
+  category appears in which section is an admin setting (data-model D3).
+- **Photos**: the four new placeholders (Mattresses; Dinnerware, Serveware, Glassware) listed in
+  `design/PHOTO-SOURCES.md`.
+- **The header over the hero: soft shade (A)**: the header stays transparent with white words
+  over the hero, on a soft dark shade that fades into the photo, so the words reach 4.5:1 on
+  bright photos too (the mockup's plain white words measured 2–3.5:1). Turns solid paper on scroll
+  as before. A browser test measures the words' contrast on every hero photo.
 
 ## Booking drawer
 
@@ -158,9 +193,6 @@ the admin.
 
 ## Open design items
 
-- Shop structure on the homepage (the Mattresses banner, "For the table" and their places):
-  picked from design samples in phase 4. The header, menus and footer were picked on 5 Dec 2026
-  (above).
 - Eastern/Arab models in designer and showroom photos: revisit with the real photoshoot.
 - Product page, category page, cart and checkout are not designed yet; they must follow these
   rules.

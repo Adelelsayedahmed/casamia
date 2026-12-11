@@ -215,39 +215,39 @@ Monorepo per plan.md: `apps/backend/`, `apps/storefront/`, `packages/*`, `deploy
 
 ### Gates
 
-- [ ] T092 [US4] ⏸ Adel: show samples of the hero, sale banner, Rooms grid with 3, 5 and 6 cards, Storage, Textiles & Decor, Picked for you, and the Mattresses banner and "For the table"; he picks whether each new spot stays and where. Record in `docs/homepage-design.md`
-- [ ] T093 [US4] ⏸ Adel: ask admin-editable or fixed for every item in these sections; record in `docs/content-model.md`
+- [X] T092 [US4] ⏸ Adel: show samples of the hero, sale banner, Rooms grid with 3, 5 and 6 cards, Storage, Textiles & Decor, Picked for you, and the Mattresses banner and "For the table"; he picks whether each new spot stays and where. Record in `docs/homepage-design.md`
+- [X] T093 [US4] ⏸ Adel: ask admin-editable or fixed for every item in these sections; record in `docs/content-model.md`
 
 ### Tests for User Story 4 ⚠️ write first
 
-- [ ] T094 [P] [US4] Content test `apps/storefront/src/content/home.test.ts`: `home.ts` passes the zod schema and every image path exists in `public/` (data-model.md Homepage content, `contracts/content-source.md`)
-- [ ] T095 [P] [US4] Dates test `apps/storefront/src/lib/dates.test.ts`: sale shows through the end date and is gone from 00:00 the next day, Egypt time, around midnight; null end date → always shows with no date text (data-model.md Homepage content `sale.endDate`, FR-029)
-- [ ] T096 [P] [US4] Hero test `apps/storefront/src/components/home/Hero.test.tsx`: 4 slides, only the first has `priority`, counter 01/04, advances on the timer, pauses when the tab is hidden, still with reduced motion
-- [ ] T097 [P] [US4] SaleBanner test `apps/storefront/src/components/home/SaleBanner.test.tsx`: 3 photos and copy, end date text only when set; with a past end date the banner and the TopBar sale line are not rendered; static with reduced motion
-- [ ] T098 [P] [US4] CardSection test `apps/storefront/src/components/home/CardSection.test.tsx`: 0 cards hides the section; 1 to 8 cards render with captions and links; piece count shown only when above zero; missing photo or Arabic name falls back (FR-030, FR-043)
-- [ ] T099 [P] [US4] FeatureBanner test `apps/storefront/src/components/home/FeatureBanner.test.tsx`: one photo, one line, a link to Mattresses, both languages (only if kept in T092)
-- [ ] T100 [P] [US4] PickedForYou test `apps/storefront/src/components/home/PickedForYou.test.tsx`: name, material, price "EGP 48,000" / "48,000 ج.م"
-- [ ] T101 [P] [US4] Homepage test `apps/storefront/src/app/[locale]/page.test.tsx`: section order matches `docs/homepage-design.md`; every image has alt text in both languages (FR-037)
-- [ ] T102 [P] [US4] Playwright `apps/storefront/e2e/home-part1.spec.ts`: sale banner grows from inset to full width on scroll; reduced motion stops every movement; visual snapshots of each section at 375 and 1440 px in en and ar
-- [ ] T103 [P] [US4] Playwright `apps/storefront/e2e/lcp.spec.ts`: on throttled mobile the hero image is the LCP element and LCP < 2.5 s (SC-003)
+- [X] T094 [P] [US4] Content test `apps/storefront/src/content/home.test.ts`: `home.ts` passes the zod schema and every image path exists in `public/` (data-model.md Homepage content, `contracts/content-source.md`)
+- [X] T095 [P] [US4] Dates test `apps/storefront/src/lib/dates.test.ts`: sale shows through the end date and is gone from 00:00 the next day, Egypt time, around midnight; null end date → always shows with no date text (data-model.md Homepage content `sale.endDate`, FR-029)
+- [X] T096 [P] [US4] Hero test `apps/storefront/src/components/home/Hero.test.tsx`: 4 slides, only the first has `priority`, counter 01/04, advances on the timer, pauses when the tab is hidden, still with reduced motion
+- [X] T097 [P] [US4] SaleBanner test `apps/storefront/src/components/home/SaleBanner.test.tsx`: 3 photos and copy, end date text only when set; with a past end date the banner and the TopBar sale line are not rendered; static with reduced motion
+- [X] T098 [P] [US4] CardSection test `apps/storefront/src/components/home/CardSection.test.tsx`: 0 cards hides the section; 1 to 8 cards render with captions and links; piece count shown only when above zero; missing photo or Arabic name falls back (FR-030, FR-043)
+- [X] T099 [P] [US4] FeatureBanner test `apps/storefront/src/components/home/FeatureBanner.test.tsx`: one photo, one line, a link to Mattresses, both languages (only if kept in T092)
+- [X] T100 [P] [US4] PickedForYou test `apps/storefront/src/components/home/PickedForYou.test.tsx`: name, material, price "EGP 48,000" / "48,000 ج.م"
+- [X] T101 [P] [US4] Homepage test `apps/storefront/src/app/[locale]/page.test.tsx`: section order matches `docs/homepage-design.md`; every image has alt text in both languages (FR-037)
+- [X] T102 [P] [US4] Playwright `apps/storefront/e2e/home-part1.spec.ts`: sale banner grows from inset to full width on scroll; reduced motion stops every movement; visual snapshots of each section at 375 and 1440 px in en and ar (the pinned header left out of them; the solid header gets its own snapshots: Adel, 11 Dec 2026)
+- [X] T103 [P] [US4] Playwright `apps/storefront/e2e/lcp.spec.ts`: on throttled mobile the hero image is the LCP element and LCP < 2.5 s (SC-003); runs first and on its own (speed projects in `playwright.config.ts`, Adel, 11 Dec 2026)
 
 ### Implementation for User Story 4
 
-- [ ] T104 [US4] Extend `apps/storefront/src/content/schema.ts` and `home.ts` with top bar, hero, sale, pickedForYou and reviews per `contracts/content-source.md` and data-model.md Homepage content (`sale.endDate` nullable)
-- [ ] T105 [P] [US4] Copy the placeholder photos used by these sections from `design/img/` to `apps/storefront/public/img/` and list any new ones in `design/PHOTO-SOURCES.md`
-- [ ] T106 [P] [US4] Implement `apps/storefront/src/lib/dates.ts` (Egypt-time day logic with the clock passed in, research R13)
-- [ ] T107 [P] [US4] Implement `apps/storefront/src/components/home/Hero.tsx`
-- [ ] T108 [P] [US4] Implement `apps/storefront/src/components/home/SaleBanner.tsx` and the sale-line rule in `src/components/layout/TopBar.tsx`
-- [ ] T109 [P] [US4] Implement `apps/storefront/src/components/home/CardSection.tsx` (head row, grid for any count, captions, fallbacks)
-- [ ] T110 [P] [US4] Implement `apps/storefront/src/components/home/FeatureBanner.tsx` (Mattresses banner, if kept)
-- [ ] T111 [P] [US4] Implement `apps/storefront/src/components/home/PickedForYou.tsx`
-- [ ] T112 [US4] Compose the sections in `apps/storefront/src/app/[locale]/page.tsx` in Adel's order, reading categories by `homeSection` (rooms, storage, table, textiles_decor, mattress_banner; data-model.md D3) from the content source
-- [ ] T113 [US4] Add the homepage section-key enum `apps/storefront/src/content/sections.ts` holding only the sections Adel kept in T092
-- [ ] T114 [US4] Add a Lighthouse CI (or LCP check) step for the homepage to `.github/workflows/ci.yml`
-- [ ] T115 [US4] ⏸ Adel: approve the visual snapshot baselines in `apps/storefront/e2e/__snapshots__/`
-- [ ] T116 [US4] ⏸ Adel: review new Arabic copy in `apps/storefront/src/messages/ar.json` and `src/content/home.ts`
-- [ ] T117 [US4] Confirm storefront coverage ≥ 99% and 100% for `src/lib/format/price.ts`
-- [ ] T118 [US4] ⏸ Adel: approve these sections on desktop and phone in both languages; note the approval date in `docs/homepage-design.md`
+- [X] T104 [US4] Extend `apps/storefront/src/content/schema.ts` and `home.ts` with top bar, hero, sale, pickedForYou and reviews per `contracts/content-source.md` and data-model.md Homepage content (`sale.endDate` nullable)
+- [X] T105 [P] [US4] Copy the placeholder photos used by these sections from `design/img/` to `apps/storefront/public/img/` and list any new ones in `design/PHOTO-SOURCES.md`
+- [X] T106 [P] [US4] Implement `apps/storefront/src/lib/dates.ts` (Egypt-time day logic with the clock passed in, research R13)
+- [X] T107 [P] [US4] Implement `apps/storefront/src/components/home/Hero.tsx`
+- [X] T108 [P] [US4] Implement `apps/storefront/src/components/home/SaleBanner.tsx` and the sale-line rule in `src/components/layout/TopBar.tsx`
+- [X] T109 [P] [US4] Implement `apps/storefront/src/components/home/CardSection.tsx` (head row, grid for any count, captions, fallbacks)
+- [X] T110 [P] [US4] Implement `apps/storefront/src/components/home/FeatureBanner.tsx` (Mattresses banner, if kept)
+- [X] T111 [P] [US4] Implement `apps/storefront/src/components/home/PickedForYou.tsx`
+- [X] T112 [US4] Compose the sections in `apps/storefront/src/app/[locale]/page.tsx` in Adel's order, reading categories by `homeSection` (rooms, storage, table, textiles_decor, mattress_banner; data-model.md D3) from the content source
+- [X] T113 [US4] Add the homepage section-key enum `apps/storefront/src/content/sections.ts` holding only the sections Adel kept in T092
+- [X] T114 [US4] Add a Lighthouse CI (or LCP check) step for the homepage to `.github/workflows/ci.yml`
+- [X] T115 [US4] ⏸ Adel: approve the visual snapshot baselines in `apps/storefront/e2e/__snapshots__/`
+- [X] T116 [US4] ⏸ Adel: review new Arabic copy in `apps/storefront/src/messages/ar.json` and `src/content/home.ts`
+- [X] T117 [US4] Confirm storefront coverage ≥ 99% and 100% for `src/lib/format/price.ts`
+- [X] T118 [US4] ⏸ Adel: approve these sections on desktop and phone in both languages; note the approval date in `docs/homepage-design.md`
 
 **Checkpoint**: PR 4 complete. Homepage part 1 is approved.
 

@@ -53,6 +53,98 @@
   --menu-from: -24px;
 }
 
+/* The header over the hero (Adel, 6 Dec 2026, option A): a soft dark shade behind the white words
+   that fades into the photo, so they stay readable (4.5:1) over bright photos. border-box keeps a
+   dark line out of the header's transparent bottom border. */
+.header-shade {
+  background: linear-gradient(
+      180deg,
+      rgb(18 14 10 / 0.52),
+      rgb(18 14 10 / 0.42) 72%,
+      rgb(18 14 10 / 0.16) 92%,
+      rgb(18 14 10 / 0)
+    )
+    border-box;
+}
+
+/* Homepage motion (homepage-design.md "Motion"): a slow zoom on the hero's photo, a slow zoom and
+   pan on the sale's photos, progress bars that fill, captions that fade in, and photos and section
+   heads that fade in as they scroll into view. Only for visitors who have not asked for less
+   motion (FR-038). */
+@media (prefers-reduced-motion: no-preference) {
+  .hero-zoom {
+    animation: hero-zoom 22s var(--ease-casamia) both;
+  }
+  .sale-pan-0 {
+    animation: sale-pan-0 16s ease-in-out infinite alternate;
+  }
+  .sale-pan-1 {
+    animation: sale-pan-1 18s ease-in-out infinite alternate;
+  }
+  .sale-pan-2 {
+    animation: sale-pan-2 15s ease-in-out infinite alternate;
+  }
+  .bar-fill {
+    animation: bar-fill var(--bar-ms, 8s) linear both;
+  }
+  .fade-in {
+    animation: fade-in 0.9s var(--ease-casamia) both;
+  }
+  @supports (animation-timeline: view()) {
+    .reveal {
+      animation: fade-in linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 35%;
+    }
+  }
+}
+/* Progress bars fill in the reading direction. */
+.bar-fill {
+  transform-origin: 0 50%;
+}
+[dir="rtl"] .bar-fill {
+  transform-origin: 100% 50%;
+}
+@keyframes hero-zoom {
+  from {
+    scale: 1.06;
+  }
+}
+@keyframes sale-pan-0 {
+  from {
+    transform: scale(1.02);
+  }
+  to {
+    transform: scale(1.14) translate3d(-2%, -1%, 0);
+  }
+}
+@keyframes sale-pan-1 {
+  from {
+    transform: scale(1.14) translate3d(2%, 0, 0);
+  }
+  to {
+    transform: scale(1.03) translate3d(-1%, 1%, 0);
+  }
+}
+@keyframes sale-pan-2 {
+  from {
+    transform: scale(1.04) translate3d(-1.5%, 1%, 0);
+  }
+  to {
+    transform: scale(1.16) translate3d(1.5%, -1%, 0);
+  }
+}
+@keyframes bar-fill {
+  from {
+    scale: 0 1;
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
 /* Quiet motion for visitors who ask for less (homepage-design.md "Motion"). */
 @media (prefers-reduced-motion: reduce) {
   *,

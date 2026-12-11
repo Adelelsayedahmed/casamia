@@ -1,6 +1,8 @@
 // The 10 starting categories (data-model.md "Starting categories", D1, D5). A starting set: the
 // owner can rename, reorder, hide or add categories in the admin after the design samples.
 // Arabic names are drafts for Adel's review; the seed writes them as ar-EG translations.
+// Entrance replaced Storage as a room (Adel, 11 Dec 2026, shop structure A): storage pieces sit
+// in the rooms where they are used.
 
 export interface StartingCategory {
   /** ProductCategory.handle: the web-address name, unique, a-z 0-9 and dashes. */
@@ -42,6 +44,6 @@ export const STARTING_CATEGORIES: readonly StartingCategory[] = [
   room("living", "Living", "المعيشة", 0),
   room("bedroom", "Bedroom", "غرفة النوم", 1),
   room("dining", "Dining", "السفرة", 2),
-  room("outdoor", "Outdoor", "الخارجي", 3),
-  room("storage", "Storage", "التخزين", 4),
+  room("entrance", "Entrance", "المدخل", 3),
+  room("outdoor", "Outdoor", "الخارجي", 4),
 ];

@@ -1,5 +1,6 @@
-// Footer B (homepage-design.md): the newsletter; a column per group with rooms; a Shop column
-// with the other groups and the extra shop links; Help; Contact; the wordmark; then ©, the
+// Footer B (homepage-design.md): the newsletter; a column per group with sub-categories; a More
+// column with the groups that have none and the extra shop links (Adel, 11 Dec 2026: shop
+// structure A); Help; Contact; the wordmark; then ©, the
 // payment badges and Privacy · Terms. Columns follow the admin's categories (FR-042).
 import { useLocale, useTranslations } from "next-intl";
 import type { CSSProperties } from "react";
@@ -63,7 +64,7 @@ export function Footer(props: FooterProps) {
             ))}
           </Column>
         ))}
-        <Column title={t("shop")}>
+        <Column title={t("more")}>
           {others.map((group) => (
             <li key={group.id}>
               <Link href={paths.category(group.handle)}>{group.name}</Link>

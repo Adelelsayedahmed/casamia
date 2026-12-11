@@ -77,11 +77,6 @@ describe("language layout", () => {
 });
 
 describe("homepage", () => {
-  it("has an empty main area with the site's name as its heading", async () => {
-    const html = renderToStaticMarkup(await HomePage(params("ar")));
-    expect(html).toBe('<h1 class="sr-only">كازاميا</h1>');
-  });
-
   it("links itself in both languages for search engines (hreflang)", async () => {
     expect((await homeMetadata(params("en"))).alternates).toEqual({
       canonical: "/en",

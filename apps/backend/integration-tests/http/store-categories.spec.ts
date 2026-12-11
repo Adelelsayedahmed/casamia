@@ -52,8 +52,8 @@ medusaIntegrationTestRunner({
           "living",
           "bedroom",
           "dining",
+          "entrance",
           "outdoor",
-          "storage",
         ]);
         expect(groups.slice(1).every((g) => g.category_children.length === 0)).toBe(true);
       });
@@ -80,7 +80,7 @@ medusaIntegrationTestRunner({
         ]);
         expect(
           byRank(defined(groups[0], "Furniture").category_children).map((c) => c.name),
-        ).toEqual(["المعيشة", "غرفة النوم", "السفرة", "الخارجي", "التخزين"]);
+        ).toEqual(["المعيشة", "غرفة النوم", "السفرة", "المدخل", "الخارجي"]);
       });
 
       it("follows the admin's order and leaves out inactive categories", async () => {

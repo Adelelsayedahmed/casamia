@@ -94,7 +94,7 @@ medusaIntegrationTestRunner({
         );
         expect(furnitureAgain.id).toBe(furniture.id);
         const outdoorAgain = single(await products.listProductCategories({ handle: "outdoor" }));
-        expect(outdoorAgain).toMatchObject({ parent_category_id: furniture.id, rank: 3 });
+        expect(outdoorAgain).toMatchObject({ parent_category_id: furniture.id, rank: 4 });
         expect(await arabicName(container, bedroom.id)).toBe("غرفة النوم");
       });
 

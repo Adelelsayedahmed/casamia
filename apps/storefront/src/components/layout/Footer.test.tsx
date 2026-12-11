@@ -31,16 +31,20 @@ function column(title: string) {
 }
 
 describe("Footer", () => {
-  it("has the newsletter, a column per group with rooms, Shop, Help and Contact", () => {
+  it("has the newsletter, a column per group with sub-categories, More, Help and Contact", () => {
     renderIn("en", <Footer {...props("en")} />);
     expect(screen.getByRole("heading", { name: "Newsletter" })).toBeTruthy();
-    expect(column("Furniture")).toEqual(["Living", "Bedroom", "Dining", "Outdoor", "Storage"]);
-    expect(column("Shop")).toEqual(["Mattresses", "Tableware", "Textiles", "Decor", "Sale"]);
+    expect(column("Furniture")).toEqual(["Living", "Bedroom", "Dining", "Entrance", "Outdoor"]);
+    expect(column("Tableware")).toEqual(["Dinnerware", "Serveware", "Glassware"]);
+    expect(column("Textiles")).toEqual(["Cushions", "Throws", "Bed linen"]);
+    expect(column("Decor")).toEqual(["Mirrors", "Lighting", "Vases & objects"]);
+    // The groups without sub-categories, then the extra shop links (shop structure A).
+    expect(column("More")).toEqual(["Mattresses", "Sale"]);
     expect(column("Help")).toEqual(["Delivery", "Care"]);
     expect(column("Contact")).toEqual(["WhatsApp", "Instagram", "Showroom", "العربية"]);
   });
 
-  it("follows the categories: a second group with rooms gets its own column", () => {
+  it("follows the categories: a group that gains sub-categories gets its own column", () => {
     const [furniture, mattresses, ...rest] = navCategories("en") as [
       NavCategory,
       NavCategory,
@@ -56,9 +60,9 @@ describe("Footer", () => {
       <Footer {...props("en", { categories: [furniture, sleep, ...rest] })} />,
     );
     expect(column("Sleep")).toEqual(["Pillows"]);
-    expect(column("Shop")).toEqual(["Tableware", "Textiles", "Decor", "Sale"]);
+    expect(column("More")).toEqual(["Sale"]);
     const grid = container.querySelector("footer > div") as HTMLElement;
-    expect(grid.style.getPropertyValue("--columns")).toBe("5");
+    expect(grid.style.getPropertyValue("--columns")).toBe("8"); // 5 groups with sub-categories + 3
   });
 
   it("links WhatsApp and Instagram, and hides each when empty (FR-025)", () => {

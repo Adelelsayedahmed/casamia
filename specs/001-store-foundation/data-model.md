@@ -50,8 +50,11 @@ To start, from `docs/decisions.md` "Shop structure". Adel may change it after th
 | living | Living | المعيشة | furniture | 0 |
 | bedroom | Bedroom | غرفة النوم | furniture | 1 |
 | dining | Dining | السفرة | furniture | 2 |
-| outdoor | Outdoor | الخارجي | furniture | 3 |
-| storage | Storage | التخزين | furniture | 4 |
+| entrance | Entrance | المدخل | furniture | 3 |
+| outdoor | Outdoor | الخارجي | furniture | 4 |
+
+Entrance replaced Storage (Adel, 11 Dec 2026, shop structure A in `docs/decisions.md`): storage
+is a kind of furniture, not a room, so storage pieces sit in their rooms.
 
 All are `is_active: true`, `is_internal: false`. The captions ("Sofas, armchairs, TV units") go
 in `description` (D3).
@@ -112,7 +115,7 @@ A is Medusa's native tree, which the admin shows and reorders by drag and drop.
 
 | Option | How |
 |---|---|
-| **A (approved)** | Child categories of `storage` (`shoe-cabinets`, `bookcases`), created in the admin (not seeded, so the seed keeps exactly 10 categories, SC-008) |
+| **A (approved)** | Child categories created in the admin (not seeded, so the seed keeps exactly 10 categories, SC-008), with `home_section` = `storage`. Since shop structure A (Adel, 11 Dec 2026) they sit in their rooms: `bookcases` in `living`, `shoe-cabinets` in `entrance` (first approved as children of a `storage` room) |
 | B | Collections placed in the `storage` homepage section |
 
 A keeps "what a thing is" in categories and leaves collections for edits and campaigns.

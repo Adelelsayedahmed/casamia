@@ -19,7 +19,7 @@ are admin-editable; section order and layout stay in code.
 | Header | Made to measure, Showroom and Sale (words and links, after the category words) | Admin | Rename, reorder, add or remove; EN/AR | 2026-12-05 |
 | Header | Wordmark, Search, Account, Bag, language switch | Code | | 2026-12-05 |
 | Footer | Help links (Delivery, Payment & deposits, Made-to-measure orders, Care) | Admin | Rename, reorder, add or remove; EN/AR | 2026-12-05 |
-| Footer | Links after the groups in the Shop column (Sale) | Admin | Follows the header links answer | 2026-12-05 |
+| Footer | Links after the groups in the More column (Made to measure, Sale; the column was "Shop" until 11 Dec 2026) | Admin | Follows the header links answer | 2026-12-05 |
 | Footer and WhatsApp button | WhatsApp number, Instagram account | Admin | Empty hides the button or link. Was a server setting in the plan | 2026-12-05 |
 | Footer | Contact column's Showroom link and العربية switch | Code | | 2026-12-05 |
 | Footer | Newsletter line ("New pieces and fabrics, once a month.") | Admin | EN/AR | 2026-12-05 |
@@ -27,3 +27,7 @@ are admin-editable; section order and layout stay in code.
 | Footer | Payment badges (Visa, Mastercard, meeza, Apple Pay, valU) | Admin | Each switched on or off | 2026-12-05 |
 | Footer | "© <year> Casamia" (year updates itself), Privacy · Terms | Code | | 2026-12-05 |
 | Layout | Section order and design | Code | | 2026-12-05 |
+| Hero | Two-line serif line ("Made by hand, / for the way you live.") | Admin | EN/AR, with the slides | 2026-12-06 |
+| Homepage sections | Headings (Rooms, Storage, For the table, Textiles & Decor, Picked for you) and head-row links (All furniture, Shop all, View all) | Code | In `messages/*.json` | 2026-12-06 |
+| Mattresses banner | Photo, line, link | Admin, from the category | The category marked `mattress_banner` (data-model D3) gives its photo, its caption as the line, and the link; "Shop {name}" is in code | 2026-12-06 |
+| Homepage sections | Slide counters (01 / 04), "Until {date}" wording, "{n} pieces" | Code | Formats in `messages/*.json`; the values come from the content | 2026-12-06 |

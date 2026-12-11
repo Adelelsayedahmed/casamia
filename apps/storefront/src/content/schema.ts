@@ -2,6 +2,7 @@
 // In feature 001 the content is a typed file (home.ts); the admin content page (feature 005)
 // replaces the file, not this shape.
 import { z } from "zod";
+import { homeSections } from "./sections";
 
 const text = z.string().trim().min(1);
 
@@ -41,14 +42,28 @@ export const siteContentSchema = z.object({
 });
 export type SiteContent = z.infer<typeof siteContentSchema>;
 
+/**
+ * A category's own text: English is required; Arabic may be missing (empty) and then falls back
+ * to English (FR-043), since the admin may add a category before its Arabic name.
+ */
+export const categoryTextSchema = z.object({ en: text, ar: z.string().trim() });
+export type CategoryText = z.infer<typeof categoryTextSchema>;
+
+/** A path under public/, e.g. "/img/r-bedroom.jpg". */
+const publicPath = z.string().regex(/^\/(?!\/)/, "a path under public/");
+
 /** A category (a group or a room) until phase 5 reads them from the backend (FR-042). */
 export interface CategoryContent {
   id: string;
   handle: string;
-  name: Localized;
-  caption: Localized | null;
-  /** A path under public/, e.g. "/img/r-bedroom.jpg". */
+  name: CategoryText;
+  /** What the category holds, e.g. "Sofas, armchairs, TV units" (D3: the description). */
+  caption: CategoryText | null;
   imageUrl: string | null;
+  /** The photo's alt text (D2); without one the photo is described by the category's name. */
+  imageAlt: CategoryText | null;
+  /** The homepage section the category's card appears in (D3), or null. */
+  homeSection: (typeof homeSections)[number] | null;
   rank: number;
   children: CategoryContent[];
 }
@@ -56,14 +71,61 @@ export interface CategoryContent {
 export const categoryContentSchema: z.ZodType<CategoryContent> = z.object({
   id: text,
   handle: z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "a-z, 0-9 and dashes"),
-  name: localizedSchema,
-  caption: localizedSchema.nullable(),
-  imageUrl: z
-    .string()
-    .regex(/^\/(?!\/)/, "a path under public/")
-    .nullable(),
+  name: categoryTextSchema,
+  caption: categoryTextSchema.nullable(),
+  imageUrl: publicPath.nullable(),
+  imageAlt: categoryTextSchema.nullable(),
+  homeSection: z.enum(homeSections).nullable(),
   rank: z.number().int().min(0),
   get children() {
     return z.array(categoryContentSchema);
   },
 });
+
+/** A photo with its alt text in both languages (FR-037). */
+export const imageSchema = z.object({
+  src: publicPath,
+  alt: localizedSchema,
+  /** Which part of the photo stays in view when it is cropped (CSS object-position). */
+  focus: z
+    .string()
+    .regex(/^\d{1,3}% \d{1,3}%$/, 'two percentages, e.g. "50% 72%"')
+    .optional(),
+});
+export type Image = z.infer<typeof imageSchema>;
+
+/** A day as "YYYY-MM-DD" (a real calendar date). */
+const day = z.iso.date();
+
+export const homeContentSchema = z.object({
+  hero: z.object({
+    slides: z.array(z.object({ image: imageSchema, caption: localizedSchema })).min(1),
+    /** The serif line over the slides; a line break ("\n") splits it in two. */
+    line: localizedSchema,
+  }),
+  sale: z
+    .object({
+      label: localizedSchema,
+      /** A line break ("\n") splits the title in two. */
+      title: localizedSchema,
+      linkText: localizedSchema,
+      href,
+      photos: z.array(imageSchema).min(1),
+      /** The last day of the sale, Egypt time; null = no end date (FR-029). */
+      endDate: day.nullable(),
+    })
+    .nullable(),
+  pickedForYou: z.array(
+    z.object({
+      name: localizedSchema,
+      material: localizedSchema,
+      /** Whole Egyptian pounds; formatted only by lib/format/price.ts (FR-019). */
+      priceEgp: z.number().int().min(0),
+      image: imageSchema,
+      href,
+    }),
+  ),
+  /** Placeholders until the reviews module exists; the reviews section arrives in phase 5. */
+  reviews: z.array(z.object({ name: text, text, lang: z.enum(["en", "ar"]) })),
+});
+export type HomeContent = z.infer<typeof homeContentSchema>;

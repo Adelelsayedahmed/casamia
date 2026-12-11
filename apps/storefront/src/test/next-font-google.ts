@@ -8,6 +8,7 @@ export interface FontCall {
     weight: string[];
     style?: string[];
     display: string;
+    preload?: boolean;
     variable: string;
   };
 }

@@ -10,6 +10,8 @@ The single list of what Adel has confirmed (4 and 5 Dec 2026). This file wins ov
   lighting) and storage (shoe cabinets, bookcases).
 - The range also includes mattresses, tableware, tables and TV units (Adel, 5 Dec 2026).
 - Delivers anywhere in Egypt. Arabic and English. Prices in EGP.
+- Numbers use Western digits in both languages: prices, dates, counts and the sale text
+  ("خصم حتى 20%", not "٢٠٪") (Adel, 11 Dec 2026).
 - Has a commercial register, a business bank account and a physical showroom.
 - About 100 products at launch. Launch date not set.
 - Custom-built website (not Shopify), built by Adel (software engineer) with Claude.
@@ -26,7 +28,16 @@ seeing design samples (header and menus in feature 001 phase 3, homepage in phas
   Adel confirmed them from design samples on 5 Dec 2026 and picked "Made to measure" over
   "Bespoke" and "Custom"; header, menus and footer layout in `docs/homepage-design.md`.
 - 10 starting categories: the groups Furniture, Mattresses, Tableware, Textiles and Decor, and
-  inside Furniture the rooms Living, Bedroom, Dining, Outdoor and Storage.
+  inside Furniture the rooms Living, Bedroom, Dining, Entrance and Outdoor.
+- Shop structure A (Adel, 11 Dec 2026, after research and samples on the running site): Storage
+  is not a room. Entrance replaced it; storage pieces sit in the room where they are used
+  (Bookcases in Living, Shoe cabinets in Entrance, wardrobes in Bedroom), and the homepage
+  Storage section still gathers them. Textiles (Cushions, Throws, Bed linen) and Decor (Mirrors,
+  Lighting, Vases & objects) get sub-categories, created in the admin, so every family has its
+  own menu and footer column. The footer's "Shop" column became "More": the groups without
+  sub-categories (Mattresses) and the extra links (Made to measure, Sale). Header words
+  unchanged. Research and options: https://claude.ai/artifact/L7zYxSehJ9frwvnRJFfszP; on the
+  site: https://claude.ai/artifact/UqrCztrzkpptpqHS2v7WwZ.
 - Tables and TV units are furniture, inside their rooms: coffee and side tables and TV units in
   Living, dining tables in Dining.
 - Two new homepage spots: a Mattresses banner (one photo, one line, a link) and a "For the table"
@@ -47,6 +58,12 @@ seeing design samples (header and menus in feature 001 phase 3, homepage in phas
 - TypeScript 6.0.3 (not 7: typescript-eslint and Medusa's CLI need 6).
 - Tests: Vitest in the storefront and packages, Jest in the backend (Medusa's test runners need
   it), Playwright + axe end to end (Adel, 5 Dec 2026).
+- Browser tests (Adel, 11 Dec 2026, after samples:
+  https://claude.ai/artifact/TChD269LTFMr8tDPpjFd1r): section pictures leave the pinned header
+  out, because in pictures of sections taller than the window the browser draws it at a different
+  place from run to run; the header gets its own pictures (over the hero, and solid after
+  scrolling). The speed test (LCP) runs first and on its own, one language after the other, on
+  every machine as in CI; the other browser tests wait for it.
 - Payments: Paymob (Intention API) via a custom Medusa payment provider; HMAC-verified webhook is
   the only thing that confirms a payment.
 - Images: Cloudflare R2 through Medusa's S3 file provider (swappable to S3).
@@ -129,8 +146,9 @@ seeing design samples (header and menus in feature 001 phase 3, homepage in phas
   - Photos go in a small `category_media` module, with an upload button in the admin.
   - The homepage section is stored in `metadata.home_section`. Collection order and visibility
     are stored in `metadata.rank` and `metadata.hidden`.
-  - The rooms are child categories of Furniture. The Storage cards (Shoe cabinets, Bookcases) are
-    child categories of Storage.
+  - The rooms are child categories of Furniture. The Storage section's cards are child
+    categories of the rooms they belong to: Bookcases in Living, Shoe cabinets in Entrance
+    (shop structure A, 11 Dec 2026; was children of Storage).
   - Governorate Arabic names and ISO codes are stored in the service zones' metadata.
 - Backend down (Adel, 5 Dec 2026): the storefront uses its last saved copy of the categories and
   collections; with no saved copy it leaves those cards and links out and shows every other

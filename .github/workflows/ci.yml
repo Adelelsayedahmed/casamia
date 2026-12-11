@@ -164,8 +164,17 @@ jobs:
         env:
           SITE_URL: http://localhost:3200
 
+      # T114, SC-003: the homepage's largest paint on a throttled phone, as its own step so a slow
+      # homepage shows up by name. It runs on its own, one language after the other (the speed
+      # projects in playwright.config.ts); the step after it runs every other browser test.
+      - name: Check the homepage's largest paint (LCP under 2.5 s)
+        run: pnpm --filter @casamia/storefront test:e2e --project=speed-en --project=speed-ar
+        env:
+          CI: "true"
+
+      # --no-deps: the step above already ran the speed projects these depend on.
       - name: Run the browser tests
-        run: pnpm --filter @casamia/storefront test:e2e
+        run: pnpm --filter @casamia/storefront test:e2e --project=en --project=ar --no-deps
         env:
           CI: "true"
 
