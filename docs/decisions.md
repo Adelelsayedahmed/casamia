@@ -169,12 +169,18 @@ https://claude.ai/artifact/C3JezLWdkYDPMrnc37cR4A). Details in `docs/homepage-de
   - Arabic names and captions use Medusa's Translation Module (`ar-EG`); the caption is the
     category description.
   - Photos go in a small `category_media` module, with an upload button in the admin.
-  - The homepage section is stored in `metadata.home_section`. Collection order and visibility
-    are stored in `metadata.rank` and `metadata.hidden`.
+  - The homepage section is stored in `metadata.home_section`, picked from a list in the photo
+    panel (Adel, 11 Dec 2026). Collection order and visibility are stored in `metadata.rank` and
+    `metadata.hidden` (from feature 002, below).
   - The rooms are child categories of Furniture. The Storage section's cards are child
     categories of the rooms they belong to: Bookcases in Living, Shoe cabinets in Entrance
     (shop structure A, 11 Dec 2026; was children of Storage).
   - Governorate Arabic names and ISO codes are stored in the service zones' metadata.
+- Data structures review before phase 5 (Adel, 11 Dec 2026, https://claude.ai/artifact/AyqcFJemL9RoiCJDSEkM4M):
+  the data model stays as approved on 5 Dec, with the photo's alt text as two fields (English,
+  Arabic). Collections (reading them, their photo link, order and visibility) and the "N pieces"
+  counts on cards wait for feature 002: no approved design shows collections yet, their first
+  use (Picked for you) needs products, and before products every count is 0.
 - Backend down (Adel, 5 Dec 2026): the storefront uses its last saved copy of the categories and
   collections; with no saved copy it leaves those cards and links out and shows every other
   section. It never keeps its own list of categories.

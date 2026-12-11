@@ -86,10 +86,13 @@ export const categoryContentSchema: z.ZodType<CategoryContent> = z.object({
 export const imageSchema = z.object({
   src: publicPath,
   alt: localizedSchema,
-  /** Which part of the photo stays in view when it is cropped (CSS object-position). */
+  /**
+   * Which part of the photo stays in view when it is cropped (CSS object-position), across then
+   * down, each from 0% to 100%: more would push the photo out of its frame.
+   */
   focus: z
     .string()
-    .regex(/^\d{1,3}% \d{1,3}%$/, 'two percentages, e.g. "50% 72%"')
+    .regex(/^(100|[1-9]?\d)% (100|[1-9]?\d)%$/, 'two percentages from 0 to 100, e.g. "50% 72%"')
     .optional(),
 });
 export type Image = z.infer<typeof imageSchema>;

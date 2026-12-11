@@ -164,6 +164,8 @@ Versions are re-checked when phase 1 starts; any newer patch is taken only if CI
 
 ## R11. Categories and collections in the storefront: cache and fallback (phase 5)
 
+Phase 5 reads categories only; collections join this reader in feature 002 (Adel, 11 Dec 2026).
+
 - **Decision**: one server-only module, `src/lib/catalog/navigation.ts`, is the only reader of
   categories and collections. It calls the Store API through `@medusajs/js-sdk` with the
   publishable key and the locale header, validates the response with zod, and keeps:

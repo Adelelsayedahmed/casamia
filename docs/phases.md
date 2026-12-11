@@ -207,15 +207,16 @@ with options and wait for his approval. In phase 2 this covers how governorates,
   the content file until the reviews module exists (later feature); built so it can switch to
   approved reviews picked in the admin.
 - `prefers-reduced-motion`: no slideshow, zoom or parallax anywhere.
-- Medusa JS SDK client. The category sections (Rooms, Storage, Textiles & Decor, and the
-  Mattresses banner and "For the table" if kept), the navigation and the footer read categories
-  and collections from the Store API (cached 5 min) instead of `home.ts`, so a category or
-  collection added in the admin appears without a code change. If the backend is down they use
-  the last saved copy; with none, those cards and links are left out and the rest of the page
-  shows. The storefront keeps no category list of its own. Storage follows the approved data
-  model (`specs/001-store-foundation/data-model.md`): photos in a small `category_media` module
-  with an admin upload widget, Arabic names through Medusa translations, homepage section in
-  metadata.
+- Medusa JS SDK client. The category sections (Rooms, Storage, Textiles & Decor, the
+  Mattresses banner and "For the table"), the navigation and the footer read categories from
+  the Store API (cached 5 min) instead of `home.ts`, so a category added in the admin appears
+  without a code change. If the backend is down they use the last saved copy; with none, those
+  cards and links are left out and the rest of the page shows. The storefront keeps no category
+  list of its own. Storage follows the approved data model
+  (`specs/001-store-foundation/data-model.md`): photos in a small `category_media` module with
+  an admin upload widget, Arabic names through Medusa translations, homepage section in
+  metadata, picked from a list in the widget. Collections and the "N pieces" counts wait for
+  feature 002 (Adel, 11 Dec 2026).
 
 **Tests (minimum)**
 - Booking drawer: opens from every "Book a free consultation" link, closes on Esc/overlay/Close,
@@ -226,12 +227,12 @@ with options and wait for his approval. In phase 2 this covers how governorates,
 - Reviews section: renders 0, 1 and many reviews correctly (hidden when there are none),
   long text wraps, Arabic reviews render RTL, names/initials only (no phone or email shown).
 - Reduced motion: no animation anywhere on the page (Playwright with emulated reduced motion).
-- A category or collection created in the admin (integration test through the Admin API)
+- A category created in the admin (integration test through the Admin API)
   appears on the homepage, nav and footer; hiding or reordering it there changes the site; a
   deleted one disappears; one without a photo or Arabic name falls back gracefully.
 - Categories from the backend: listed in rank order with Arabic names on `/ar`; cached. When
   the backend is down or slow (timeout): with a saved copy the page renders in full from it; with
-  none, the category and collection cards and links are left out and every other section shows;
+  none, the category cards and links are left out and every other section shows;
   the failure is logged once.
 - Full-page Playwright in en and ar at 375 and 1440 px; axe has no serious issues; keyboard-only
   walk through the whole page reaches every link and button with visible focus.

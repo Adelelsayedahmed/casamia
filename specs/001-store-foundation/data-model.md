@@ -6,6 +6,10 @@ Phase 1 of `/speckit-plan`, 2026-12-05.
 D3 A, D4 A, D5 A, D6 A). The other options stay below for the record. Any change to this design
 goes back to Adel first (constitution, Data Model Decisions).
 
+**Reviewed on 11 Dec 2026** (Adel, https://claude.ai/artifact/AyqcFJemL9RoiCJDSEkM4M): unchanged, except that
+collections (reading them, their photo link, order and visibility) and product counts wait for
+feature 002, and the homepage section is picked from a list in the photo panel.
+
 Feature 001 adds **one small custom module** (`category_media`, D2) in phase 5. Everything else
 uses Medusa 2.23.2's own models.
 
@@ -20,10 +24,10 @@ uses Medusa 2.23.2's own models.
 | Stock location | `StockLocation` (stock location), linked to the sales channel | "Workshop" |
 | Delivery zones | `FulfillmentSet` "Egypt delivery" (type `shipping`) with 27 `ServiceZone`s, each with one `GeoZone` `{ type: "province", country_code: "eg", province_code: <ISO code> }` | see Governorates below |
 | Category | `ProductCategory` (product): `name`, `handle`, `description`, `rank`, `is_active`, `is_internal`, `parent_category_id`, `metadata` | see Categories below |
-| Collection | `ProductCollection` (product): `title`, `handle`, `metadata` | none seeded |
+| Collection | `ProductCollection` (product): `title`, `handle`, `metadata` | none seeded; the storefront reads them from feature 002 |
 | Owner account | `User` (user) + `AuthIdentity` with email/password provider (auth) | from `ADMIN_EMAIL` / `ADMIN_PASSWORD` |
 | Arabic text | `Translation` (translation, on by default since 2.22.7), locale `ar-EG` | Arabic names and captions of the starting categories (D1) |
-| Category / collection photo | `CategoryImage` (custom module `category_media`, D2) | none seeded; added in the admin |
+| Category photo | `CategoryImage` (custom module `category_media`, D2) | none seeded; added in the admin (collection photos from feature 002) |
 
 No shipping options or fees are created: the fee rule is not decided (decisions.md, Delivery).
 
@@ -82,6 +86,10 @@ is not brand copy (constitution IV).
 | A | `metadata.image_url`: a URL pasted into the admin's metadata editor | No new table, no migration | No upload button; the owner must upload elsewhere and paste a link |
 | **B (approved)** | Small custom module `category_media` (one table `category_image`: `id`, `url`, `file_id`, `alt_en`, `alt_ar`, timestamps), linked 1-to-1 to `ProductCategory` and to `ProductCollection` with module links, plus an admin widget with an upload button (files go to R2 through Medusa's file module) | Proper upload in the admin; alt text in both languages (FR-037); Medusa's own tutorial pattern | One migration and an admin widget to build and test |
 
+Phase 5 links the photo to categories only; the collection link comes with collections in
+feature 002. The alt text stays as two fields, `alt_en` and `alt_ar`, typed in the photo panel
+(Adel, 11 Dec 2026).
+
 ### D3. Homepage section, caption and order (phase 5)
 
 | Item | Option A (approved) | Option B |
@@ -90,6 +98,10 @@ is not brand copy (constitution IV).
 | Caption ("Sofas, armchairs, TV units") | Category `description`, translated (D1) | `metadata.caption_en/_ar` |
 | Order and visibility of categories | Native `rank`, `is_active`, `is_internal` | same |
 | Order and visibility of collections (no native fields) | `metadata.rank` (number) and `metadata.hidden` (boolean) | Fields on the D2 module |
+
+The owner picks the section from a list in the photo panel, which writes
+`metadata.home_section`, so no key is typed by hand (Adel, 11 Dec 2026). Collection order and
+visibility wait for feature 002.
 
 The list of section keys is a small enum in the storefront; the sections themselves stay in code
 (decisions.md: section order and design in code). If Adel drops the Mattresses banner or
@@ -128,7 +140,7 @@ A keeps "what a thing is" in categories and leaves collections for edits and cam
 | Review (placeholder) | name or initials, text, language (`en` / `ar`) | content file |
 | Consultation request | place (`showroom` / `home` / `video`), plan (`piece` / `room` / `home`), day (`YYYY-MM-DD`), time (`11:00` … `19:00`), full name, mobile (E.164), optional email, note | form state only; nothing sent |
 | Newsletter sign-up | email, locale | form state only; nothing sent |
-| Saved copy of categories/collections | last good Store API response per locale, fetched-at time | storefront server memory (`research.md` R11) |
+| Saved copy of categories (collections from feature 002) | last good Store API response per locale, fetched-at time | storefront server memory (`research.md` R11) |
 
 ## State transitions
 

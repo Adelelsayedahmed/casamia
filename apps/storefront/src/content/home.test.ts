@@ -91,8 +91,12 @@ describe("homepage content schema", () => {
   it.each([
     ["50% 72%", true],
     ["100% 0%", true],
+    ["0% 100%", true],
     ["center", false],
     ["50%", false],
+    ["101% 50%", false],
+    ["500% 50%", false],
+    ["50% 999%", false],
   ] as const)("reads the photo focus %j as valid: %j", (focus, ok) => {
     expect(
       valid({

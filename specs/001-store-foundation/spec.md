@@ -229,6 +229,8 @@ the admin, never hard-coded; this is what makes that true.
 
 **Independent Test**: create, reorder, hide and delete a category and a collection in the admin, and
 check the homepage, navigation and footer in both languages; stop the backend and reload.
+(Collections moved to feature 002, Adel, 11 Dec 2026: in feature 001 this story covers
+categories.)
 
 **Acceptance Scenarios**:
 
@@ -461,6 +463,10 @@ a secure connection in both languages, and sign in to the admin.
   (feature 005) can take it over without changing the sections.
 
 **Categories and collections from the admin (Phase 5)**
+
+Collections moved to feature 002 (Adel, 11 Dec 2026): no approved design shows them yet, and
+their first use, Picked for you, needs products. In feature 001, FR-040 to FR-043 apply to
+categories.
 
 - **FR-040**: The category and collection cards on the homepage, the navigation and the footer MUST
   come from the categories and collections defined in the admin, in admin order, with photo and

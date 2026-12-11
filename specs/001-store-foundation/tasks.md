@@ -293,36 +293,36 @@ Monorepo per plan.md: `apps/backend/`, `apps/storefront/`, `packages/*`, `deploy
 
 ## Phase 8: User Story 6 - The owner's categories and collections drive the storefront (Priority: P2) · PR 5
 
-**Goal**: categories and collections come from the admin with photos and Arabic names, with the saved-copy fallback (FR-040 to FR-043, SC-005, SC-006).
+**Goal**: categories come from the admin with photos and Arabic names, with the saved-copy fallback (FR-040 to FR-043, SC-005, SC-006). Collections and the "N pieces" counts wait for feature 002 (Adel, 11 Dec 2026).
 
-**Independent Test**: create, reorder, hide and delete a category and a collection in the admin; check homepage, nav, footer in both languages; stop the backend and reload.
+**Independent Test**: create, reorder, hide and delete a category in the admin; check homepage, nav, footer in both languages; stop the backend and reload.
 
 ### Tests for User Story 6 ⚠️ write first
 
 - [ ] T138 [P] [US6] Module test `apps/backend/src/modules/category-media/__tests__/service.spec.ts` (`moduleIntegrationTestRunner`): create, update, delete a `CategoryImage` with `CategoryImage.url`, `CategoryImage.file_id`, `CategoryImage.alt_en`, `CategoryImage.alt_ar` per data-model.md D2
-- [ ] T139 [P] [US6] Integration test `apps/backend/integration-tests/http/category-media.spec.ts`: an image linked to a category and to a collection comes back on the Store API read used by the storefront (`contracts/store-api.md`); deleting the category removes the link
-- [ ] T140 [P] [US6] Integration test `apps/backend/integration-tests/http/admin-categories.spec.ts`: through the Admin API create a room with photo, `ar-EG` name, caption (`ProductCategory.description`) and `ProductCategory.metadata` `home_section`; reorder (`ProductCategory.rank`), hide (`ProductCategory.is_active`), delete; the Store API reflects each change; a collection with an `ar-EG` `ProductCollection.title` (D1) and `ProductCollection.metadata` `rank` and `hidden` (data-model.md D3)
-- [ ] T141 [P] [US6] Catalogue reader test `apps/storefront/src/lib/catalog/navigation.test.ts` (fake timers, fake fetch): sends the publishable key and `x-medusa-locale`; validates with zod (invalid → failure); sorts by rank at each level; drops hidden collections and sorts by `metadata.rank` then title; unknown `home_section` → null; fresh copy for 5 min; refetch after TTL; 2.5 s timeout counts as down; on failure returns the last good copy, else "unavailable"; logs once per outage (research R11, data-model.md state transitions)
-- [ ] T142 [P] [US6] Section fallback test `apps/storefront/src/app/[locale]/page.fallback.test.tsx`: with "unavailable", category and collection cards and links are left out of the homepage, header and footer and every other section renders (FR-042)
+- [ ] T139 [P] [US6] Integration test `apps/backend/integration-tests/http/category-media.spec.ts`: an image linked to a category comes back on the Store API read used by the storefront (`contracts/store-api.md`); deleting the category removes the link
+- [ ] T140 [P] [US6] Integration test `apps/backend/integration-tests/http/admin-categories.spec.ts`: through the Admin API create a room with photo, `ar-EG` name, caption (`ProductCategory.description`) and `ProductCategory.metadata` `home_section`; reorder (`ProductCategory.rank`), hide (`ProductCategory.is_active`), delete; the Store API reflects each change
+- [ ] T141 [P] [US6] Catalogue reader test `apps/storefront/src/lib/catalog/navigation.test.ts` (fake timers, fake fetch): sends the publishable key and `x-medusa-locale`; validates with zod (invalid → failure); sorts by rank at each level; unknown `home_section` → null; fresh copy for 5 min; refetch after TTL; 2.5 s timeout counts as down; on failure returns the last good copy, else "unavailable"; logs once per outage (research R11, data-model.md state transitions)
+- [ ] T142 [P] [US6] Section fallback test `apps/storefront/src/app/[locale]/page.fallback.test.tsx`: with "unavailable", category cards and links are left out of the homepage, header and footer and every other section renders (FR-042)
 - [ ] T143 [P] [US6] Source scan test `apps/storefront/src/content/no-categories.test.ts`: after this phase the storefront source contains no list of category handles or names (FR-042)
 - [ ] T144 [P] [US6] Playwright `apps/storefront/e2e/catalogue.spec.ts` against a running backend: a category created through the Admin API appears on homepage, nav and footer in en and ar after the cache expires (test TTL via setting); stop the backend → page renders from the saved copy; restart the storefront with the backend stopped → cards and links left out, rest of the page shows
 
 ### Implementation for User Story 6
 
 - [ ] T145 [US6] Create the `category_media` module in `apps/backend/src/modules/category-media/` (`models/category-image.ts` with data-model.md `CategoryImage.url`, `.file_id`, `.alt_en`, `.alt_ar`; `service.ts`; `index.ts`) and generate its migration
-- [ ] T146 [US6] Create module links `apps/backend/src/links/category-image.ts` (ProductCategory 1-to-1) and `apps/backend/src/links/collection-image.ts` (ProductCollection 1-to-1)
+- [ ] T146 [US6] Create the module link `apps/backend/src/links/category-image.ts` (ProductCategory 1-to-1); the collection link comes with collections in feature 002
 - [ ] T147 [US6] Register the module and the S3 file provider (R2, from `S3_*`; local file provider when unset) in `apps/backend/src/config/modules.ts`, with tests added to `src/config/__tests__/modules.unit.spec.ts`
 - [ ] T148 [US6] Expose the linked image on the Store API: allow the image relation in `fields` through `apps/backend/src/api/middlewares.ts`, or if Medusa refuses linked fields there, add `apps/backend/src/api/store/navigation/route.ts`; update `contracts/store-api.md` to match
 - [ ] T149 [US6] Admin API routes for the widget: `apps/backend/src/api/admin/category-images/route.ts` (upload via the file module, set, delete) with validation
-- [ ] T150 [US6] Admin widget `apps/backend/src/admin/widgets/category-image.tsx` on the category and collection detail pages: upload/replace/remove photo, EN/AR alt text, and a select for `metadata.home_section` (data-model.md D3); collection widget also edits `metadata.rank` and `metadata.hidden`
+- [ ] T150 [US6] Admin widget `apps/backend/src/admin/widgets/category-image.tsx` on the category detail page: upload/replace/remove photo, EN/AR alt text, and a select for `metadata.home_section` (data-model.md D3)
 - [ ] T151 [US6] Widget tests `apps/backend/src/admin/widgets/__tests__/category-image.unit.spec.tsx` (Jest + Testing Library): upload, replace, remove, section select
 - [ ] T152 [US6] Add the S3 variables to `apps/backend/.env.example`
-- [ ] T153 [US6] Implement `apps/storefront/src/lib/catalog/navigation.ts` (fills `productCount` per `contracts/store-api.md`; server-only, `@medusajs/js-sdk` 2.23.2, zod, TTL + last good copy + timeout + log once) and `src/lib/catalog/schema.ts`
+- [ ] T153 [US6] Implement `apps/storefront/src/lib/catalog/navigation.ts` (`productCount` stays 0 until feature 002, `contracts/store-api.md`; server-only, `@medusajs/js-sdk` 2.23.2, zod, TTL + last good copy + timeout + log once) and `src/lib/catalog/schema.ts`
 - [ ] T154 [US6] Switch the header, phone menu, footer and homepage card sections to `src/lib/catalog/navigation.ts`; homepage renders per request (`await connection()`) in `apps/storefront/src/app/[locale]/page.tsx` and `layout.tsx`
 - [ ] T155 [US6] Delete the `categories` key from `apps/storefront/src/content/home.ts`, `schema.ts` and `source.ts`
 - [ ] T156 [US6] Add `MEDUSA_BACKEND_URL` and `MEDUSA_PUBLISHABLE_KEY` handling to `apps/storefront/src/lib/env.ts` and `.env.example`
 - [ ] T157 [US6] Add a CI job in `.github/workflows/ci.yml` that seeds the backend and runs `apps/storefront/e2e/catalogue.spec.ts` against it
-- [ ] T158 [US6] ⏸ Adel: in the admin, set photos, captions, Arabic names and homepage sections for the starting categories (or approve the agent doing it with the placeholder photos); create Shoe cabinets and Bookcases as child categories of Storage (D6)
+- [ ] T158 [US6] ⏸ Adel: in the admin, set photos, captions, Arabic names and homepage sections for the starting categories (or approve the agent doing it with the placeholder photos); create Bookcases in Living and Shoe cabinets in Entrance as child categories (D6, shop structure A)
 - [ ] T159 [US6] Confirm coverage ≥ 99% in `apps/backend/coverage/` and `apps/storefront/coverage/`; fix gaps with real tests only
 - [ ] T160 [US6] Run `specs/001-store-foundation/quickstart.md` Phase 5 by hand, including backend-stopped checks
 

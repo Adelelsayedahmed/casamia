@@ -11,7 +11,7 @@ type Img = {
   src: string
   alt: Localized                                     // required (FR-037)
   focus?: string                                     // optional crop point, CSS object-position
-}                                                    // ("50% 72%"): what stays in view when cropped
+}                                                    // ("50% 72%", each 0–100%): what stays in view
 
 type Link = { label: Localized; href: string }       // href: a site path ("/showroom") or https URL
 type PaymentBadge = "visa" | "mastercard" | "meeza" | "applepay" | "valu"

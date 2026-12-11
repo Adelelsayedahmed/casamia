@@ -41,11 +41,13 @@ type NavCategory = {
 }
 ```
 
-`productCount` comes from `GET /store/products?category_id=<id>&limit=0` (the response's
-`count`), fetched together with the categories and cached with them.
+`productCount` is 0 in feature 001 and nothing is fetched for it: before products exist every
+count is 0. Feature 002 fills it, with one request for all categories (Adel, 11 Dec 2026).
 
-## Collections
+## Collections (from feature 002)
 
+Not read in feature 001 (Adel, 11 Dec 2026): no approved design shows collections yet, and their
+first use, Picked for you, needs products. The planned read, for feature 002:
 `GET /store/collections`, query `fields=id,title,handle,metadata`, `limit=100`. The storefront
 drops collections with `metadata.hidden === true` and sorts by `metadata.rank` (missing → end,
 then by title) (D3).
