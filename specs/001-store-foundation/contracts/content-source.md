@@ -7,7 +7,11 @@ FR-039. Homepage sections read admin-editable content only through this interfac
 ```ts
 type Locale = "en" | "ar"
 type Localized = { en: string; ar: string }
-type Img = { src: string; alt: Localized }          // alt is required (FR-037)
+type Img = {
+  src: string
+  alt: Localized                                     // required (FR-037)
+  focus?: string                                     // optional crop point, CSS object-position
+}                                                    // ("50% 72%"): what stays in view when cropped
 
 type Link = { label: Localized; href: string }       // href: a site path ("/showroom") or https URL
 type PaymentBadge = "visa" | "mastercard" | "meeza" | "applepay" | "valu"

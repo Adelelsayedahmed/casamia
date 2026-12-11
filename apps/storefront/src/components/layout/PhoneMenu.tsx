@@ -2,7 +2,7 @@
 // Phone menu B (homepage-design.md): a full-screen menu. The first screen lists the groups, the
 // extra links, then the language switch, Search and Account; a group with rooms slides in a second
 // screen of room photo tiles. Focus stays inside while open; Escape or any link closes it.
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "@/components/ui/Link";
@@ -20,7 +20,6 @@ interface Props {
 
 export function PhoneMenu({ categories, links }: Props) {
   const t = useTranslations("header");
-  const locale = useLocale();
   const dialogId = useId();
   const dialog = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
@@ -118,7 +117,7 @@ export function PhoneMenu({ categories, links }: Props) {
                     href={paths.category(group.handle)}
                     className="border-b border-current text-[13.5px]"
                   >
-                    {t("all", { group: group.name.toLocaleLowerCase(locale) })}
+                    {t("all", { group: group.name })}
                   </Link>
                 </div>
                 <ul className="grid grid-cols-2 gap-x-3 gap-y-[18px]">

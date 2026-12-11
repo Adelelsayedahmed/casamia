@@ -19,8 +19,8 @@ describe("starting categories", () => {
       "living",
       "bedroom",
       "dining",
+      "entrance",
       "outdoor",
-      "storage",
     ]);
   });
 

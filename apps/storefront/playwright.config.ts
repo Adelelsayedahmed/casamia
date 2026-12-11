@@ -8,13 +8,39 @@ const baseURL = `http://localhost:${String(port)}`;
 
 export default defineConfig<SiteOptions>({
   testDir: "./e2e",
+  // Visual baselines (approved by Adel, T115), one set per language. At most 10 pixels may
+  // differ: one changed price digit is 33 pixels (measured 11 Dec 2026), and the pictures repeat
+  // exactly from run to run, so 10 leaves room only for small rendering differences between
+  // computers.
+  snapshotPathTemplate: "{testDir}/__snapshots__/{projectName}/{arg}{ext}",
+  expect: { toHaveScreenshot: { maxDiffPixels: 10 } },
   forbidOnly: !!process.env.CI,
   retries: 0,
   reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
   use: { baseURL, ...devices["Desktop Chrome"], trace: "retain-on-failure" },
   projects: [
-    { name: "en", use: { siteLocale: "en" } },
-    { name: "ar", use: { siteLocale: "ar" } },
+    // The speed test (SC-003) runs first and on its own, one language after the other, as CI
+    // runs it: tests running beside it slow the server and the computer, which a visitor's phone
+    // never shares (Adel, 11 Dec 2026). The other tests wait for it.
+    { name: "speed-en", testMatch: "**/lcp.spec.ts", use: { siteLocale: "en" } },
+    {
+      name: "speed-ar",
+      testMatch: "**/lcp.spec.ts",
+      use: { siteLocale: "ar" },
+      dependencies: ["speed-en"],
+    },
+    {
+      name: "en",
+      testIgnore: "**/lcp.spec.ts",
+      use: { siteLocale: "en" },
+      dependencies: ["speed-ar"],
+    },
+    {
+      name: "ar",
+      testIgnore: "**/lcp.spec.ts",
+      use: { siteLocale: "ar" },
+      dependencies: ["speed-ar"],
+    },
   ],
   webServer: {
     command: `pnpm exec next start --port ${String(port)}`,

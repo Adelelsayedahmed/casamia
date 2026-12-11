@@ -12,6 +12,13 @@ import UnknownPage from "./[...rest]/page";
 // T065, T086, T087, FR-012 to FR-016.
 const params = (locale: string) => ({ params: Promise.resolve({ locale }) });
 
+// Next's "wait for the visit" needs a real request, which a unit test has none of.
+const connection = vi.hoisted(() => vi.fn(() => Promise.resolve()));
+vi.mock("next/server", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/server")>()),
+  connection,
+}));
+
 async function renderPage(locale: string, page: ReactElement, pathname = `/${locale}`) {
   const layout = await LocaleLayout({ children: page, ...params(locale) });
   return renderToStaticMarkup(
@@ -57,6 +64,12 @@ describe("language layout", () => {
     },
   );
 
+  it("is drawn for each visit: the top bar's sale line goes once the sale has ended (FR-029)", async () => {
+    connection.mockClear();
+    await renderPage("en", <p>page</p>);
+    expect(connection).toHaveBeenCalledTimes(1);
+  });
+
   it("draws an address outside both languages in English", async () => {
     const html = await renderPage("favicon.txt", <p>x</p>, "/favicon.txt");
     expect(html).toMatch(/^<html lang="en" dir="ltr"/);
@@ -77,11 +90,6 @@ describe("language layout", () => {
 });
 
 describe("homepage", () => {
-  it("has an empty main area with the site's name as its heading", async () => {
-    const html = renderToStaticMarkup(await HomePage(params("ar")));
-    expect(html).toBe('<h1 class="sr-only">كازاميا</h1>');
-  });
-
   it("links itself in both languages for search engines (hreflang)", async () => {
     expect((await homeMetadata(params("en"))).alternates).toEqual({
       canonical: "/en",

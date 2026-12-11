@@ -21,6 +21,9 @@ const plexArabic = IBM_Plex_Sans_Arabic({
   subsets: ["arabic"],
   weight: ["300", "400"],
   display: "swap",
+  // Not preloaded: on a slow phone the preload took bandwidth from the hero photo, the page's
+  // largest paint (SC-003). Arabic pages fetch it as soon as their text needs it.
+  preload: false,
   variable: "--font-plex-arabic",
 });
 

@@ -9,6 +9,29 @@ async function hrefs(page: Page) {
     .evaluateAll((links) => links.map((a) => a.getAttribute("href") ?? ""));
 }
 
+test("names its languages for search engines once, with English as the default", async ({
+  page,
+  siteLocale,
+}) => {
+  // contracts/routes.md: hreflang en, ar and x-default (/en), in the page; the response adds no
+  // second set with another default.
+  const response = await page.goto(`/${siteLocale}`);
+  expect(response?.headers().link ?? "").not.toContain('rel="alternate"');
+  const languages = await page
+    .locator("link[rel='alternate'][hreflang]")
+    .evaluateAll((links) =>
+      links.map((link) => [
+        link.getAttribute("hreflang"),
+        new URL(link.getAttribute("href") ?? "", location.href).pathname,
+      ]),
+    );
+  expect(languages).toEqual([
+    ["en", "/en"],
+    ["ar", "/ar"],
+    ["x-default", "/en"],
+  ]);
+});
+
 test("every link reaches a page", async ({ page, siteLocale }) => {
   const found = new Set<string>();
   let count = 0;

@@ -3,9 +3,10 @@ import { describe, expect, it } from "vitest";
 import type { NavCategory } from "@/content/source";
 import type { Locale } from "@/i18n/locales";
 import { navCategories, renderIn } from "@/test/intl";
-import { Footer, type FooterProps } from "./Footer";
+import { Footer, type FooterProps, WIDE_COLUMNS } from "./Footer";
 
-// T064, footer B (homepage-design.md): columns follow the admin's categories; no dead links.
+// T064, footer B (homepage-design.md): columns follow the admin's categories and stay readable
+// however many there are (Adel, 11 Dec 2026, option B); no dead links.
 function props(locale: Locale, patch: Partial<FooterProps> = {}): FooterProps {
   return {
     categories: navCategories(locale),
@@ -31,16 +32,20 @@ function column(title: string) {
 }
 
 describe("Footer", () => {
-  it("has the newsletter, a column per group with rooms, Shop, Help and Contact", () => {
+  it("has the newsletter, a column per group with sub-categories, More, Help and Contact", () => {
     renderIn("en", <Footer {...props("en")} />);
     expect(screen.getByRole("heading", { name: "Newsletter" })).toBeTruthy();
-    expect(column("Furniture")).toEqual(["Living", "Bedroom", "Dining", "Outdoor", "Storage"]);
-    expect(column("Shop")).toEqual(["Mattresses", "Tableware", "Textiles", "Decor", "Sale"]);
+    expect(column("Furniture")).toEqual(["Living", "Bedroom", "Dining", "Entrance", "Outdoor"]);
+    expect(column("Tableware")).toEqual(["Dinnerware", "Serveware", "Glassware"]);
+    expect(column("Textiles")).toEqual(["Cushions", "Throws", "Bed linen"]);
+    expect(column("Decor")).toEqual(["Mirrors", "Lighting", "Vases & objects"]);
+    // The groups without sub-categories, then the extra shop links (shop structure A).
+    expect(column("More")).toEqual(["Mattresses", "Sale"]);
     expect(column("Help")).toEqual(["Delivery", "Care"]);
     expect(column("Contact")).toEqual(["WhatsApp", "Instagram", "Showroom", "العربية"]);
   });
 
-  it("follows the categories: a second group with rooms gets its own column", () => {
+  it("follows the categories: a group that gains sub-categories gets its own column", () => {
     const [furniture, mattresses, ...rest] = navCategories("en") as [
       NavCategory,
       NavCategory,
@@ -56,9 +61,39 @@ describe("Footer", () => {
       <Footer {...props("en", { categories: [furniture, sleep, ...rest] })} />,
     );
     expect(column("Sleep")).toEqual(["Pillows"]);
-    expect(column("Shop")).toEqual(["Tableware", "Textiles", "Decor", "Sale"]);
+    expect(column("More")).toEqual(["Sale"]);
+    // 5 groups with sub-categories + 3 = 8 columns: from 1440 px, 7 beside the newsletter and the
+    // eighth on a second row under them, the newsletter spanning both rows.
     const grid = container.querySelector("footer > div") as HTMLElement;
-    expect(grid.style.getPropertyValue("--columns")).toBe("5");
+    expect(grid.style.getPropertyValue("--columns")).toBe(String(WIDE_COLUMNS));
+    expect(grid.style.getPropertyValue("--rows")).toBe("2");
+  });
+
+  it("puts the links in rows of 4 under the newsletter on smaller laptops, beside it from 1440 px", () => {
+    const { container } = renderIn("en", <Footer {...props("en")} />);
+    const grid = container.querySelector("footer > div") as HTMLElement;
+    // Today's 4 groups with sub-categories + 3 = 7 columns, all in one row from 1440 px.
+    expect(grid.style.getPropertyValue("--columns")).toBe("7");
+    expect(grid.style.getPropertyValue("--rows")).toBe("1");
+    expect(grid.className).toContain("desktop:grid-cols-4");
+    expect(grid.className).toContain("wide:grid-cols-[2fr_repeat(var(--columns),minmax(0,1fr))]");
+    const newsletter = screen
+      .getByRole("heading", { name: "Newsletter" })
+      .closest("footer > div > div") as HTMLElement;
+    expect(newsletter.className).toContain("desktop:col-span-full");
+    expect(newsletter.className).toContain("wide:col-span-1");
+    expect(newsletter.className).toContain("wide:row-span-(--rows)");
+  });
+
+  it("keeps fewer columns than a full row in one row", () => {
+    const [furniture, mattresses] = navCategories("en") as [NavCategory, NavCategory];
+    const { container } = renderIn(
+      "en",
+      <Footer {...props("en", { categories: [furniture, mattresses] })} />,
+    );
+    const grid = container.querySelector("footer > div") as HTMLElement;
+    expect(grid.style.getPropertyValue("--columns")).toBe("4"); // Furniture, More, Help, Contact
+    expect(grid.style.getPropertyValue("--rows")).toBe("1");
   });
 
   it("links WhatsApp and Instagram, and hides each when empty (FR-025)", () => {

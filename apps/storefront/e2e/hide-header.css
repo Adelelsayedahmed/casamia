@@ -1,0 +1,5 @@
+/* Leaves the pinned header out of the homepage section pictures (home-part1.spec.ts; Adel,
+   11 Dec 2026). The header has its own pictures. */
+header {
+  visibility: hidden !important;
+}

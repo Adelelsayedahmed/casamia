@@ -26,26 +26,38 @@ function scrollTo(y: number) {
 }
 
 describe("Header", () => {
-  it("is solid on a page without a hero", () => {
-    renderIn("en", <Header categories={navCategories("en")} links={links} />);
-    expect(header().dataset.solid).toBe("true");
-  });
+  it.each(["/en/coming-soon", "/en/c/living", "/en/"])(
+    "is solid on a page without a hero (%s)",
+    (pathname) => {
+      renderIn("en", <Header categories={navCategories("en")} links={links} />, pathname);
+      expect(header().dataset.solid).toBe("true");
+      expect(header().className).toContain("sticky");
+    },
+  );
 
-  it("is transparent over a hero and turns solid after scrolling past most of it", () => {
-    window.scrollTo(0, 0);
-    const { unmount } = renderIn(
-      "en",
-      <Header categories={navCategories("en")} links={links} overHero />,
-    );
-    expect(header().dataset.solid).toBe("false");
-    expect(header().className).toContain("text-white");
-    scrollTo(window.innerHeight * SOLID_AFTER + 1);
-    expect(header().dataset.solid).toBe("true");
-    scrollTo(0);
-    expect(header().dataset.solid).toBe("false");
-    unmount();
-    scrollTo(window.innerHeight); // no listener left behind
-  });
+  it.each(["en", "ar"] as const)(
+    "is transparent over the homepage's hero and turns solid after scrolling past most of it (%s)",
+    (locale) => {
+      window.scrollTo(0, 0);
+      const { unmount } = renderIn(
+        locale,
+        <Header categories={navCategories(locale)} links={links} />,
+        `/${locale}`,
+      );
+      expect(header().dataset.solid).toBe("false");
+      expect(header().className).toContain("text-white");
+      expect(header().className).toContain("top-9"); // under the top bar
+      expect(header().className).toContain("header-shade"); // readable over bright photos
+      scrollTo(window.innerHeight * SOLID_AFTER + 1);
+      expect(header().dataset.solid).toBe("true");
+      expect(header().className).toContain("top-0"); // the top bar has scrolled away
+      expect(header().className).not.toContain("header-shade");
+      scrollTo(0);
+      expect(header().dataset.solid).toBe("false");
+      unmount();
+      scrollTo(window.innerHeight); // no listener left behind
+    },
+  );
 
   it("shows the group words in rank order, then the extra links", () => {
     renderIn("en", <Header categories={navCategories("en")} links={links} />);
@@ -89,22 +101,23 @@ describe("Header", () => {
   });
 
   it("opens the room cards when pointing at a group with rooms, solid over a hero", () => {
-    renderIn("en", <Header categories={navCategories("en")} links={links} overHero />);
+    window.scrollTo(0, 0);
+    renderIn("en", <Header categories={navCategories("en")} links={links} />, "/en");
     fireEvent.mouseEnter(within(mainNav()).getByText("Furniture").closest("li") as Element);
     const panel = screen.getByRole("region", { name: "Furniture: rooms" });
     expect(header().dataset.solid).toBe("true");
-    expect(within(panel).getByRole("link", { name: "All furniture" }).getAttribute("href")).toBe(
+    expect(within(panel).getByRole("link", { name: "All Furniture" }).getAttribute("href")).toBe(
       "/en/coming-soon",
     );
     const cards = within(panel)
       .getAllByRole("listitem")
       .map((li) => li.textContent);
     expect(cards).toEqual([
-      "LivingSofas, armchairs, TV units",
+      "LivingSofas, armchairs, TV units, bookcases",
       "BedroomBeds, wardrobes, side tables",
       "DiningTables, chairs, sideboards",
+      "EntranceShoe cabinets, consoles, benches",
       "OutdoorLounge and dining",
-      "StorageShoe cabinets, bookcases",
     ]);
     expect(panel.querySelectorAll("img")).toHaveLength(5);
     expect(

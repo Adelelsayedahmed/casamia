@@ -13,6 +13,8 @@ export const paths = {
   terms: "/terms",
   sale: "/sale",
   showroom: "/showroom",
+  /** Every piece (the shop page arrives with products, feature 002). */
+  shop: "/shop",
   category: (handle: string) => `/c/${handle}`,
 } as const;
 

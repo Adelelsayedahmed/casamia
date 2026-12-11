@@ -33,6 +33,7 @@ type NavCategory = {
   name: string                 // in the requested locale, falls back to English
   caption: string | null       // description (D3)
   imageUrl: string | null      // D2
+  imageAlt: string             // D2 alt text in the requested locale; without one, the name (FR-037)
   homeSection: HomeSectionKey | null   // D3; unknown values → null
   rank: number
   productCount: number         // 0 until feature 002 adds products; the card shows "N pieces" only when > 0

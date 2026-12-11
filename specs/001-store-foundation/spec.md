@@ -77,7 +77,7 @@ The owner opens the admin, signs in with the owner account, and finds the store 
 prices in EGP, the Egypt region, delivery zones for all 27 governorates (English and Arabic
 names), a "Workshop" stock location, the "Casamia web" sales channel, and the starting categories
 with English and Arabic names: the groups Furniture, Mattresses, Tableware, Textiles and Decor,
-and inside Furniture the rooms Living, Bedroom, Dining, Outdoor and Storage. Categories can then be
+and inside Furniture the rooms Living, Bedroom, Dining, Entrance and Outdoor. Categories can then be
 added, edited, reordered and hidden from the admin.
 
 **Why this priority**: the storefront and every later feature (catalogue, cart, delivery fees)
@@ -358,7 +358,7 @@ a secure connection in both languages, and sign in to the admin.
   for all 27 governorates with their official codes and English and Arabic names; and the starting
   categories with web-address names, order, and English and Arabic names: the groups Furniture,
   Mattresses, Tableware, Textiles and Decor, and inside Furniture the rooms Living, Bedroom,
-  Dining, Outdoor and Storage. These are a starting set; the owner can change them in the admin
+  Dining, Entrance and Outdoor (Entrance replaced Storage, Adel, 11 Dec 2026). These are a starting set; the owner can change them in the admin
   after seeing the design samples.
 - **FR-008**: The setup script MUST be safe to run any number of times: it adds only what is
   missing and never duplicates. It MUST fail clearly, before changing anything, when the owner
@@ -533,7 +533,7 @@ a secure connection in both languages, and sign in to the admin.
   Arabic name. Fees are not set in this feature.
 - **Category**: a way to shop, added and managed in the admin. Either a group (to start:
   Furniture, Mattresses, Tableware, Textiles, Decor) or a room inside Furniture (to start: Living,
-  Bedroom, Dining, Outdoor, Storage). English and Arabic names, web-address name, parent group,
+  Bedroom, Dining, Entrance, Outdoor). English and Arabic names, web-address name, parent group,
   order, visibility, photo, and the homepage section it appears in (or none).
 - **Collection**: a group of products for an edit or campaign (e.g. Picked for you); same display
   attributes as a category. Managed in the admin.
@@ -596,7 +596,8 @@ a secure connection in both languages, and sign in to the admin.
   moves categories and collections to the backend and removes them from the content source; the rest stays
   in the content source until feature 005.
 - The Storage section's "Shoe cabinets" and "Bookcases" cards are not among the starting
-  categories. How they are represented (category under Storage, or collection) is part of the data model decision in phase 5.
+  categories. They are categories created in the admin inside their rooms (data-model.md D6;
+  shop structure A, 11 Dec 2026).
 - An Egyptian mobile is 10 digits after +20, starting with 10, 11, 12 or 15; a leading 0, spaces
   and dashes are accepted.
 - Booking days skip Fridays because the showroom is open Saturday to Thursday.

@@ -10,4 +10,7 @@ export const routing = defineRouting({
   localeDetection: true,
   // The choice is remembered for a year (FR-016).
   localeCookie: { name: "NEXT_LOCALE", maxAge: 60 * 60 * 24 * 365, sameSite: "lax", path: "/" },
+  // Each page names its languages itself (lib/seo.ts: x-default is /en, contracts/routes.md);
+  // next-intl's own Link header would add a second, different x-default (/).
+  alternateLinks: false,
 });

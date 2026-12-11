@@ -1,9 +1,21 @@
 // @vitest-environment node
 import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { categories, siteContent } from "./home";
-import { categoryContentSchema, type CategoryContent, siteContentSchema } from "./schema";
-import { contentSource, pick, toNavCategories } from "./source";
+import { categories, homeContent, siteContent } from "./home";
+import {
+  categoryContentSchema,
+  type CategoryContent,
+  type HomeContent,
+  siteContentSchema,
+} from "./schema";
+import {
+  contentSource,
+  currentSale,
+  currentSiteContent,
+  pick,
+  sectionCards,
+  toNavCategories,
+} from "./source";
 
 // T079, contracts/content-source.md: the content file matches its schema, every photo exists in
 // public/, and sections get strings in one language.
@@ -46,8 +58,8 @@ describe("content file", () => {
       "living",
       "bedroom",
       "dining",
+      "entrance",
       "outdoor",
-      "storage",
     ]);
   });
 });
@@ -115,7 +127,8 @@ describe("content source", () => {
       name: "غرفة النوم",
       caption: "سراير، دواليب، كومودينو",
       imageUrl: "/img/r-bedroom.jpg",
-      homeSection: null,
+      imageAlt: "غرفة نوم هادئة بسرير منجّد",
+      homeSection: "rooms",
     });
   });
 
@@ -130,11 +143,106 @@ describe("content source", () => {
       name: { en: handle, ar: "س" },
       caption: null,
       imageUrl: null,
+      imageAlt: null,
+      homeSection: null,
       rank,
       children,
     });
     const nav = toNavCategories([cat("b", 2), cat("a", 1, [cat("y", 1), cat("x", 0)])], "en");
     expect(nav.map((c) => c.handle)).toEqual(["a", "b"]);
     expect(nav[0]?.children.map((c) => c.handle)).toEqual(["x", "y"]);
+  });
+
+  it("falls back to English for a missing Arabic name, caption or alt text (FR-043)", () => {
+    const [hall] = toNavCategories(
+      [
+        {
+          id: "h",
+          handle: "hall",
+          name: { en: "Hall", ar: "" },
+          caption: { en: "Consoles, mirrors", ar: "" },
+          imageUrl: "/img/x.jpg",
+          imageAlt: { en: "A hall", ar: "" },
+          homeSection: "rooms",
+          rank: 0,
+          children: [],
+        },
+      ],
+      "ar",
+    );
+    expect(hall).toMatchObject({ name: "Hall", caption: "Consoles, mirrors", imageAlt: "A hall" });
+  });
+
+  it("describes a photo without alt text by the category's name (FR-037)", async () => {
+    const [, mattresses] = await contentSource.getNavCategories("en");
+    expect(mattresses?.imageAlt).toBe("A bed made with white linen");
+    const [furniture] = await contentSource.getNavCategories("ar");
+    expect(furniture?.imageAlt).toBe("الأثاث");
+  });
+
+  it("gives the homepage content", async () => {
+    expect(await contentSource.getHomeContent()).toEqual(homeContent);
+  });
+});
+
+describe("homepage sections (data-model.md D3)", () => {
+  it("finds each section's cards at any depth, in the admin's order, with their shared parent", async () => {
+    const tree = await contentSource.getNavCategories("en");
+    const names = (section: Parameters<typeof sectionCards>[1]) =>
+      sectionCards(tree, section).cards.map((c) => c.name);
+    expect(names("rooms")).toEqual(["Living", "Bedroom", "Dining", "Entrance", "Outdoor"]);
+    // Storage pieces sit in their rooms (Adel, 11 Dec 2026, shop structure A).
+    expect(names("storage")).toEqual(["Bookcases", "Shoe cabinets"]);
+    expect(names("textiles_decor")).toEqual(["Textiles", "Decor"]); // not their sub-categories
+    expect(names("table")).toEqual(["Dinnerware", "Serveware", "Glassware"]);
+    expect(names("mattress_banner")).toEqual(["Mattresses"]);
+    expect(sectionCards(tree, "rooms").parent?.handle).toBe("furniture");
+    expect(sectionCards(tree, "table").parent?.handle).toBe("tableware");
+  });
+
+  it("has no shared parent for cards from different places, or for no cards", async () => {
+    const tree = await contentSource.getNavCategories("en");
+    expect(sectionCards(tree, "textiles_decor").parent).toBeNull(); // both are groups
+    expect(sectionCards(tree, "storage").parent).toBeNull(); // Living and Entrance
+    expect(sectionCards([], "rooms")).toEqual({ cards: [], parent: null });
+    const [furniture, mattresses] = tree as [(typeof tree)[0], (typeof tree)[0]];
+    const mixed = [
+      { ...furniture, children: [{ ...mattresses, homeSection: "rooms" as const }] },
+      { ...mattresses, homeSection: "rooms" as const },
+    ];
+    expect(sectionCards(mixed, "rooms").parent).toBeNull();
+  });
+});
+
+describe("the sale's end date (FR-029)", () => {
+  const sale = homeContent.sale as NonNullable<HomeContent["sale"]>;
+  const withEnd = (endDate: string | null): HomeContent => ({
+    ...homeContent,
+    sale: { ...sale, endDate },
+  });
+  const jan31 = new Date("2027-01-31T21:59:59Z"); // 23:59:59 on 31 January in Egypt
+  const feb1 = new Date("2027-01-31T22:00:00Z"); // 00:00 on 1 February in Egypt
+
+  it("shows the sale and the top bar's sale line through the end date", () => {
+    expect(currentSale(withEnd("2027-01-31"), jan31)).not.toBeNull();
+    expect(currentSiteContent(siteContent, withEnd("2027-01-31"), jan31)).toBe(siteContent);
+  });
+
+  it("removes both from 00:00 the next day, Egypt time", () => {
+    expect(currentSale(withEnd("2027-01-31"), feb1)).toBeNull();
+    const site = currentSiteContent(siteContent, withEnd("2027-01-31"), feb1);
+    expect(site.topBar.saleLine).toBeNull();
+    expect(site.topBar.lines).toEqual(siteContent.topBar.lines);
+  });
+
+  it("keeps both with no end date", () => {
+    expect(currentSale(withEnd(null), feb1)).toEqual(sale);
+    expect(currentSiteContent(siteContent, withEnd(null), feb1)).toBe(siteContent);
+  });
+
+  it("has no sale without sale content, and leaves the top bar as the content says", () => {
+    const none = { ...homeContent, sale: null };
+    expect(currentSale(none, feb1)).toBeNull();
+    expect(currentSiteContent(siteContent, none, feb1)).toBe(siteContent);
   });
 });

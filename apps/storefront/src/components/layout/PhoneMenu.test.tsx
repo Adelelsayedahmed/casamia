@@ -101,10 +101,17 @@ describe("PhoneMenu", () => {
     const tiles = within(dialog)
       .getAllByRole("listitem")
       .map((li) => li.textContent);
-    expect(tiles).toEqual(["المعيشة", "غرفة النوم", "السفرة", "الخارجي", "التخزين"]);
+    expect(tiles).toEqual(["المعيشة", "غرفة النوم", "السفرة", "المدخل", "الخارجي"]);
     expect(dialog.querySelectorAll("img")).toHaveLength(5);
     await user.click(back);
     expect(document.activeElement).toBe(within(dialog).getByRole("button", { name: "الأثاث" }));
+  });
+
+  it("writes the group's name in All as the admin wrote it", async () => {
+    const { user, dialog } = await openMenu();
+    await user.click(within(dialog).getByRole("button", { name: "Furniture" }));
+    expect(within(dialog).getByRole("link", { name: "All Furniture" })).toBeTruthy();
+    expect(within(dialog).queryByRole("link", { name: "All furniture" })).toBeNull();
   });
 
   it("starts on the first screen when opened again", async () => {

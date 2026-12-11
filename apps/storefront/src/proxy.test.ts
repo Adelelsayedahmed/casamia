@@ -87,6 +87,11 @@ describe("proxy: a supported language", () => {
     expect(response.status).toBe(200);
   });
 
+  it("adds no language links of its own: the page's (x-default /en, contracts/routes.md) are the only ones", () => {
+    expect(request("/en").headers.get("link")).toBeNull();
+    expect(request("/ar/coming-soon").headers.get("link")).toBeNull();
+  });
+
   it("remembers the language of the page, for one year", () => {
     const cookie = request("/ar", { cookie: "NEXT_LOCALE=en" }).headers.get("set-cookie") ?? "";
     expect(cookie).toContain("NEXT_LOCALE=ar");
