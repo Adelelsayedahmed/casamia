@@ -55,10 +55,7 @@ export default async function HomePage({ params }: Props) {
       parent === null
         ? { label: t("shopAll"), href: paths.shop }
         : {
-            label:
-              section === "rooms"
-                ? header("all", { group: parent.name.toLocaleLowerCase(locale) })
-                : t("shopAll"),
+            label: section === "rooms" ? header("all", { group: parent.name }) : t("shopAll"),
             href: paths.category(parent.handle),
           };
     return { section, title, cards, link };

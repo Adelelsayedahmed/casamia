@@ -3,6 +3,12 @@
 @import "tailwindcss";
 @import "@casamia/design-tokens/tokens.css";
 
+/* The footer puts the newsletter beside its link columns from this width (Adel, 11 Dec 2026:
+   from 1440 px, so no link wraps onto 3 lines on smaller laptops). */
+@theme {
+  --breakpoint-wide: 1440px;
+}
+
 /* Type families from next/font (fonts.ts). Arabic letters fall through to IBM Plex Sans Arabic,
    so the serif and the sans both work on the Arabic site. */
 @theme inline {
@@ -53,18 +59,23 @@
   --menu-from: -24px;
 }
 
-/* The header over the hero (Adel, 6 Dec 2026, option A): a soft dark shade behind the white words
-   that fades into the photo, so they stay readable (4.5:1) over bright photos. border-box keeps a
-   dark line out of the header's transparent bottom border. */
-.header-shade {
+/* The header over the hero (Adel, 6 Dec 2026, a soft shade; 11 Dec 2026, shade B): a dark shade
+   behind the white words that fades about 56px further down into the photo, so each word stays
+   readable (4.5:1) over bright photos without a visible lower edge. */
+.header-shade::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  inset-block: 0 -56px;
+  z-index: -1;
+  pointer-events: none;
   background: linear-gradient(
-      180deg,
-      rgb(18 14 10 / 0.52),
-      rgb(18 14 10 / 0.42) 72%,
-      rgb(18 14 10 / 0.16) 92%,
-      rgb(18 14 10 / 0)
-    )
-    border-box;
+    180deg,
+    rgb(18 14 10 / 0.55),
+    rgb(18 14 10 / 0.5) 55%,
+    rgb(18 14 10 / 0.42) 72%,
+    rgb(18 14 10 / 0)
+  );
 }
 
 /* Homepage motion (homepage-design.md "Motion"): a slow zoom on the hero's photo, a slow zoom and
@@ -97,6 +108,11 @@
       animation-range: entry 0% entry 35%;
     }
   }
+}
+/* A paused slideshow (Adel, 11 Dec 2026: a pause button, WCAG 2.2.2), or one in a hidden tab,
+   holds its progress bar, zoom and pans where they are. */
+[data-paused="true"] :is(.bar-fill, .hero-zoom, .sale-pan-0, .sale-pan-1, .sale-pan-2) {
+  animation-play-state: paused;
 }
 /* Progress bars fill in the reading direction. */
 .bar-fill {

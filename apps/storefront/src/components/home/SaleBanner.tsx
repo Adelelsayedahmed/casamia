@@ -1,19 +1,20 @@
 "use client";
 // The sale banner (FR-029, homepage-design.md "Sale banner"), the page's one livelier place: three
 // photos that cross-fade with a slow zoom and pan; the frame grows from inset to full width as it
-// scrolls into view; the label opens up and the title's lines rise in; a counter and progress
-// bars; the end date when there is one. With reduced motion it stays on the first photo, without
-// zoom, pan or growing, until the visitor picks another with the buttons (shown at once, without
-// a fade), as the hero does. Whether the sale still shows (its end date, Egypt time) is decided
-// by the page.
+// scrolls into view; the label opens up and the title's lines rise in; a counter, progress bars
+// and a pause button; the end date when there is one. Paused, or in a hidden tab, it holds still
+// and goes on from there. With reduced motion it stays on the first photo, without zoom, pan,
+// growing or pause button, until the visitor picks another with the buttons (shown at once,
+// without a fade), as the hero does. A single photo stays still. Whether the sale still shows
+// (its end date, Egypt time) is decided by the page.
 import Image from "next/image";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/components/ui/Link";
 import { useHydrated } from "@/components/ui/useHydrated";
-import { usePageVisible } from "@/components/ui/usePageVisible";
-import { useReducedMotion } from "@/components/ui/useReducedMotion";
 import { twoDigits } from "./Hero";
+import { PauseButton } from "./PauseButton";
+import { useSlideshow } from "./useSlideshow";
 
 /** How long each photo shows. */
 export const SALE_MS = 6500;
@@ -52,26 +53,13 @@ export function expansion(progress: number, phone: boolean) {
 
 export function SaleBanner({ label, title, linkText, href, photos, until }: Props) {
   const t = useTranslations("home");
-  const reduced = useReducedMotion();
-  const visible = usePageVisible();
   // Photos not on show stay unloaded (hidden) until the page runs, so the first loads alone.
   const hydrated = useHydrated();
-  const [shown, setShown] = useState(0);
+  const count = photos.length;
+  const { shown, show, reduced, paused, togglePaused, frozen } = useSlideshow(count, SALE_MS);
   const [seen, setSeen] = useState(false);
   const section = useRef<HTMLElement>(null);
   const [scroll, setScroll] = useState({ progress: 0, phone: false });
-  const count = photos.length;
-  const playing = !reduced && visible && count > 1;
-
-  useEffect(() => {
-    if (!playing) return;
-    const timer = setTimeout(() => {
-      setShown((i) => (i + 1) % count);
-    }, SALE_MS);
-    return () => {
-      clearTimeout(timer);
-    };
-  }, [playing, shown, count]);
 
   // The text comes in once 40% of the banner is in view.
   useEffect(() => {
@@ -145,6 +133,7 @@ export function SaleBanner({ label, title, linkText, href, photos, until }: Prop
     <section
       ref={section}
       data-section="sale"
+      data-paused={frozen}
       aria-label={label}
       className="relative h-[88svh] min-h-[540px] bg-paper desktop:h-svh desktop:min-h-[640px]"
     >
@@ -170,7 +159,7 @@ export function SaleBanner({ label, title, linkText, href, photos, until }: Prop
               sizes="100vw"
               aria-hidden={i !== shown}
               style={photo.focus === undefined ? undefined : { objectPosition: photo.focus }}
-              className={`object-cover transition-opacity duration-[2.4s] ease-casamia sale-pan-${String(i % 3)} ${
+              className={`object-cover transition-opacity duration-[2.4s] ease-casamia ${count > 1 ? `sale-pan-${String(i % 3)}` : ""} ${
                 i === shown ? "opacity-100" : "opacity-0"
               } ${i !== shown && !hydrated ? "hidden" : ""}`}
             />
@@ -234,7 +223,7 @@ export function SaleBanner({ label, title, linkText, href, photos, until }: Prop
                     aria-label={t("showPhoto", { number: i + 1, total: count })}
                     aria-current={i === shown}
                     onClick={() => {
-                      setShown(i);
+                      show(i);
                     }}
                     className="relative h-6 w-[22px] cursor-pointer desktop:w-[34px]"
                   >
@@ -243,11 +232,12 @@ export function SaleBanner({ label, title, linkText, href, photos, until }: Prop
                       <span
                         key={shown}
                         style={{ "--bar-ms": `${String(SALE_MS)}ms` } as CSSProperties}
-                        className={`absolute inset-x-0 top-1/2 h-px bg-white ${playing ? "bar-fill" : ""}`}
+                        className={`absolute inset-x-0 top-1/2 h-px bg-white ${reduced ? "" : "bar-fill"}`}
                       />
                     )}
                   </button>
                 ))}
+                {!reduced && <PauseButton paused={paused} onToggle={togglePaused} />}
               </span>
             </span>
           )}

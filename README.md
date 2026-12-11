@@ -74,8 +74,6 @@ The check is called `ci`. Any of these makes it fail:
 
 ### Branch protection on `main`
 
-Not set yet. GitHub allows branch protection on a private repository only with GitHub Pro (or
-on a public repository). Until then CI runs on every pull request and marks failures with a red ✗,
-but GitHub does not block the merge button, so **merge only when `ci` is green**. When the
-account has Pro, make `ci` a required check on `main` (up to date with `main`, no force-pushes,
-no branch deletion) and update this section (task T022).
+On since 11 Dec 2026 (Adel; task T022). A pull request can merge into `main` only when both
+checks, `ci` and `e2e`, pass on a branch that is up to date with `main`. The rule applies to
+admins too. No review is required, and nobody can force-push to `main` or delete it.

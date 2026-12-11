@@ -26,7 +26,7 @@ export function PickedForYou({ products }: Props) {
   const t = useTranslations("home");
   const locale = useLocale();
   if (products.length === 0) return null;
-  const cols = columns(products.length, "rooms");
+  const cols = columns(products.length);
   return (
     <section
       data-section="picked"

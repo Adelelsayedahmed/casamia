@@ -97,7 +97,7 @@ Monorepo per plan.md: `apps/backend/`, `apps/storefront/`, `packages/*`, `deploy
 - [X] T019 [US1] Add an actionlint step to `.github/workflows/ci.yml`
 - [X] T020 [US1] Write the developer section of root `README.md`: requirements, the five root commands, how CI gates work
 - [X] T021 [US1] Run `pnpm install && pnpm lint && pnpm typecheck && pnpm test && pnpm build` locally (quickstart Phase 1) and commit `pnpm-lock.yaml`
-- [ ] T022 [US1] ⏸ Adel: ask him to make the `ci` check required on `main` in the GitHub branch protection (or to approve doing it with `gh api`); record the setting in `README.md`
+- [X] T022 [US1] ⏸ Adel: ask him to make the `ci` check required on `main` in the GitHub branch protection (or to approve doing it with `gh api`); record the setting in `README.md` (done 11 Dec 2026 with Adel's approval: `ci` and `e2e` required, up to date with `main`, admins included)
 
 **Checkpoint**: PR 1 complete. CI is green and blocks bad changes.
 
@@ -174,7 +174,7 @@ Monorepo per plan.md: `apps/backend/`, `apps/storefront/`, `packages/*`, `deploy
 - [X] T064 [P] [US3] Footer test `apps/storefront/src/components/layout/Footer.test.tsx`: newsletter, Shop column from categories, Help and Contact columns, wordmark, "© <year> Casamia", 5 payment badges, Privacy · Terms; no dead links
 - [X] T065 [P] [US3] Layout test `apps/storefront/src/app/[locale]/layout.test.tsx`: `<html lang dir>` is `en`/`ltr` and `ar`/`rtl`; hreflang alternates present
 - [X] T066 [P] [US3] Playwright `apps/storefront/e2e/shell.spec.ts`: redirects, language switch keeps the page, `/fr/x` English 404, `/en/unknown` and `/ar/unknown` branded 404 in that language, coming-soon page, header 3 to 8 groups fit at 1440 and 2560 px without wrapping
-- [X] T067 [P] [US3] Playwright `apps/storefront/e2e/responsive.spec.ts`: at 375, 768, 1440, 2560 px in en and ar, no horizontal scroll, header and footer visible; axe finds no serious or critical issues (SC-002, SC-004)
+- [X] T067 [P] [US3] Playwright `apps/storefront/e2e/responsive.spec.ts`: at 375, 768, 1440, 2560 px in en and ar, no horizontal scroll, header and footer visible; axe finds no serious or critical issues (SC-002, SC-004); the footer's link columns fit their words from 1001 to 1440 px (Adel, 11 Dec 2026)
 - [X] T068 [P] [US3] Playwright `apps/storefront/e2e/links.spec.ts`: follows every `<a href>` on the homepage, header, footer and phone menu in en and ar; each reaches a built page, a section of the page or the coming-soon page with status 200 (FR-026, `contracts/routes.md`)
 
 ### Implementation for User Story 3
@@ -228,7 +228,7 @@ Monorepo per plan.md: `apps/backend/`, `apps/storefront/`, `packages/*`, `deploy
 - [X] T099 [P] [US4] FeatureBanner test `apps/storefront/src/components/home/FeatureBanner.test.tsx`: one photo, one line, a link to Mattresses, both languages (only if kept in T092)
 - [X] T100 [P] [US4] PickedForYou test `apps/storefront/src/components/home/PickedForYou.test.tsx`: name, material, price "EGP 48,000" / "48,000 ج.م"
 - [X] T101 [P] [US4] Homepage test `apps/storefront/src/app/[locale]/page.test.tsx`: section order matches `docs/homepage-design.md`; every image has alt text in both languages (FR-037)
-- [X] T102 [P] [US4] Playwright `apps/storefront/e2e/home-part1.spec.ts`: sale banner grows from inset to full width on scroll; reduced motion stops every movement; visual snapshots of each section at 375 and 1440 px in en and ar (the pinned header left out of them; the solid header gets its own snapshots: Adel, 11 Dec 2026)
+- [X] T102 [P] [US4] Playwright `apps/storefront/e2e/home-part1.spec.ts`: sale banner grows from inset to full width on scroll; the hero and sale slideshows pause and play again (Adel, 11 Dec 2026); reduced motion stops every movement; visual snapshots of each section at 375 and 1440 px in en and ar (the pinned header left out of them; the solid header gets its own snapshots: Adel, 11 Dec 2026)
 - [X] T103 [P] [US4] Playwright `apps/storefront/e2e/lcp.spec.ts`: on throttled mobile the hero image is the LCP element and LCP < 2.5 s (SC-003); runs first and on its own (speed projects in `playwright.config.ts`, Adel, 11 Dec 2026)
 
 ### Implementation for User Story 4

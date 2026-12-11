@@ -7,8 +7,11 @@ test("the hero photo is the largest paint, under 2.5 s on a throttled phone", as
   browser,
   siteLocale,
 }) => {
-  // The server makes each photo size once and keeps it, as it will for every visitor after the
-  // first: ask for the page once before measuring, in another browser with its own cache.
+  // Ask for the page once before measuring, in another browser with its own cache, so the server
+  // has started and made the page. That browser has an ordinary screen and gets the 640 px wide
+  // hero photo. The phone measured below has 3 dots per pixel and asks for the 1200 px one, which
+  // the server makes during that visit, so the time includes making it: the slowest case, the
+  // first such phone after a release. It is kept that strict on purpose.
   const warm = await browser.newPage({ viewport: { width: 390, height: 844 } });
   await warm.goto(`/${siteLocale}`, { waitUntil: "networkidle" });
   await warm.close();

@@ -4,7 +4,8 @@ import { prefersReducedMotion, renderIn } from "@/test/intl";
 import { HERO_MS, Hero, type HeroSlide } from "./Hero";
 
 // T096, FR-028: 4 slides that cross-fade on a timer, only the first loaded up front, a 01 / 04
-// counter, a pause while the tab is hidden, and a still photo with reduced motion.
+// counter, a pause button (Adel, 11 Dec 2026; WCAG 2.2.2), a pause while the tab is hidden, and a
+// still photo with reduced motion.
 const slides: HeroSlide[] = [
   { src: "/img/v5-living.jpg", alt: "A linen sofa", caption: "The living room, in linen and oak" },
   {
@@ -26,6 +27,13 @@ function shownPhoto() {
 }
 const counter = () => screen.getByText(/^\d\d \/ \d\d$/).textContent;
 const caption = () => document.querySelector("p.fade-in")?.textContent;
+/** Whether the bars and the zoom hold still ([data-paused] in globals.css). */
+const held = () => (document.querySelector("[data-section='hero']") as HTMLElement).dataset.paused;
+const wait = (ms: number) => {
+  act(() => {
+    vi.advanceTimersByTime(ms);
+  });
+};
 
 function setTabVisible(visible: boolean) {
   Object.defineProperty(document, "visibilityState", {
@@ -101,19 +109,65 @@ describe("Hero", () => {
     expect(document.querySelector(".bar-fill")).not.toBeNull();
   });
 
-  it("pauses while the tab is hidden and goes on when it is back", () => {
+  it("holds still while the tab is hidden, and goes on from there when it is back", () => {
     renderIn("en", <Hero slides={slides} line={line} />);
+    wait(3000);
     setTabVisible(false);
-    act(() => {
-      vi.advanceTimersByTime(HERO_MS * 2);
-    });
+    expect(held()).toBe("true");
+    wait(HERO_MS * 2);
     expect(shownPhoto()).toBe("A linen sofa");
-    expect(document.querySelector(".bar-fill")).toBeNull();
+    // The bar stays part-filled, so it keeps time with the timer.
+    expect(document.querySelector(".bar-fill")).not.toBeNull();
     setTabVisible(true);
-    act(() => {
-      vi.advanceTimersByTime(HERO_MS);
-    });
+    expect(held()).toBe("false");
+    wait(HERO_MS - 3000 - 1);
+    expect(shownPhoto()).toBe("A linen sofa");
+    wait(1);
     expect(shownPhoto()).toBe("A bedroom");
+  });
+
+  it("can be paused and played again, going on from where it stopped", () => {
+    renderIn("en", <Hero slides={slides} line={line} />);
+    const button = screen.getByRole("button", { name: "Pause slideshow" });
+    expect(button.querySelector("path")?.getAttribute("fill")).toBe("currentColor"); // two bars
+    // It comes after the photo buttons.
+    expect(button.previousElementSibling?.getAttribute("aria-label")).toBe("Show photo 4 of 4");
+    wait(3000);
+    fireEvent.click(button);
+    expect(button.getAttribute("aria-label")).toBe("Play slideshow");
+    expect(button.querySelector("path")?.getAttribute("fill")).toBe("none"); // a triangle
+    expect(held()).toBe("true");
+    wait(HERO_MS * 3);
+    expect(shownPhoto()).toBe("A linen sofa");
+    expect(document.querySelector(".bar-fill")).not.toBeNull();
+    expect(document.querySelector(".hero-zoom")?.getAttribute("alt")).toBe("A linen sofa");
+    fireEvent.click(button);
+    expect(button.getAttribute("aria-label")).toBe("Pause slideshow");
+    expect(held()).toBe("false");
+    wait(HERO_MS - 3000 - 1);
+    expect(shownPhoto()).toBe("A linen sofa");
+    wait(1);
+    expect(shownPhoto()).toBe("A bedroom");
+    // The next photo has its full time.
+    wait(HERO_MS - 1);
+    expect(shownPhoto()).toBe("A bedroom");
+    wait(1);
+    expect(shownPhoto()).toBe("A dining table");
+  });
+
+  it("shows a photo picked while paused, and gives it its full time once played", () => {
+    renderIn("ar", <Hero slides={slides} line={line} />);
+    wait(3000);
+    fireEvent.click(screen.getByRole("button", { name: "أوقف عرض الصور مؤقتًا" }));
+    fireEvent.click(screen.getByRole("button", { name: "اعرض الصورة 3 من 4" }));
+    expect(shownPhoto()).toBe("A dining table");
+    wait(HERO_MS * 2);
+    expect(shownPhoto()).toBe("A dining table");
+    fireEvent.click(screen.getByRole("button", { name: "شغّل عرض الصور" }));
+    wait(HERO_MS - 1);
+    expect(shownPhoto()).toBe("A dining table");
+    wait(1);
+    expect(shownPhoto()).toBe("A made bed");
   });
 
   it("stays on the first photo, without zoom or moving bars, with reduced motion, until the visitor picks one", () => {
@@ -124,6 +178,7 @@ describe("Hero", () => {
     });
     expect(shownPhoto()).toBe("A linen sofa");
     expect(document.querySelector(".bar-fill")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Pause slideshow" })).toBeNull();
     const second = screen.getByRole("button", { name: "Show photo 2 of 4" });
     fireEvent.click(second);
     expect(shownPhoto()).toBe("A bedroom");
@@ -135,13 +190,15 @@ describe("Hero", () => {
     expect(shownPhoto()).toBe("A bedroom"); // still no slideshow
   });
 
-  it("has no counter or buttons with a single photo", () => {
+  it("has no counter or buttons with a single photo, which stays still", () => {
     renderIn("en", <Hero slides={slides.slice(0, 1)} line="One line" />);
     act(() => {
       vi.advanceTimersByTime(HERO_MS);
     });
     expect(shownPhoto()).toBe("A linen sofa");
     expect(screen.queryByRole("button")).toBeNull();
+    // Nothing moves, so there is nothing to pause (WCAG 2.2.2).
+    expect(document.querySelector(".hero-zoom")).toBeNull();
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("One line");
   });
 });

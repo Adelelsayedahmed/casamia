@@ -6,8 +6,9 @@ import { SALE_MS, SaleBanner, expansion } from "./SaleBanner";
 
 // T097, FR-029: 3 photos and the copy, the end date only when set, a frame that grows from inset
 // to full width as it scrolls into view (following the scroll only while the banner is in the
-// window), and a still banner with reduced motion whose buttons still change the photo. (Whether
-// an ended sale shows at all is the page's rule: app/[locale]/page.test.tsx.)
+// window), a pause button (Adel, 11 Dec 2026; WCAG 2.2.2), and a still banner with reduced motion
+// whose buttons still change the photo. (Whether an ended sale shows at all is the page's rule:
+// app/[locale]/page.test.tsx.)
 const photos = [
   { src: "/img/sh-main.jpg", alt: "A curved sofa", focus: "50% 72%" },
   { src: "/img/sale-2.jpg", alt: "A linen sofa" },
@@ -124,6 +125,29 @@ describe("SaleBanner", () => {
     expect(document.querySelectorAll("[class*='sale-pan-']")).toHaveLength(3);
   });
 
+  it("can be paused and played again, its photos and pans holding still meanwhile", () => {
+    renderIn("en", <SaleBanner {...props} />);
+    const section = screen.getByRole("region", { name: "The Winter Sale" });
+    const button = screen.getByRole("button", { name: "Pause slideshow" });
+    expect(button.previousElementSibling?.getAttribute("aria-label")).toBe("Show photo 3 of 3");
+    act(() => {
+      vi.advanceTimersByTime(2000);
+    });
+    fireEvent.click(button);
+    expect(section.dataset.paused).toBe("true");
+    act(() => {
+      vi.advanceTimersByTime(SALE_MS * 3);
+    });
+    expect(shownPhoto()).toBe("A curved sofa");
+    expect(document.querySelectorAll("[class*='sale-pan-']")).toHaveLength(3);
+    fireEvent.click(screen.getByRole("button", { name: "Play slideshow" }));
+    expect(section.dataset.paused).toBe("false");
+    act(() => {
+      vi.advanceTimersByTime(SALE_MS - 2000);
+    });
+    expect(shownPhoto()).toBe("A linen sofa");
+  });
+
   it("brings its text in once it is in view", () => {
     renderIn("en", <SaleBanner {...props} />);
     expect(label().className).toContain("opacity-0");
@@ -215,6 +239,7 @@ describe("SaleBanner", () => {
     expect(frame().style.clipPath).toBe("");
     expect(label().className).toContain("opacity-100");
     expect(document.querySelector(".bar-fill")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Pause slideshow" })).toBeNull();
     expect(inView).toHaveLength(0);
     expect(inWindow).toHaveLength(0);
     const second = screen.getByRole("button", { name: "Show photo 2 of 3" });
@@ -229,10 +254,12 @@ describe("SaleBanner", () => {
     expect(shownPhoto()).toBe("A linen sofa"); // still no slideshow
   });
 
-  it("has no counter with a single photo", () => {
+  it("has no counter with a single photo, which stays still", () => {
     renderIn("en", <SaleBanner {...props} photos={photos.slice(0, 1)} />);
     expect(screen.queryByText("01 / 01")).toBeNull();
     expect(screen.queryByRole("button")).toBeNull();
+    // Nothing pans, so there is nothing to pause (WCAG 2.2.2).
+    expect(document.querySelector("[class*='sale-pan-']")).toBeNull();
   });
 });
 

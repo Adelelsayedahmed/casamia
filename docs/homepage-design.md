@@ -62,7 +62,11 @@ Text links are underlined with a 1 px bottom border (`.u`). Navigation is words,
   frame expands from inset to full-bleed on scroll, text lines rise in, counter + progress bars.
 - Announcement bar lines fade one into the next.
 - Header: transparent white text over the hero, turns solid paper with ink text on scroll.
-- Everything respects `prefers-reduced-motion` (no slideshow/zoom/parallax).
+- The hero and sale slideshows each have a small pause button after their bars (Adel, 11 Dec
+  2026, option B; WCAG 2.2.2): two short bars, a play triangle once paused. Paused, the photo,
+  its bar, zoom and pan hold still; played again, it goes on from where it stopped. A hidden tab
+  holds it the same way.
+- Everything respects `prefers-reduced-motion` (no slideshow/zoom/parallax, and no pause button).
 
 ## Sections, in order
 
@@ -142,15 +146,18 @@ options, in the mockup's look). Adel picked:
   Mattresses, Tableware, Textiles, Decor (from the admin's categories), then Made to measure,
   Showroom, Sale.
 - **Desktop menu B**: pointing at a group that has rooms (Furniture) opens a full-width panel:
-  the group's name and "All furniture" in a head row, then one photo card per room with its name
+  the group's name and "All Furniture" in a head row, then one photo card per room with its name
   and a short caption (the Rooms section's grammar). A group without rooms opens no panel.
 - **Phone menu B**: full screen. The first screen lists the groups (serif), then Made to
   measure, Showroom, Sale, and العربية, Search, Account at the bottom. Tapping a group with rooms
-  slides in a second screen of room photo tiles with "← Back" and "All furniture".
+  slides in a second screen of room photo tiles with "← Back" and "All Furniture". Names in
+  links stay as the admin writes them (Adel, 11 Dec 2026).
 - **Footer B**: Newsletter; one column per group that has sub-categories (Furniture, Tableware,
   Textiles, Decor); a More column with the other groups (Mattresses), Made to measure and Sale
   (shop structure A, 11 Dec 2026; it was "Shop"); Help; Contact; the wordmark; © year, payment
-  badges, Privacy · Terms.
+  badges, Privacy · Terms. On laptops from 1001 to 1439 px the newsletter sits on top and the
+  link columns in rows of 4; from 1440 px it sits beside them, at most 7 columns to a row, with
+  any more on a second row under the links (Adel, 11 Dec 2026, option B).
 
 ## Homepage part 1 (Adel, 6 Dec 2026, from design samples)
 
@@ -162,13 +169,18 @@ Samples: https://claude.ai/artifact/6XYFzkGMUUpUQG48h7XdDu (task T092). Adel pic
   (5 = 3 + 2, 6 = 3 + 3, 7 = 4 + 3, 8 = 4 + 4). Phones: 2 per row. Each card: photo, name,
   caption ("Sofas, armchairs, TV units"); the piece count shows only when above zero.
 - **Mattresses banner: kept**, right after Rooms, full width: one photo, "Mattresses, for every
-  kind of sleep." and "Shop mattresses".
+  kind of sleep." and "Shop Mattresses" (the name as the admin writes it; the photo cropped at
+  its centre: Adel, 11 Dec 2026).
 - **For the table: kept**, after Storage: head row with "Shop all", then one photo card per
   tableware category with a caption, as **one mosaic (C)** (Adel, 6 Dec 2026, after seeing the
   built page; samples https://claude.ai/artifact/WshdM7mdePewdUnAvf1w6e): the first category
-  large (3/5 of the width), the next two stacked beside it; more follow in even rows below. One
-  category alone is one wide photo; two sit side by side. Phones: the first full width, the
-  others two to a row.
+  large (3/5 of the width), the next two stacked beside it (three with exactly 4 categories:
+  Adel, 11 Dec 2026, option B); from 5, the others follow in full rows below, by the large-card
+  rule. One category alone is one wide photo; two sit side by side. Phones: the first full width,
+  the others two to a row, and a card left alone in a row full width.
+- **Large cards (Storage, Textiles & Decor)** (Adel, 11 Dec 2026, option A): rows of 3 ending in
+  rows of 2, every row full (2 = 2, 3 = 3, 4 = 2 + 2, 5 = 3 + 2, 7 = 3 + 2 + 2, 8 = 3 + 3 + 2).
+  One card alone is one wide photo. Phones: a sideways scroller from 3 cards.
 - **Storage only as a section**: the Rooms section shows the rooms (since shop structure A on
   11 Dec 2026: Living, Bedroom, Dining, Entrance, Outdoor); the Storage section shows the storage
   categories from their rooms (Bookcases from Living, Shoe cabinets from Entrance). Which
@@ -178,7 +190,9 @@ Samples: https://claude.ai/artifact/6XYFzkGMUUpUQG48h7XdDu (task T092). Adel pic
 - **The header over the hero: soft shade (A)**: the header stays transparent with white words
   over the hero, on a soft dark shade that fades into the photo, so the words reach 4.5:1 on
   bright photos too (the mockup's plain white words measured 2–3.5:1). Turns solid paper on scroll
-  as before. A browser test measures the words' contrast on every hero photo.
+  as before. Since 11 Dec 2026 (Adel, option B, after the code review found some words at 3.4 on
+  one photo) the shade is longer and softer: it fades out 56 px below the header. A browser test
+  measures each word on its own on every hero photo, at 8 screen sizes from 375 to 2560 px.
 
 ## Booking drawer
 

@@ -49,6 +49,28 @@ seeing design samples (header and menus in feature 001 phase 3, homepage in phas
   are sub-categories or filters is a data model decision for Adel then. Research advises few,
   well-filled categories for about 100 products.
 
+## Homepage look after the phase 4 code review (Adel, 11 Dec 2026)
+
+Picked from samples: https://claude.ai/artifact/Wu75uG4jv3Pu1Hmv8ZaoQc (the review:
+https://claude.ai/artifact/C3JezLWdkYDPMrnc37cR4A). Details in `docs/homepage-design.md`.
+
+- Header over the hero: a longer, softer shade that fades out 56 px below the header (B), so
+  every header word reaches 4.5:1 on every hero photo, at every screen size.
+- The hero and sale slideshows get a small pause button after their bars (B); paused, it shows
+  a play button. It is hidden with reduced motion, where nothing moves anyway.
+- Footer on laptops from 1001 to 1439 px: the newsletter on top and the link columns in rows of 4
+  (B). From 1440 px the newsletter sits beside the links as approved, at most 7 columns to a row;
+  more go to a second row under the links. Adel moved the start from 1280 to 1440 px (A, after
+  samples: https://claude.ai/artifact/XTaa8ZzKVUWqtR6spXPxtC), so no link wraps onto 3 lines.
+- Large card grids (Storage, Textiles & Decor): rows of 3 ending in rows of 2, every row full
+  (5 = 3 + 2, 7 = 3 + 2 + 2, 8 = 3 + 3 + 2); one card alone is one wide photo (A).
+- For the table with 4 categories: the large card with the other 3 stacked beside it (B). On
+  phones a card left alone in a row is full width. From 5 categories, the ones after the first
+  three follow the large-grid rows.
+- Names inside links are kept as the admin writes them: "Shop Mattresses", "All Furniture",
+  "Shop Zamalek" (A). This covers the header menus too.
+- The Mattresses banner photo is cropped at its centre (A).
+
 ## Stack
 
 - Monorepo: `apps/storefront` (Next.js 16.5, App Router), `apps/backend` (Medusa 2.23.2),
@@ -64,6 +86,9 @@ seeing design samples (header and menus in feature 001 phase 3, homepage in phas
   place from run to run; the header gets its own pictures (over the hero, and solid after
   scrolling). The speed test (LCP) runs first and on its own, one language after the other, on
   every machine as in CI; the other browser tests wait for it.
+- `main` is protected on GitHub (Adel, 11 Dec 2026): a pull request merges only when the `ci`
+  and `e2e` checks pass on a branch up to date with `main`, admins included; no force pushes or
+  deletion. Details in `README.md`.
 - Payments: Paymob (Intention API) via a custom Medusa payment provider; HMAC-verified webhook is
   the only thing that confirms a payment.
 - Images: Cloudflare R2 through Medusa's S3 file provider (swappable to S3).

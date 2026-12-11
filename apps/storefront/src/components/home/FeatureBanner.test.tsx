@@ -5,7 +5,8 @@ import { renderIn } from "@/test/intl";
 import { FeatureBanner } from "./FeatureBanner";
 
 // T099, FR-030: the Mattresses banner is one photo, one line and a link to Mattresses, from the
-// category marked for it (content-model.md), in both languages.
+// category marked for it (content-model.md), in both languages. The link keeps the name as the
+// admin wrote it, and the photo is cropped at its centre (Adel, 11 Dec 2026).
 const mattresses: NavCategory = {
   id: "cat_mattresses",
   handle: "mattresses",
@@ -27,10 +28,29 @@ describe("FeatureBanner", () => {
     expect(
       screen.getByRole("heading", { level: 2, name: "Mattresses, for every kind of sleep." }),
     ).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Shop mattresses" }).getAttribute("href")).toBe(
+    expect(screen.getByRole("link", { name: "Shop Mattresses" }).getAttribute("href")).toBe(
       "/en/coming-soon",
     );
     expect(screen.getByRole("region").dataset.section).toBe("mattress_banner");
+  });
+
+  it("keeps the name's capitals as the admin wrote them", () => {
+    renderIn(
+      "en",
+      <FeatureBanner category={{ ...mattresses, handle: "zamalek", name: "Zamalek" }} />,
+    );
+    expect(screen.getByRole("link", { name: "Shop Zamalek" }).getAttribute("href")).toBe(
+      "/en/coming-soon",
+    );
+    expect(screen.queryByRole("link", { name: "Shop zamalek" })).toBeNull();
+  });
+
+  it("crops the photo at its centre, with no fixed point", () => {
+    renderIn("en", <FeatureBanner category={mattresses} />);
+    const img = screen.getByRole("img");
+    expect(img.className).toContain("object-cover");
+    expect(img.style.objectPosition).toBe("");
+    expect(img.getAttribute("style") ?? "").not.toContain("object-position");
   });
 
   it("speaks Arabic", () => {

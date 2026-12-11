@@ -62,6 +62,8 @@
   },
   "home": {
     "showPhoto": "اعرض الصورة {number} من {total}",
+    "pause": "أوقف عرض الصور مؤقتًا",
+    "play": "شغّل عرض الصور",
     "until": "حتى {date}",
     "rooms": "الغرف",
     "storage": "التخزين",

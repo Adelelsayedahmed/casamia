@@ -106,7 +106,7 @@ describe("Header", () => {
     fireEvent.mouseEnter(within(mainNav()).getByText("Furniture").closest("li") as Element);
     const panel = screen.getByRole("region", { name: "Furniture: rooms" });
     expect(header().dataset.solid).toBe("true");
-    expect(within(panel).getByRole("link", { name: "All furniture" }).getAttribute("href")).toBe(
+    expect(within(panel).getByRole("link", { name: "All Furniture" }).getAttribute("href")).toBe(
       "/en/coming-soon",
     );
     const cards = within(panel)

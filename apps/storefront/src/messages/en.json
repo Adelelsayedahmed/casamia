@@ -62,6 +62,8 @@
   },
   "home": {
     "showPhoto": "Show photo {number} of {total}",
+    "pause": "Pause slideshow",
+    "play": "Play slideshow",
     "until": "Until {date}",
     "rooms": "Rooms",
     "storage": "Storage",

@@ -2,7 +2,7 @@
 // The desktop shop words (Header A, second row) and menu B: pointing at, or tabbing to, a group
 // with rooms opens a full-width panel with one photo card per room (homepage-design.md).
 import Image from "next/image";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { useId, useState } from "react";
 import { Link } from "@/components/ui/Link";
 import type { NavCategory, SiteLink } from "@/content/source";
@@ -16,7 +16,6 @@ interface Props {
 
 export function NavMenu({ categories, links, onOpenChange }: Props) {
   const t = useTranslations();
-  const locale = useLocale();
   const panelId = useId();
   const [openHandle, setOpenHandle] = useState<string | null>(null);
   const open = categories.find((c) => c.handle === openHandle && c.children.length > 0);
@@ -68,7 +67,7 @@ export function NavMenu({ categories, links, onOpenChange }: Props) {
                       href={paths.category(open.handle)}
                       className="border-b border-current text-[13.5px]"
                     >
-                      {t("header.all", { group: open.name.toLocaleLowerCase(locale) })}
+                      {t("header.all", { group: open.name })}
                     </Link>
                   </div>
                   <ul className="mx-auto mt-[22px] grid max-w-content grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-[18px]">

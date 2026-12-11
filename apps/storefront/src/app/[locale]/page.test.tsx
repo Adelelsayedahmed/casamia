@@ -87,7 +87,7 @@ describe("homepage", () => {
   });
 
   it.each([
-    ["en", "Made by hand,", "Rooms", "All furniture", "EGP 48,000", "Shop mattresses"],
+    ["en", "Made by hand,", "Rooms", "All Furniture", "EGP 48,000", "Shop Mattresses"],
     ["ar", "مصنوع يدويًا،", "الغرف", "كل الأثاث", "48,000 ج.م", "تسوّق المراتب"],
   ] as const)(
     "has its headings, links and prices in %s",

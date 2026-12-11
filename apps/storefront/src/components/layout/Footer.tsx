@@ -1,7 +1,10 @@
 // Footer B (homepage-design.md): the newsletter; a column per group with sub-categories; a More
 // column with the groups that have none and the extra shop links (Adel, 11 Dec 2026: shop
 // structure A); Help; Contact; the wordmark; then ©, the
-// payment badges and Privacy · Terms. Columns follow the admin's categories (FR-042).
+// payment badges and Privacy · Terms. Columns follow the admin's categories (FR-042), so the
+// layout keeps them readable however many there are (Adel, 11 Dec 2026, option B): on laptops
+// below 1440 px the newsletter sits on top and the link columns in rows of 4; from 1440 px it sits
+// beside them, at most 7 to a row, with any more on a second row under the links.
 import { useLocale, useTranslations } from "next-intl";
 import type { CSSProperties } from "react";
 import { Link } from "@/components/ui/Link";
@@ -22,6 +25,9 @@ export interface FooterProps {
   paymentBadges: PaymentBadge[];
   year: number;
 }
+
+/** The most link columns beside the newsletter in one row, from 1440 px. */
+export const WIDE_COLUMNS = 7;
 
 export function instagramHref(account: string): string {
   return `https://www.instagram.com/${account}/`;
@@ -45,14 +51,21 @@ export function Footer(props: FooterProps) {
   const methods = new Intl.ListFormat(locale, { type: "conjunction" }).format(
     props.paymentBadges.map((b) => badgeNames[b]),
   );
+  // A column per group with sub-categories, then More, Help and Contact.
+  const columns = withRooms.length + 3;
 
   return (
     <footer className="border-t border-line px-gutter-mobile pt-[70px] pb-[30px] desktop:px-gutter">
       <div
-        style={{ "--columns": withRooms.length + 3 } as CSSProperties}
-        className="mx-auto grid max-w-content grid-cols-2 gap-x-gutter-mobile gap-y-10 text-sm desktop:grid-cols-[2fr_repeat(var(--columns),minmax(0,1fr))] desktop:gap-gutter"
+        style={
+          {
+            "--columns": Math.min(columns, WIDE_COLUMNS),
+            "--rows": Math.ceil(columns / WIDE_COLUMNS),
+          } as CSSProperties
+        }
+        className="mx-auto grid max-w-content grid-cols-2 gap-x-gutter-mobile gap-y-10 text-sm desktop:grid-cols-4 desktop:gap-gutter wide:grid-cols-[2fr_repeat(var(--columns),minmax(0,1fr))]"
       >
-        <div className="col-span-2 desktop:col-span-1">
+        <div className="col-span-2 desktop:col-span-full desktop:max-w-[560px] wide:col-span-1 wide:row-span-(--rows) wide:max-w-none">
           <Newsletter line={props.newsletterLine} />
         </div>
         {withRooms.map((group) => (

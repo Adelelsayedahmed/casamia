@@ -1,7 +1,9 @@
 // The Mattresses banner (FR-030; Adel kept it after Rooms, full width, 6 Dec 2026): one large photo,
 // one short line and a link, all from the category the admin marks for it (content-model.md):
-// its photo, its caption as the line (or its name), and "Shop {name}". Without a photo the
-// banner is a plain paper2 band with ink text (FR-043).
+// its photo, its caption as the line (or its name), and "Shop {name}", with the name as the admin
+// wrote it (Adel, 11 Dec 2026). The photo is cropped at its centre, so a new photo needs no
+// setting (Adel, 11 Dec 2026). Without a photo the banner is a plain paper2 band with ink text
+// (FR-043).
 import { useTranslations } from "next-intl";
 import { Link } from "@/components/ui/Link";
 import { Photo } from "@/components/ui/Photo";
@@ -31,7 +33,6 @@ export function FeatureBanner({ category }: Props) {
           src={category.imageUrl}
           alt={category.imageAlt}
           sizes="100vw"
-          focus="50% 55%"
           className="absolute! inset-0"
         />
         {photo && <span aria-hidden className="absolute inset-0 bg-[rgba(18,14,10,.32)]" />}
@@ -46,7 +47,7 @@ export function FeatureBanner({ category }: Props) {
             href={paths.category(category.handle)}
             className="border-b border-current pb-0.5 text-[13.5px] large:text-[15px]"
           >
-            {t("shopCategory", { name: category.name.toLocaleLowerCase() })}
+            {t("shopCategory", { name: category.name })}
           </Link>
         </div>
       </div>

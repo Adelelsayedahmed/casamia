@@ -28,6 +28,7 @@ are admin-editable; section order and layout stay in code.
 | Footer | "© <year> Casamia" (year updates itself), Privacy · Terms | Code | | 2026-12-05 |
 | Layout | Section order and design | Code | | 2026-12-05 |
 | Hero | Two-line serif line ("Made by hand, / for the way you live.") | Admin | EN/AR, with the slides | 2026-12-06 |
-| Homepage sections | Headings (Rooms, Storage, For the table, Textiles & Decor, Picked for you) and head-row links (All furniture, Shop all, View all) | Code | In `messages/*.json` | 2026-12-06 |
-| Mattresses banner | Photo, line, link | Admin, from the category | The category marked `mattress_banner` (data-model D3) gives its photo, its caption as the line, and the link; "Shop {name}" is in code | 2026-12-06 |
+| Homepage sections | Headings (Rooms, Storage, For the table, Textiles & Decor, Picked for you) and head-row links ("All {group}", Shop all, View all) | Code | In `messages/*.json`. The group's name in "All {group}" is the admin's, as written: "All Furniture" (Adel, 11 Dec 2026) | 2026-12-06 |
+| Mattresses banner | Photo, line, link | Admin, from the category | The category marked `mattress_banner` (data-model D3) gives its photo, its caption as the line, and the link; "Shop {name}" is in code, with the name as the admin writes it ("Shop Mattresses"). The photo is cropped at its centre, so a new photo needs no setting (Adel, 11 Dec 2026) | 2026-12-06 |
 | Homepage sections | Slide counters (01 / 04), "Until {date}" wording, "{n} pieces" | Code | Formats in `messages/*.json`; the values come from the content | 2026-12-06 |
+| Hero and sale banner | The pause button's names for screen readers ("Pause slideshow", "Play slideshow") | Code | In `messages/*.json`, like the Search and Account buttons | 2026-12-11 |

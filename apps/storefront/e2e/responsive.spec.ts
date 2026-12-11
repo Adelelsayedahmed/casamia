@@ -27,3 +27,52 @@ test("the phone menu has no serious accessibility issue", async ({ page, siteLoc
   await expect(page.getByRole("dialog")).toBeVisible();
   expect(await seriousA11yIssues(page)).toEqual([]);
 });
+
+// The footer on laptops (Adel, 11 Dec 2026, option B): below 1440 px the newsletter sits on top
+// and the link columns in rows of 4; from 1440 px it sits beside them, on the reading side, at
+// most 7 columns to a row. Either way each column keeps room for its words.
+const wideFrom = 1440;
+for (const width of [desktopFrom, 1280, 1366, wideFrom - 1, wideFrom]) {
+  test(`the footer's link columns keep room for their words at ${String(width)} px`, async ({
+    page,
+    siteLocale,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(`/${siteLocale}`);
+    const boxes = await page
+      .locator("footer > div")
+      .first()
+      .evaluate((grid) =>
+        [...grid.children].map((child) => {
+          const box = child.getBoundingClientRect();
+          return {
+            left: box.left,
+            top: box.top,
+            bottom: box.bottom,
+            width: box.width,
+            overflows: child.scrollWidth > child.clientWidth,
+          };
+        }),
+      );
+    const [newsletter, ...columns] = boxes;
+    if (newsletter === undefined) throw new Error("The footer has no newsletter");
+    expect(columns.length).toBeGreaterThan(0);
+    for (const column of columns) {
+      expect(column.width).toBeGreaterThanOrEqual(90);
+      expect(column.overflows).toBe(false);
+    }
+    const firstRow = Math.min(...columns.map((column) => column.top));
+    const inFirstRow = columns.filter((column) => column.top === firstRow).length;
+    if (width < wideFrom) {
+      expect(newsletter.bottom).toBeLessThanOrEqual(firstRow);
+      expect(inFirstRow).toBeLessThanOrEqual(4);
+    } else {
+      expect(newsletter.top).toBe(firstRow);
+      expect(inFirstRow).toBeLessThanOrEqual(7);
+      for (const column of columns) {
+        if (siteLocale === "en") expect(newsletter.left).toBeLessThan(column.left);
+        else expect(newsletter.left).toBeGreaterThan(column.left);
+      }
+    }
+  });
+}

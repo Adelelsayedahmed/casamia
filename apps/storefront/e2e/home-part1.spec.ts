@@ -1,11 +1,12 @@
 import { fileURLToPath } from "node:url";
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 
 // T102, FR-028, FR-029, FR-038: the page is drawn for each visit; the sale banner grows from inset
-// to full width as it scrolls into view; with reduced motion nothing moves; each section, and the
-// solid header past the hero, looks as Adel approved it (visual snapshots at 375 and 1440 px in
-// both languages; baselines in e2e/__snapshots__/).
+// to full width as it scrolls into view; the hero and sale slideshows can be paused (Adel,
+// 11 Dec 2026; WCAG 2.2.2); with reduced motion nothing moves; each section, and the solid header
+// past the hero, looks as Adel approved it (visual snapshots at 375 and 1440 px in both
+// languages; baselines in e2e/__snapshots__/).
 const sections = [
   "hero",
   "sale",
@@ -26,6 +27,13 @@ async function placeSale(page: Page, fromTop: number) {
     const sale = document.querySelector("[data-section='sale']") as HTMLElement;
     window.scrollTo(0, sale.getBoundingClientRect().top + window.scrollY - offset);
   }, fromTop);
+}
+
+/** Which of a slideshow's photos is shown, counted from 0. */
+async function shownPhoto(slideshow: Locator) {
+  return slideshow
+    .locator("img")
+    .evaluateAll((imgs) => imgs.findIndex((img) => img.getAttribute("aria-hidden") === "false"));
 }
 
 test("is drawn for each visit, never served from a saved copy", async ({ request, siteLocale }) => {
@@ -50,6 +58,50 @@ test("the sale banner grows from inset to full width on scroll", async ({ page, 
   await expect(
     frame.getByText(siteLocale === "en" ? "The Winter Sale" : "تخفيضات الشتاء"),
   ).toHaveCSS("opacity", "1");
+});
+
+test("the hero and sale slideshows can be paused, and played again", async ({
+  page,
+  siteLocale,
+}) => {
+  await page.clock.install();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`/${siteLocale}`);
+  const [pause, play] =
+    siteLocale === "en"
+      ? ["Pause slideshow", "Play slideshow"]
+      : ["أوقف عرض الصور مؤقتًا", "شغّل عرض الصور"];
+  // Each photo's time on screen (Hero.tsx HERO_MS, SaleBanner.tsx SALE_MS).
+  for (const [key, ms] of [
+    ["hero", 8000],
+    ["sale", 6500],
+  ] as const) {
+    const slideshow = page.locator(`[data-section='${key}']`);
+    await slideshow.scrollIntoViewIfNeeded();
+    const count = await slideshow.locator("img").count();
+    expect(count).toBeGreaterThan(1);
+    // The button shows once the page is hydrated.
+    await slideshow.getByRole("button", { name: pause }).click();
+    await expect(slideshow).toHaveAttribute("data-paused", "true");
+    await expect(slideshow.getByRole("button", { name: play })).toBeFocused();
+    const shown = await shownPhoto(slideshow);
+    expect(shown).toBeGreaterThanOrEqual(0);
+
+    // Paused, nothing moves: not the photo, its bar, its zoom or its pan.
+    await page.clock.runFor(ms * 3);
+    for (const moving of [slideshow.locator(".bar-fill"), slideshow.locator("img").nth(shown)]) {
+      await expect(moving).toHaveCSS("animation-play-state", "paused");
+    }
+    await slideshow.getByRole("button", { name: play }).click();
+    await expect(slideshow).toHaveAttribute("data-paused", "false");
+    await expect(slideshow.getByRole("button", { name: pause })).toBeFocused();
+    expect(await shownPhoto(slideshow)).toBe(shown);
+
+    // Played again, it goes on: the next photo comes within one photo's time.
+    await expect(slideshow.locator(".bar-fill")).toHaveCSS("animation-play-state", "running");
+    await page.clock.runFor(ms);
+    await expect.poll(() => shownPhoto(slideshow)).toBe((shown + 1) % count);
+  }
 });
 
 test.describe("with reduced motion", () => {
