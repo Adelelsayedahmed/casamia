@@ -1,19 +1,25 @@
-// The homepage, part 1 (FR-027 to FR-031): hero, sale banner, Rooms, the Mattresses banner,
-// Storage, For the table, Textiles & Decor and Picked for you, in Adel's order
-// (docs/homepage-design.md "Homepage part 1"). Phase 5 adds the rest below.
+// The homepage (FR-027 to FR-036): hero, sale banner, Rooms, the Mattresses banner, Storage, For
+// the table, Textiles & Decor and Picked for you (docs/homepage-design.md "Homepage part 1"), then
+// Made to measure, the designer, the showroom and reviews, just before the footer ("Homepage
+// part 2"), in Adel's order.
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { connection } from "next/server";
 import { CardSection } from "@/components/home/CardSection";
+import { DesignerSpread } from "@/components/home/DesignerSpread";
 import { FeatureBanner } from "@/components/home/FeatureBanner";
 import { Hero } from "@/components/home/Hero";
+import { MadeToMeasure } from "@/components/home/MadeToMeasure";
 import { PickedForYou } from "@/components/home/PickedForYou";
+import { Reviews } from "@/components/home/Reviews";
 import { SaleBanner } from "@/components/home/SaleBanner";
-import { contentSource, currentSale, pick, sectionCards } from "@/content/source";
+import { Showroom } from "@/components/home/Showroom";
+import { contentSource, currentSale, pick } from "@/content/source";
 import type { Image } from "@/content/schema";
 import type { HomeSection } from "@/content/sections";
 import type { Locale } from "@/i18n/locales";
 import { pageLocale } from "@/i18n/segment";
+import { getNavCategories, sectionCards } from "@/lib/catalog/navigation";
 import { formatDay } from "@/lib/dates";
 import { paths } from "@/lib/routes";
 import { alternates } from "@/lib/seo";
@@ -40,9 +46,10 @@ export default async function HomePage({ params }: Props) {
   // an ended sale is gone from 00:00 the next day, Egypt time (FR-029), never served from a copy
   // drawn before.
   await connection();
-  const [home, tree, t, header] = await Promise.all([
+  const [home, site, tree, t, header] = await Promise.all([
     contentSource.getHomeContent(),
-    contentSource.getNavCategories(locale),
+    contentSource.getSiteContent(),
+    getNavCategories(locale),
     getTranslations({ locale, namespace: "home" }),
     getTranslations({ locale, namespace: "header" }),
   ]);
@@ -97,6 +104,23 @@ export default async function HomePage({ params }: Props) {
           href: product.href,
         }))}
       />
+      <MadeToMeasure
+        image={photo(home.madeToMeasure.image, locale)}
+        line={pick(home.madeToMeasure.line, locale)}
+      />
+      <DesignerSpread
+        image={photo(home.designer.image, locale)}
+        quote={pick(home.designer.quote, locale)}
+        by={pick(home.designer.by, locale)}
+        text={pick(home.designer.text, locale)}
+      />
+      <Showroom
+        line={pick(home.showroom.line, locale)}
+        image={photo(home.showroom.image, locale)}
+        address={site.showroom.address && pick(site.showroom.address, locale)}
+        hours={site.showroom.hours && pick(site.showroom.hours, locale)}
+      />
+      <Reviews reviews={home.reviews} />
     </>
   );
 }

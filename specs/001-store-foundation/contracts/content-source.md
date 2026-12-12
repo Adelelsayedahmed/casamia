@@ -20,9 +20,11 @@ type PaymentBadge = "visa" | "mastercard" | "meeza" | "applepay" | "valu"
 interface SiteContent {
   topBar: { saleLine: Localized | null; lines: Localized[] }
   headerLinks: Link[]               // after the category words: Made to measure, Showroom, Sale
+                                    // ("/#made-to-measure", "/#showroom" until their pages exist)
   helpLinks: Link[]                 // footer Help column
-  footerShopLinks: Link[]           // after the groups in the footer Shop column: Sale
+  footerShopLinks: Link[]           // after the groups in the footer More column: Sale
   contact: { whatsapp: string; instagram: string }   // digits with country code / handle; "" hides
+  showroom: { address: Localized | null; hours: Localized | null } // null leaves it out; a line break ("\n") splits it
   newsletterLine: Localized
   paymentBadges: PaymentBadge[]     // shown in this order; empty hides the row's badges
 }
@@ -35,7 +37,12 @@ interface HomeContent {
     endDate: string | null            // "YYYY-MM-DD", Egypt time; null = no end date (FR-029)
   } | null
   pickedForYou: { name: Localized; material: Localized; priceEgp: number; image: Img; href: string }[]
-  reviews: { name: string; text: string; lang: Locale }[]   // placeholders in 001
+  // Phase 5 (Adel, 11 Dec 2026, docs/content-model.md): the made-to-measure banner, the designer
+  // spread and the showroom's line and photo. Their headings and buttons are in messages.
+  madeToMeasure: { image: Img; line: Localized }
+  designer: { image: Img; quote: Localized; by: Localized; text: Localized }
+  showroom: { image: Img; line: Localized }
+  reviews: { name: string; text: string; lang: Locale }[]   // placeholders in 001, which say so
 }
 
 interface ContentSource {
@@ -49,10 +56,10 @@ Rules:
   (`pick(localized, locale)`); a section never reads the other language.
 - `priceEgp` is an integer number of pounds; formatting happens only in the price formatter
   (FR-019), which has 100% coverage.
-- Until phase 5, categories and collections for the homepage cards and navigation also come from
-  this file (`categories` key, same `NavCategory` shape as `contracts/store-api.md`). Phase 5
-  deletes that key and reads them from the backend; after phase 5 the storefront has no category
-  list of its own (FR-042).
+- Categories are not content: since phase 5 the homepage cards and the navigation read them from
+  the backend (`src/lib/catalog/navigation.ts`, `contracts/store-api.md`). The `categories` key that
+  held them until then is gone, and the storefront has no category list of its own (FR-042; a
+  source scan test, `src/content/no-categories.test.ts`, keeps it that way).
 - Copy that is fixed in code (headings, button labels, form messages) lives in
   `messages/en.json` and `messages/ar.json`, not here. Which items are admin-editable is recorded
   in `docs/content-model.md`.

@@ -4,8 +4,6 @@ import { render } from "@testing-library/react";
 import { PathnameContext } from "next/dist/shared/lib/hooks-client-context.shared-runtime.js";
 import { NextIntlClientProvider } from "next-intl";
 import type { ReactElement } from "react";
-import { categories as categoryContent } from "@/content/home";
-import { toNavCategories } from "@/content/source";
 import type { Locale } from "@/i18n/locales";
 import ar from "@/messages/ar.json";
 import en from "@/messages/en.json";
@@ -20,11 +18,6 @@ export function renderIn(locale: Locale, ui: ReactElement, pathname = `/${locale
       </NextIntlClientProvider>
     </PathnameContext.Provider>,
   );
-}
-
-/** The starting categories as the header and footer get them. */
-export function navCategories(locale: Locale) {
-  return toNavCategories(categoryContent, locale);
 }
 
 /** Pretends the visitor's device asks for reduced motion (or not), via matchMedia. */

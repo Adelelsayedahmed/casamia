@@ -99,6 +99,10 @@ jobs:
           AUTH_CORS: http://localhost:9000
           # The storefront's address for canonical and hreflang links (apps/storefront/.env.example).
           SITE_URL: http://localhost:3000
+          # The storefront refuses to start without its backend settings. Throwaway values: the
+          # build reads no categories (the pages are drawn for each visit).
+          MEDUSA_BACKEND_URL: http://localhost:9000
+          MEDUSA_PUBLISHABLE_KEY: pk_ci_build_only
 
       - name: Upload coverage reports
         if: always()
@@ -113,11 +117,41 @@ jobs:
           retention-days: 14
 
   # The storefront in a real browser (T066 to T068): built, then served with `next start`, in
-  # English and Arabic at 375, 768, 1440 and 2560 px, with axe accessibility checks.
+  # English and Arabic at 375, 768, 1440 and 2560 px, with axe accessibility checks. Since phase 5
+  # the categories come from the backend (T157), so the job runs a seeded backend with the
+  # placeholder catalogue, and the catalogue tests add a room through its Admin API.
   e2e:
     name: e2e
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16.16-alpine
+        env:
+          POSTGRES_USER: casamia
+          POSTGRES_PASSWORD: casamia
+          POSTGRES_DB: casamia
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U casamia -d casamia"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    # The backend's settings (apps/backend/.env.example), with values for this job only. No
+    # REDIS_URL: the backend keeps its events and cache in memory. No S3_*: photos go to its
+    # local file storage, served at PHOTO_URL.
+    env:
+      DATABASE_URL: postgres://casamia:casamia@localhost:5432/casamia
+      JWT_SECRET: ci-e2e-only
+      COOKIE_SECRET: ci-e2e-only
+      STORE_CORS: http://localhost:3200
+      ADMIN_CORS: http://localhost:9000
+      AUTH_CORS: http://localhost:9000
+      ADMIN_EMAIL: owner@casamia.test
+      ADMIN_PASSWORD: ci-e2e-only-password
+      MEDUSA_BACKEND_URL: http://localhost:9000
+      PHOTO_URL: http://localhost:9000/static
     steps:
       - name: Check out
         uses: actions/checkout@v7
@@ -159,6 +193,22 @@ jobs:
         if: steps.playwright-cache.outputs.cache-hit == 'true'
         run: pnpm --filter @casamia/storefront exec playwright install-deps chromium
 
+      - name: Set up the backend's database
+        run: pnpm --filter @casamia/backend exec medusa db:migrate
+
+      # The seed prints the storefront's publishable key; the later steps read it from GITHUB_ENV.
+      - name: Seed the backend and load the placeholder catalogue
+        run: |
+          key="$(pnpm --filter @casamia/backend seed | grep -o 'MEDUSA_PUBLISHABLE_KEY=pk_[A-Za-z0-9]*' | cut -d= -f2)"
+          test -n "$key"
+          echo "MEDUSA_PUBLISHABLE_KEY=$key" >> "$GITHUB_ENV"
+          pnpm --filter @casamia/backend placeholder-catalogue
+
+      - name: Start the backend
+        run: |
+          nohup pnpm --filter @casamia/backend dev > backend.log 2>&1 &
+          timeout 180 bash -c 'until curl -sf http://localhost:9000/health > /dev/null; do sleep 2; done'
+
       - name: Build the storefront
         run: pnpm --filter @casamia/storefront build
         env:
@@ -166,7 +216,7 @@ jobs:
 
       # T114, SC-003: the homepage's largest paint on a throttled phone, as its own step so a slow
       # homepage shows up by name. It runs on its own, one language after the other (the speed
-      # projects in playwright.config.ts); the step after it runs every other browser test.
+      # projects in playwright.config.ts); the steps after it run the other browser tests.
       - name: Check the homepage's largest paint (LCP under 2.5 s)
         run: pnpm --filter @casamia/storefront test:e2e --project=speed-en --project=speed-ar
         env:
@@ -178,10 +228,28 @@ jobs:
         env:
           CI: "true"
 
-      - name: Upload the Playwright report
+      # The quiet error page (errors.spec.ts) on a storefront of its own, English then Arabic: both
+      # use port 3203, and --no-deps would run the two projects side by side.
+      - name: Run the error page tests
+        run: |
+          pnpm --filter @casamia/storefront test:e2e --project=errors-en --no-deps
+          pnpm --filter @casamia/storefront test:e2e --project=errors-ar --no-deps
+        env:
+          CI: "true"
+
+      # T144: a room added through the Admin API reaches the site; with the backend stopped the
+      # site shows its saved copy, or leaves the category cards and links out. Runs last.
+      - name: Run the catalogue tests against the backend
+        run: pnpm --filter @casamia/storefront test:e2e --project=catalogue --no-deps
+        env:
+          CI: "true"
+
+      - name: Upload the Playwright report and the backend's log
         if: failure()
         uses: actions/upload-artifact@v7
         with:
           name: playwright-report
-          path: apps/storefront/playwright-report/
+          path: |
+            apps/storefront/playwright-report/
+            backend.log
           retention-days: 14

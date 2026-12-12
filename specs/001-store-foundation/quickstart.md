@@ -65,12 +65,28 @@ reduced motion stops every movement; LCP check passes. Adel approves each sectio
 ## Phase 5: homepage part 2 and backend connection
 
 ```bash
+pnpm --filter backend exec medusa db:migrate          # adds the category photo table and link
+pnpm --filter backend seed                              # prints MEDUSA_PUBLISHABLE_KEY
+pnpm --filter backend placeholder-catalogue             # photos, captions, Arabic text, sections
+# apps/storefront/.env.local: MEDUSA_BACKEND_URL=http://localhost:9000,
+# MEDUSA_PUBLISHABLE_KEY=<from the seed>, PHOTO_URL=http://localhost:9000/static
 pnpm --filter backend dev & pnpm --filter storefront dev
+# The catalogue browser tests, against the running backend, with the owner's sign-in from
+# apps/backend/.env and the two backend settings above:
+ADMIN_EMAIL=… ADMIN_PASSWORD=… MEDUSA_BACKEND_URL=… MEDUSA_PUBLISHABLE_KEY=… \
+  pnpm --filter storefront test:e2e --project=catalogue --no-deps
 ```
 
+The placeholder catalogue can run again without duplicates: it only fills in what is missing or
+empty. So it also brings back categories, photos, captions and sections removed in the admin; run
+it on a database the owner already uses only on purpose. Its photos are placeholders
+(`design/PHOTO-SOURCES.md`).
+
 Expect: booking drawer validation and thank-you (no network request); showroom; reviews hidden
-with none. Create a room in the admin, give it a photo and a homepage section → it appears on the
-homepage, in the nav and footer within 5 minutes (both languages). Stop the backend: the page
+with none. Create a room in the admin (Categories → Create, placed under Furniture; its Arabic
+name and caption in Settings → Translations), give it a photo and a homepage section in the
+"Photo and homepage" panel on its page → it appears on the homepage, in the nav and footer within
+5 minutes (both languages). Stop the backend: the page
 still renders from the saved copy; restart the storefront with the backend still stopped: the
 category cards and links are left out and every other section shows; one log line per outage.
 

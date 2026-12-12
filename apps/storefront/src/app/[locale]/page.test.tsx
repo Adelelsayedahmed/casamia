@@ -3,11 +3,12 @@ import { readFileSync } from "node:fs";
 import { PathnameContext } from "next/dist/shared/lib/hooks-client-context.shared-runtime.js";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { backendEnv, storeApi } from "@/test/categories";
 import { contentSource } from "@/content/source";
 import LocaleLayout from "./layout";
 import HomePage from "./page";
 
-// T101, FR-027 to FR-031, FR-037: the homepage's sections in Adel's order, every photo described
+// T101, T133, FR-027 to FR-037: the homepage's sections in Adel's order, every photo described
 // in both languages, prices in the page's language, and the sale gone from Egypt midnight after
 // its end date (FR-029).
 const params = (locale: string) => ({ params: Promise.resolve({ locale }) });
@@ -31,18 +32,22 @@ async function home(locale: "en" | "ar") {
 
 beforeEach(() => {
   vi.stubEnv("SITE_URL", "https://staging.casamia.example/");
+  for (const [name, value] of Object.entries(backendEnv)) vi.stubEnv(name, value);
+  vi.stubGlobal("fetch", storeApi);
 });
 afterEach(() => {
   vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
 });
 
-/** The homepage's sections as docs/homepage-design.md "Homepage part 1" lists them. */
+/** The homepage's sections as docs/homepage-design.md lists them ("The whole page, in order"). */
 function documentedOrder(): string[] {
   const doc = readFileSync(
     new URL("../../../../../docs/homepage-design.md", import.meta.url),
     "utf8",
   );
-  const line = /\*\*Order\*\*: ([^;]+);/.exec(doc.replace(/\n\s+/g, " "))?.[1] ?? "";
+  const line =
+    /\*\*The whole page, in order\*\*: ([^;]+);/.exec(doc.replace(/\n\s+/g, " "))?.[1] ?? "";
   const keys: Record<string, string> = {
     hero: "hero",
     "sale banner": "sale",
@@ -52,6 +57,10 @@ function documentedOrder(): string[] {
     "For the table": "table",
     "Textiles & Decor": "textiles_decor",
     "Picked for you": "picked",
+    "Made to measure": "made_to_measure",
+    "designer spread": "designer",
+    showroom: "showroom",
+    reviews: "reviews",
   };
   return line.split(", ").flatMap((name) => (name in keys ? [keys[name] as string] : []));
 }
@@ -70,6 +79,10 @@ describe("homepage", () => {
       "table",
       "textiles_decor",
       "picked",
+      "made_to_measure",
+      "designer",
+      "showroom",
+      "reviews",
     ]);
     expect(sections(await home("en"))).toEqual(order);
     expect(sections(await home("ar"))).toEqual(order);

@@ -9,6 +9,7 @@ import { SiteShell } from "@/components/layout/SiteShell";
 import { contentSource, currentSiteContent } from "@/content/source";
 import { locales } from "@/i18n/locales";
 import { frameLocale } from "@/i18n/segment";
+import { getNavCategories } from "@/lib/catalog/navigation";
 import { readEnv } from "@/lib/env";
 import "../globals.css";
 
@@ -44,7 +45,7 @@ export default async function LocaleLayout({ children, params }: Props) {
     getTranslations({ locale, namespace: "a11y" }),
     contentSource.getSiteContent(),
     contentSource.getHomeContent(),
-    contentSource.getNavCategories(locale),
+    getNavCategories(locale),
   ]);
   const now = new Date();
   return (

@@ -16,6 +16,19 @@ and Arabic, with shop structure A (task T118), from the review page
 https://claude.ai/artifact/NgZKrUyccCaSZYc5ZP9DNp. Its test pictures and new Arabic text were
 approved the same day (T115, T116).
 
+Homepage part 2's test pictures (Made to measure, Designer, Showroom, Reviews and the open booking
+drawer, at 375 and 1440 px in English and Arabic: 20 pictures) were approved by Adel on 12 Dec
+2026, from the review page https://claude.ai/artifact/LHgBPijZvqVxhfo24uF6pE#page-newpictures.
+The same day he approved the updated English Picked for you picture at 375 px, whose bottom edge
+now shows the Made to measure section that follows it
+(https://claude.ai/artifact/LHgBPijZvqVxhfo24uF6pE#page-picture).
+
+The whole homepage (parts 1 and 2 with the shell) was approved by Adel on 12 Dec 2026, on the
+desktop and on his phone in English and Arabic, from the running review site (task T167, spec
+SC-013). Any wording change in either language can come later; one is already known: the
+designer section's Arabic says both مصممتنا (photo text) and مصممنا (paragraph, showroom line),
+kept as it is for now (T136).
+
 ## Taste rules (from Adel's feedback)
 
 - Quiet luxury, "very very elegant", airy: lots of white space, little text, large photos.
@@ -194,13 +207,69 @@ Samples: https://claude.ai/artifact/6XYFzkGMUUpUQG48h7XdDu (task T092). Adel pic
   one photo) the shade is longer and softer: it fades out 56 px below the header. A browser test
   measures each word on its own on every hero photo, at 8 screen sizes from 375 to 2560 px.
 
+## Homepage part 2 (Adel, 11 Dec 2026, from design samples)
+
+Samples: https://claude.ai/artifact/Ly6wo42MuQBn63Hs3fhMGQ (task T119). Adel picked:
+
+- **The whole page, in order**: hero, sale banner, Rooms, Mattresses banner, Storage, For the
+  table, Textiles & Decor, Picked for you, Made to measure, designer spread, showroom, reviews;
+  then the footer (part 1's order, then part 2's, as Adel set them on 5 and 6 Dec 2026).
+
+- **Made to measure, the designer spread, the booking drawer and the showroom: as in the mockup**
+  (A), with small fixes that keep the look: the designer's text says "made-to-measure piece"
+  (the header word) instead of "bespoke piece"; a missing name, a wrong mobile or a wrong email
+  gets a short message under its field in the visitor's language (the mockup only turned the line
+  red); in Arabic the drawer opens from the left; focus stays inside the drawer and Escape closes
+  it; the second day offered and 15:00 are picked to start with, as in the mockup, so a visitor
+  only types a name and a mobile.
+- **Mobile from outside Egypt: a country code list (C)** (Adel, 12 Dec 2026): the "+20" before
+  the mobile field gets a small arrow and opens the device's own list of countries, Egypt first
+  and picked, then a short list, then "Other countries", which loads every other country by
+  name when it is picked and opens the list again where the browser allows it. The field itself
+  keeps digits only, as they are typed or pasted (A).
+  The countries are in `docs/decisions.md`.
+- **Reviews: one at a time, centred (A)**: one large serif quote, the name or initials under it,
+  then a "01 / 03" counter with Previous and Next. Nothing moves by itself; with one review there
+  are no buttons; with none the section is hidden. An Arabic review reads right to left on the
+  English site too. The placeholder reviews say they are placeholders (reviews are never invented)
+  until approved reviews from verified buyers arrive with the catalogue (feature 002).
+- **Links (A)**: the header's "Made to measure" and "Showroom", the footer's "Made to measure" and
+  its Contact "Showroom" link scroll to the homepage's Made to measure and showroom sections until
+  those pages exist.
+- **Categories from the admin (phase 5)**: the card sections, the menus and the footer show the
+  categories as the owner sets them in the admin (name, Arabic name, caption, photo, homepage
+  section, order); a section with no category marked for it is left out. With the backend down
+  the site shows its last saved copy; with none, the category cards, menus and footer columns are
+  left out and every other section shows. Until then the placeholder catalogue fills them in with
+  the placeholder photos (`design/PHOTO-SOURCES.md`).
+
+**Improvements over the mockup (phase 5)**, each keeping the look:
+
+- A missing name, a wrong mobile or a wrong email gets a short message under its field, in the
+  visitor's language (the mockup only turned the line red).
+- The mobile field accepts the ways people type a number: a leading 0, +20 or 0020, spaces or
+  dashes, and Arabic digits.
+- In Arabic the drawer opens from the left; focus stays inside the drawer and Escape closes it.
+- The designer's text says "made-to-measure piece", the header's word, instead of "bespoke piece".
+- The quote marks follow the language: “ ” in English, « » in Arabic.
+- The placeholder reviews say they are placeholders, so no review is ever invented.
+- After the code review of 12 Dec 2026 (Adel's picks in `docs/decisions.md`):
+  - On a tablet, the first tap on Furniture or another group opens its room cards; a second tap,
+    or the panel's "All" link, follows the link (the mockup's menu opened only on mouse hover).
+  - Escape still closes the phone menu and the booking drawer after a click on their text.
+  - The room photos in the menu do not grow on hover when the visitor asks for reduced motion.
+  - A page that fails shows a quiet error page like the 404, with "Try again" and a link home,
+    in the visitor's language (2A); the mockup had none.
+  - The browser tab and a phone's home screen show a serif "C" until the logo arrives (3A).
+
 ## Booking drawer
 
 Opens from the right on any "Book a free consultation" link. Title "Book a free consultation",
 sub "100% free, with no commitment. About one hour with our designer." Questions: Where shall we
 meet? (At the showroom / In your home / By video call); What are you planning? (One piece / A
 room / A whole home); Choose a day + time (11:00, 13:00, 15:00, 17:00, 19:00); Your details (Full
-name, Mobile with +20, Email optional, Anything we should know?). Button "Request appointment",
+name, Mobile with a country code list that starts on +20, Email optional, Anything we should
+know?). Button "Request appointment",
 note "We call you within a day to confirm. The consultation is free, there is nothing to pay."
 Then a "Thank you" state. In the mockup it sends nothing; in the real build it creates a booking in
 the admin.

@@ -28,7 +28,7 @@ typescript-eslint and Medusa's CLI need 6 (R3).
 
 **Primary Dependencies**:
 - Storefront: Next.js 16.5.0 (App Router, `proxy.ts`), React 19.3.1, next-intl 4.16.3,
-  Tailwind CSS 4.3.5, zod 4.6.7.
+  Tailwind CSS 4.3.5, zod 4.6.7, libphonenumber-js 1.13.18 (country codes, Adel, 12 Dec 2026).
 - Backend: Medusa 2.23.2 (framework, CLI, js-sdk, Translation Module, Redis modules, S3 file
   provider).
 - Tooling: pnpm 12.26.0, ESLint 10.16.0, typescript-eslint 8.74.0, eslint-plugin-rtl-friendly
@@ -160,7 +160,7 @@ apps/storefront/               # Next.js 16.5
 │   │   ├── catalog/           # navigation.ts: Store API reader, TTL + last-good copy + log-once
 │   │   ├── format/price.ts    # EGP formatter (100% coverage)
 │   │   ├── dates.ts           # Egypt-time day logic: sale end, booking days
-│   │   ├── phone.ts           # Egyptian mobile normalise/validate
+│   │   ├── phone.ts           # mobile normalise/validate (Egypt, other countries), country code list
 │   │   ├── routes.ts          # built pages vs coming-soon
 │   │   └── env.ts             # validated settings
 │   └── messages/              # en.json, ar.json

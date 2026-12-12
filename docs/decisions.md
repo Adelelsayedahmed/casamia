@@ -71,6 +71,27 @@ https://claude.ai/artifact/C3JezLWdkYDPMrnc37cR4A). Details in `docs/homepage-de
   "Shop Zamalek" (A). This covers the header menus too.
 - The Mattresses banner photo is cropped at its centre (A).
 
+## Choices after the code review of 12 Dec 2026 (Adel, 12 Dec 2026)
+
+Picked from samples: https://claude.ai/artifact/EKspR6uBd9UWcmfbfwnEMB.
+
+- Top bar: no change. Its lines keep rotating every 4.5 s with no pause control, and with reduced
+  motion only the first line shows (review C2; a known gap against WCAG 2.2.2, accepted for now).
+- A page that fails shows an error page like the 404: inside the header and footer, with "Try
+  again" and the link home, in the page's language (A). When the frame itself fails (an invalid
+  setting), a quiet page with the wordmark, the message and "Try again" (review C4).
+- Browser tab and phone home-screen icon: a light serif "C" (Cormorant Garamond, ink on paper)
+  until the logo exists (A). The files are `apps/storefront/src/app/favicon.ico` and
+  `apple-icon.png`; the logo replaces both.
+- Placeholder product names (Zamalek, Maadi, Heliopolis): no change; they are placeholders until
+  the real products of feature 002 (review C15).
+- Photo addresses: the full address stays in `category_image.url` (A, no data-model change). The
+  final media address (for example `media.` plus the domain) is set before the first real photo
+  is uploaded (T214). Should the host ever change, one update rewrites them:
+  `UPDATE category_image SET url = replace(url, '<old host>', '<new host>') WHERE url LIKE '<old host>%';`
+- A deleted category's photo file is deleted from storage with it (C). A database backup restored
+  later brings the category back with a broken photo, which the owner uploads again (review C6).
+
 ## Stack
 
 - Monorepo: `apps/storefront` (Next.js 16.5, App Router), `apps/backend` (Medusa 2.23.2),
@@ -78,6 +99,8 @@ https://claude.ai/artifact/C3JezLWdkYDPMrnc37cR4A). Details in `docs/homepage-de
 - PostgreSQL 16, Redis 7. Tailwind CSS 4. Node 24 LTS, pinned to 24.23.0 (Adel, 5 Dec 2026;
   Node 22 loses support on 30 Apr 2027). Medusa needs Node ≥ 22.22.
 - TypeScript 6.0.3 (not 7: typescript-eslint and Medusa's CLI need 6).
+- `libphonenumber-js` 1.13.18 in the storefront (Adel, 12 Dec 2026): the country codes of the
+  booking drawer's list. Loaded only when a visitor picks "Other countries".
 - Tests: Vitest in the storefront and packages, Jest in the backend (Medusa's test runners need
   it), Playwright + axe end to end (Adel, 5 Dec 2026).
 - Browser tests (Adel, 11 Dec 2026, after samples:
@@ -147,6 +170,24 @@ https://claude.ai/artifact/C3JezLWdkYDPMrnc37cR4A). Details in `docs/homepage-de
   shows a thank-you but saves and sends nothing. It becomes fully working (sign-ups saved, emails
   sent) in the first feature that adds email sending, currently 003.
 - Free design consultation booking (showroom, home or video), handled in the admin.
+- The booking drawer's mobile takes numbers from outside Egypt (Adel, 12 Dec 2026): the "+20"
+  before the field is a country code list, Egypt first and picked, then Saudi Arabia, the UAE,
+  Kuwait, Qatar, Bahrain, Oman, Jordan, Lebanon, the UK, the USA, Canada, Germany, France and
+  Italy, then "Other countries". Picking it loads every other country, on demand, and lists them
+  by name under "Other countries" (first approved as "Another country", a place to type the code;
+  Adel changed it the same day). Their codes come from the `libphonenumber-js` library; the names
+  are the browser's own. Egyptian numbers keep their own check; a number from another country is
+  checked by its length: 8 to 15 digits with the country code, and a length its own country uses
+  (Adel, 12 Dec 2026; Saudi Arabia's 9 digits, not 6 or 12). The countries' lengths come from the
+  same library, loaded when a number from outside Egypt is sent; they cover every kind of number
+  in the country, not only mobiles. The field takes no more digits than a number can have (Adel,
+  12 Dec 2026): 10 for Egypt, plus what people write before them (the 0 they dial, 20, 0020), and
+  the longest number of another country once it is picked. The field keeps digits only (Adel, 12
+  Dec 2026, option A): letters, symbols, spaces and "+" are dropped as they are typed or pasted,
+  Arabic digits become Western ones, and phones show the number keypad; the country code comes
+  from the list. A wrong number gets one message for every country, Egypt included: "Please enter
+  a valid mobile number." (Adel, 12 Dec 2026). Whether checkout takes foreign mobiles is a
+  question for feature 003.
 
 ## Delivery
 
@@ -176,6 +217,13 @@ https://claude.ai/artifact/C3JezLWdkYDPMrnc37cR4A). Details in `docs/homepage-de
     categories of the rooms they belong to: Bookcases in Living, Shoe cabinets in Entrance
     (shop structure A, 11 Dec 2026; was children of Storage).
   - Governorate Arabic names and ISO codes are stored in the service zones' metadata.
+  - The photo panel sits on the category's page in the admin, at the top of the right column,
+    beside the category's details (Adel, 12 Dec 2026, option A of
+    https://claude.ai/artifact/LHgBPijZvqVxhfo24uF6pE).
+- Placeholder categories (Adel, 12 Dec 2026): the categories keep the placeholder photos,
+  captions, Arabic names and homepage sections that the placeholder catalogue script loads
+  (`pnpm --filter backend placeholder-catalogue`), with the 11 child categories of shop structure
+  A, until Casamia's own photoshoot; the owner changes any of them in the admin.
 - Data structures review before phase 5 (Adel, 11 Dec 2026, https://claude.ai/artifact/AyqcFJemL9RoiCJDSEkM4M):
   the data model stays as approved on 5 Dec, with the photo's alt text as two fields (English,
   Arabic). Collections (reading them, their photo link, order and visibility) and the "N pieces"

@@ -13,6 +13,18 @@ const required: Env = {
 
 const resolves = (env: Env) => buildMedusaConfig(env).modules.map((m) => m.resolve);
 
+const CATEGORY_MEDIA = "./src/modules/category-media";
+
+// Cloudflare R2 through Medusa's S3 file provider (D2, contracts/environment.md).
+const s3: Env = {
+  S3_ENDPOINT: "https://account-id.r2.cloudflarestorage.com",
+  S3_BUCKET: "casamia-files",
+  S3_REGION: "auto",
+  S3_ACCESS_KEY_ID: "access-key-id",
+  S3_SECRET_ACCESS_KEY: "secret-access-key",
+  S3_FILE_URL: "https://files.example.test",
+};
+
 describe("buildMedusaConfig", () => {
   it("passes the required settings through to Medusa", () => {
     const { projectConfig } = buildMedusaConfig(required);
@@ -49,6 +61,7 @@ describe("buildMedusaConfig", () => {
         "@medusajs/medusa/event-bus-redis",
         "@medusajs/medusa/workflow-engine-redis",
         "@medusajs/medusa/locking",
+        CATEGORY_MEDIA,
       ]);
     });
 
@@ -72,8 +85,8 @@ describe("buildMedusaConfig", () => {
   });
 
   it("registers none of them without REDIS_URL, so Medusa uses its in-memory modules", () => {
-    expect(resolves(required)).toEqual([]);
-    expect(resolves({ ...required, REDIS_URL: "" })).toEqual([]);
+    expect(resolves(required)).toEqual([CATEGORY_MEDIA]);
+    expect(resolves({ ...required, REDIS_URL: "" })).toEqual([CATEGORY_MEDIA]);
     expect(buildMedusaConfig(required).projectConfig.redisUrl).toBeUndefined();
   });
 
@@ -116,6 +129,58 @@ describe("buildMedusaConfig", () => {
     expect(() => buildMedusaConfig({ ...required, ADMIN_DISABLED: value })).toThrow(
       `ADMIN_DISABLED must be true or false (got "${value}")`,
     );
+  });
+
+  it("registers the category photo module (D2)", () => {
+    expect(resolves(required)).toContain(CATEGORY_MEDIA);
+    expect(resolves({ ...required, ...s3 })).toContain(CATEGORY_MEDIA);
+  });
+
+  describe("file storage", () => {
+    it("stores files in the S3 bucket (R2) when every S3 setting is given", () => {
+      const file = buildMedusaConfig({ ...required, ...s3 }).modules.find(
+        (m) => m.resolve === "@medusajs/medusa/file",
+      );
+      expect(file?.options).toEqual({
+        providers: [
+          {
+            resolve: "@medusajs/medusa/file-s3",
+            id: "s3",
+            options: {
+              endpoint: "https://account-id.r2.cloudflarestorage.com",
+              bucket: "casamia-files",
+              region: "auto",
+              access_key_id: "access-key-id",
+              secret_access_key: "secret-access-key",
+              file_url: "https://files.example.test",
+              // R2 serves the bucket from its public address; it keeps no per-file permissions.
+              acl: false,
+            },
+          },
+        ],
+      });
+    });
+
+    it("keeps Medusa's local file storage when no S3 setting is given", () => {
+      expect(resolves(required)).not.toContain("@medusajs/medusa/file");
+      const blank = Object.fromEntries(Object.keys(s3).map((name) => [name, " "]));
+      expect(resolves({ ...required, ...blank })).not.toContain("@medusajs/medusa/file");
+    });
+
+    it.each(Object.keys(s3))("stops with a message naming %s when only it is missing", (name) => {
+      expect(() => buildMedusaConfig({ ...required, ...s3, [name]: undefined })).toThrow(
+        `S3 file storage needs every S3 setting; missing: ${name}.`,
+      );
+      expect(() => buildMedusaConfig({ ...required, ...s3, [name]: " " })).toThrow(
+        `missing: ${name}.`,
+      );
+    });
+
+    it("names every missing S3 setting at once", () => {
+      expect(() => buildMedusaConfig({ ...required, S3_BUCKET: "casamia-files" })).toThrow(
+        "missing: S3_ENDPOINT, S3_REGION, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY, S3_FILE_URL.",
+      );
+    });
   });
 
   it("serves the admin from MEDUSA_BACKEND_URL, or the same origin when unset", () => {

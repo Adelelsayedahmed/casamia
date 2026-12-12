@@ -7,7 +7,9 @@ loadEnv("test", process.cwd());
 
 /** @type {Record<string, string[]>} */
 const testMatchByType = {
-  unit: ["<rootDir>/src/**/__tests__/**/*.unit.spec.[jt]s"],
+  // The admin widgets' tests are .tsx and run in a browser-like page (jsdom), named in each file.
+  unit: ["<rootDir>/src/**/__tests__/**/*.unit.spec.[jt]s?(x)"],
+  "integration:modules": ["<rootDir>/src/modules/*/__tests__/**/*.spec.[jt]s"],
   "integration:http": ["<rootDir>/integration-tests/http/*.spec.[jt]s"],
 };
 
@@ -17,7 +19,12 @@ export default {
   transform: {
     "^.+\\.[jt]sx?$": [
       "@swc/jest",
-      { jsc: { parser: { syntax: "typescript", tsx: true, decorators: true } } },
+      {
+        jsc: {
+          parser: { syntax: "typescript", tsx: true, decorators: true },
+          transform: { react: { runtime: "automatic" } },
+        },
+      },
     ],
   },
   moduleFileExtensions: ["ts", "tsx", "js", "json"],

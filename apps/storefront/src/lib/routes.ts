@@ -12,7 +12,8 @@ export const paths = {
   privacy: "/privacy",
   terms: "/terms",
   sale: "/sale",
-  showroom: "/showroom",
+  /** The homepage's showroom section, until the showroom has a page (Adel, 11 Dec 2026). */
+  showroom: "/#showroom",
   /** Every piece (the shop page arrives with products, feature 002). */
   shop: "/shop",
   category: (handle: string) => `/c/${handle}`,

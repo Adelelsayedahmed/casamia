@@ -7,7 +7,7 @@
 import { useTranslations } from "next-intl";
 import { Link } from "@/components/ui/Link";
 import { Photo } from "@/components/ui/Photo";
-import type { NavCategory } from "@/content/source";
+import type { NavCategory } from "@/lib/catalog/navigation";
 import { paths } from "@/lib/routes";
 
 interface Props {

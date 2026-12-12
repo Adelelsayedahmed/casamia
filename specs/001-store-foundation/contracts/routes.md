@@ -29,9 +29,14 @@ Switching language: the switch links to the same path under the other locale and
 | `/robots.txt` | 7 | `Disallow: /` when `SITE_INDEXABLE=false` |
 
 Every internal link is built from one route list (`src/lib/routes.ts`): a page marked built
-links to itself; any other (category pages, Bespoke, Showroom, Sale, Search, Account, Bag,
+links to itself; any other (category pages, Made to measure, Showroom, Sale, Search, Account, Bag,
 Privacy, Terms, Help pages) links to `/{locale}/coming-soon`. A unit test walks the rendered
 homepage, header and footer and checks no link is dead (FR-026).
+
+A page that fails to draw shows the error page (`app/[locale]/error.tsx`): like the 404, inside
+the header and footer, with "Try again" and the link home. When the frame itself fails (an
+invalid server setting), `app/global-error.tsx` draws a quiet page of its own: the wordmark, the
+message and "Try again", in the address's language (Adel, 12 Dec 2026).
 
 ## Every response
 

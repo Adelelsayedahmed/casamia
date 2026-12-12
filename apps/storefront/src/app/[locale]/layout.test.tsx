@@ -3,6 +3,7 @@ import { PathnameContext } from "next/dist/shared/lib/hooks-client-context.share
 import type { ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { backendEnv, storeApi } from "@/test/categories";
 import ComingSoonPage, { generateMetadata as comingSoonMetadata } from "./coming-soon/page";
 import LocaleLayout, { generateMetadata, generateStaticParams } from "./layout";
 import NotFound from "./not-found";
@@ -33,9 +34,12 @@ function isNotFound(error: unknown) {
 beforeEach(() => {
   vi.stubEnv("SITE_URL", "https://staging.casamia.example/");
   vi.stubEnv("SITE_INDEXABLE", "false");
+  for (const [name, value] of Object.entries(backendEnv)) vi.stubEnv(name, value);
+  vi.stubGlobal("fetch", storeApi);
 });
 afterEach(() => {
   vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
 });
 
 describe("language layout", () => {

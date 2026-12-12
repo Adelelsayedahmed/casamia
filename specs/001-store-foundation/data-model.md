@@ -26,8 +26,8 @@ uses Medusa 2.23.2's own models.
 | Category | `ProductCategory` (product): `name`, `handle`, `description`, `rank`, `is_active`, `is_internal`, `parent_category_id`, `metadata` | see Categories below |
 | Collection | `ProductCollection` (product): `title`, `handle`, `metadata` | none seeded; the storefront reads them from feature 002 |
 | Owner account | `User` (user) + `AuthIdentity` with email/password provider (auth) | from `ADMIN_EMAIL` / `ADMIN_PASSWORD` |
-| Arabic text | `Translation` (translation, on by default since 2.22.7), locale `ar-EG` | Arabic names and captions of the starting categories (D1) |
-| Category photo | `CategoryImage` (custom module `category_media`, D2) | none seeded; added in the admin (collection photos from feature 002) |
+| Arabic text | `Translation` (translation, on by default since 2.22.7), locale `ar-EG` | Arabic names of the starting categories (D1); their Arabic captions come from the placeholder catalogue (`pnpm --filter backend placeholder-catalogue`) |
+| Category photo | `CategoryImage` (custom module `category_media`, D2) | none from the seed; the placeholder catalogue adds placeholder photos, captions and homepage sections; the owner changes them in the admin (collection photos from feature 002) |
 
 No shipping options or fees are created: the fee rule is not decided (decisions.md, Delivery).
 
@@ -90,6 +90,12 @@ Phase 5 links the photo to categories only; the collection link comes with colle
 feature 002. The alt text stays as two fields, `alt_en` and `alt_ar`, typed in the photo panel
 (Adel, 11 Dec 2026).
 
+Deleting a category soft-deletes its photo link and photo record (`deleteCascade`), and a
+subscriber (`apps/backend/src/subscribers/category-photo-file.ts`) deletes the photo's file from
+storage (Adel, 12 Dec 2026, option C): a backup restored later brings the category back with a
+broken photo. `url` keeps the full address (option A of the same day); the final media address is
+set before the first real upload (T214).
+
 ### D3. Homepage section, caption and order (phase 5)
 
 | Item | Option A (approved) | Option B |
@@ -136,7 +142,7 @@ A keeps "what a thing is" in categories and leaves collections for edits and cam
 
 | Entity | Fields | Where it lives in 001 |
 |---|---|---|
-| Homepage content | hero slides (photo, alt EN/AR, caption EN/AR); sale (photos, title, text, link, optional `endDate` as `YYYY-MM-DD`); top-bar lines; "Picked for you" products (name, material, price in EGP, photo, link); homepage reviews | `apps/storefront/src/content/home.ts` behind `ContentSource` (`contracts/content-source.md`) |
+| Homepage content | hero slides (photo, alt EN/AR, caption EN/AR); sale (photos, title, text, link, optional `endDate` as `YYYY-MM-DD`); top-bar lines; "Picked for you" products (name, material, price in EGP, photo, link); the made-to-measure banner (photo, line), the designer spread (photo, quote, who says it, text), the showroom (photo, line; its address and opening hours with the site's contact details); homepage reviews (Adel, 11 Dec 2026) | `apps/storefront/src/content/home.ts` behind `ContentSource` (`contracts/content-source.md`) |
 | Review (placeholder) | name or initials, text, language (`en` / `ar`) | content file |
 | Consultation request | place (`showroom` / `home` / `video`), plan (`piece` / `room` / `home`), day (`YYYY-MM-DD`), time (`11:00` … `19:00`), full name, mobile (E.164), optional email, note | form state only; nothing sent |
 | Newsletter sign-up | email, locale | form state only; nothing sent |
@@ -150,5 +156,7 @@ A keeps "what a thing is" in categories and leaves collections for edits and cam
 - **Saved catalogue copy**: `none` → `fresh` (success, < 5 min) → `stale` (after 5 min; the next
   request refetches, waiting at most 2.5 s) → `fresh` on success. On failure the copy stays
   `stale` and is served, or stays `none` and the sections leave their cards out. A failure is
-  logged once, then not again until a success.
+  logged once, then not again until a success. While the backend is failing, requests do not
+  wait for it: they get the stale copy (or none) at once, and one request at a time per language
+  checks whether it is back (review of 12 Dec 2026, finding 2).
 - **Booking drawer**: `closed` → `open` → `submitted` (thank-you) → `closed`.

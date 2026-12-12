@@ -18,7 +18,7 @@ Everything is TypeScript, so one language covers the storefront, the backend and
 | Layer | Choice | Version | Why | Status |
 |---|---|---|---|---|
 | Storefront | [Next.js](https://nextjs.org/blog) (App Router, React Server Components) | 16.5 (released 2 Dec 2026) | Server-rendered pages for SEO, built-in image optimisation, Arabic/English routing | Agreed |
-| Commerce backend | [Medusa](https://github.com/medusajs/medusa/releases) | 2.23.1 (26 Nov 2026) | Open source, products, variants, carts, orders, admin dashboard, and custom modules for the made-to-order flow | Agreed |
+| Commerce backend | [Medusa](https://github.com/medusajs/medusa/releases) | 2.23.2 | Open source, products, variants, carts, orders, admin dashboard, and custom modules for the made-to-order flow | Agreed |
 | Database | PostgreSQL | 16 or newer | Required by Medusa | Agreed |
 | Cache and job queue | Redis | 7 | Medusa uses it for events, workflows and scheduled jobs in production | Recommended |
 | Payments | [Paymob](https://developers.paymob.com/paymob-docs) Intention API, Unified Checkout, Payment Links | current | Cards, Meeza, Apple Pay, wallets, valU and other installments. No Medusa plugin exists, so we write a small Medusa payment provider | Agreed |

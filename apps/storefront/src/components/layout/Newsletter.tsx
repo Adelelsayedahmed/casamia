@@ -3,8 +3,7 @@
 // you; nothing is sent or saved until the first feature that sends email.
 import { useTranslations } from "next-intl";
 import { type SyntheticEvent, useId, useState } from "react";
-
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+import { isEmail } from "@/lib/email";
 
 type State = "idle" | "empty" | "invalid" | "thanks";
 
@@ -17,7 +16,7 @@ export function Newsletter({ line }: { line: string }) {
     event.preventDefault();
     const input = event.currentTarget.elements.namedItem("email") as HTMLInputElement;
     const email = input.value.trim();
-    setState(email === "" ? "empty" : EMAIL.test(email) ? "thanks" : "invalid");
+    setState(email === "" ? "empty" : isEmail(email) ? "thanks" : "invalid");
   }
 
   const error = state === "empty" || state === "invalid";

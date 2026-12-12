@@ -10,19 +10,32 @@ Phases 2 and 5. The storefront talks only to the Store API (constitution I), thr
   answers 400/401 (FR-009, tested in phase 2).
 - Header `x-medusa-locale: en-US` or `ar-EG` (D1). Missing translations come back in
   English.
-- Timeout 2.5 s per call; a timeout counts as "backend down" (research R11).
+- Timeout 2.5 s per call; a timeout counts as "backend down" (research R11). While the backend
+  is down, visits do not wait for it; one call at a time checks whether it is back.
 - Every response is validated with a zod schema; an invalid response counts as a failure.
 
 ## Categories
 
 `GET /store/product-categories`
 
-Query: `fields=id,name,handle,description,rank,parent_category_id,metadata,*category_children`
-(+ the photo relation from `category_media`, D2). With a `fields` list, Medusa returns the children
-only when `*category_children` is in it (found in phase 2), `include_descendants_tree=true`, `parent_category_id=null`, `limit=100`.
+Query: `fields=id,name,handle,description,rank,parent_category_id,metadata,category_image.url,category_image.alt_en,category_image.alt_ar`, `limit=100`, `offset`, `order=id`.
+The answer's `count` (every category the Store API shows) is required. The storefront asks for the
+next page (`offset` 100, 200, …) until it has `count` categories or a page comes back empty; the
+id order keeps the pages from repeating or skipping a category. The 2.5 s limit covers every page
+together (review C5, 12 Dec 2026).
+Each category is checked on its own: one that does not match the shape below is left out, with the
+categories inside it, and logged; the rest are used. An answer whose list or `count` does not match
+counts as a failure.
+One flat list of every category the Store API shows (phase 5): the storefront builds the tree from
+`parent_category_id` and sorts by `rank` at each level; it does not trust response order. A
+category whose parent is missing (hidden or deleted in the admin) is left out with it, at any
+depth. The photo fields come from the `category_media` link (D2); Medusa's Store API answers only
+fields a route allows and drops others without an error, so `apps/backend/src/api/middlewares.ts`
+allows these three with Medusa's `allowFields` (mounted without `methods`, so it runs before
+Medusa's own field check).
 
 The Store API returns only active, non-internal categories, which gives FR-009's "active
-categories". The storefront sorts by `rank` at each level and does not trust response order.
+categories".
 
 Used shape after validation:
 

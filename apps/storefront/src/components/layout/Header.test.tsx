@@ -1,8 +1,9 @@
 import { act, fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
-import type { NavCategory } from "@/content/source";
-import { navCategories, renderIn } from "@/test/intl";
+import type { NavCategory } from "@/lib/catalog/navigation";
+import { navCategories } from "@/test/categories";
+import { renderIn } from "@/test/intl";
 import { Header, SOLID_AFTER } from "./Header";
 
 // T059, Header A and menu B (homepage-design.md): the shop words follow the admin's categories.
@@ -120,11 +121,43 @@ describe("Header", () => {
       "OutdoorLounge and dining",
     ]);
     expect(panel.querySelectorAll("img")).toHaveLength(5);
+    for (const img of panel.querySelectorAll("img")) {
+      // The photos grow on pointing only when motion is allowed (SC-007), as everywhere else.
+      expect(img.className.split(" ")).toContain("motion-safe:group-hover:scale-[1.03]");
+      expect(img.className.split(" ")).not.toContain("group-hover:scale-[1.03]");
+    }
     expect(
       within(mainNav()).getByRole("link", { name: "Furniture" }).getAttribute("aria-expanded"),
     ).toBe("true");
-    fireEvent.mouseLeave(mainNav());
+    fireEvent.pointerLeave(mainNav(), { pointerType: "touch" }); // the end of a tap
+    expect(screen.getByRole("region", { name: "Furniture: rooms" })).toBeTruthy();
+    fireEvent.pointerLeave(mainNav(), { pointerType: "mouse" });
     expect(screen.queryByRole("region", { name: "Furniture: rooms" })).toBeNull();
+  });
+
+  it("opens the room cards on the first tap on a touch screen, and follows the link on the next", () => {
+    renderIn("en", <Header categories={navCategories("en")} links={links} />);
+    const furniture = within(mainNav()).getByRole("link", { name: "Furniture" });
+    fireEvent.pointerDown(furniture, { pointerType: "touch" });
+    expect(fireEvent.click(furniture)).toBe(false); // the link is not followed
+    expect(screen.getByRole("region", { name: "Furniture: rooms" })).toBeTruthy();
+    fireEvent.pointerDown(furniture, { pointerType: "touch" });
+    expect(fireEvent.click(furniture)).toBe(true);
+  });
+
+  it("follows the link at once for a mouse, the keyboard, or a group without rooms", () => {
+    renderIn("en", <Header categories={navCategories("en")} links={links} />);
+    const furniture = within(mainNav()).getByRole("link", { name: "Furniture" });
+    fireEvent.pointerDown(furniture, { pointerType: "mouse" });
+    expect(fireEvent.click(furniture)).toBe(true);
+    fireEvent.pointerLeave(mainNav(), { pointerType: "mouse" });
+    fireEvent.pointerDown(furniture, { pointerType: "touch" });
+    expect(fireEvent.click(furniture)).toBe(false);
+    fireEvent.pointerLeave(mainNav(), { pointerType: "mouse" });
+    expect(fireEvent.click(furniture)).toBe(true); // Enter on the focused word: no touch first
+    const mattresses = within(mainNav()).getByRole("link", { name: "Mattresses" });
+    fireEvent.pointerDown(mattresses, { pointerType: "touch" });
+    expect(fireEvent.click(mattresses)).toBe(true);
   });
 
   it("opens no panel for a group without rooms or an extra link", () => {

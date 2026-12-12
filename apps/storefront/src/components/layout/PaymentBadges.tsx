@@ -28,8 +28,11 @@ const marks: Partial<Record<PaymentBadge, { path: string; size: string }>> = {
 
 export function PaymentBadgeIcon({ badge }: { badge: PaymentBadge }) {
   const mark = marks[badge];
+  // A block box, not an inline one: an inline box sits on the line's text baseline, which is the
+  // mark's bottom edge for a mark and the letters' baseline for a word, so the badges would not
+  // line up.
   return (
-    <span className="inline-flex h-[26px] min-w-[46px] items-center justify-center rounded border border-line px-2 text-ink opacity-80">
+    <span className="flex h-[26px] min-w-[46px] items-center justify-center rounded border border-line px-2 text-ink opacity-80">
       {mark ? (
         <svg
           aria-hidden="true"

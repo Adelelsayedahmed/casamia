@@ -1,8 +1,9 @@
 import { screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import type { NavCategory } from "@/content/source";
+import type { NavCategory } from "@/lib/catalog/navigation";
 import type { Locale } from "@/i18n/locales";
-import { navCategories, renderIn } from "@/test/intl";
+import { navCategories } from "@/test/categories";
+import { renderIn } from "@/test/intl";
 import { Footer, type FooterProps, WIDE_COLUMNS } from "./Footer";
 
 // T064, footer B (homepage-design.md): columns follow the admin's categories and stay readable
@@ -143,7 +144,16 @@ describe("Footer", () => {
   it("has no dead links: each goes to a built page, the coming-soon page or another site", () => {
     renderIn("ar", <Footer {...props("ar")} />);
     for (const link of screen.getAllByRole("link")) {
-      expect(link.getAttribute("href")).toMatch(/^(\/ar\/coming-soon|\/ar|\/en|https:\/\/.+)$/);
+      expect(link.getAttribute("href")).toMatch(
+        /^(\/ar\/coming-soon|\/ar(#[a-z-]+)?|\/en|https:\/\/.+)$/,
+      );
     }
+  });
+
+  it("takes the Contact column's Showroom link to the homepage's showroom (Adel, 11 Dec 2026)", () => {
+    renderIn("en", <Footer {...props("en")} />);
+    expect(screen.getByRole("link", { name: "Showroom" }).getAttribute("href")).toBe(
+      "/en#showroom",
+    );
   });
 });

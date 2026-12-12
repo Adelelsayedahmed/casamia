@@ -28,6 +28,27 @@ test("the phone menu has no serious accessibility issue", async ({ page, siteLoc
   expect(await seriousA11yIssues(page)).toEqual([]);
 });
 
+// The payment badges in the footer's bottom row are boxes of one size on one line, whether a badge
+// holds a mark (Visa, Mastercard, Apple Pay) or a word (meeza, valU): none sits higher than another.
+for (const width of widths) {
+  test(`the payment badges line up at ${String(width)} px`, async ({ page, siteLocale }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(`/${siteLocale}`);
+    const list = page
+      .getByRole("contentinfo")
+      .getByRole("list", { name: siteLocale === "en" ? /^We accept / : /^نقبل / });
+    const badges = await list.evaluate((ul) =>
+      [...ul.children].map((li) => {
+        const box = (li.firstElementChild as Element).getBoundingClientRect();
+        return { top: box.top, height: box.height };
+      }),
+    );
+    expect(badges.length).toBeGreaterThan(1);
+    const [first] = badges;
+    for (const badge of badges) expect(badge).toEqual(first);
+  });
+}
+
 // The footer on laptops (Adel, 11 Dec 2026, option B): below 1440 px the newsletter sits on top
 // and the link columns in rows of 4; from 1440 px it sits beside them, on the reading side, at
 // most 7 columns to a row. Either way each column keeps room for its words.

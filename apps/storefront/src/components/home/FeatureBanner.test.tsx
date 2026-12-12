@@ -1,6 +1,6 @@
 import { screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import type { NavCategory } from "@/content/source";
+import type { NavCategory } from "@/lib/catalog/navigation";
 import { renderIn } from "@/test/intl";
 import { FeatureBanner } from "./FeatureBanner";
 

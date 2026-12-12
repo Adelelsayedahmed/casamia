@@ -60,6 +60,12 @@
     "text": "We couldn't find this page. It may have moved, or the address may be mistyped.",
     "home": "Back to the homepage"
   },
+  "error": {
+    "title": "Something went wrong",
+    "text": "Something went wrong on our side. Please try again.",
+    "again": "Try again",
+    "home": "Back to the homepage"
+  },
   "home": {
     "showPhoto": "Show photo {number} of {total}",
     "pause": "Pause slideshow",
@@ -73,6 +79,51 @@
     "shopAll": "Shop all",
     "viewAll": "View all",
     "shopCategory": "Shop {name}",
-    "pieces": "{count, plural, one {# piece} other {# pieces}}"
+    "pieces": "{count, plural, one {# piece} other {# pieces}}",
+    "showroom": "The showroom",
+    "address": "Address",
+    "hours": "Opening hours",
+    "reviews": "Reviews",
+    "previous": "Previous",
+    "next": "Next"
+  },
+  "booking": {
+    "open": "Book a free consultation",
+    "studio": "Casamia design studio",
+    "close": "Close",
+    "title": "Book a free consultation",
+    "sub": "100% free, with no commitment. About one hour with our designer.",
+    "where": "Where shall we meet?",
+    "places": {
+      "showroom": "At the showroom",
+      "home": "In your home",
+      "video": "By video call"
+    },
+    "what": "What are you planning?",
+    "plans": {
+      "piece": "One piece",
+      "room": "A room",
+      "home": "A whole home"
+    },
+    "day": "Choose a day",
+    "time": "Choose a time",
+    "details": "Your details",
+    "name": "Full name",
+    "mobile": "Mobile",
+    "country": "Country code",
+    "otherCountries": "Other countries",
+    "email": "Email, optional",
+    "note": "Anything we should know?",
+    "notePlaceholder": "The room, the piece, the size",
+    "submit": "Request appointment",
+    "promise": "We call you within a day to confirm. The consultation is free, there is nothing to pay.",
+    "errors": {
+      "name": "Please enter your name.",
+      "mobileEmpty": "Please enter your mobile number.",
+      "mobile": "Please enter a valid mobile number.",
+      "email": "Please enter a valid email address, like name@example.com."
+    },
+    "thanks": "Thank you, {name}.",
+    "thanksText": "Your consultation {place, select, showroom {at the showroom} home {in your home} other {by video call}} on {day} at {time} is with our designer. We will call you on <ltr>{mobile}</ltr> to confirm."
   }
 }

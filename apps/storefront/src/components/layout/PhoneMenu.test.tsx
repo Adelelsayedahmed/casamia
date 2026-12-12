@@ -1,7 +1,8 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
-import { navCategories, renderIn } from "@/test/intl";
+import { navCategories } from "@/test/categories";
+import { renderIn } from "@/test/intl";
 import { PhoneMenu } from "./PhoneMenu";
 
 // T060, phone menu B (homepage-design.md): full screen, focus kept inside, Escape and links
@@ -56,6 +57,14 @@ describe("PhoneMenu", () => {
       await user.tab();
       expect(dialog.contains(document.activeElement)).toBe(true);
     }
+  });
+
+  it("closes on Escape after a click on its text, not on a link", async () => {
+    const { user, button } = await openMenu();
+    await user.click(screen.getByRole("dialog"));
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(button);
   });
 
   it("closes on Escape and gives focus back to Menu", async () => {

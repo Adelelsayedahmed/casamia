@@ -1,5 +1,6 @@
-// The storefront's settings (contracts/environment.md). Read once at start; a missing or invalid
-// setting stops it with a message naming the setting.
+// The storefront's settings (contracts/environment.md). Read when a page is drawn, not at start:
+// a missing or invalid setting makes the page fail with a message naming the setting. The
+// production image checks them before the server starts (phase 6, T176).
 import { z } from "zod";
 
 const schema = z.object({
@@ -12,6 +13,18 @@ const schema = z.object({
     .enum(["true", "false", ""], { error: 'must be "true" or "false"' })
     .optional()
     .transform((value) => value === "true"),
+  MEDUSA_BACKEND_URL: z
+    .string()
+    .trim()
+    .regex(/^https?:\/\/[^/\s]+/, "must start with http:// or https:// and a host")
+    .transform((url) => url.replace(/\/+$/, "")),
+  MEDUSA_PUBLISHABLE_KEY: z.string().trim().min(1, "must be set (the backend's seed prints it)"),
+  CATALOG_CACHE_SECONDS: z
+    .string()
+    .trim()
+    .regex(/^\d*$/, "must be a whole number of seconds")
+    .optional()
+    .transform((value) => (value ? Number(value) : 300)),
 });
 
 export interface Env {
@@ -19,6 +32,12 @@ export interface Env {
   siteUrl: string;
   /** Whether search engines may index the site; false on staging (phase 7). */
   siteIndexable: boolean;
+  /** The backend's address, without a trailing slash; read on the server only. */
+  medusaBackendUrl: string;
+  /** The Store API's publishable key. */
+  medusaPublishableKey: string;
+  /** How long a copy of the categories stays fresh (research R11): 300 unless set. */
+  catalogCacheSeconds: number;
 }
 
 export function readEnv(source: Readonly<Record<string, string | undefined>>): Env {
@@ -29,5 +48,11 @@ export function readEnv(source: Readonly<Record<string, string | undefined>>): E
       `Invalid storefront settings: ${problems.join("; ")}. See apps/storefront/.env.example.`,
     );
   }
-  return { siteUrl: result.data.SITE_URL, siteIndexable: result.data.SITE_INDEXABLE };
+  return {
+    siteUrl: result.data.SITE_URL,
+    siteIndexable: result.data.SITE_INDEXABLE,
+    medusaBackendUrl: result.data.MEDUSA_BACKEND_URL,
+    medusaPublishableKey: result.data.MEDUSA_PUBLISHABLE_KEY,
+    catalogCacheSeconds: result.data.CATALOG_CACHE_SECONDS,
+  };
 }

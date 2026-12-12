@@ -31,15 +31,32 @@ export default defineConfig<SiteOptions>({
     },
     {
       name: "en",
-      testIgnore: "**/lcp.spec.ts",
+      testIgnore: ["**/lcp.spec.ts", "**/catalogue.spec.ts", "**/errors.spec.ts"],
       use: { siteLocale: "en" },
       dependencies: ["speed-ar"],
     },
     {
       name: "ar",
-      testIgnore: "**/lcp.spec.ts",
+      testIgnore: ["**/lcp.spec.ts", "**/catalogue.spec.ts", "**/errors.spec.ts"],
       use: { siteLocale: "ar" },
       dependencies: ["speed-ar"],
+    },
+    // T144: adds a room through the backend's Admin API and starts storefronts of its own, so it
+    // runs last, after the tests that compare the page with the approved pictures.
+    { name: "catalogue", testMatch: "**/catalogue.spec.ts", dependencies: ["en", "ar"] },
+    // The quiet error page, on a storefront of its own with an invalid setting: once per language,
+    // one after the other, as both use the same port.
+    {
+      name: "errors-en",
+      testMatch: "**/errors.spec.ts",
+      use: { siteLocale: "en" },
+      dependencies: ["speed-ar"],
+    },
+    {
+      name: "errors-ar",
+      testMatch: "**/errors.spec.ts",
+      use: { siteLocale: "ar" },
+      dependencies: ["errors-en"],
     },
   ],
   webServer: {
