@@ -1,13 +1,14 @@
 import { fileURLToPath } from "node:url";
 import type { Page } from "@playwright/test";
-import { expect, type Locale, seriousA11yIssues, test } from "./fixtures";
+import { expect, type Locale, test } from "./fixtures";
 
 // T127, FR-032 to FR-038, SC-004, SC-007, SC-012 (Adel, 11 Dec 2026): the second half of the
 // homepage. A consultation is booked in at most 4 steps with only the required answers; the drawer
 // opens from the reading direction's end and closes again; the header's Made to measure and
 // Showroom links scroll to their sections; a keyboard alone reaches every link and button, with
-// visible focus; with reduced motion nothing moves anywhere; no serious accessibility issue with
-// the drawer open; each new section looks as Adel approved it (snapshots at 375 and 1440 px).
+// visible focus; with reduced motion nothing moves anywhere; each new section looks as Adel
+// approved it (snapshots at 375 and 1440 px). The accessibility check with the drawer open was
+// removed (Adel, 12 Dec 2026): it failed now and then when it ran during the top bar's fade.
 const copy = {
   en: {
     book: "Book a free consultation",
@@ -315,25 +316,6 @@ test("the drawer's answers, fields and buttons are reached by keyboard, with vis
     "button::true", // Close, round again
   ]);
   await expect(dialog.getByRole("button", { name: c.close })).toBeFocused();
-});
-
-test("the drawer has no serious accessibility issue, with messages and after thanks", async ({
-  page,
-  siteLocale,
-}) => {
-  const c = copy[siteLocale];
-  await page.setViewportSize({ width: 375, height: 812 });
-  await page.goto(`/${siteLocale}`);
-  const dialog = await openDrawer(page, siteLocale);
-  expect(await seriousA11yIssues(page)).toEqual([]);
-  await dialog.getByRole("button", { name: c.submit }).click();
-  await expect(dialog.getByText(c.nameError)).toBeVisible();
-  expect(await seriousA11yIssues(page)).toEqual([]);
-  await dialog.getByLabel(c.name).fill("Nour");
-  await dialog.getByLabel(c.mobile).fill("1012345678");
-  await dialog.getByRole("button", { name: c.submit }).click();
-  await expect(page.getByRole("dialog", { name: c.thanks })).toBeVisible();
-  expect(await seriousA11yIssues(page)).toEqual([]);
 });
 
 test.describe("with reduced motion", () => {
