@@ -1,10 +1,11 @@
 "use client";
 // Customer reviews (FR-036; Adel, 11 Dec 2026, layout A), just before the footer: one review at a
 // time, centred, a large serif quote with the name or initials under it, then a "01 / 03" counter
-// with Previous and Next, which go round. Nothing moves by itself. Hidden with no reviews; a
-// single review has no counter or buttons. Each review reads in its own language and direction,
-// whatever the page's. Which reviews show is admin content: placeholders that say so until
-// approved reviews from verified buyers arrive (feature 002).
+// with Previous and Next, which go round. Nothing moves by itself: a review fades in only when
+// the visitor changes it, not when the page opens. Hidden with no reviews; a single review has no
+// counter or buttons. Each review reads in its own language and direction, whatever the page's.
+// Which reviews show is admin content: placeholders that say so until approved reviews from
+// verified buyers arrive (feature 002).
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { direction, type Locale } from "@/i18n/locales";
@@ -20,11 +21,13 @@ export interface Review {
 export function Reviews({ reviews }: { reviews: Review[] }) {
   const t = useTranslations("home");
   const [index, setIndex] = useState(0);
+  const [changed, setChanged] = useState(false);
   const review = reviews[index];
   if (review === undefined) return null;
   const count = reviews.length;
   const go = (step: number) => {
     setIndex((index + step + count) % count);
+    setChanged(true);
   };
 
   return (
@@ -41,7 +44,7 @@ export function Reviews({ reviews }: { reviews: Review[] }) {
           key={index}
           lang={review.lang}
           dir={direction(review.lang)}
-          className="fade-in mx-auto max-w-[900px] large:max-w-[1040px]"
+          className={`${changed ? "fade-in " : ""}mx-auto max-w-[900px] large:max-w-[1040px]`}
         >
           <blockquote>
             <p className="quoted font-serif text-[27px] leading-[1.22] font-light text-balance [overflow-wrap:anywhere] desktop:text-[40px] large:text-[48px]">

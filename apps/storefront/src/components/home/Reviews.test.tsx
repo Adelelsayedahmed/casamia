@@ -60,6 +60,17 @@ describe("Reviews", () => {
     expect(within(section).getByText("03 / 03")).toBeTruthy();
   });
 
+  it("fades a review in only when the visitor changes it, never on its own when the page opens", async () => {
+    const user = userEvent.setup();
+    const { m } = renderReviews("en", reviews);
+    expect(shown().classList).not.toContain("fade-in");
+
+    await user.click(screen.getByRole("button", { name: m.next }));
+    expect(shown().classList).toContain("fade-in");
+    await user.click(screen.getByRole("button", { name: m.previous }));
+    expect(shown().classList).toContain("fade-in");
+  });
+
   it("announces the review that comes in, politely", () => {
     renderReviews("en", reviews);
     expect(shown().closest("[aria-live]")?.getAttribute("aria-live")).toBe("polite");
