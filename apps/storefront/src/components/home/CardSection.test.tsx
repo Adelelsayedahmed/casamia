@@ -1,6 +1,6 @@
 import { screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import type { NavCategory } from "@/content/source";
+import type { NavCategory } from "@/lib/catalog/navigation";
 import { renderIn } from "@/test/intl";
 import { CardSection, type CardLayout, columns, mosaicCell, rowSize } from "./CardSection";
 

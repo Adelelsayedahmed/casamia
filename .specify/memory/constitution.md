@@ -81,7 +81,7 @@ not designed yet (product, category, cart, checkout) follow the same rules.
   over without changing the sections.
 
 - Tokens live in one shared package: paper `#f3efe9`, paper2 `#ebe6de`, ink `#1d1b18`, mute
-  `#77716a`, line `#d9d2c7`, ease `cubic-bezier(.22,.61,.36,1)`. Type is Cormorant Garamond
+  `#716b64`, line `#d9d2c7`, ease `cubic-bezier(.22,.61,.36,1)`. Type is Cormorant Garamond
   (headings), Hanken Grotesk (text and UI) and IBM Plex Sans Arabic (Arabic). Content is capped
   at 1800 px.
 - Airy and photo-led: lots of white space, little text, large real photos. No drawings or 3D

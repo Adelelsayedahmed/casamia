@@ -38,3 +38,40 @@ export function formatDay(day: string, locale: Locale): string {
   const [year, month, date] = day.split("-").map(Number) as [number, number, number];
   return dayMonth[locale].format(new Date(Date.UTC(year, month - 1, date)));
 }
+
+// Booking a consultation (FR-033, data-model.md Consultation request): the next 12 days from
+// tomorrow, Egypt time, without Fridays (the showroom opens Saturday to Thursday), and five times.
+const BOOKING_DAYS = 12;
+const FRIDAY = 5;
+
+export const bookingTimes = ["11:00", "13:00", "15:00", "17:00", "19:00"] as const;
+
+/** Twelve days, so always at least two (the drawer starts on the second). */
+export type BookingDays = [string, string, ...string[]];
+
+/** The days a consultation can be booked on, as "YYYY-MM-DD", from tomorrow in Egypt. */
+export function bookingDays(now: Date): BookingDays {
+  const [year, month, date] = egyptToday(now).split("-").map(Number) as [number, number, number];
+  const days: string[] = [];
+  for (let ahead = 1; days.length < BOOKING_DAYS; ahead++) {
+    const day = new Date(Date.UTC(year, month - 1, date + ahead));
+    if (day.getUTCDay() !== FRIDAY) days.push(day.toISOString().slice(0, 10));
+  }
+  return days as BookingDays;
+}
+
+const weekdays: Record<"short" | "long", Record<Locale, Intl.DateTimeFormat>> = {
+  short: {
+    en: new Intl.DateTimeFormat("en-GB", { weekday: "short", timeZone: "UTC" }),
+    ar: new Intl.DateTimeFormat("ar-EG-u-nu-latn", { weekday: "short", timeZone: "UTC" }),
+  },
+  long: {
+    en: new Intl.DateTimeFormat("en-GB", { weekday: "long", timeZone: "UTC" }),
+    ar: new Intl.DateTimeFormat("ar-EG-u-nu-latn", { weekday: "long", timeZone: "UTC" }),
+  },
+};
+
+/** The weekday of a "YYYY-MM-DD" day: "Sat" or "Saturday" / "السبت". */
+export function formatWeekday(day: string, locale: Locale, width: "short" | "long"): string {
+  return weekdays[width][locale].format(new Date(`${day}T00:00:00Z`));
+}

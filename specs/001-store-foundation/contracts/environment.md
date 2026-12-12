@@ -16,17 +16,21 @@ missing variable.
 | `ADMIN_DISABLED` | no | `true` on the worker; only `true` or `false` (unset = `false`), anything else stops start-up |
 | `MEDUSA_BACKEND_URL` | yes (deploy) | public API URL used by the admin |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | seed only | owner account; seed stops without them |
-| `S3_*` (file module: endpoint, bucket, region, access key, secret, public URL) | phase 5 (category photos, D2) | Cloudflare R2 |
+| `S3_ENDPOINT`, `S3_BUCKET`, `S3_REGION`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_FILE_URL` | all six or none (deploy: all) | Cloudflare R2 for uploaded photos (D2): `https://<account-id>.r2.cloudflarestorage.com`, region `auto`, `S3_FILE_URL` = the bucket's public address. None → Medusa's local file storage (development); some but not all stops start-up, naming the missing ones |
 
 ## Storefront (`apps/storefront/.env`, `deploy/.env`)
 
 | Variable | Required | Example / note |
 |---|---|---|
-| `MEDUSA_BACKEND_URL` | phase 5 | server-side only |
-| `MEDUSA_PUBLISHABLE_KEY` | phase 5 | printed by the seed |
+| `MEDUSA_BACKEND_URL` | yes (phase 5) | server-side only |
+| `MEDUSA_PUBLISHABLE_KEY` | yes (phase 5) | printed by the seed |
+| `PHOTO_URL` | yes when categories have photos | read at build time by `next.config.ts`: next/image loads photos only from there; the backend's `S3_FILE_URL`, or `http://localhost:9000/static` with its local storage |
+| `CATALOG_CACHE_SECONDS` | no | how long a copy of the categories stays fresh (research R11); empty → 300 |
 | `SITE_URL` | yes (deploy) | used for canonical and hreflang URLs |
 | `SITE_INDEXABLE` | no | `false` on staging (default `false` until launch) |
-| `SHOWROOM_ADDRESS_EN/_AR`, `SHOWROOM_HOURS_EN/_AR` | no | placeholders until decided |
+
+The showroom's address and opening hours were settings here until Adel made them admin content
+(11 Dec 2026, `docs/content-model.md`); they sit with the WhatsApp number in the site's content.
 
 ## Deploy only (`deploy/.env`)
 

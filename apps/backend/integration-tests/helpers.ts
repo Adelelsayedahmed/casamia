@@ -79,6 +79,7 @@ export interface HttpResponse<T> {
 export interface HttpClient {
   get<T>(url: string, config?: RequestConfig): Promise<HttpResponse<T>>;
   post<T>(url: string, body: unknown, config?: RequestConfig): Promise<HttpResponse<T>>;
+  delete<T>(url: string, config?: RequestConfig): Promise<HttpResponse<T>>;
 }
 
 /** The HTTP status of a request, whether it succeeded or was refused. */

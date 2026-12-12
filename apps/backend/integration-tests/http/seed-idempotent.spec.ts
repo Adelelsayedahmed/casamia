@@ -294,6 +294,34 @@ medusaIntegrationTestRunner({
         expect((await runSeed(container, OWNER_ENV)).created).toEqual([]);
       });
 
+      it("removes the new sign-in when the user cannot be made, so the next run works", async () => {
+        const container = getContainer();
+        // The database refuses the new user, as it would on a lost connection.
+        const pg = container.resolve(ContainerRegistrationKeys.PG_CONNECTION);
+        await pg.raw(
+          "CREATE FUNCTION refuse_user() RETURNS trigger AS $$ BEGIN " +
+            "RAISE EXCEPTION 'The database refused the user'; END $$ LANGUAGE plpgsql",
+        );
+        await pg.raw(
+          'CREATE TRIGGER refuse_user BEFORE INSERT ON "user" FOR EACH ROW EXECUTE FUNCTION refuse_user()',
+        );
+        try {
+          // Medusa's workflows reject with the step's error as a plain object, not an Error.
+          await expect(runSeed(container, OWNER_ENV)).rejects.toMatchObject({
+            message: expect.stringContaining("The database refused the user"),
+          });
+        } finally {
+          await pg.raw('DROP TRIGGER refuse_user ON "user"; DROP FUNCTION refuse_user()');
+        }
+        expect(await countAll(container)).toMatchObject({ users: 0, authIdentities: 0 });
+
+        const result = await runSeed(container, OWNER_ENV);
+        expect(result.created).toContain(`owner account ${OWNER_ENV.ADMIN_EMAIL}`);
+        expect(await canSignIn(container, OWNER_ENV.ADMIN_EMAIL, OWNER_ENV.ADMIN_PASSWORD)).toBe(
+          true,
+        );
+      });
+
       it("leaves no user behind when the sign-in cannot be made", async () => {
         const container = getContainer();
         const users = container.resolve(Modules.USER);

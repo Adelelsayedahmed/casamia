@@ -75,6 +75,25 @@ test.describe("addresses and languages", () => {
     await expect(page.getByRole("contentinfo")).toBeVisible();
   });
 
+  test("the browser tab and a phone's home screen get the C icon", async ({
+    page,
+    request,
+    siteLocale,
+  }) => {
+    await page.goto(`/${siteLocale}`);
+    const tab = await page.locator('head link[rel="icon"]').getAttribute("href");
+    const home = await page.locator('head link[rel="apple-touch-icon"]').getAttribute("href");
+    for (const [href, type] of [
+      [tab, "image/x-icon"],
+      [home, "image/png"],
+      ["/favicon.ico", "image/x-icon"], // asked for by browsers that ignore the link
+    ] as const) {
+      const icon = await request.get(href ?? "");
+      expect(icon.status()).toBe(200);
+      expect(icon.headers()["content-type"]).toBe(type);
+    }
+  });
+
   test("pages not built yet show the coming-soon page", async ({ page, siteLocale }) => {
     const response = await page.goto(`/${siteLocale}/coming-soon`);
     expect(response?.status()).toBe(200);
@@ -144,5 +163,43 @@ test.describe("header", () => {
     await page.getByRole("button", { name: siteLocale === "en" ? "Menu" : "القائمة" }).click();
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
+  });
+
+  test("Escape closes the phone menu after a click on its empty space", async ({
+    page,
+    siteLocale,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto(`/${siteLocale}`);
+    await page.getByRole("button", { name: siteLocale === "en" ? "Menu" : "القائمة" }).click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toBeVisible();
+    await page.mouse.click(187, 790); // below the last line of the menu
+    await expect(dialog).toBeVisible(); // the click reached no link
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+  });
+});
+
+test.describe("header on a touch screen held sideways", () => {
+  test.use({ hasTouch: true });
+
+  test("the first tap on Furniture opens its room cards, the second follows the link", async ({
+    page,
+    siteLocale,
+  }) => {
+    await page.setViewportSize({ width: 1180, height: 820 });
+    await page.goto(`/${siteLocale}`);
+    const furniture = page
+      .getByRole("navigation", { name: siteLocale === "en" ? "Main" : "القائمة الرئيسية" })
+      .getByRole("link", { name: siteLocale === "en" ? "Furniture" : "الأثاث", exact: true });
+    await furniture.tap();
+    const panel = page.getByRole("region", {
+      name: siteLocale === "en" ? "Furniture: rooms" : "الأثاث: الغرف",
+    });
+    await expect(panel).toBeVisible();
+    expect(new URL(page.url()).pathname).toBe(`/${siteLocale}`);
+    await furniture.tap();
+    await expect(page).toHaveURL(new RegExp(`/${siteLocale}/coming-soon$`));
   });
 });

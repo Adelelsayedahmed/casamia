@@ -15,7 +15,9 @@ export interface OwnerCredentials {
  * The owner's admin user and email/password sign-in, linked together. Each run checks both:
  * - both there and linked: nothing to do (a changed password is kept);
  * - the user without a sign-in: the sign-in is added and linked;
- * - neither: both are made, the sign-in first, so a failed sign-in leaves no user behind;
+ * - neither: both are made, the sign-in first, so a failed sign-in leaves no user behind; if the
+ *   user then cannot be made, the new sign-in is removed again, or it would stop every later run
+ *   as "not linked";
  * - a sign-in for this email that is not linked to this user (left by a deleted user, or a
  *   customer's): the seed stops before writing anything for the owner, naming the problem.
  */
@@ -43,13 +45,18 @@ export async function ensureOwner(
   if (error || !authIdentity) {
     throw new Error(`Could not create the owner's sign-in for ${email}: ${String(error)}`);
   }
-  const userId =
-    user?.id ??
-    (
-      (await createUsersWorkflow(container).run({ input: { users: [{ email }] } })).result[0] as {
-        id: string;
-      }
-    ).id;
+  let userId = user?.id;
+  if (userId === undefined) {
+    try {
+      const { result } = await createUsersWorkflow(container).run({
+        input: { users: [{ email }] },
+      });
+      userId = (result[0] as { id: string }).id;
+    } catch (error) {
+      await auth.deleteAuthIdentities([authIdentity.id]);
+      throw error;
+    }
+  }
   await auth.updateAuthIdentities({ id: authIdentity.id, app_metadata: { user_id: userId } });
   report.add(user ? `owner sign-in ${email}` : `owner account ${email}`);
 }

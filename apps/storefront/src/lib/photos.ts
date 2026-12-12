@@ -1,0 +1,20 @@
+// Where next/image may load the owner's photos from (contracts/environment.md, PHOTO_URL): the
+// backend's photo storage, an R2 bucket in deploy or the backend's own local storage in
+// development. Read by next.config.ts when the site is built.
+const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
+
+export interface PhotoImages {
+  remotePatterns: URL[];
+  dangerouslyAllowLocalIP: boolean;
+}
+
+export function photoImages(photoUrl: string | undefined): PhotoImages {
+  const base = (photoUrl ?? "").trim().replace(/\/+$/, "");
+  if (base === "") return { remotePatterns: [], dangerouslyAllowLocalIP: false };
+  const pattern = new URL(`${base}/**`);
+  // Next refuses photos on this computer's own addresses unless told to; only local storage needs it.
+  return {
+    remotePatterns: [pattern],
+    dangerouslyAllowLocalIP: LOCAL_HOSTS.has(pattern.hostname),
+  };
+}

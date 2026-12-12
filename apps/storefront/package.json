@@ -14,6 +14,8 @@
   },
   "dependencies": {
     "@casamia/design-tokens": "workspace:0.0.0",
+    "@medusajs/js-sdk": "2.23.2",
+    "libphonenumber-js": "1.13.18",
     "next": "16.5.0",
     "next-intl": "4.16.3",
     "react": "19.3.1",

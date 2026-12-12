@@ -15,6 +15,8 @@ coverage/
 playwright-report/
 test-results/
 blob-report/
+# Photos uploaded to the backend's local file storage (development and tests; R2 in deploy).
+apps/backend/static/
 
 # Settings: real values are never committed
 .env

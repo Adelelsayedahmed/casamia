@@ -1,8 +1,7 @@
 // The storefront's content until the admin content page (feature 005) replaces this file
 // (contracts/content-source.md). Which items are admin-editable: docs/content-model.md.
 // Arabic drafts are for Adel's review. Photos are placeholders (design/PHOTO-SOURCES.md).
-import type { CategoryContent, CategoryText, HomeContent, SiteContent } from "./schema";
-import type { HomeSection } from "./sections";
+import type { HomeContent, SiteContent } from "./schema";
 
 export const siteContent: SiteContent = {
   topBar: {
@@ -14,9 +13,11 @@ export const siteContent: SiteContent = {
       { en: "No payment until we review your order", ar: "لا دفع قبل أن نراجع طلبك" },
     ],
   },
+  // Made to measure and Showroom scroll to their homepage sections until their pages exist
+  // (Adel, 11 Dec 2026).
   headerLinks: [
-    { label: { en: "Made to measure", ar: "حسب المقاس" }, href: "/made-to-measure" },
-    { label: { en: "Showroom", ar: "المعرض" }, href: "/showroom" },
+    { label: { en: "Made to measure", ar: "حسب المقاس" }, href: "/#made-to-measure" },
+    { label: { en: "Showroom", ar: "المعرض" }, href: "/#showroom" },
     { label: { en: "Sale", ar: "التخفيضات" }, href: "/sale" },
   ],
   helpLinks: [
@@ -29,11 +30,19 @@ export const siteContent: SiteContent = {
     { label: { en: "Care", ar: "العناية" }, href: "/help/care" },
   ],
   footerShopLinks: [
-    { label: { en: "Made to measure", ar: "حسب المقاس" }, href: "/made-to-measure" },
+    { label: { en: "Made to measure", ar: "حسب المقاس" }, href: "/#made-to-measure" },
     { label: { en: "Sale", ar: "التخفيضات" }, href: "/sale" },
   ],
   // Casamia's own number and account are entered before launch; empty hides them (FR-025).
   contact: { whatsapp: "", instagram: "" },
+  // Placeholders until the showroom's address and hours are decided (docs/decisions.md).
+  showroom: {
+    address: { en: "Your showroom address", ar: "عنوان المعرض" },
+    hours: {
+      en: "Saturday to Thursday,\n11 am to 9 pm",
+      ar: "من السبت إلى الخميس،\n11 صباحًا حتى 9 مساءً",
+    },
+  },
   newsletterLine: {
     en: "New pieces and fabrics, once a month.",
     ar: "قطع وأقمشة جديدة، مرة كل شهر.",
@@ -167,208 +176,64 @@ export const homeContent: HomeContent = {
       href: "/p/heliopolis-chair",
     },
   ],
-  reviews: [],
-};
-
-interface CategoryParts {
-  caption?: CategoryText;
-  image?: string;
-  alt?: CategoryText;
-  section?: HomeSection;
-  children?: CategoryContent[];
-}
-
-const category = (
-  handle: string,
-  name: CategoryText,
-  rank: number,
-  { caption, image, alt, section, children = [] }: CategoryParts = {},
-): CategoryContent => ({
-  id: `cat_${handle}`,
-  handle,
-  name,
-  caption: caption ?? null,
-  imageUrl: image === undefined ? null : `/img/${image}.jpg`,
-  imageAlt: alt ?? null,
-  homeSection: section ?? null,
-  rank,
-  children,
-});
-
-/**
- * The 10 starting categories (data-model.md; the backend seed has the same), plus example
- * categories created in the admin, not seeded (D6): Bookcases in Living, Shoe cabinets in
- * Entrance (both shown in the homepage's Storage section), and the kinds of Tableware, Textiles
- * and Decor. Each card's homepage section: D3. Phase 5 deletes this and reads them from the backend.
- */
-export const categories: CategoryContent[] = [
-  category("furniture", { en: "Furniture", ar: "الأثاث" }, 0, {
-    children: [
-      category("living", { en: "Living", ar: "المعيشة" }, 0, {
-        caption: {
-          en: "Sofas, armchairs, TV units, bookcases",
-          ar: "كنب، فوتيهات، وحدات تلفزيون، مكتبات",
-        },
-        image: "v4-living",
-        alt: { en: "A living room in soft daylight", ar: "غرفة معيشة في ضوء النهار الهادئ" },
-        section: "rooms",
-        children: [
-          category("bookcases", { en: "Bookcases", ar: "المكتبات" }, 0, {
-            caption: { en: "Freestanding and built-in", ar: "قائمة بذاتها أو مدمجة" },
-            image: "pk-3",
-            alt: {
-              en: "A walnut bookcase in a calm white room",
-              ar: "مكتبة من الجوز في غرفة بيضاء هادئة",
-            },
-            section: "storage",
-          }),
-        ],
-      }),
-      category("bedroom", { en: "Bedroom", ar: "غرفة النوم" }, 1, {
-        caption: { en: "Beds, wardrobes, side tables", ar: "سراير، دواليب، كومودينو" },
-        image: "r-bedroom",
-        alt: { en: "A calm bedroom with an upholstered bed", ar: "غرفة نوم هادئة بسرير منجّد" },
-        section: "rooms",
-      }),
-      category("dining", { en: "Dining", ar: "السفرة" }, 2, {
-        caption: { en: "Tables, chairs, sideboards", ar: "ترابيزات، كراسي، بوفيهات" },
-        image: "r-dining",
-        alt: {
-          en: "A wooden dining table by tall windows",
-          ar: "ترابيزة سفرة خشبية بجوار نوافذ عالية",
-        },
-        section: "rooms",
-      }),
-      category("entrance", { en: "Entrance", ar: "المدخل" }, 3, {
-        caption: { en: "Shoe cabinets, consoles, benches", ar: "جزامات، كونسول، بنشات" },
-        image: "c-entrance",
-        alt: {
-          en: "A bright entrance with a round mirror over a slim console",
-          ar: "مدخل مضيء بمرآة دائرية فوق كونسول رفيع",
-        },
-        section: "rooms",
-        children: [
-          category("shoe-cabinets", { en: "Shoe cabinets", ar: "الجزامات" }, 0, {
-            caption: { en: "Oak, walnut, lacquer", ar: "بلوط، جوز، لاكيه" },
-            image: "st-shoe",
-            alt: {
-              en: "A fluted oak cabinet in a sunlit room",
-              ar: "دولاب من البلوط المضلّع في غرفة مشمسة",
-            },
-            section: "storage",
-          }),
-        ],
-      }),
-      category("outdoor", { en: "Outdoor", ar: "الخارجي" }, 4, {
-        caption: { en: "Lounge and dining", ar: "جلسات وسفرة خارجية" },
-        image: "room-outdoor",
-        alt: {
-          en: "An outdoor sofa behind wooden slats",
-          ar: "كنبة خارجية خلف ألواح خشبية",
-        },
-        section: "rooms",
-      }),
-    ],
-  }),
-  category("mattresses", { en: "Mattresses", ar: "المراتب" }, 1, {
-    caption: { en: "Mattresses, for every kind of sleep.", ar: "مراتب تناسب كل طريقة نوم." },
-    image: "mattress",
-    alt: { en: "A bed made with white linen", ar: "سرير مفروش بملايات بيضاء من الكتان" },
-    section: "mattress_banner",
-  }),
-  category("tableware", { en: "Tableware", ar: "أدوات المائدة" }, 2, {
-    children: [
-      category("dinnerware", { en: "Dinnerware", ar: "أطقم الأطباق" }, 0, {
-        caption: { en: "Plates, bowls, platters", ar: "أطباق، سلطانيات، أطباق تقديم" },
-        image: "t-dinner",
-        alt: {
-          en: "Glazed plates and bowls stacked on a wooden shelf",
-          ar: "أطباق وسلطانيات مزججة على رف خشبي",
-        },
-        section: "table",
-      }),
-      category("serveware", { en: "Serveware", ar: "أدوات التقديم" }, 1, {
-        caption: { en: "Serving bowls, trays, jugs", ar: "سلطانيات تقديم، صواني، أباريق" },
-        image: "t-serve",
-        alt: { en: "White ceramic bowls, stacked", ar: "سلطانيات بيضاء من السيراميك" },
-        section: "table",
-      }),
-      category("glassware", { en: "Glassware", ar: "الأكواب والزجاج" }, 2, {
-        caption: {
-          en: "Glasses, carafes, candle holders",
-          ar: "أكواب، دوارق، شمعدانات",
-        },
-        image: "t-glass",
-        alt: {
-          en: "A table set with glasses, plates and candles",
-          ar: "ترابيزة مجهزة بالأكواب والأطباق والشموع",
-        },
-        section: "table",
-      }),
-    ],
-  }),
-  category("textiles", { en: "Textiles", ar: "المفروشات" }, 3, {
-    caption: { en: "Cushions, throws, bed linen", ar: "وسائد، شالات، مفارش سرير" },
-    image: "pr-throw",
-    alt: {
-      en: "A knitted throw and cushions on a sofa",
-      ar: "شال محبوك ووسائد على كنبة",
+  madeToMeasure: {
+    image: {
+      src: "/img/workshop.jpg",
+      alt: {
+        en: "Hands marking a length of pale wood with a pencil, among shavings in the workshop",
+        ar: "يدان تحددان قطعة من الخشب الفاتح بالقلم الرصاص، بين نشارة الخشب في الورشة",
+      },
+      focus: "50% 60%",
     },
-    section: "textiles_decor",
-    children: [
-      category("cushions", { en: "Cushions", ar: "الوسائد" }, 0, {
-        caption: { en: "Linen, bouclé, knit", ar: "كتان، بوكليه، تريكو" },
-        image: "c-cushions",
-        alt: {
-          en: "Knitted cushions on a grey sofa by a tall window",
-          ar: "وسائد تريكو على كنبة رمادية بجوار نافذة عالية",
-        },
-      }),
-      category("throws", { en: "Throws", ar: "الشالات" }, 1, {
-        caption: { en: "Cotton, wool, fringed", ar: "قطن، صوف، بشراشيب" },
-        image: "c-throws",
-        alt: {
-          en: "A fringed throw over a chair",
-          ar: "شال بشراشيب على كرسي",
-        },
-      }),
-      category("bed-linen", { en: "Bed linen", ar: "مفارش السرير" }, 2, {
-        caption: { en: "Sheets, duvet covers, pillowcases", ar: "ملايات، أكياس لحاف، أكياس مخدات" },
-        image: "c-bed-linen",
-        alt: { en: "Soft white linen sheets, up close", ar: "ملايات كتان بيضاء ناعمة عن قرب" },
-      }),
-    ],
-  }),
-  category("decor", { en: "Decor", ar: "الديكور" }, 4, {
-    caption: { en: "Mirrors, vases, lighting", ar: "مرايات، فازات، إضاءة" },
-    image: "t-decor",
-    alt: { en: "A round mirror above dried flowers", ar: "مرآة دائرية فوق زهور مجففة" },
-    section: "textiles_decor",
-    children: [
-      category("mirrors", { en: "Mirrors", ar: "المرايات" }, 0, {
-        caption: { en: "Round, arched, full length", ar: "دائرية، مقوّسة، بطول كامل" },
-        image: "c-mirrors",
-        alt: {
-          en: "A round mirror on a terracotta wall beside a plant",
-          ar: "مرآة دائرية على حائط تراكوتا بجوار نبتة",
-        },
-      }),
-      category("lighting", { en: "Lighting", ar: "الإضاءة" }, 1, {
-        caption: { en: "Table, floor and pendant lamps", ar: "أباجورات، لمبات أرضية، معلّقات" },
-        image: "c-lighting",
-        alt: {
-          en: "A lamp glowing warmly beside a curtain",
-          ar: "أباجورة بضوء دافئ بجوار ستارة",
-        },
-      }),
-      category("vases-objects", { en: "Vases & objects", ar: "فازات وتحف" }, 2, {
-        caption: { en: "Glass, ceramic, stone", ar: "زجاج، سيراميك، حجر" },
-        image: "c-vases",
-        alt: {
-          en: "Glass vases with wild flowers on a window shelf",
-          ar: "فازات زجاجية بزهور برية على رف نافذة",
-        },
-      }),
-    ],
-  }),
-];
+    line: { en: "Made to measure,\ndesigned with you.", ar: "مُفصَّل على مقاسك،\nومُصمَّم معك." },
+  },
+  designer: {
+    image: {
+      src: "/img/s-studio.jpg",
+      alt: { en: "Our designer reviewing a floor plan", ar: "مصممتنا تراجع مخطط المكان" },
+      focus: "50% 40%",
+    },
+    quote: {
+      en: "We begin with how you live, then draw a piece that belongs only to your home.",
+      ar: "نبدأ بطريقة عيشك، ثم نرسم قطعة لا تنتمي إلا لبيتك.",
+    },
+    by: { en: "Head of Design, Casamia", ar: "رئيسة قسم التصميم، كازاميا" },
+    text: {
+      en: "Every made-to-measure piece starts with a consultation, and it is 100% free. Meet our designer at the showroom, in your home or by video call. Together you choose the size, the wood and the fabric, then our workshop makes it for your home only.",
+      ar: "كل قطعة حسب المقاس تبدأ باستشارة، وهي مجانية 100%. قابل مصممنا في المعرض أو في بيتك أو بمكالمة فيديو. تختارون معًا المقاس والخشب والقماش، ثم تصنعها ورشتنا لبيتك وحده.",
+    },
+  },
+  showroom: {
+    image: {
+      src: "/img/so-editorial.jpg",
+      alt: {
+        en: "A long white sofa in a calm grey room at the showroom",
+        ar: "كنبة بيضاء طويلة في غرفة رمادية هادئة في المعرض",
+      },
+      // Across: keeps the sofa's end in the square phone crop; down: the wide desktop crop.
+      focus: "18% 62%",
+    },
+    line: {
+      en: "Every piece, in person. Sit on it, touch the fabrics, and choose with our designer.",
+      ar: "كل قطعة أمامك. اجلس عليها، والمس الأقمشة، واختر مع مصممنا.",
+    },
+  },
+  // Placeholders that say so: reviews are never invented (Adel, 11 Dec 2026).
+  reviews: [
+    {
+      name: "Sample review",
+      text: "A client's words about their piece will sit here, once real reviews are approved.",
+      lang: "en",
+    },
+    {
+      name: "Sample review",
+      text: "A longer placeholder, to show how two or three lines of a client's review wrap in this layout, above the name.",
+      lang: "en",
+    },
+    {
+      name: "تقييم تجريبي",
+      text: "هنا يظهر رأي أحد العملاء بالعربية، بعد اعتماد التقييمات الحقيقية.",
+      lang: "ar",
+    },
+  ],
+};

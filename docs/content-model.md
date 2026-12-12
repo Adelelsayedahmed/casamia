@@ -32,3 +32,19 @@ are admin-editable; section order and layout stay in code.
 | Mattresses banner | Photo, line, link | Admin, from the category | The category marked `mattress_banner` (data-model D3) gives its photo, its caption as the line, and the link; "Shop {name}" is in code, with the name as the admin writes it ("Shop Mattresses"). The photo is cropped at its centre, so a new photo needs no setting (Adel, 11 Dec 2026) | 2026-12-06 |
 | Homepage sections | Slide counters (01 / 04), "Until {date}" wording, "{n} pieces" | Code | Formats in `messages/*.json`; the values come from the content | 2026-12-06 |
 | Hero and sale banner | The pause button's names for screen readers ("Pause slideshow", "Play slideshow") | Code | In `messages/*.json`, like the Search and Account buttons | 2026-12-11 |
+| Made-to-measure banner | Photo, line ("Made to measure, designed with you.") | Admin | EN/AR | 2026-12-11 |
+| Designer spread | Photo, quote, who says it ("Head of Design, Casamia"), text | Admin | EN/AR | 2026-12-11 |
+| Designer spread | "Book a free consultation" button | Code | In `messages/*.json` | 2026-12-11 |
+| Booking drawer | All its words, the three place photos, the days (12, no Fridays) and times | Code | The admin calendar comes with consultation bookings (feature 005) | 2026-12-11 |
+| Booking drawer | The countries in the mobile's country code list and their order | Code | The short list is in `src/lib/phone.ts`; "Other countries" (`messages/*.json`) loads every other country on demand, by name, with codes from `libphonenumber-js`; the names are the browser's, in English and Arabic | 2026-12-12 |
+| Showroom | Title ("The showroom") | Code | Like the other section headings | 2026-12-11 |
+| Showroom | Line, photo | Admin | EN/AR | 2026-12-11 |
+| Showroom | Address, opening hours | Admin | EN/AR, with the WhatsApp number in the site's content; replaces the four `SHOWROOM_*` server settings of the plan. Empty leaves it out | 2026-12-11 |
+| Reviews | Section name for screen readers, counter, Previous / Next | Code | In `messages/*.json`; layout A shows no visible title | 2026-12-11 |
+| Categories | Name (EN), web address (handle), parent, order, shown or hidden | Admin | Medusa's own category pages. Read by the storefront from the backend since phase 5, saved for 5 minutes (data-model D1, D5) | 2026-12-11 |
+| Categories | Arabic name and Arabic caption | Admin | Medusa's translations, language ar-EG; an empty one shows the English (FR-043, data-model D1) | 2026-12-11 |
+| Categories | Caption (the line under the name in cards and menus) | Admin | The category's description, EN; AR as above | 2026-12-11 |
+| Categories | Photo and its EN/AR alt text | Admin | The category photo panel, at the top of the right column of the category page (option A, Adel, 12 Dec 2026; data-model D2); none leaves the card without a photo | 2026-12-11 |
+| Categories | Homepage section (Rooms, Storage, For the table, Textiles & Decor, Mattresses banner, or none) | Admin | Picked from a list in the same panel, stored in `metadata.home_section` (data-model D3) | 2026-12-11 |
+| Error pages | Title, message, "Try again", link home | Code | In `messages/*.json`, like the 404 page. They show when something failed, the backend included, so they cannot read the admin; the usual practice for shop sites. Adel: "use the best practice" | 2026-12-12 |
+| Browser tab and home screen | Icon (a serif "C" until the logo) | Code | Files in `apps/storefront/src/app/`; the logo replaces them | 2026-12-12 |

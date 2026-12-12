@@ -28,9 +28,9 @@ these sections, then stop, commit, push and open the PR:
 | 2 – Medusa backend and Egypt seed | Phase 4 US2 | T023–T047 |
 | 3 – Storefront shell | Phase 5 US3 | T048–T091 |
 | 4 – Homepage part 1 | Phase 6 US4 | T092–T118 |
-| 5 – Homepage part 2 and backend connection | Phase 7 US5, Phase 8 US6 | T119–T168 |
-| 6 – Production Docker | Phase 9 US7 | T169–T188 |
-| 7 – Ship to staging | Phase 10 US8, Phase 11 Polish | T189–T207 |
+| 5 – Homepage part 2 and backend connection | Phase 7 US5, Phase 8 US6 | T119–T168, T212, T213 |
+| 6 – Production Docker | Phase 9 US7 | T169–T188, T208–T210 |
+| 7 – Ship to staging | Phase 10 US8, Phase 11 Polish | T189–T207, T211, T214 |
 
 Every PR also: lists any improvements over the mockup for Adel; keeps `docs/content-model.md`
 and `design/PHOTO-SOURCES.md` up to date; passes CI with no skipped tests.
@@ -261,31 +261,33 @@ Monorepo per plan.md: `apps/backend/`, `apps/storefront/`, `packages/*`, `deploy
 
 ### Gates
 
-- [ ] T119 [US5] ⏸ Adel: show samples of the made-to-measure banner, designer spread, booking drawer and showroom, and 2 to 3 quiet layouts for the reviews section; record picks in `docs/homepage-design.md`
-- [ ] T120 [US5] ⏸ Adel: ask admin-editable or fixed for every item in these sections; record in `docs/content-model.md`
+- [X] T119 [US5] ⏸ Adel: show samples of the made-to-measure banner, designer spread, booking drawer and showroom, and 2 to 3 quiet layouts for the reviews section; record picks in `docs/homepage-design.md`
+- [X] T120 [US5] ⏸ Adel: ask admin-editable or fixed for every item in these sections; record in `docs/content-model.md`
 
 ### Tests for User Story 5 ⚠️ write first
 
-- [ ] T121 [P] [US5] Phone test `apps/storefront/src/lib/phone.test.ts`: accepts 10/11/12/15 prefixes with `+20`, `0020`, leading 0, spaces, dashes; rejects other prefixes and lengths; returns E.164 (data-model.md Consultation request.mobile, research R14)
-- [ ] T122 [P] [US5] Booking days test in `apps/storefront/src/lib/dates.test.ts`: the next 12 days from tomorrow without Fridays, Egypt time; times 11:00, 13:00, 15:00, 17:00, 19:00 (data-model.md Consultation request.day, .time)
-- [ ] T123 [P] [US5] BookingDrawer test `apps/storefront/src/components/booking/BookingDrawer.test.tsx`: opens from every "Book a free consultation" link; focus trapped; closes on Escape, the dimmed background and Close; name and valid mobile required; email optional but validated; messages in both languages; thank-you shows first name, place, day, time and mobile; no network request (data-model.md Consultation request fields, FR-033, FR-034)
-- [ ] T124 [P] [US5] MadeToMeasure and DesignerSpread tests `apps/storefront/src/components/home/MadeToMeasure.test.tsx` and `DesignerSpread.test.tsx`: photo + one line only; quote, text, button
-- [ ] T125 [P] [US5] Showroom test `apps/storefront/src/components/home/Showroom.test.tsx`: title, line, photo, address and hours from configuration in both languages, placeholders when unset
-- [ ] T126 [P] [US5] Reviews test `apps/storefront/src/components/home/Reviews.test.tsx`: hidden with 0, renders 1 and many, long text wraps, Arabic reviews `dir="rtl"`, names or initials only (data-model.md Review, FR-036)
-- [ ] T127 [P] [US5] Playwright `apps/storefront/e2e/home-part2.spec.ts`: full-page en and ar at 375 and 1440 px; booking a consultation completes in at most 4 steps with only the required answers (SC-012); `e2e/links.spec.ts` passes on the full homepage; reduced motion → nothing moves anywhere; keyboard-only walk reaches every link and button with visible focus; axe clean (SC-004, SC-007, SC-012)
+- [X] T121 [P] [US5] Phone test `apps/storefront/src/lib/phone.test.ts`: accepts 10/11/12/15 prefixes with `+20`, `0020`, leading 0, spaces, dashes; rejects other prefixes and lengths; returns E.164 (data-model.md Consultation request.mobile, research R14)
+- [X] T122 [P] [US5] Booking days test in `apps/storefront/src/lib/dates.test.ts`: the next 12 days from tomorrow without Fridays, Egypt time; times 11:00, 13:00, 15:00, 17:00, 19:00 (data-model.md Consultation request.day, .time)
+- [X] T123 [P] [US5] BookingDrawer test `apps/storefront/src/components/booking/BookingDrawer.test.tsx`: opens from every "Book a free consultation" link; focus trapped; closes on Escape, the dimmed background and Close; name and valid mobile required; email optional but validated; messages in both languages; thank-you shows first name, place, day, time and mobile; no network request (data-model.md Consultation request fields, FR-033, FR-034)
+- [X] T124 [P] [US5] MadeToMeasure and DesignerSpread tests `apps/storefront/src/components/home/MadeToMeasure.test.tsx` and `DesignerSpread.test.tsx`: photo + one line only; quote, text, button
+- [X] T125 [P] [US5] Showroom test `apps/storefront/src/components/home/Showroom.test.tsx`: title, line, photo, address and hours from the content source in both languages (Adel, 11 Dec 2026: admin content, not settings); an empty address or hours is left out
+- [X] T126 [P] [US5] Reviews test `apps/storefront/src/components/home/Reviews.test.tsx`: hidden with 0, renders 1 and many, long text wraps, Arabic reviews `dir="rtl"`, names or initials only (data-model.md Review, FR-036)
+- [X] T127 [P] [US5] Playwright `apps/storefront/e2e/home-part2.spec.ts`: full-page en and ar at 375 and 1440 px; booking a consultation completes in at most 4 steps with only the required answers (SC-012); `e2e/links.spec.ts` passes on the full homepage; reduced motion → nothing moves anywhere; keyboard-only walk reaches every link and button with visible focus; axe clean (SC-004, SC-007, SC-012). The axe check with the drawer open was removed (Adel, 12 Dec 2026): it failed now and then during the top bar's fade; the homepage itself is still checked in `e2e/responsive.spec.ts`
 
 ### Implementation for User Story 5
 
-- [ ] T128 [P] [US5] Implement `apps/storefront/src/lib/phone.ts` and the booking-day functions in `src/lib/dates.ts`
-- [ ] T129 [P] [US5] Implement `apps/storefront/src/components/home/MadeToMeasure.tsx` and `DesignerSpread.tsx`
-- [ ] T130 [US5] Implement `apps/storefront/src/components/booking/BookingDrawer.tsx`, `DayPicker.tsx` and `fields.tsx`, opened from a shared provider in `src/components/booking/BookingProvider.tsx`
-- [ ] T131 [P] [US5] Implement `apps/storefront/src/components/home/Showroom.tsx` (settings from `src/lib/env.ts`)
-- [ ] T132 [P] [US5] Implement `apps/storefront/src/components/home/Reviews.tsx` reading placeholder reviews from the content source
-- [ ] T133 [US5] Add these sections to `apps/storefront/src/app/[locale]/page.tsx` in the order of `docs/homepage-design.md` (reviews just before the footer)
-- [ ] T134 [P] [US5] Copy their placeholder photos to `apps/storefront/public/img/` and update `design/PHOTO-SOURCES.md`
-- [ ] T135 [US5] Audit every animated component for `prefers-reduced-motion` (FR-038) in `apps/storefront/src/components/`
-- [ ] T136 [US5] ⏸ Adel: review the Arabic of the new copy in `apps/storefront/src/messages/ar.json`
-- [ ] T137 [US5] ⏸ Adel: time one real booking on his phone; record the time in `specs/001-store-foundation/checklists/success-criteria.md` (SC-012)
+- [X] T128 [P] [US5] Implement `apps/storefront/src/lib/phone.ts` and the booking-day functions in `src/lib/dates.ts`
+- [X] T129 [P] [US5] Implement `apps/storefront/src/components/home/MadeToMeasure.tsx` and `DesignerSpread.tsx`
+- [X] T130 [US5] Implement `apps/storefront/src/components/booking/BookingDrawer.tsx`, `DayPicker.tsx` and `fields.tsx`, opened from a shared provider in `src/components/booking/BookingProvider.tsx`
+- [X] T131 [P] [US5] Implement `apps/storefront/src/components/home/Showroom.tsx` (address and hours from the site content)
+- [X] T132 [P] [US5] Implement `apps/storefront/src/components/home/Reviews.tsx` reading placeholder reviews from the content source
+- [X] T133 [US5] Add these sections to `apps/storefront/src/app/[locale]/page.tsx` in the order of `docs/homepage-design.md` (reviews just before the footer)
+- [X] T134 [P] [US5] Copy their placeholder photos to `apps/storefront/public/img/` and update `design/PHOTO-SOURCES.md`
+- [X] T135 [US5] Audit every animated component for `prefers-reduced-motion` (FR-038) in `apps/storefront/src/components/`
+- [X] T136 [US5] ⏸ Adel: review the Arabic of the new copy in `apps/storefront/src/messages/ar.json` (Adel, 12 Dec 2026: accepted for now; wording changes later, including the designer section, which says both مصممتنا and مصممنا)
+- [X] T137 [US5] ⏸ Adel: time one real booking on his phone; record the time in `specs/001-store-foundation/checklists/success-criteria.md` (SC-012)
+- [X] T212 [US5] Take mobiles from outside Egypt in the booking drawer (Adel, 12 Dec 2026, option C): a country code list before the field in `apps/storefront/src/components/booking/CountryCode.tsx`, Egypt first, then a short list, then "Other countries", which loads every other country on demand (codes from `libphonenumber-js`); the field keeps digits only (option A, `mobileDigits`); a number from outside Egypt must have a length its country uses (`mobileLengthFits`), and the field takes no more digits than a number can have (`mobileInput`, `longestNumber`); `mobileNumber` and the lists in `apps/storefront/src/lib/phone.ts`; tests in `src/lib/phone.test.ts`, `src/components/booking/BookingDrawer.test.tsx`, `BookingDrawer.offline.test.tsx` and `e2e/home-part2.spec.ts`
+- [ ] T213 [US5] ⏸ Adel: approve the look of the country code list in the booking drawer, in both languages on his phone, including picking "Other countries" (whether the list opens again by itself depends on the phone's browser). The approved drawer pictures (`apps/storefront/e2e/__snapshots__/{en,ar}/drawer-{375,1440}.png`) stop above the mobile field, so they did not change
 
 **Checkpoint**: the second half of the homepage works on the content file.
 
@@ -293,49 +295,49 @@ Monorepo per plan.md: `apps/backend/`, `apps/storefront/`, `packages/*`, `deploy
 
 ## Phase 8: User Story 6 - The owner's categories and collections drive the storefront (Priority: P2) · PR 5
 
-**Goal**: categories and collections come from the admin with photos and Arabic names, with the saved-copy fallback (FR-040 to FR-043, SC-005, SC-006).
+**Goal**: categories come from the admin with photos and Arabic names, with the saved-copy fallback (FR-040 to FR-043, SC-005, SC-006). Collections and the "N pieces" counts wait for feature 002 (Adel, 11 Dec 2026).
 
-**Independent Test**: create, reorder, hide and delete a category and a collection in the admin; check homepage, nav, footer in both languages; stop the backend and reload.
+**Independent Test**: create, reorder, hide and delete a category in the admin; check homepage, nav, footer in both languages; stop the backend and reload.
 
 ### Tests for User Story 6 ⚠️ write first
 
-- [ ] T138 [P] [US6] Module test `apps/backend/src/modules/category-media/__tests__/service.spec.ts` (`moduleIntegrationTestRunner`): create, update, delete a `CategoryImage` with `CategoryImage.url`, `CategoryImage.file_id`, `CategoryImage.alt_en`, `CategoryImage.alt_ar` per data-model.md D2
-- [ ] T139 [P] [US6] Integration test `apps/backend/integration-tests/http/category-media.spec.ts`: an image linked to a category and to a collection comes back on the Store API read used by the storefront (`contracts/store-api.md`); deleting the category removes the link
-- [ ] T140 [P] [US6] Integration test `apps/backend/integration-tests/http/admin-categories.spec.ts`: through the Admin API create a room with photo, `ar-EG` name, caption (`ProductCategory.description`) and `ProductCategory.metadata` `home_section`; reorder (`ProductCategory.rank`), hide (`ProductCategory.is_active`), delete; the Store API reflects each change; a collection with an `ar-EG` `ProductCollection.title` (D1) and `ProductCollection.metadata` `rank` and `hidden` (data-model.md D3)
-- [ ] T141 [P] [US6] Catalogue reader test `apps/storefront/src/lib/catalog/navigation.test.ts` (fake timers, fake fetch): sends the publishable key and `x-medusa-locale`; validates with zod (invalid → failure); sorts by rank at each level; drops hidden collections and sorts by `metadata.rank` then title; unknown `home_section` → null; fresh copy for 5 min; refetch after TTL; 2.5 s timeout counts as down; on failure returns the last good copy, else "unavailable"; logs once per outage (research R11, data-model.md state transitions)
-- [ ] T142 [P] [US6] Section fallback test `apps/storefront/src/app/[locale]/page.fallback.test.tsx`: with "unavailable", category and collection cards and links are left out of the homepage, header and footer and every other section renders (FR-042)
-- [ ] T143 [P] [US6] Source scan test `apps/storefront/src/content/no-categories.test.ts`: after this phase the storefront source contains no list of category handles or names (FR-042)
-- [ ] T144 [P] [US6] Playwright `apps/storefront/e2e/catalogue.spec.ts` against a running backend: a category created through the Admin API appears on homepage, nav and footer in en and ar after the cache expires (test TTL via setting); stop the backend → page renders from the saved copy; restart the storefront with the backend stopped → cards and links left out, rest of the page shows
+- [X] T138 [P] [US6] Module test `apps/backend/src/modules/category-media/__tests__/service.spec.ts` (`moduleIntegrationTestRunner`): create, update, delete a `CategoryImage` with `CategoryImage.url`, `CategoryImage.file_id`, `CategoryImage.alt_en`, `CategoryImage.alt_ar` per data-model.md D2
+- [X] T139 [P] [US6] Integration test `apps/backend/integration-tests/http/category-media.spec.ts`: an image linked to a category comes back on the Store API read used by the storefront (`contracts/store-api.md`); deleting the category removes the link
+- [X] T140 [P] [US6] Integration test `apps/backend/integration-tests/http/admin-categories.spec.ts`: through the Admin API create a room with photo, `ar-EG` name, caption (`ProductCategory.description`) and `ProductCategory.metadata` `home_section`; reorder (`ProductCategory.rank`), hide (`ProductCategory.is_active`), delete; the Store API reflects each change
+- [X] T141 [P] [US6] Catalogue reader test `apps/storefront/src/lib/catalog/navigation.test.ts` (fake timers, fake fetch): sends the publishable key and `x-medusa-locale`; validates with zod (invalid → failure); sorts by rank at each level; unknown `home_section` → null; fresh copy for 5 min; refetch after TTL; 2.5 s timeout counts as down; on failure returns the last good copy, else "unavailable"; logs once per outage (research R11, data-model.md state transitions)
+- [X] T142 [P] [US6] Section fallback test `apps/storefront/src/app/[locale]/page.fallback.test.tsx`: with "unavailable", category cards and links are left out of the homepage, header and footer and every other section renders (FR-042)
+- [X] T143 [P] [US6] Source scan test `apps/storefront/src/content/no-categories.test.ts`: after this phase the storefront source contains no list of category handles or names (FR-042)
+- [X] T144 [P] [US6] Playwright `apps/storefront/e2e/catalogue.spec.ts` against a running backend: a category created through the Admin API appears on homepage, nav and footer in en and ar after the cache expires (test TTL via setting); stop the backend → page renders from the saved copy; restart the storefront with the backend stopped → cards and links left out, rest of the page shows
 
 ### Implementation for User Story 6
 
-- [ ] T145 [US6] Create the `category_media` module in `apps/backend/src/modules/category-media/` (`models/category-image.ts` with data-model.md `CategoryImage.url`, `.file_id`, `.alt_en`, `.alt_ar`; `service.ts`; `index.ts`) and generate its migration
-- [ ] T146 [US6] Create module links `apps/backend/src/links/category-image.ts` (ProductCategory 1-to-1) and `apps/backend/src/links/collection-image.ts` (ProductCollection 1-to-1)
-- [ ] T147 [US6] Register the module and the S3 file provider (R2, from `S3_*`; local file provider when unset) in `apps/backend/src/config/modules.ts`, with tests added to `src/config/__tests__/modules.unit.spec.ts`
-- [ ] T148 [US6] Expose the linked image on the Store API: allow the image relation in `fields` through `apps/backend/src/api/middlewares.ts`, or if Medusa refuses linked fields there, add `apps/backend/src/api/store/navigation/route.ts`; update `contracts/store-api.md` to match
-- [ ] T149 [US6] Admin API routes for the widget: `apps/backend/src/api/admin/category-images/route.ts` (upload via the file module, set, delete) with validation
-- [ ] T150 [US6] Admin widget `apps/backend/src/admin/widgets/category-image.tsx` on the category and collection detail pages: upload/replace/remove photo, EN/AR alt text, and a select for `metadata.home_section` (data-model.md D3); collection widget also edits `metadata.rank` and `metadata.hidden`
-- [ ] T151 [US6] Widget tests `apps/backend/src/admin/widgets/__tests__/category-image.unit.spec.tsx` (Jest + Testing Library): upload, replace, remove, section select
-- [ ] T152 [US6] Add the S3 variables to `apps/backend/.env.example`
-- [ ] T153 [US6] Implement `apps/storefront/src/lib/catalog/navigation.ts` (fills `productCount` per `contracts/store-api.md`; server-only, `@medusajs/js-sdk` 2.23.2, zod, TTL + last good copy + timeout + log once) and `src/lib/catalog/schema.ts`
-- [ ] T154 [US6] Switch the header, phone menu, footer and homepage card sections to `src/lib/catalog/navigation.ts`; homepage renders per request (`await connection()`) in `apps/storefront/src/app/[locale]/page.tsx` and `layout.tsx`
-- [ ] T155 [US6] Delete the `categories` key from `apps/storefront/src/content/home.ts`, `schema.ts` and `source.ts`
-- [ ] T156 [US6] Add `MEDUSA_BACKEND_URL` and `MEDUSA_PUBLISHABLE_KEY` handling to `apps/storefront/src/lib/env.ts` and `.env.example`
-- [ ] T157 [US6] Add a CI job in `.github/workflows/ci.yml` that seeds the backend and runs `apps/storefront/e2e/catalogue.spec.ts` against it
-- [ ] T158 [US6] ⏸ Adel: in the admin, set photos, captions, Arabic names and homepage sections for the starting categories (or approve the agent doing it with the placeholder photos); create Shoe cabinets and Bookcases as child categories of Storage (D6)
-- [ ] T159 [US6] Confirm coverage ≥ 99% in `apps/backend/coverage/` and `apps/storefront/coverage/`; fix gaps with real tests only
-- [ ] T160 [US6] Run `specs/001-store-foundation/quickstart.md` Phase 5 by hand, including backend-stopped checks
+- [X] T145 [US6] Create the `category_media` module in `apps/backend/src/modules/category-media/` (`models/category-image.ts` with data-model.md `CategoryImage.url`, `.file_id`, `.alt_en`, `.alt_ar`; `service.ts`; `index.ts`) and generate its migration
+- [X] T146 [US6] Create the module link `apps/backend/src/links/category-image.ts` (ProductCategory 1-to-1); the collection link comes with collections in feature 002
+- [X] T147 [US6] Register the module and the S3 file provider (R2, from `S3_*`; local file provider when unset) in `apps/backend/src/config/modules.ts`, with tests added to `src/config/__tests__/modules.unit.spec.ts`
+- [X] T148 [US6] Expose the linked image on the Store API: allow the image relation in `fields` through `apps/backend/src/api/middlewares.ts`, or if Medusa refuses linked fields there, add `apps/backend/src/api/store/navigation/route.ts`; update `contracts/store-api.md` to match
+- [X] T149 [US6] Admin API routes for the widget: `apps/backend/src/api/admin/category-images/route.ts` (upload via the file module, set, delete) with validation
+- [X] T150 [US6] Admin widget `apps/backend/src/admin/widgets/category-image.tsx` on the category detail page: upload/replace/remove photo, EN/AR alt text, and a select for `metadata.home_section` (data-model.md D3)
+- [X] T151 [US6] Widget tests `apps/backend/src/admin/widgets/__tests__/category-image.unit.spec.tsx` (Jest + Testing Library): upload, replace, remove, section select
+- [X] T152 [US6] Add the S3 variables to `apps/backend/.env.example`
+- [X] T153 [US6] Implement `apps/storefront/src/lib/catalog/navigation.ts` (`productCount` stays 0 until feature 002, `contracts/store-api.md`; server-only, `@medusajs/js-sdk` 2.23.2, zod, TTL + last good copy + timeout + log once) and `src/lib/catalog/schema.ts`
+- [X] T154 [US6] Switch the header, phone menu, footer and homepage card sections to `src/lib/catalog/navigation.ts`; homepage renders per request (`await connection()`) in `apps/storefront/src/app/[locale]/page.tsx` and `layout.tsx`
+- [X] T155 [US6] Delete the `categories` key from `apps/storefront/src/content/home.ts`, `schema.ts` and `source.ts`
+- [X] T156 [US6] Add `MEDUSA_BACKEND_URL` and `MEDUSA_PUBLISHABLE_KEY` handling to `apps/storefront/src/lib/env.ts` and `.env.example`
+- [X] T157 [US6] Add a CI job in `.github/workflows/ci.yml` that seeds the backend and runs `apps/storefront/e2e/catalogue.spec.ts` against it
+- [X] T158 [US6] ⏸ Adel: in the admin, set photos, captions, Arabic names and homepage sections for the starting categories (or approve the agent doing it with the placeholder photos); create Bookcases in Living and Shoe cabinets in Entrance as child categories (D6, shop structure A)
+- [X] T159 [US6] Confirm coverage ≥ 99% in `apps/backend/coverage/` and `apps/storefront/coverage/`; fix gaps with real tests only
+- [X] T160 [US6] Run `specs/001-store-foundation/quickstart.md` Phase 5 by hand, including backend-stopped checks
 
 ### PR 5 close-out
 
-- [ ] T161 [US6] Full-page review: section order, spacing and motion against `docs/homepage-design.md` at 375, 768, 1440 and 2560 px in both languages
-- [ ] T162 [P] [US6] Update `docs/content-model.md` with every answer from T093, T120 and the catalogue items
-- [ ] T163 [P] [US6] Update `docs/homepage-design.md` with the final section order and any new design choices
-- [ ] T164 [P] [US6] Check `design/PHOTO-SOURCES.md` lists every photo in `apps/storefront/public/img/` (add a test `apps/storefront/src/content/photo-sources.test.ts` that compares the two)
-- [ ] T165 [US6] List improvements over the mockup for Adel in the PR description and in `docs/homepage-design.md`
-- [ ] T166 [US6] Run the whole test suite with coverage locally; no skipped tests
-- [ ] T167 [US6] ⏸ Adel: approve the whole homepage on desktop and phone in both languages (SC-013); note it in `docs/homepage-design.md`
-- [ ] T168 [US6] ⏸ Adel: confirm the page still renders with the backend stopped and nothing moves with reduced motion (phase 5 "done when")
+- [X] T161 [US6] Full-page review: section order, spacing and motion against `docs/homepage-design.md` at 375, 768, 1440 and 2560 px in both languages
+- [X] T162 [P] [US6] Update `docs/content-model.md` with every answer from T093, T120 and the catalogue items
+- [X] T163 [P] [US6] Update `docs/homepage-design.md` with the final section order and any new design choices
+- [X] T164 [P] [US6] Check `design/PHOTO-SOURCES.md` lists every photo in `apps/storefront/public/img/` (add a test `apps/storefront/src/content/photo-sources.test.ts` that compares the two)
+- [X] T165 [US6] List improvements over the mockup for Adel in the PR description and in `docs/homepage-design.md`
+- [X] T166 [US6] Run the whole test suite with coverage locally; no skipped tests
+- [X] T167 [US6] ⏸ Adel: approve the whole homepage on desktop and phone in both languages (SC-013); note it in `docs/homepage-design.md`
+- [X] T168 [US6] ⏸ Adel: confirm the page still renders with the backend stopped and nothing moves with reduced motion (phase 5 "done when") (Adel, 12 Dec 2026: both checked on the desktop; the site log showed the backend refused and the saved copy served)
 
 **Checkpoint**: PR 5 complete. The homepage is approved and driven by the admin.
 
@@ -372,6 +374,9 @@ Monorepo per plan.md: `apps/backend/`, `apps/storefront/`, `packages/*`, `deploy
 - [ ] T186 [US7] Check memory use of all 7 containers fits the 12 GB free server with headroom; note it in `deploy/README.md`
 - [ ] T187 [US7] Confirm no secret is in any image layer or committed file (`docker history`, repo scan)
 - [ ] T188 [US7] ⏸ Adel: create the R2 backup bucket and access keys (values go only in the server's `deploy/.env`), or approve the agent doing it with his account
+- [ ] T208 [US7] Make the admin photo panel (`apps/backend/src/admin/widgets/category-image.tsx`) call the dashboard's backend address (`__BACKEND_URL__`, or `@medusajs/js-sdk` with session auth) instead of its own host, so it loads and saves when the admin and the API are on separate hosts (`ADMIN_HOST`, `API_HOST`); with a test (code review of 12 Dec 2026, finding 3)
+- [ ] T209 [US7] Pass `PHOTO_URL` to the storefront image build as a build argument (`next.config.ts` reads it when the site is built) and fail the build without it; one media address for every environment, or one image per environment. An internal address such as `http://medusa-server:9000/static` is refused by `apps/storefront/src/lib/photos.ts` (code review of 12 Dec 2026, finding 4)
+- [ ] T210 [US7] ⏸ Adel: decide whether staging gets the placeholder catalogue, and whether it may run only once per database (a marker is a data-model change). If staging gets it, copy `apps/backend/src/scripts/seed-data/photos/` into the backend image: `medusa build` compiles only the code (code review of 12 Dec 2026, findings 5 and 6)
 
 **Checkpoint**: PR 6 complete. The whole store runs from one package.
 
@@ -398,6 +403,8 @@ Monorepo per plan.md: `apps/backend/`, `apps/storefront/`, `packages/*`, `deploy
 - [ ] T196 [US8] Add `pnpm test:post-deploy` to root `package.json`
 - [ ] T197 [US8] Complete `deploy/README.md`: create the Oracle Always Free A1 instance, install Docker, open ports 80/443, copy `deploy/` and `.env`, pull and start, restore a backup, move to another host in under an hour (FR-052, SC-010)
 - [ ] T198 [US8] ⏸ Adel: create the Oracle instance and give access, or follow `deploy/README.md` himself; set the staging `.env` (`SITE_INDEXABLE=false`, sslip.io hosts)
+- [ ] T211 [US8] After the first staging deploy, run the seed (and the placeholder catalogue if T210 says so) in the backend container; note the commands in `deploy/README.md` (code review of 12 Dec 2026, finding 5)
+- [ ] T214 [US8] Before the first real photo is uploaded, set the final media address (for example `media.` plus the domain) as `PHOTO_URL` and the file storage's public address, and write in `deploy/README.md` the one-off update for a later host change (`docs/decisions.md`, "Choices after the code review of 12 Dec 2026", photo addresses A)
 - [ ] T199 [US8] Deploy staging and run `STAGING_URL=https://<ip>.sslip.io pnpm test:post-deploy`
 - [ ] T200 [US8] Time a restore-and-move rehearsal following `deploy/README.md`; record the time in the README
 

@@ -13,7 +13,7 @@ Build everything Casamia's store needs before a product can be sold, in the 7 ph
 2. A Medusa 2.23.2 backend seeded for Egypt (EGP, 27 governorates, 10 starting categories).
 3. A bilingual Next.js 16.5 storefront shell with Arabic right to left.
 4. The approved homepage, in two phases (4 and 5).
-5. In phase 5, categories and collections read from the admin, with a saved-copy fallback.
+5. In phase 5, categories read from the admin, with a saved-copy fallback (collections in feature 002).
 6. A one-file Docker Compose deployment with nightly backups to R2.
 7. Multi-arch images on GHCR and an open, not-indexed staging site.
 
@@ -28,7 +28,7 @@ typescript-eslint and Medusa's CLI need 6 (R3).
 
 **Primary Dependencies**:
 - Storefront: Next.js 16.5.0 (App Router, `proxy.ts`), React 19.3.1, next-intl 4.16.3,
-  Tailwind CSS 4.3.5, zod 4.6.7.
+  Tailwind CSS 4.3.5, zod 4.6.7, libphonenumber-js 1.13.18 (country codes, Adel, 12 Dec 2026).
 - Backend: Medusa 2.23.2 (framework, CLI, js-sdk, Translation Module, Redis modules, S3 file
   provider).
 - Tooling: pnpm 12.26.0, ESLint 10.16.0, typescript-eslint 8.74.0, eslint-plugin-rtl-friendly
@@ -36,7 +36,7 @@ typescript-eslint and Medusa's CLI need 6 (R3).
 
 **Storage**: PostgreSQL 16 (Medusa's database); Redis 7 (events, workflows, locking, cache;
 optional in development); Cloudflare R2 through the S3 API (backups; category photos, D2);
-storefront server memory for the saved copy of categories and collections.
+storefront server memory for the saved copy of categories.
 
 **Testing**:
 - Storefront and packages: Vitest 5.1.2 with v8 coverage, Testing Library and happy-dom.
@@ -129,9 +129,9 @@ apps/backend/                  # Medusa 2.23.2
 │   │   ├── seed.ts            # idempotent seed (phase 2)
 │   │   └── seed-data/         # categories.ts, governorates.ts (typed lists + unit tests)
 │   ├── workflows/             # seed steps that create-if-missing
-│   ├── modules/category-media/   # D2: category/collection photos (phase 5)
-│   ├── links/                    # D2: links to ProductCategory and ProductCollection
-│   └── admin/widgets/            # D2: category/collection photo upload
+│   ├── modules/category-media/   # D2: category photos (phase 5)
+│   ├── links/                    # D2: link to ProductCategory
+│   └── admin/widgets/            # D2: category photo upload and homepage section
 └── integration-tests/
     ├── http/                  # Store API with/without key, categories in rank order, locale
     └── setup.js
@@ -160,7 +160,7 @@ apps/storefront/               # Next.js 16.5
 │   │   ├── catalog/           # navigation.ts: Store API reader, TTL + last-good copy + log-once
 │   │   ├── format/price.ts    # EGP formatter (100% coverage)
 │   │   ├── dates.ts           # Egypt-time day logic: sale end, booking days
-│   │   ├── phone.ts           # Egyptian mobile normalise/validate
+│   │   ├── phone.ts           # mobile normalise/validate (Egypt, other countries), country code list
 │   │   ├── routes.ts          # built pages vs coming-soon
 │   │   └── env.ts             # validated settings
 │   └── messages/              # en.json, ar.json
@@ -202,8 +202,8 @@ in the backend). The Playwright suites live in `apps/storefront/e2e`, and the de
     table", and where.
   - Content source (R12), sale end date (R13), card grids for 1 to 8 cards, LCP (R17).
 - **Phase 5**:
-  - Data model per D2 (`category_media` module + upload widget), D3 (home section, captions,
-    collection order) and D6 (Storage cards as child categories).
+  - Data model per D2 (`category_media` module + upload widget), D3 (home section, captions)
+    and D6 (Storage cards as child categories). Collections wait for feature 002.
   - Booking drawer (R13, R14), showroom, reviews.
   - Catalogue reader with fallback (R11), which removes the `categories` key from the content
     file.

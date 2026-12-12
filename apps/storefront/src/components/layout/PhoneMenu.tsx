@@ -7,7 +7,8 @@ import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "@/components/ui/Link";
 import { useFocusTrap } from "@/components/ui/useFocusTrap";
-import type { NavCategory, SiteLink } from "@/content/source";
+import type { SiteLink } from "@/content/source";
+import type { NavCategory } from "@/lib/catalog/navigation";
 import { paths } from "@/lib/routes";
 import { LanguageSwitch } from "./LanguageSwitch";
 import { RoomPhoto } from "./NavMenu";
@@ -77,7 +78,8 @@ export function PhoneMenu({ categories, links }: Props) {
             role="dialog"
             aria-modal="true"
             aria-label={t("menu")}
-            className="fixed inset-0 z-50 flex flex-col overflow-y-auto bg-paper text-ink"
+            tabIndex={-1} // a click on text inside keeps focus here, so Escape and Tab still work
+            className="fixed inset-0 z-50 flex flex-col overflow-y-auto bg-paper text-ink outline-none"
             onKeyDown={(event) => {
               if (event.key === "Escape") close();
             }}

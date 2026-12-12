@@ -1,66 +1,20 @@
 // @vitest-environment node
-import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { categories, homeContent, siteContent } from "./home";
-import {
-  categoryContentSchema,
-  type CategoryContent,
-  type HomeContent,
-  siteContentSchema,
-} from "./schema";
-import {
-  contentSource,
-  currentSale,
-  currentSiteContent,
-  pick,
-  sectionCards,
-  toNavCategories,
-} from "./source";
+import { homeContent, siteContent } from "./home";
+import { type HomeContent, siteContentSchema } from "./schema";
+import { contentSource, currentSale, currentSiteContent, pick } from "./source";
 
-// T079, contracts/content-source.md: the content file matches its schema, every photo exists in
-// public/, and sections get strings in one language.
-const publicDir = new URL("../../public", import.meta.url).pathname;
-
-function everyCategory(list: CategoryContent[]): CategoryContent[] {
-  return list.flatMap((c) => [c, ...everyCategory(c.children)]);
-}
-
+// T079, contracts/content-source.md: the content file matches its schema and sections get strings
+// in one language. Categories come from the backend (src/lib/catalog/navigation.test.ts).
 describe("content file", () => {
   it("matches the site content schema", () => {
     expect(siteContentSchema.safeParse(siteContent).success).toBe(true);
   });
 
-  it("matches the category schema", () => {
-    expect(categoryContentSchema.array().safeParse(categories).success).toBe(true);
-  });
-
-  it("has every category photo in public/", () => {
-    const images = everyCategory(categories).flatMap((c) => (c.imageUrl ? [c.imageUrl] : []));
-    expect(images.length).toBeGreaterThan(0);
-    for (const src of images) expect(existsSync(publicDir + src), src).toBe(true);
-  });
-
   it("never mentions Cairo", () => {
-    const all = JSON.stringify({ siteContent, categories }).toLowerCase();
+    const all = JSON.stringify({ siteContent, homeContent }).toLowerCase();
     expect(all).not.toContain("cairo");
     expect(all).not.toContain("القاهرة");
-  });
-
-  it("starts with the 5 groups and Furniture's 5 rooms (data-model.md)", () => {
-    expect(categories.map((c) => c.handle)).toEqual([
-      "furniture",
-      "mattresses",
-      "tableware",
-      "textiles",
-      "decor",
-    ]);
-    expect(categories[0]?.children.map((c) => c.handle)).toEqual([
-      "living",
-      "bedroom",
-      "dining",
-      "entrance",
-      "outdoor",
-    ]);
   });
 });
 
@@ -114,103 +68,8 @@ describe("content source", () => {
     expect(pick({ en: "Sale", ar: "التخفيضات" }, "ar")).toBe("التخفيضات");
   });
 
-  it("gives navigation categories in the page's language", async () => {
-    const [furniture] = await contentSource.getNavCategories("ar");
-    expect(furniture).toMatchObject({
-      handle: "furniture",
-      name: "الأثاث",
-      caption: null,
-      productCount: 0,
-    });
-    expect(furniture?.children[1]).toMatchObject({
-      handle: "bedroom",
-      name: "غرفة النوم",
-      caption: "سراير، دواليب، كومودينو",
-      imageUrl: "/img/r-bedroom.jpg",
-      imageAlt: "غرفة نوم هادئة بسرير منجّد",
-      homeSection: "rooms",
-    });
-  });
-
-  it("sorts groups and rooms by rank, whatever the file order", () => {
-    const cat = (
-      handle: string,
-      rank: number,
-      children: CategoryContent[] = [],
-    ): CategoryContent => ({
-      id: handle,
-      handle,
-      name: { en: handle, ar: "س" },
-      caption: null,
-      imageUrl: null,
-      imageAlt: null,
-      homeSection: null,
-      rank,
-      children,
-    });
-    const nav = toNavCategories([cat("b", 2), cat("a", 1, [cat("y", 1), cat("x", 0)])], "en");
-    expect(nav.map((c) => c.handle)).toEqual(["a", "b"]);
-    expect(nav[0]?.children.map((c) => c.handle)).toEqual(["x", "y"]);
-  });
-
-  it("falls back to English for a missing Arabic name, caption or alt text (FR-043)", () => {
-    const [hall] = toNavCategories(
-      [
-        {
-          id: "h",
-          handle: "hall",
-          name: { en: "Hall", ar: "" },
-          caption: { en: "Consoles, mirrors", ar: "" },
-          imageUrl: "/img/x.jpg",
-          imageAlt: { en: "A hall", ar: "" },
-          homeSection: "rooms",
-          rank: 0,
-          children: [],
-        },
-      ],
-      "ar",
-    );
-    expect(hall).toMatchObject({ name: "Hall", caption: "Consoles, mirrors", imageAlt: "A hall" });
-  });
-
-  it("describes a photo without alt text by the category's name (FR-037)", async () => {
-    const [, mattresses] = await contentSource.getNavCategories("en");
-    expect(mattresses?.imageAlt).toBe("A bed made with white linen");
-    const [furniture] = await contentSource.getNavCategories("ar");
-    expect(furniture?.imageAlt).toBe("الأثاث");
-  });
-
   it("gives the homepage content", async () => {
     expect(await contentSource.getHomeContent()).toEqual(homeContent);
-  });
-});
-
-describe("homepage sections (data-model.md D3)", () => {
-  it("finds each section's cards at any depth, in the admin's order, with their shared parent", async () => {
-    const tree = await contentSource.getNavCategories("en");
-    const names = (section: Parameters<typeof sectionCards>[1]) =>
-      sectionCards(tree, section).cards.map((c) => c.name);
-    expect(names("rooms")).toEqual(["Living", "Bedroom", "Dining", "Entrance", "Outdoor"]);
-    // Storage pieces sit in their rooms (Adel, 11 Dec 2026, shop structure A).
-    expect(names("storage")).toEqual(["Bookcases", "Shoe cabinets"]);
-    expect(names("textiles_decor")).toEqual(["Textiles", "Decor"]); // not their sub-categories
-    expect(names("table")).toEqual(["Dinnerware", "Serveware", "Glassware"]);
-    expect(names("mattress_banner")).toEqual(["Mattresses"]);
-    expect(sectionCards(tree, "rooms").parent?.handle).toBe("furniture");
-    expect(sectionCards(tree, "table").parent?.handle).toBe("tableware");
-  });
-
-  it("has no shared parent for cards from different places, or for no cards", async () => {
-    const tree = await contentSource.getNavCategories("en");
-    expect(sectionCards(tree, "textiles_decor").parent).toBeNull(); // both are groups
-    expect(sectionCards(tree, "storage").parent).toBeNull(); // Living and Entrance
-    expect(sectionCards([], "rooms")).toEqual({ cards: [], parent: null });
-    const [furniture, mattresses] = tree as [(typeof tree)[0], (typeof tree)[0]];
-    const mixed = [
-      { ...furniture, children: [{ ...mattresses, homeSection: "rooms" as const }] },
-      { ...mattresses, homeSection: "rooms" as const },
-    ];
-    expect(sectionCards(mixed, "rooms").parent).toBeNull();
   });
 });
 

@@ -18,7 +18,7 @@ function Dialog() {
         Open
       </button>
       {open && (
-        <div ref={ref}>
+        <div ref={ref} tabIndex={-1} data-testid="dialog">
           <a href="#a">First</a>
           <span>text</span>
           <button
@@ -54,5 +54,19 @@ describe("useFocusTrap", () => {
     expect(document.activeElement).toBe(first);
     await user.click(last);
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "Open" }));
+  });
+
+  it("keeps Tab inside after a click on text in the dialog", async () => {
+    const user = userEvent.setup();
+    render(<Dialog />);
+    await user.click(screen.getByRole("button", { name: "Open" }));
+    const dialog = screen.getByTestId("dialog");
+    await user.click(screen.getByText("text"));
+    expect(document.activeElement).toBe(dialog);
+    await user.tab({ shift: true });
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Last" }));
+    await user.click(screen.getByText("text"));
+    await user.tab();
+    expect(document.activeElement).toBe(screen.getByRole("link", { name: "First" }));
   });
 });

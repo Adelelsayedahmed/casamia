@@ -229,6 +229,8 @@ the admin, never hard-coded; this is what makes that true.
 
 **Independent Test**: create, reorder, hide and delete a category and a collection in the admin, and
 check the homepage, navigation and footer in both languages; stop the backend and reload.
+(Collections moved to feature 002, Adel, 11 Dec 2026: in feature 001 this story covers
+categories.)
 
 **Acceptance Scenarios**:
 
@@ -319,12 +321,21 @@ a secure connection in both languages, and sign in to the admin.
 - No reviews: the reviews section is hidden. A very long review wraps without breaking the layout.
   A review in Arabic on the English site reads right to left.
 - No WhatsApp number or Instagram handle configured: that button or link is not shown.
-- Showroom address and opening hours not yet decided: placeholders from configuration are shown.
+- Showroom address and opening hours not yet decided: placeholders from the site's content are
+  shown (admin content since 11 Dec 2026, like the WhatsApp number).
 - Backend down or slow: category and collection cards and links come from the last saved copy; with
   no saved copy (e.g. right after a restart) they are left out and every other section still
   shows. The failure is logged once, not on every request.
 - Booking drawer: mobile typed with a leading 0, spaces or dashes is still accepted when the
   digits form a valid Egyptian mobile number.
+- Booking drawer: a visitor abroad picks their country's code from the short list, or picks
+  "Other countries", which loads the rest on demand. If the other countries cannot be loaded,
+  the short list and the "Other countries" entry stay, to try again.
+- Booking drawer: the mobile field takes no more digits than a number can have (Adel, 12 Dec
+  2026): one more digit is refused, and a longer paste is cut at its end.
+- Booking drawer: the mobile field keeps digits only (Adel, 12 Dec 2026): anything else typed or
+  pasted is dropped, and Arabic digits become Western ones. A pasted number that starts with "+"
+  and the code picked loses that code; a number that starts with 00 carries its own country code.
 - Very large prices (e.g. EGP 1,250,000) and zero format correctly in both languages.
 - Very wide screens (2560 px): content stays capped at 1800 px with larger type; nothing scrolls
   sideways at 375, 768, 1440 or 2560 px.
@@ -442,13 +453,14 @@ a secure connection in both languages, and sign in to the admin.
 - **FR-033**: Every "Book a free consultation" link MUST open the booking drawer: where to meet
   (showroom, home, video call), what is planned (one piece, a room, a whole home), a day (the next
   12 days from tomorrow, without Fridays) and a time (11:00, 13:00, 15:00, 17:00, 19:00), full
-  name, mobile with +20, optional email and a note. Name and a valid Egyptian mobile are required;
+  name, mobile with a country code list that starts on +20 (Adel, 12 Dec 2026), optional email and
+  a note. Name and a valid mobile are required, an Egyptian one or one from another country;
   an email, if given, MUST be valid. Messages MUST appear in the visitor's language. The drawer
   MUST keep keyboard focus inside and close on Escape, the dimmed background and Close.
 - **FR-034**: Submitting a valid booking MUST show a thank-you with the visitor's first name, place,
   day, time and mobile. In this feature nothing is sent or stored.
 - **FR-035**: The showroom section MUST show its title, one line, one wide photo (square on
-  phones), and the address and opening hours from configuration.
+  phones), and the address and opening hours from the site's content (admin-editable, Adel, 11 Dec 2026).
 - **FR-036**: The customer reviews section MUST sit just before the footer, in a quiet layout the
   owner picks from 2 to 3 options. It MUST show names or initials only, MUST be hidden when there
   are no reviews, and MUST be able to switch to approved reviews picked in the admin later without
@@ -461,6 +473,10 @@ a secure connection in both languages, and sign in to the admin.
   (feature 005) can take it over without changing the sections.
 
 **Categories and collections from the admin (Phase 5)**
+
+Collections moved to feature 002 (Adel, 11 Dec 2026): no approved design shows them yet, and
+their first use, Picked for you, needs products. In feature 001, FR-040 to FR-043 apply to
+categories.
 
 - **FR-040**: The category and collection cards on the homepage, the navigation and the footer MUST
   come from the categories and collections defined in the admin, in admin order, with photo and
@@ -600,6 +616,9 @@ a secure connection in both languages, and sign in to the admin.
   shop structure A, 11 Dec 2026).
 - An Egyptian mobile is 10 digits after +20, starting with 10, 11, 12 or 15; a leading 0, spaces
   and dashes are accepted.
+- A mobile from another country is its country code and number, 8 to 15 digits in all, of a
+  length its own country uses; it is checked by length only (Adel, 12 Dec 2026). If the countries'
+  lengths cannot be loaded, the overall length alone decides.
 - Booking days skip Fridays because the showroom is open Saturday to Thursday.
 - Domain, WhatsApp number, Instagram handle, showroom address and opening hours are not decided;
   they come from configuration, with placeholders until then.

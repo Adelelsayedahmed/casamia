@@ -128,6 +128,9 @@ Versions are re-checked when phase 1 starts; any newer patch is taken only if CI
   Caching Module (`@medusajs/medusa/caching` with provider `@medusajs/caching-redis`), which the
   docs still put behind `featureFlags: { caching: true }`. Use the one that needs no feature
   flag (`cache-redis`) unless the 2.23 docs mark it deprecated when phase 2 starts.
+  Kept on 12 Dec 2026 (review C10): the installed package's README marks `cache-redis`
+  deprecated since 2.11, but in 2.23.2 the Caching Module still needs the `MEDUSA_FF_CACHING`
+  feature flag. Revisit at the next Medusa upgrade.
 - **Worker mode**: `projectConfig.workerMode` from `WORKER_MODE` (`server` | `worker` |
   `shared`), `admin.disable` from `ADMIN_DISABLED` (`true` on the worker). Same image, two
   containers (FR-046).
@@ -164,6 +167,8 @@ Versions are re-checked when phase 1 starts; any newer patch is taken only if CI
 
 ## R11. Categories and collections in the storefront: cache and fallback (phase 5)
 
+Phase 5 reads categories only; collections join this reader in feature 002 (Adel, 11 Dec 2026).
+
 - **Decision**: one server-only module, `src/lib/catalog/navigation.ts`, is the only reader of
   categories and collections. It calls the Store API through `@medusajs/js-sdk` with the
   publishable key and the locale header, validates the response with zod, and keeps:
@@ -172,6 +177,13 @@ Versions are re-checked when phase 1 starts; any newer patch is taken only if CI
   - a request timeout (2.5 s) so a slow backend counts as down.
   On failure it returns the last good copy; with none it returns "unavailable" and the sections
   leave their cards and links out (FR-042). The failure is logged once until the next success.
+  While the backend is failing, a visit does not wait for it: it gets the last good copy (or none)
+  at once, and one request at a time checks whether the backend is back, so a hung backend does
+  not add 2.5 s to every visit (Adel, 12 Dec 2026). It reads every page of the list, and a single
+  category that does not match is left out and logged instead of failing the whole read (review
+  C5, 12 Dec 2026). A visit after the 5 minutes still waits for the new read while the backend
+  is up: serving the old copy while reading in the background would let an owner who renames a
+  category on a quiet day see the old name long after the 5 minutes of SC-005.
 - **Rendering**: pages that show this data render per request (`await connection()`), so a build
   never needs the backend and a restart starts with no saved copy, as the spec expects.
 - **Rationale**: Next.js `"use cache"` serves stale data only within its own cache lifetime and
@@ -201,8 +213,32 @@ Versions are re-checked when phase 1 starts; any newer patch is taken only if CI
 ## R14. Egyptian mobile validation
 
 - **Decision**: a pure function normalises input (strip spaces, dashes; accept `+20`, `0020`,
-  leading `0`) and accepts 10 digits starting `10`, `11`, `12` or `15` (spec Assumptions).
+  `20`, leading `0`) and accepts 10 digits starting `10`, `11`, `12` or `15` (spec Assumptions).
   Returns the E.164 form `+201XXXXXXXXX`.
+- **Other countries (Adel, 12 Dec 2026)**: the booking drawer has a country code list. A number
+  from another country is its code and number, checked by length only (8 to 15 digits in all,
+  E.164). The field keeps digits only as they are typed or pasted (`mobileDigits`), so the code
+  comes from the list; a pasted number that starts with `+` and the code picked loses that code,
+  and a number that starts with `00` carries its own code, whatever is picked.
+- **Country codes**: the short list is typed in `phone.ts`. Every other country's code comes
+  from `libphonenumber-js` 1.13.18 (`getCountries`, `getCountryCallingCode`), imported on demand,
+  when a visitor picks "Other countries", so most visitors never download it. The list then
+  opens again with `showPicker()` where the browser has it; elsewhere the visitor opens it.
+  Country names come from `Intl.DisplayNames`, so none are typed or translated by hand.
+- **Length per country (Adel, 12 Dec 2026)**: when a number from outside Egypt is sent, the
+  same library is imported and `validatePhoneNumberLength` must find a length that country uses
+  (`mobileLengthFits`). The lengths in its small metadata cover every kind of number in the
+  country, not only mobiles. An Egyptian number never waits for it. If the import fails, the
+  overall length (8 to 15 digits) alone decides.
+- **Longest number (Adel, 12 Dec 2026)**: the field stops at the number's longest length
+  (`mobileInput`, `mobileMost`). Egypt's is known (10 digits, after an optional `0`, `20` or
+  `0020`). Another country's is found with the same library when the country is picked
+  (`longestNumber`: the longest run of digits that is not `TOO_LONG`); until it is known, and
+  if the import fails, the E.164 limit of 15 digits with the code applies.
+- **Alternatives**: checking each foreign number's digits against its country's mobile patterns
+  (the library's larger metadata, about twice the download). Loading the codes when the
+  drawer opens: simpler, but every visitor pays for it. Revisit if checkout
+  (feature 003) takes foreign mobiles. A hand-typed table of 245 codes: easy to get wrong.
 
 ## R15. Production Docker (phase 6)
 

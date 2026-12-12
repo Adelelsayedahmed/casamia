@@ -13,6 +13,16 @@ export const REQUIRED_SETTINGS = [
   "AUTH_CORS",
 ] as const;
 
+/** Cloudflare R2 through Medusa's S3 file provider (D2): all of them, or none. */
+export const S3_SETTINGS = [
+  "S3_ENDPOINT",
+  "S3_BUCKET",
+  "S3_REGION",
+  "S3_ACCESS_KEY_ID",
+  "S3_SECRET_ACCESS_KEY",
+  "S3_FILE_URL",
+] as const;
+
 const WORKER_MODES = ["shared", "server", "worker"] as const;
 type WorkerMode = (typeof WORKER_MODES)[number];
 
@@ -40,11 +50,16 @@ function adminDisabled(env: Env): boolean {
   return value === "true";
 }
 
+interface ModuleEntry {
+  resolve: string;
+  options?: Record<string, unknown>;
+}
+
 /**
  * The Redis-backed event bus, workflow engine, locking and cache (FR-010). Without a Redis URL
  * Medusa uses its in-memory modules, which is enough for local development.
  */
-function redisModules(redisUrl: string | undefined) {
+function redisModules(redisUrl: string | undefined): ModuleEntry[] {
   if (!redisUrl) return [];
   return [
     { resolve: "@medusajs/medusa/cache-redis", options: { redisUrl } },
@@ -59,6 +74,44 @@ function redisModules(redisUrl: string | undefined) {
             id: "locking-redis",
             is_default: true,
             options: { redisUrl },
+          },
+        ],
+      },
+    },
+  ];
+}
+
+/**
+ * Uploaded photos go to the S3 bucket when the S3 settings are given. Without any, Medusa keeps
+ * its local file storage, which is enough for development.
+ */
+function fileModules(env: Env): ModuleEntry[] {
+  const missing = S3_SETTINGS.filter((name) => read(env, name) === undefined);
+  if (missing.length === S3_SETTINGS.length) return [];
+  if (missing.length > 0) {
+    throw new Error(
+      `S3 file storage needs every S3 setting; missing: ${missing.join(", ")}. See apps/backend/.env.example.`,
+    );
+  }
+  const s3 = (name: (typeof S3_SETTINGS)[number]) => read(env, name) as string;
+  return [
+    {
+      resolve: "@medusajs/medusa/file",
+      options: {
+        providers: [
+          {
+            resolve: "@medusajs/medusa/file-s3",
+            id: "s3",
+            options: {
+              endpoint: s3("S3_ENDPOINT"),
+              bucket: s3("S3_BUCKET"),
+              region: s3("S3_REGION"),
+              access_key_id: s3("S3_ACCESS_KEY_ID"),
+              secret_access_key: s3("S3_SECRET_ACCESS_KEY"),
+              file_url: s3("S3_FILE_URL"),
+              // R2 serves the bucket from its public address; it keeps no per-file permissions.
+              acl: false,
+            },
           },
         ],
       },
@@ -102,6 +155,11 @@ export function buildMedusaConfig(env: Env) {
       disable: adminDisabled(env),
       backendUrl: read(env, "MEDUSA_BACKEND_URL") ?? "/",
     },
-    modules: redisModules(redisUrl),
+    modules: [
+      ...redisModules(redisUrl),
+      ...fileModules(env),
+      // Category photos (data-model.md D2).
+      { resolve: "./src/modules/category-media" },
+    ],
   } satisfies InputConfig;
 }

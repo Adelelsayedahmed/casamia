@@ -1,11 +1,15 @@
 "use client";
 // The desktop shop words (Header A, second row) and menu B: pointing at, or tabbing to, a group
-// with rooms opens a full-width panel with one photo card per room (homepage-design.md).
+// with rooms opens a full-width panel with one photo card per room (homepage-design.md). A touch
+// screen wide enough for this header (a tablet held sideways) cannot point: there the first tap on
+// such a group opens its panel, and a second tap, or the panel's "All" link, follows the link;
+// a tap elsewhere closes it.
 import Image from "next/image";
 import { useTranslations } from "next-intl";
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { Link } from "@/components/ui/Link";
-import type { NavCategory, SiteLink } from "@/content/source";
+import type { SiteLink } from "@/content/source";
+import type { NavCategory } from "@/lib/catalog/navigation";
 import { paths } from "@/lib/routes";
 
 interface Props {
@@ -19,6 +23,9 @@ export function NavMenu({ categories, links, onOpenChange }: Props) {
   const panelId = useId();
   const [openHandle, setOpenHandle] = useState<string | null>(null);
   const open = categories.find((c) => c.handle === openHandle && c.children.length > 0);
+  // The group whose panel was closed when a finger (or pen) touched its word: its click opens
+  // the panel instead of following the link.
+  const tappedClosed = useRef<string | null>(null);
 
   function show(handle: string | null) {
     setOpenHandle(handle);
@@ -28,8 +35,9 @@ export function NavMenu({ categories, links, onOpenChange }: Props) {
   return (
     <nav
       aria-label={t("a11y.mainNav")}
-      onMouseLeave={() => {
-        show(null);
+      onPointerLeave={(event) => {
+        // A finger "leaves" at the end of every tap: only a mouse or pen moving away closes it.
+        if (event.pointerType !== "touch") show(null);
       }}
       onKeyDown={(event) => {
         if (event.key === "Escape") show(null);
@@ -48,6 +56,20 @@ export function NavMenu({ categories, links, onOpenChange }: Props) {
             <li key={group.id} onMouseEnter={enter} onFocus={enter}>
               <Link
                 href={paths.category(group.handle)}
+                onPointerDown={(event) => {
+                  tappedClosed.current =
+                    event.pointerType !== "mouse" && open?.handle !== group.handle
+                      ? group.handle
+                      : null;
+                }}
+                onClick={(event) => {
+                  const tapped = tappedClosed.current === group.handle;
+                  tappedClosed.current = null; // a later click by keyboard follows the link
+                  if (hasRooms && tapped) {
+                    event.preventDefault();
+                    show(group.handle);
+                  }
+                }}
                 aria-expanded={hasRooms ? open?.handle === group.handle : undefined}
                 aria-controls={hasRooms ? panelId : undefined}
                 className={open?.handle === group.handle ? "border-b border-current" : ""}
@@ -133,7 +155,7 @@ export function RoomPhoto({
           alt=""
           fill
           sizes={sizes}
-          className="object-cover transition-transform duration-[1600ms] ease-casamia group-hover:scale-[1.03]"
+          className="object-cover transition-transform duration-[1600ms] ease-casamia motion-safe:group-hover:scale-[1.03]"
         />
       )}
     </span>

@@ -1,0 +1,218 @@
+// The storefront's only reader of the owner's categories (research R11, contracts/store-api.md,
+// FR-040 to FR-043). Server-side only. It keeps a copy for each language for
+// CATALOG_CACHE_SECONDS (5 minutes), serves the last good copy when the backend fails or takes
+// more than 2.5 s, and leaves the categories out when it has none. While the backend is failing,
+// visits do not wait for it: one request at a time checks whether it is back. It reads every page
+// of the list, and leaves out (and logs) a single category that does not match, not the whole
+// list. Collections join in feature 002.
+import Medusa from "@medusajs/js-sdk";
+import { cache } from "react";
+import { homeSections, type HomeSection } from "@/content/sections";
+import type { Locale } from "@/i18n/locales";
+import { type Env, readEnv } from "@/lib/env";
+import { storeCategoriesPageSchema, storeCategorySchema, type StoreCategory } from "./schema";
+
+/** A category for navigation and the homepage, in one language. */
+export interface NavCategory {
+  id: string;
+  handle: string;
+  name: string;
+  caption: string | null;
+  imageUrl: string | null;
+  /** The photo's alt text: its own, or the category's name (FR-037). */
+  imageAlt: string;
+  homeSection: HomeSection | null;
+  rank: number;
+  /** 0 until feature 002 adds products; a card shows "N pieces" only when above 0. */
+  productCount: number;
+  children: NavCategory[];
+}
+
+/** Every category in one flat list, with its photo (the backend allows the photo fields). */
+export const CATEGORY_FIELDS =
+  "id,name,handle,description,rank,parent_category_id,metadata," +
+  "category_image.url,category_image.alt_en,category_image.alt_ar";
+
+/** A slower backend counts as down: the time for every page of the list together. */
+const TIMEOUT_MS = 2_500;
+
+/** The most categories one answer holds; the site asks for the next page until it has them all. */
+const LIMIT = 100;
+
+const medusaLocales: Record<Locale, string> = { en: "en-US", ar: "ar-EG" };
+
+type CatalogSettings = Pick<
+  Env,
+  "medusaBackendUrl" | "medusaPublishableKey" | "catalogCacheSeconds"
+>;
+
+export interface Catalog {
+  /** The groups in rank order, each with its own categories in rank order, at any depth. */
+  getNavCategories(locale: Locale): Promise<NavCategory[]>;
+}
+
+export function createCatalog(settings: CatalogSettings): Catalog {
+  const sdk = new Medusa({
+    baseUrl: settings.medusaBackendUrl,
+    publishableKey: settings.medusaPublishableKey,
+  });
+  const copies = new Map<Locale, { categories: NavCategory[]; fetchedAt: number }>();
+  /** The request under way for each language; visits at the same time share it. */
+  const checks = new Map<Locale, Promise<NavCategory[]>>();
+  let failing = false;
+
+  const read = async (locale: Locale): Promise<NavCategory[]> => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      controller.abort();
+    }, TIMEOUT_MS);
+    try {
+      const list: StoreCategory[] = [];
+      let offset = 0;
+      for (;;) {
+        const answer = await sdk.client.fetch<unknown>("/store/product-categories", {
+          // In id order, so the pages neither repeat nor skip a category.
+          query: { fields: CATEGORY_FIELDS, limit: LIMIT, offset, order: "id" },
+          headers: { "x-medusa-locale": medusaLocales[locale] },
+          signal: controller.signal,
+        });
+        const page = storeCategoriesPageSchema.parse(answer);
+        for (const item of page.product_categories) {
+          const category = storeCategorySchema.safeParse(item);
+          if (category.success) list.push(category.data);
+          else {
+            console.error(
+              "A category from the backend does not match what the site reads, so it is left " +
+                "out, with the categories inside it:",
+              item,
+              category.error.issues,
+            );
+          }
+        }
+        offset += page.product_categories.length;
+        // An empty page ends the read too, should the count promise more than the pages hold.
+        if (offset >= page.count || page.product_categories.length === 0) break;
+      }
+      return toNavCategories(list, locale);
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+
+  /** Asks the backend, once at a time per language; on failure, the last good copy or none. */
+  const check = (locale: Locale): Promise<NavCategory[]> => {
+    const running = checks.get(locale);
+    if (running) return running;
+    const next = read(locale)
+      .then(
+        (categories) => {
+          copies.set(locale, { categories, fetchedAt: Date.now() });
+          failing = false;
+          return categories;
+        },
+        (error: unknown) => {
+          // Once per outage: the next failure is logged only after a success.
+          if (!failing) {
+            failing = true;
+            console.error(
+              "The categories could not be read from the backend: the last good copy is served, " +
+                "or the category cards and links are left out until it answers.",
+              error,
+            );
+          }
+          return copies.get(locale)?.categories ?? [];
+        },
+      )
+      .finally(() => checks.delete(locale));
+    checks.set(locale, next);
+    return next;
+  };
+
+  return {
+    async getNavCategories(locale) {
+      const saved = copies.get(locale);
+      const fresh = saved && Date.now() - saved.fetchedAt < settings.catalogCacheSeconds * 1000;
+      if (fresh) return saved.categories;
+      // A hung backend must not slow every visit by the timeout: once it has failed, a visit
+      // gets what the site has at once, and the check goes on without it.
+      if (failing) {
+        void check(locale);
+        return saved?.categories ?? [];
+      }
+      return check(locale);
+    },
+  };
+}
+
+/**
+ * The tree from the Store API's flat list, in one language: each level by rank; a category whose
+ * parent is missing (hidden or deleted in the admin) is left out with it.
+ */
+export function toNavCategories(list: StoreCategory[], locale: Locale): NavCategory[] {
+  const byParent = new Map<string | null, StoreCategory[]>();
+  for (const category of list) {
+    const siblings = byParent.get(category.parent_category_id) ?? [];
+    byParent.set(category.parent_category_id, [...siblings, category]);
+  }
+  const level = (parentId: string | null): NavCategory[] =>
+    (byParent.get(parentId) ?? [])
+      .sort((a, b) => a.rank - b.rank)
+      .map((category) => toNav(category, level(category.id), locale));
+  return level(null);
+}
+
+function toNav(category: StoreCategory, children: NavCategory[], locale: Locale): NavCategory {
+  const image = category.category_image;
+  const alt = image ? (locale === "ar" ? image.alt_ar : image.alt_en) : "";
+  const caption = category.description?.trim() ?? "";
+  const section = category.metadata?.home_section;
+  return {
+    id: category.id,
+    handle: category.handle,
+    name: category.name,
+    caption: caption === "" ? null : caption,
+    imageUrl: image?.url ?? null,
+    imageAlt: alt === "" ? category.name : alt,
+    // Unknown values are ignored (D3).
+    homeSection: homeSections.find((key) => key === section) ?? null,
+    rank: category.rank,
+    productCount: 0,
+    children,
+  };
+}
+
+let shared: Catalog | undefined;
+
+/**
+ * The categories in one language. The copies live as long as the server process, so a restart
+ * starts with none; within one visit they are read once (React's cache lasts one request).
+ */
+export const getNavCategories = cache((locale: Locale): Promise<NavCategory[]> => {
+  shared ??= createCatalog(readEnv(process.env));
+  return shared.getNavCategories(locale);
+});
+
+/** The cards of one homepage section, and the category they all belong to, if they share one. */
+export interface SectionCards {
+  cards: NavCategory[];
+  parent: NavCategory | null;
+}
+
+/**
+ * The categories placed in a homepage section, in the order the admin's tree gives them (each
+ * level by rank), at any depth. `parent` is their common parent category, if they have one, for
+ * the section's "All …" link.
+ */
+export function sectionCards(tree: NavCategory[], section: HomeSection): SectionCards {
+  const found: { card: NavCategory; parent: NavCategory | null }[] = [];
+  const walk = (list: NavCategory[], parent: NavCategory | null) => {
+    for (const category of list) {
+      if (category.homeSection === section) found.push({ card: category, parent });
+      walk(category.children, category);
+    }
+  };
+  walk(tree, null);
+  const parents = new Set(found.map((f) => f.parent));
+  const [parent = null] = parents.size === 1 ? parents : [];
+  return { cards: found.map((f) => f.card), parent };
+}
