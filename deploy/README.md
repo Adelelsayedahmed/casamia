@@ -62,10 +62,10 @@ In the Cloudflare dashboard, **Storage & databases** → **R2** → **Overview**
 1. The first time, complete the checkout that adds R2 to the account. The free monthly usage
    (10 GB stored, 1 million writes, 10 million reads, downloads free) is far above what staging
    uses; only usage above it is charged.
-2. **Create bucket** twice: `casamia-media` (the photos) and `casamia-backups` (the nightly
+2. **Create bucket** twice: `store-media` (the photos) and `store-backups` (the nightly
    database backups). Location: automatic (no jurisdiction, so the endpoint below stays the
    usual one); storage class: Standard (the free usage covers only Standard).
-3. Open `casamia-media` → **Settings** → **Public Development URL** → **Enable**, type `allow`,
+3. Open `store-media` → **Settings** → **Public Development URL** → **Enable**, type `allow`,
    **Allow**; **Public URL Access** then shows **Allowed**. Copy its address
    (`https://pub-<id>.r2.dev`): this is the photo address for staging. Cloudflare limits r2.dev
    traffic and means it for testing, so the photos move to an address on the domain before
@@ -80,7 +80,7 @@ In the Cloudflare dashboard, **Storage & databases** → **R2** → **Overview**
 ### 2. The photo address for the images (Adel)
 
 GitHub → the repository → **Settings** → **Secrets and variables** → **Actions** → **Variables**
-→ **New repository variable**: `PHOTO_URL` = the `casamia-media` address from step 1, without a
+→ **New repository variable**: `PHOTO_URL` = the `store-media` address from step 1, without a
 trailing slash. The images workflow (`.github/workflows/images.yml`) builds the storefront with
 it and stops, naming it, while it is missing.
 
@@ -130,9 +130,9 @@ Fill in `deploy/.env` (every setting is described there). For staging:
   example `203-0-113-7.sslip.io`: names that point at the server's address, until the domain
   exists. Caddy gets their certificates.
 - `POSTGRES_PASSWORD`, `JWT_SECRET`, `COOKIE_SECRET`: each `openssl rand -hex 32`.
-- `S3_*`: the S3 endpoint, `casamia-media`, region `auto`, the key pair, and `S3_FILE_URL` = the
+- `S3_*`: the S3 endpoint, `store-media`, region `auto`, the key pair, and `S3_FILE_URL` = the
   same photo address as `PHOTO_URL`.
-- `BACKUP_S3_*`: the same endpoint and key pair, bucket `casamia-backups`.
+- `BACKUP_S3_*`: the same endpoint and key pair, bucket `store-backups`.
 - `SITE_INDEXABLE=false`: staging stays out of search engines (FR-054).
 - `IMAGE_TAG`: empty (`main`), or a `sha-<short id>` to pin one change.
 
@@ -208,7 +208,7 @@ Everything lives in the database backup, the R2 buckets and `.env`, so a move ta
 
 Photos are saved with their full address (`S3_FILE_URL` + the file's name). Before the first real
 photo is uploaded, set the final address (for example `media.` plus the domain, connected to
-`casamia-media` in R2 → **Settings** → **Custom domains**) as both `S3_FILE_URL` in `.env` and the
+`store-media` in R2 → **Settings** → **Custom domains**) as both `S3_FILE_URL` in `.env` and the
 `PHOTO_URL` variable on GitHub, then merge or re-run `images.yml` and update the server. Should the
 address ever change after photos exist, one update rewrites the saved ones (`docs/decisions.md`,
 photo addresses A):
