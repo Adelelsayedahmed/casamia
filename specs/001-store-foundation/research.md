@@ -92,6 +92,16 @@ Versions are re-checked when phase 1 starts; any newer patch is taken only if CI
   treats a first segment matching a language-code pattern (`^[a-z]{2}(-[a-z]{2})?$`, case
   ignored) that is not `en`/`ar` as unsupported and rewrites to the English not-found page with
   status 404.
+- **The 404 is drawn on the server** (code review, 15 Dec 2026): a `notFound()` thrown by a page
+  under the `[locale]` root layout reaches Next's error shell, so the server HTML had no `lang`,
+  `dir` or content until JavaScript ran. Addresses no page matches now get
+  `app/global-not-found.tsx` (Next's `experimental.globalNotFound`, meant for a root layout under
+  a dynamic segment): the whole frame in the address's language (next-intl's `X-NEXT-INTL-LOCALE`
+  request header; English when absent), status 404, drawn on the server. The `[...rest]` catch-all
+  is gone, and a `next.config.ts` afterFiles rewrite sends a one-segment address the proxy leaves
+  alone (`/unknown.txt`, `/api`) to `/en/...`, so it is unmatched too. Still true: a `notFound()`
+  thrown by a page (`[locale]/not-found.tsx`) is drawn in the browser only. Product pages
+  (feature 002) that call `notFound()` need this looked at again.
 - **Alternatives**: next-i18next v16 (more config), hand-written proxy (re-implements
   negotiation).
 

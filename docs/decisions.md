@@ -38,6 +38,11 @@ seeing design samples (header and menus in feature 001 phase 3, homepage in phas
   sub-categories (Mattresses) and the extra links (Made to measure, Sale). Header words
   unchanged. Research and options: https://claude.ai/artifact/L7zYxSehJ9frwvnRJFfszP; on the
   site: https://claude.ai/artifact/UqrCztrzkpptpqHS2v7WwZ.
+- Desktop menu with any number of groups and rooms (Adel, 15 Dec 2026, after the code review,
+  "anything is fine for now", so the recommended A for both): every group's room cards are
+  Furniture's size, 5 to a line from the start edge (up to 8 on one line with narrower cards;
+  more wrap and the panel scrolls inside), and the header words wrap onto a second line when they
+  do not fit. Samples: https://claude.ai/artifact/6QHX6VtmRQKrbwN6VycHVj.
 - Tables and TV units are furniture, inside their rooms: coffee and side tables and TV units in
   Living, dining tables in Dining.
 - Two new homepage spots: a Mattresses banner (one photo, one line, a link) and a "For the table"

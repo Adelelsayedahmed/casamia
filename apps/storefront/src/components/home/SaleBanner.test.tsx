@@ -14,6 +14,15 @@ const photos = [
   { src: "/img/sale-2.jpg", alt: "A linen sofa" },
   { src: "/img/sale-3.jpg", alt: "Bouclé, up close" },
 ];
+/** React's warnings about two list items with the same key, while `draw` runs. */
+function sameKeyWarnings(draw: () => void) {
+  const errors = vi.spyOn(console, "error").mockImplementation(() => undefined);
+  draw();
+  const found = errors.mock.calls.filter((call) => call.join(" ").includes("same key"));
+  errors.mockRestore();
+  return found;
+}
+
 const props = {
   label: "The Winter Sale",
   title: "Up to 20% off\nselected pieces.",
@@ -103,6 +112,14 @@ describe("SaleBanner", () => {
     );
     expect(screen.getByRole("region", { name: "The Winter Sale" })).toBeTruthy();
     expect(screen.getByText("01 / 03")).toBeTruthy();
+  });
+
+  it("shows the same photo twice as two photos", () => {
+    const [first] = photos as [(typeof photos)[number], ...typeof photos];
+    const twice = { ...props, photos: [first, { ...first, alt: "The same sofa" }] };
+    expect(sameKeyWarnings(() => renderIn("en", <SaleBanner {...twice} />))).toEqual([]);
+    expect(document.querySelectorAll("img")).toHaveLength(2);
+    expect(screen.getByText("01 / 02")).toBeTruthy();
   });
 
   it("shows the end date only when there is one", () => {

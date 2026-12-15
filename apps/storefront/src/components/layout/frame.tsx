@@ -1,0 +1,53 @@
+// Every page's frame in one language (FR-012 to FR-016): lang and dir, fonts, top bar, header and
+// footer (no floating WhatsApp button: Adel, 13 Dec 2026). Drawn by the [locale] layout around
+// each page and by the 404 for addresses no page matches (app/global-not-found.tsx).
+import type { Metadata } from "next";
+import { getMessages, getTranslations } from "next-intl/server";
+import { connection } from "next/server";
+import type { ReactElement, ReactNode } from "react";
+import { fontVariables } from "@/app/fonts";
+import { contentSource, currentSiteContent } from "@/content/source";
+import type { Locale } from "@/i18n/locales";
+import { getNavCategories } from "@/lib/catalog/navigation";
+import { readEnv } from "@/lib/env";
+import { SiteShell } from "./SiteShell";
+
+/** The site's name, description and search-engine setting in one language. */
+export async function frameMetadata(locale: Locale): Promise<Metadata> {
+  const t = await getTranslations({ locale, namespace: "meta" });
+  const env = readEnv(process.env);
+  return {
+    metadataBase: new URL(env.siteUrl),
+    title: { default: t("title"), template: `%s · ${t("title")}` },
+    description: t("description"),
+    robots: env.siteIndexable ? undefined : { index: false, follow: false },
+  };
+}
+
+/** The frame around `children`, its content read for this visit. */
+export async function localeFrame(locale: Locale, children: ReactNode): Promise<ReactElement> {
+  // Drawn for each visit, like the homepage: the top bar's sale line goes once the sale has ended
+  // (FR-029), checked as the page is shown.
+  await connection();
+  const [messages, t, site, home, categories] = await Promise.all([
+    getMessages({ locale }),
+    getTranslations({ locale, namespace: "a11y" }),
+    contentSource.getSiteContent(),
+    contentSource.getHomeContent(),
+    getNavCategories(locale),
+  ]);
+  const now = new Date();
+  return (
+    <SiteShell
+      locale={locale}
+      messages={messages}
+      site={currentSiteContent(site, home, now)}
+      categories={categories}
+      fontClasses={fontVariables}
+      skipLabel={t("skipToContent")}
+      year={now.getFullYear()}
+    >
+      {children}
+    </SiteShell>
+  );
+}

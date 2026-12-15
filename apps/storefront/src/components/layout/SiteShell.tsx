@@ -34,6 +34,8 @@ export function SiteShell({
   year,
   children,
 }: SiteShellProps) {
+  const saleLine = site.topBar.saleLine && pick(site.topBar.saleLine, locale);
+  const topBarLines = site.topBar.lines.map((l) => pick(l, locale));
   return (
     <html lang={locale} dir={direction(locale)} className={fontClasses}>
       <body>
@@ -45,11 +47,12 @@ export function SiteShell({
             >
               {skipLabel}
             </a>
-            <TopBar
-              saleLine={site.topBar.saleLine && pick(site.topBar.saleLine, locale)}
-              lines={site.topBar.lines.map((l) => pick(l, locale))}
+            <TopBar saleLine={saleLine} lines={topBarLines} />
+            <Header
+              categories={categories}
+              links={pickLinks(site.headerLinks, locale)}
+              topBar={saleLine !== null || topBarLines.length > 0}
             />
-            <Header categories={categories} links={pickLinks(site.headerLinks, locale)} />
             <main id="main" tabIndex={-1} className="min-h-[50vh] outline-none">
               {children}
             </main>

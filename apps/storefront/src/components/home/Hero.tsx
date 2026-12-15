@@ -45,9 +45,10 @@ export function Hero({ slides, line }: Props) {
       aria-labelledby="hero-title"
       className="relative h-[calc(92svh-36px)] min-h-[540px] overflow-hidden bg-ink text-white desktop:h-[calc(100svh-36px)] desktop:min-h-[620px]"
     >
+      {/* Keyed by place: the owner may pick one photo or product twice, and the order never changes on the page. */}
       {slides.map((slide, i) => (
         <Image
-          key={slide.src}
+          key={i}
           src={slide.src}
           alt={slide.alt}
           fill
@@ -70,7 +71,7 @@ export function Hero({ slides, line }: Props) {
           {slides.map(
             (slide, i) =>
               i === shown && (
-                <p key={slide.src} className="fade-in">
+                <p key={i} className="fade-in">
                   {slide.caption}
                 </p>
               ),
@@ -95,7 +96,7 @@ export function Hero({ slides, line }: Props) {
             <div className="flex gap-2">
               {slides.map((slide, i) => (
                 <button
-                  key={slide.src}
+                  key={i}
                   type="button"
                   aria-label={t("showPhoto", { number: i + 1, total: count })}
                   aria-current={i === shown}

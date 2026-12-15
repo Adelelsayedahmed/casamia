@@ -1,6 +1,7 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
+import type { NavCategory } from "@/lib/catalog/navigation";
 import { navCategories } from "@/test/categories";
 import { renderIn } from "@/test/intl";
 import { PhoneMenu } from "./PhoneMenu";
@@ -114,6 +115,20 @@ describe("PhoneMenu", () => {
     expect(dialog.querySelectorAll("img")).toHaveLength(5);
     await user.click(back);
     expect(document.activeElement).toBe(within(dialog).getByRole("button", { name: "الأثاث" }));
+  });
+
+  it("goes back to a group whose handle the admin wrote with quotes or a backslash", async () => {
+    const [furniture, ...others] = navCategories("en") as [NavCategory, ...NavCategory[]];
+    const user = userEvent.setup();
+    renderIn(
+      "en",
+      <PhoneMenu categories={[{ ...furniture, handle: 'sofa"s\\x' }, ...others]} links={links} />,
+    );
+    await user.click(screen.getByRole("button", { name: "Menu" }));
+    const dialog = screen.getByRole("dialog");
+    await user.click(within(dialog).getByRole("button", { name: "Furniture" }));
+    await user.click(within(dialog).getByRole("button", { name: "Back" }));
+    expect(document.activeElement).toBe(within(dialog).getByRole("button", { name: "Furniture" }));
   });
 
   it("writes the group's name in All as the admin wrote it", async () => {

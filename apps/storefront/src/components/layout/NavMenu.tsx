@@ -3,10 +3,13 @@
 // with rooms opens a full-width panel with one photo card per room (homepage-design.md). A touch
 // screen wide enough for this header (a tablet held sideways) cannot point: there the first tap on
 // such a group opens its panel, and a second tap, or the panel's "All" link, follows the link;
-// a tap elsewhere closes it.
+// a tap elsewhere closes it. Code review of 15 Dec 2026 (Adel's picks A): the words wrap onto a
+// second line when they do not fit, and every group's room cards are Furniture's size (5 to a
+// line, from the start edge), up to 8 on one line with narrower cards; more wrap, and the panel
+// then scrolls inside rather than running past the window.
 import Image from "next/image";
 import { useTranslations } from "next-intl";
-import { useId, useRef, useState } from "react";
+import { type CSSProperties, useId, useRef, useState } from "react";
 import { Link } from "@/components/ui/Link";
 import type { SiteLink } from "@/content/source";
 import type { NavCategory } from "@/lib/catalog/navigation";
@@ -46,7 +49,7 @@ export function NavMenu({ categories, links, onOpenChange }: Props) {
         if (!event.currentTarget.contains(event.relatedTarget)) show(null);
       }}
     >
-      <ul className="flex justify-center gap-x-7 pt-4 text-[13.5px] whitespace-nowrap">
+      <ul className="flex flex-wrap justify-center gap-x-7 gap-y-2.5 pt-4 text-[13.5px] whitespace-nowrap">
         {categories.map((group) => {
           const hasRooms = group.children.length > 0;
           const enter = () => {
@@ -81,7 +84,7 @@ export function NavMenu({ categories, links, onOpenChange }: Props) {
                   id={panelId}
                   role="region"
                   aria-label={t("header.rooms", { group: open.name })}
-                  className="menu-in absolute inset-x-0 top-full border-y border-line bg-paper px-gutter pt-9 pb-12 whitespace-normal text-ink"
+                  className="menu-in absolute inset-x-0 top-full max-h-[calc(100vh-9rem)] overflow-y-auto border-y border-line bg-paper px-gutter pt-9 pb-12 whitespace-normal text-ink"
                 >
                   <div className="mx-auto flex max-w-content items-baseline justify-between">
                     <p className="font-serif text-[30px] leading-none font-light">{open.name}</p>
@@ -92,7 +95,12 @@ export function NavMenu({ categories, links, onOpenChange }: Props) {
                       {t("header.all", { group: open.name })}
                     </Link>
                   </div>
-                  <ul className="mx-auto mt-[22px] grid max-w-content grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-[18px]">
+                  <ul
+                    style={
+                      { "--cols": Math.min(Math.max(open.children.length, 5), 8) } as CSSProperties
+                    }
+                    className="mx-auto mt-[22px] grid max-w-content grid-cols-[repeat(var(--cols),minmax(0,1fr))] gap-[18px]"
+                  >
                     {open.children.map((room) => (
                       <li key={room.id}>
                         <Link

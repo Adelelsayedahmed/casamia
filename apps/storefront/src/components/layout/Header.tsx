@@ -20,12 +20,14 @@ import { Wordmark } from "./Wordmark";
 interface Props {
   categories: NavCategory[];
   links: SiteLink[];
+  /** Whether the top bar is drawn above the header (it has no lines when no sale runs). */
+  topBar?: boolean;
 }
 
 /** How far the visitor scrolls (share of the window's height) before the header turns solid. */
 export const SOLID_AFTER = 0.7;
 
-export function Header({ categories, links }: Props) {
+export function Header({ categories, links, topBar = true }: Props) {
   const t = useTranslations("header");
   // The homepage starts with the hero's full-screen photos.
   const overHero = usePathname() === `/${useLocale()}`;
@@ -50,7 +52,7 @@ export function Header({ categories, links }: Props) {
   return (
     <header
       data-solid={solid}
-      className={`${overHero ? `fixed inset-x-0 ${scrolled ? "top-0" : "top-9"}` : "sticky top-0"} z-20 px-gutter-mobile py-3.5 transition-[background-color,color,border-color] duration-900 ease-casamia desktop:px-gutter desktop:py-[18px] ${
+      className={`${overHero ? `fixed inset-x-0 ${scrolled || !topBar ? "top-0" : "top-9"}` : "sticky top-0"} z-20 px-gutter-mobile py-3.5 transition-[background-color,color,border-color] duration-900 ease-casamia desktop:px-gutter desktop:py-[18px] ${
         solid
           ? "border-b border-line bg-paper text-ink"
           : "header-shade border-b border-transparent text-white"

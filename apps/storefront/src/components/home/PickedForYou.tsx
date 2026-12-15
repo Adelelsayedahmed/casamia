@@ -42,8 +42,9 @@ export function PickedForYou({ products }: Props) {
         style={{ "--cols": cols } as CSSProperties}
         className="mx-auto grid max-w-content grid-cols-2 gap-x-3 gap-y-[22px] px-gutter-mobile desktop:grid-cols-[repeat(var(--cols),minmax(0,1fr))] desktop:gap-[18px] desktop:px-gutter"
       >
-        {products.map((product) => (
-          <li key={product.href}>
+        {/* Keyed by place: the owner may pick one photo or product twice, and the order never changes on the page. */}
+        {products.map((product, i) => (
+          <li key={i}>
             <Link href={product.href} className="group block">
               <Photo
                 src={product.image.src}
