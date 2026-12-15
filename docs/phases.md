@@ -267,8 +267,8 @@ with options and wait for his approval. In phase 2 this covers how governorates,
 - Compose smoke test script: all services healthy; storefront 200; admin 200; Store API
   categories 200 through Caddy.
 - Worker container does not serve the admin; server does.
-- Backup script: produces a valid gzip dump, uploads to an S3-compatible test bucket (MinIO in
-  CI), deletes objects older than 30 days (test with back-dated objects), and the restore script
+- Backup script: produces a valid gzip dump, uploads to an S3-compatible test bucket (in CI:
+  rclone's own S3 server, as MinIO no longer publishes images), deletes objects older than 30 days (test with back-dated objects), and the restore script
   restores into an empty database with the same row counts.
 - Missing required env variables make the containers fail fast with a clear message.
 

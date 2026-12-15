@@ -253,3 +253,62 @@ jobs:
             apps/storefront/playwright-report/
             backend.log
           retention-days: 14
+
+  # Phase 6 (T182): both images built and the whole store run from deploy/docker-compose.yml, with
+  # the deploy tests (smoke, worker, settings, backups, images). On an amd64 and an arm64 machine,
+  # so both images are built and run for both; the Oracle server is arm64.
+  deploy:
+    name: deploy (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: Set up Node from .node-version
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+
+      - name: Enable Corepack (pnpm version from package.json)
+        run: corepack enable
+
+      - name: Locate the pnpm store
+        id: pnpm-store
+        run: echo "path=$(pnpm store path)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache the pnpm store
+        uses: actions/cache@v6
+        with:
+          path: ${{ steps.pnpm-store.outputs.path }}
+          key: pnpm-store-${{ runner.os }}-${{ matrix.arch }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: pnpm-store-${{ runner.os }}-${{ matrix.arch }}-
+
+      # The deploy tests run with the root's Vitest.
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Build the images
+        run: >-
+          docker compose -f deploy/docker-compose.yml -f deploy/tests/compose.test.yml
+          --env-file deploy/tests/stack.env -p casamia-deploy-test build
+
+      - name: Run the deploy tests
+        run: pnpm test:deploy
+
+      - name: Upload the stack's logs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: deploy-stack-logs-${{ matrix.arch }}
+          path: deploy/tests/stack.log
+          if-no-files-found: ignore
+          retention-days: 14

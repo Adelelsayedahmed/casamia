@@ -27,4 +27,25 @@ describe("photoImages", () => {
   it("stops the build on an address that is not one", () => {
     expect(() => photoImages("files.casamia.example")).toThrow();
   });
+
+  // T209: the photos' addresses are saved with the photos and sent to visitors, so they must be
+  // public; a name that only works inside the server's own network is refused.
+  it("stops the build on an address only the server's own network knows", () => {
+    for (const url of [
+      "http://medusa-server:9000/static",
+      "http://s3:9000/media",
+      "https://minio",
+    ]) {
+      expect(() => photoImages(url)).toThrow(
+        `PHOTO_URL must be the photos' public address, not one inside the server (got "${url}")`,
+      );
+    }
+  });
+
+  it("accepts a public IPv6 address, which has no dot either", () => {
+    expect(photoImages("http://[2001:db8::1]/media")).toEqual({
+      remotePatterns: [new URL("http://[2001:db8::1]/media/**")],
+      dangerouslyAllowLocalIP: false,
+    });
+  });
 });

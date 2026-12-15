@@ -94,6 +94,20 @@ test.describe("addresses and languages", () => {
     }
   });
 
+  // contracts/routes.md, "Every response" (T181): pages, 404s and files alike.
+  test("every response carries the security headers", async ({ request, siteLocale }) => {
+    for (const path of [`/${siteLocale}`, `/${siteLocale}/unknown`, "/fr/x", "/favicon.ico"]) {
+      const response = await request.get(path);
+      expect(response.headers()).toMatchObject({
+        "strict-transport-security": "max-age=31536000",
+        "x-content-type-options": "nosniff",
+        "referrer-policy": "strict-origin-when-cross-origin",
+        "x-frame-options": "SAMEORIGIN",
+        "permissions-policy": "camera=(), microphone=(), geolocation=()",
+      });
+    }
+  });
+
   test("pages not built yet show the coming-soon page", async ({ page, siteLocale }) => {
     const response = await page.goto(`/${siteLocale}/coming-soon`);
     expect(response?.status()).toBe(200);

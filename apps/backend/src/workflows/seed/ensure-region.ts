@@ -8,33 +8,41 @@ import { ensureStoreDefault } from "./ensure-store";
 // belong to only one region, so a renamed region is still found.
 export const REGION_NAME = "Egypt";
 
+/** The region that holds Egypt, whatever its name, if there is one. */
+export async function findEgyptRegion(container: MedusaContainer) {
+  // The countries relation is loaded, so every region has its list.
+  const all = (await container
+    .resolve(Modules.REGION)
+    .listRegions({}, { relations: ["countries"], take: null })) as (RegionDTO & {
+    countries: RegionCountryDTO[];
+  })[];
+  return all.find((r) => r.countries.some((c) => c.iso_2 === "eg"));
+}
+
 export async function ensureRegion(
   container: MedusaContainer,
   report: SeedReport,
   storeId: string,
 ): Promise<string> {
-  const regions = container.resolve(Modules.REGION);
-  const find = async () => {
-    // The countries relation is loaded, so every region has its list.
-    const all = (await regions.listRegions(
-      {},
-      { relations: ["countries"], take: null },
-    )) as (RegionDTO & {
-      countries: RegionCountryDTO[];
-    })[];
-    return all.find((r) => r.countries.some((c) => c.iso_2 === "eg"));
-  };
-
-  let region = await find();
+  let region = await findEgyptRegion(container);
   if (!region) {
     await createRegionsWorkflow(container).run({
       input: { regions: [{ name: REGION_NAME, currency_code: "egp", countries: ["eg"] }] },
     });
     report.add(`region "${REGION_NAME}"`);
-    region = await find();
+    region = await findEgyptRegion(container);
   }
   const regionId = (region as { id: string }).id;
 
-  await ensureStoreDefault(container, report, storeId, "default_region_id", regionId);
+  // Deleting a region leaves the store's default pointing at it; the region made again replaces it.
+  const regions = container.resolve(Modules.REGION);
+  await ensureStoreDefault(
+    container,
+    report,
+    storeId,
+    "default_region_id",
+    regionId,
+    async (currentId) => (await regions.listRegions({ id: currentId })).length > 0,
+  );
   return regionId;
 }

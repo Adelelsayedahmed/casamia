@@ -12,9 +12,18 @@ export function photoImages(photoUrl: string | undefined): PhotoImages {
   const base = (photoUrl ?? "").trim().replace(/\/+$/, "");
   if (base === "") return { remotePatterns: [], dangerouslyAllowLocalIP: false };
   const pattern = new URL(`${base}/**`);
+  // A name without a dot (a Docker service such as medusa-server) works only inside the server's
+  // network, but the photos' saved addresses are sent to visitors (T209). An IPv6 address, in
+  // brackets, has no dot either.
+  const host = pattern.hostname;
+  if (!host.includes(".") && !host.startsWith("[") && !LOCAL_HOSTS.has(host)) {
+    throw new Error(
+      `PHOTO_URL must be the photos' public address, not one inside the server (got "${base}")`,
+    );
+  }
   // Next refuses photos on this computer's own addresses unless told to; only local storage needs it.
   return {
     remotePatterns: [pattern],
-    dangerouslyAllowLocalIP: LOCAL_HOSTS.has(pattern.hostname),
+    dangerouslyAllowLocalIP: LOCAL_HOSTS.has(host),
   };
 }

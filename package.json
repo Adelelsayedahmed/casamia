@@ -12,6 +12,7 @@
     "lint:root": "eslint . --max-warnings 0 && prettier --check .",
     "typecheck": "tsc -p tsconfig.json && pnpm -r run typecheck",
     "test": "vitest run --coverage && pnpm -r run test",
+    "test:deploy": "vitest run --config deploy/vitest.config.ts",
     "build": "pnpm -r run build",
     "format": "prettier --write ."
   },

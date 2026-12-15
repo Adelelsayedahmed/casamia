@@ -32,15 +32,20 @@ Sign in at `http://localhost:9000/app` with `ADMIN_EMAIL` / `ADMIN_PASSWORD`.
 | Categories      | Furniture, Mattresses, Tableware, Textiles, Decor; inside Furniture: Living, Bedroom, Dining, Outdoor, Storage; Arabic names as `ar-EG` translations  |
 | Owner           | the admin account from `ADMIN_EMAIL` / `ADMIN_PASSWORD`                                                                                               |
 
-Run it as often as you like: it adds only what is missing and prints "nothing to add" when the
-store is already set up. It never changes a record that exists, so names, order or a password the
-owner changed in the admin are kept. Without `ADMIN_EMAIL` or `ADMIN_PASSWORD` it stops before
-writing anything.
+Run it as often as you like. The starting categories, delivery zones and their Arabic names are
+set up once per database (Adel, 13 Dec 2026): the first run notes the day in the store's metadata
+(`seeded_at`), and later runs leave them alone, so a category, zone or Arabic name the owner
+deleted never comes back. Every run makes sure the store, its sales channel and publishable key,
+the Egypt region, the Workshop and the owner's login exist, adding only what is missing, and
+prints "nothing to add" when nothing is. A database set up before the note existed (the Egypt
+region and some categories or a delivery set are there, the note is not) gets the note and nothing
+else; one with only a hand-made Egypt region is set up as new. When the Egypt region was deleted,
+the seed makes it again and makes it the store's default. The seed never changes a record
+that exists, so names, order or a password the owner changed in the admin are kept. Without
+`ADMIN_EMAIL` or `ADMIN_PASSWORD` it stops before writing anything.
 
 Renaming is safe. The seed finds the sales channel and the Workshop through the store's defaults,
-the key through its link to the channel, the delivery set through the Workshop, a delivery zone by
-its ISO code, name or province, and a category by its handle or by its name under the same
-parent. A starting category or zone that was deleted is added back on the next run.
+the key through its link to the channel, and the region by its country.
 
 If an email/password sign-in for `ADMIN_EMAIL` exists but is not the owner's (left by a deleted
 admin user, or a customer's), the seed stops and says so instead of linking it.
@@ -54,7 +59,12 @@ Every setting is in `.env.example`. Required: `DATABASE_URL`, `JWT_SECRET`, `COO
 that is missing. With `REDIS_URL` the backend uses Redis for events, workflows, locks and cache;
 without it, Medusa's in-memory modules. `WORKER_MODE` (`shared`, `server`, `worker`) and
 `ADMIN_DISABLED` (`true` or `false`) split the server and the worker in production; `server`
-and `worker` need `REDIS_URL`, and the backend stops at start without it.
+and `worker` need `REDIS_URL`, and the backend stops at start without it. `?ssl_mode=disable` at the
+end of `DATABASE_URL` turns SSL off for every database connection (the deploy's Postgres, beside
+the backend, has none).
+
+The production image (`Dockerfile`, built from the repository root) and its start are described
+in `deploy/README.md`.
 
 ## Tests
 

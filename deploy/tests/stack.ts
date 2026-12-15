@@ -1,0 +1,109 @@
+// Helpers for the deploy tests (`pnpm test:deploy`): the test stack of compose.test.yml, run with
+// Docker on this machine, and HTTPS requests to it through Caddy.
+import { execFile } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { request } from "node:https";
+import { fileURLToPath } from "node:url";
+
+/** The repository's root: compose runs from there. */
+export const root = fileURLToPath(new URL("../..", import.meta.url));
+
+export const PROJECT = "casamia-deploy-test";
+export const COMPOSE_FILES = ["deploy/docker-compose.yml", "deploy/tests/compose.test.yml"];
+export const ENV_FILE = "deploy/tests/stack.env";
+/** Caddy's HTTPS port on 127.0.0.1 (compose.test.yml). */
+export const HTTPS_PORT = 8443;
+
+/** The owner the setup's seed creates; throwaway, like stack.env. */
+export const OWNER = { email: "owner@casamia.test", password: "deploy-test-only-password" };
+
+/** The test stack's settings, from stack.env. */
+export function stackEnv(file = `${root}${ENV_FILE}`): Record<string, string> {
+  const lines = readFileSync(file, "utf8").split("\n");
+  return Object.fromEntries(
+    lines
+      .filter((line) => /^[A-Z0-9_]+=/.test(line))
+      .map((line) => [line.slice(0, line.indexOf("=")), line.slice(line.indexOf("=") + 1)]),
+  );
+}
+
+export interface Result {
+  code: number;
+  stdout: string;
+  stderr: string;
+}
+
+/** Runs a command and resolves with its exit code and output, whatever the code. */
+export function run(
+  command: string,
+  args: readonly string[],
+  env: Readonly<Record<string, string>> = {},
+): Promise<Result> {
+  return new Promise((resolve) => {
+    execFile(
+      command,
+      args,
+      { cwd: root, env: { ...process.env, ...env }, maxBuffer: 64 * 1024 * 1024 },
+      (error, stdout, stderr) => {
+        const code = error ? (typeof error.code === "number" ? error.code : 1) : 0;
+        resolve({ code, stdout, stderr });
+      },
+    );
+  });
+}
+
+/** `docker compose` on the test stack. */
+export function compose(args: readonly string[], envFile = ENV_FILE): Promise<Result> {
+  const files = COMPOSE_FILES.flatMap((file) => ["-f", file]);
+  return run("docker", ["compose", ...files, "--env-file", envFile, "-p", PROJECT, ...args]);
+}
+
+/** Like compose(), but a failure stops the test with the command's output. */
+export async function composeOk(args: readonly string[]): Promise<string> {
+  const result = await compose(args);
+  if (result.code !== 0) {
+    throw new Error(
+      `docker compose ${args.join(" ")} failed (${String(result.code)}):\n${result.stderr}`,
+    );
+  }
+  return result.stdout;
+}
+
+export interface HttpsResponse {
+  status: number;
+  headers: Record<string, string | string[] | undefined>;
+  body: string;
+}
+
+/**
+ * GET over HTTPS through Caddy, as a browser would: the *.localhost name goes to 127.0.0.1, and
+ * the certificate must be valid for that name and signed by Caddy's local authority (`ca`).
+ */
+export function httpsGet(
+  url: string,
+  ca: string,
+  headers: Record<string, string> = {},
+): Promise<HttpsResponse> {
+  return new Promise((resolve, reject) => {
+    const req = request(
+      url,
+      {
+        ca,
+        headers,
+        lookup: (_host, _options, callback) => {
+          callback(null, [{ address: "127.0.0.1", family: 4 }]);
+        },
+      },
+      (res) => {
+        let body = "";
+        res.setEncoding("utf8");
+        res.on("data", (chunk: string) => (body += chunk));
+        res.on("end", () => {
+          resolve({ status: res.statusCode ?? 0, headers: res.headers, body });
+        });
+      },
+    );
+    req.on("error", reject);
+    req.end();
+  });
+}

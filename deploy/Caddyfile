@@ -1,0 +1,17 @@
+# The secure web front (FR-045, research R15): two sites from deploy/.env, each with its own
+# HTTPS certificate, obtained and renewed by Caddy. Until the domain exists the addresses are
+# <ip>.sslip.io names.
+
+# The shop.
+{$SITE_HOST} {
+	encode zstd gzip
+	reverse_proxy storefront:3000
+}
+
+# The backend: the admin at /app and the API on one address (Adel, 13 Dec 2026, option B). Its
+# bare address goes to the admin.
+{$BACKEND_HOST} {
+	encode zstd gzip
+	redir / /app
+	reverse_proxy medusa-server:9000
+}

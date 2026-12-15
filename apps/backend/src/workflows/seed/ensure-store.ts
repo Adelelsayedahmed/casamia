@@ -79,7 +79,8 @@ export async function storeDefaultId(
 /**
  * Set the store's default channel, region or location when it has none. An existing default is
  * left alone: the owner may have chosen another one, and Medusa does not let a default channel be
- * deleted.
+ * deleted. `exists` replaces a default that points at a deleted record, which Medusa leaves behind
+ * when a region is deleted.
  */
 export async function ensureStoreDefault(
   container: MedusaContainer,
@@ -87,8 +88,10 @@ export async function ensureStoreDefault(
   storeId: string,
   field: DefaultField,
   id: string,
+  exists?: (currentId: string) => Promise<boolean>,
 ) {
-  if (await storeDefaultId(container, storeId, field)) return;
+  const current = await storeDefaultId(container, storeId, field);
+  if (current && (exists === undefined || (await exists(current)))) return;
   await updateStoresWorkflow(container).run({
     input: { selector: { id: storeId }, update: { [field]: id } },
   });

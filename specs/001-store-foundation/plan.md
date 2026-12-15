@@ -45,7 +45,8 @@ storefront server memory for the saved copy of categories.
 - End to end: Playwright 1.65.2 with `@axe-core/playwright`, in English and Arabic at 375, 768,
   1440 and 2560 px.
 - Other checks: Lighthouse CI or an LCP check for the homepage, actionlint for workflows, and a
-  MinIO container for the backup tests.
+  S3 test server for the backup tests (rclone's own `rclone serve s3`: MinIO no longer
+  publishes its images, Dec 2026).
 
 **Target Platform**: Linux containers on linux/arm64 (Oracle Ampere A1) and linux/amd64. Browsers:
 current mobile Safari and Chrome, plus desktop Chrome, Safari, Firefox and Edge.
@@ -113,7 +114,7 @@ specs/001-store-foundation/
 package.json · pnpm-workspace.yaml · .node-version · .npmrc · tsconfig.base.json
 eslint.config.js · .prettierrc · .editorconfig · .env.example · docker-compose.dev.yml
 .github/workflows/
-├── ci.yml                     # PR: install, lint, typecheck, test (+coverage), build, e2e; Postgres/Redis/MinIO services
+├── ci.yml                     # PR: install, lint, typecheck, test (+coverage), build, e2e; Postgres/Redis services; deploy job (phase 6)
 └── images.yml                 # main: multi-arch images to GHCR (phase 7)
 
 packages/
@@ -173,7 +174,7 @@ deploy/
 ├── Caddyfile
 ├── .env.example
 ├── backup/                    # Dockerfile, backup.sh, restore.sh, crontab
-├── tests/                     # smoke, backup/restore (MinIO), post-deploy checks
+├── tests/                     # smoke, backup/restore (S3 test server), post-deploy checks
 └── README.md                  # Oracle setup, restore, move host in < 1 hour
 apps/storefront/Dockerfile · apps/backend/Dockerfile
 ```

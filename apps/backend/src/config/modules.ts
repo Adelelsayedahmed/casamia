@@ -111,12 +111,26 @@ function fileModules(env: Env): ModuleEntry[] {
               file_url: s3("S3_FILE_URL"),
               // R2 serves the bucket from its public address; it keeps no per-file permissions.
               acl: false,
+              // The bucket in the path (endpoint/bucket/file), not in the host name, which R2
+              // accepts and an S3 server inside Docker needs (s3:9000, not media.s3:9000).
+              additional_client_config: { forcePathStyle: true },
             },
           },
         ],
       },
     },
   ];
+}
+
+/**
+ * Whether the database URL turns SSL off (`ssl_mode=disable` or `false`, or libpq's
+ * `sslmode=disable`). Medusa 2.23.2 reads it for its own connection but not for the migration
+ * lock and the modules' connections, which then try SSL with any host other than localhost; the
+ * deploy's Postgres runs beside the backend without SSL. So the choice is also passed on as
+ * Medusa's own driver option.
+ */
+function sslDisabled(databaseUrl: string): boolean {
+  return /[?&](?:ssl_mode=(?:disable|false)|sslmode=disable)(?:&|$)/i.test(databaseUrl);
 }
 
 export function buildMedusaConfig(env: Env) {
@@ -140,6 +154,9 @@ export function buildMedusaConfig(env: Env) {
   return {
     projectConfig: {
       databaseUrl: setting("DATABASE_URL"),
+      ...(sslDisabled(setting("DATABASE_URL"))
+        ? { databaseDriverOptions: { connection: { ssl: false } } }
+        : {}),
       redisUrl,
       workerMode: mode,
       http: {

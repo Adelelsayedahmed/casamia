@@ -1,6 +1,8 @@
 // The Egypt seed (FR-007, FR-008, research R9). Run it with `pnpm --filter @casamia/backend seed`.
 // Safe to run any number of times: each step finds its records by a stable key (handle, name,
-// ISO code) and adds only what is missing.
+// ISO code) and adds only what is missing. The starting categories, delivery zones and Arabic
+// names are set up on a new database only (T216, `seed-note.ts`); every run makes sure the
+// store, its channel and key, the Egypt region, the Workshop and the owner's login exist.
 import type { ExecArgs, Logger, MedusaContainer } from "@medusajs/framework/types";
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils";
 import { ensureCategories } from "../workflows/seed/ensure-categories";
@@ -13,6 +15,7 @@ import { ensureStockLocation } from "../workflows/seed/ensure-stock-location";
 import { ensureStore } from "../workflows/seed/ensure-store";
 import { ensureCategoryTranslations } from "../workflows/seed/ensure-translations";
 import { SeedReport } from "../workflows/seed/report";
+import { ensureSeedNote, isNewDatabase } from "../workflows/seed/seed-note";
 
 export interface SeedResult {
   /** What this run added; empty when everything was already there. */
@@ -49,13 +52,21 @@ export async function runSeed(
   const report = new SeedReport();
 
   const storeId = await ensureStore(container, report);
+  const newDatabase = await isNewDatabase(container, storeId);
   const channelId = await ensureSalesChannel(container, report, storeId);
   const publishableKey = await ensurePublishableKey(container, report, channelId);
-  await ensureRegion(container, report, storeId);
   const locationId = await ensureStockLocation(container, report, storeId, channelId);
-  await ensureDeliveryZones(container, report, locationId);
-  const categoryIds = await ensureCategories(container, report);
-  await ensureCategoryTranslations(container, report, categoryIds);
+  if (newDatabase) {
+    // Each step adds only what is missing, so a first run that stopped half-way is finished by
+    // the next one without adding anything twice.
+    await ensureDeliveryZones(container, report, locationId);
+    const categoryIds = await ensureCategories(container, report);
+    await ensureCategoryTranslations(container, report, categoryIds);
+  }
+  await ensureSeedNote(container, report, storeId);
+  // After the note: a first run that stopped early has no Egypt region, so the next run finishes
+  // it (isNewDatabase).
+  await ensureRegion(container, report, storeId);
   await ensureOwner(container, report, owner);
 
   if (report.created.length === 0) {
