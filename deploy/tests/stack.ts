@@ -2,7 +2,8 @@
 // Docker on this machine, and HTTPS requests to it through Caddy.
 import { execFile } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { request } from "node:https";
+import { request, type RequestOptions } from "node:https";
+import { TLSSocket } from "node:tls";
 import { fileURLToPath } from "node:url";
 
 /** The repository's root: compose runs from there. */
@@ -73,6 +74,31 @@ export interface HttpsResponse {
   status: number;
   headers: Record<string, string | string[] | undefined>;
   body: string;
+  /** Whether the certificate was checked and trusted (a failed check rejects the request). */
+  authorized: boolean;
+}
+
+/** GET over HTTPS; the certificate is always checked. */
+function get(url: string, options: RequestOptions): Promise<HttpsResponse> {
+  return new Promise((resolve, reject) => {
+    const req = request(url, options, (res) => {
+      // Read now: by "end" the connection is back in the keep-alive pool and res.socket is gone.
+      const authorized = res.socket instanceof TLSSocket && res.socket.authorized;
+      let body = "";
+      res.setEncoding("utf8");
+      res.on("data", (chunk: string) => (body += chunk));
+      res.on("end", () => {
+        resolve({
+          status: res.statusCode ?? 0,
+          headers: res.headers,
+          body,
+          authorized,
+        });
+      });
+    });
+    req.on("error", reject);
+    req.end();
+  });
 }
 
 /**
@@ -84,26 +110,16 @@ export function httpsGet(
   ca: string,
   headers: Record<string, string> = {},
 ): Promise<HttpsResponse> {
-  return new Promise((resolve, reject) => {
-    const req = request(
-      url,
-      {
-        ca,
-        headers,
-        lookup: (_host, _options, callback) => {
-          callback(null, [{ address: "127.0.0.1", family: 4 }]);
-        },
-      },
-      (res) => {
-        let body = "";
-        res.setEncoding("utf8");
-        res.on("data", (chunk: string) => (body += chunk));
-        res.on("end", () => {
-          resolve({ status: res.statusCode ?? 0, headers: res.headers, body });
-        });
-      },
-    );
-    req.on("error", reject);
-    req.end();
+  return get(url, {
+    ca,
+    headers,
+    lookup: (_host, _options, callback) => {
+      callback(null, [{ address: "127.0.0.1", family: 4 }]);
+    },
   });
+}
+
+/** GET over HTTPS on the internet, trusting only the usual certificate authorities. */
+export function httpsGetPublic(url: string): Promise<HttpsResponse> {
+  return get(url, {});
 }

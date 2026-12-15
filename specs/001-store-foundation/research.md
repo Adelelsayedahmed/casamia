@@ -21,14 +21,14 @@ exclusions, data model D1–D6).
 | Tool | Version | Note |
 |---|---|---|
 | pnpm | 12.26.0 | `packageManager` field + Corepack |
-| Next.js | 16.5.0 | `eslint-config-next` 16.5.0; `proxy.ts` replaces `middleware.ts` since 16 |
+| Next.js | 16.5.1 | `@next/eslint-plugin-next` 16.5.1; `proxy.ts` replaces `middleware.ts` since 16. Was 16.5.0 until 15 Dec 2026 (T204) |
 | React / React DOM | 19.3.1 | Medusa 2.23.2 also peers on react-dom ^19.3.1 |
 | next-intl | 4.16.3 | peers on Next ^16 |
 | Medusa | 2.23.2 (`@medusajs/medusa`, `framework`, `cli`, `js-sdk`, `test-utils`) | Express 5, admin on React 19 / Vite 8 |
 | Tailwind CSS | 4.3.5 | |
 | TypeScript | **6.0.3** | see R3 |
 | ESLint | 10.16.0, typescript-eslint 8.74.0 | flat config |
-| Prettier | 3.10.2 | |
+| Prettier | 3.10.3 | Was 3.10.2 until 15 Dec 2026 (T204) |
 | Vitest + @vitest/coverage-v8 | 5.1.2 | storefront and packages |
 | Jest | 30.5.2 (+ `@swc/jest`) | backend only, see R5 |
 | Playwright | 1.65.2, `@axe-core/playwright` 4.14.1 | |
@@ -37,6 +37,11 @@ exclusions, data model D1–D6).
 | eslint-plugin-rtl-friendly | 0.5.1 | see R8 |
 
 Versions are re-checked when phase 1 starts; any newer patch is taken only if CI passes.
+
+Re-checked on 15 Dec 2026 (T204): only the two patches above were taken. Newer minor and major
+versions wait for their own PR: pnpm 12.29.0, next-intl 4.17.3, Medusa 2.24.1 (also fixes the
+DOMPurify finding of T205), TypeScript 7.0.2 (R3), ESLint 10.17.0, typescript-eslint 8.76.0,
+Playwright 1.66.0. The rest of the table is still the latest.
 
 ## R3. TypeScript 6.0.3, not 7
 
@@ -291,9 +296,21 @@ Phase 5 reads categories only; collections join this reader in feature 002 (Adel
 ## R16. Staging and "do not index" (phase 7)
 
 - **Decision**: env `SITE_INDEXABLE=false` on staging. The storefront then serves `robots.txt`
-  with `Disallow: /`, a `noindex, nofollow` robots meta tag, and an `X-Robots-Tag: noindex`
-  header (set in `next.config.ts` headers). No password (FR-054). The post-deploy check asserts
-  the header.
+  with `Disallow: /`, a `noindex, nofollow` robots meta tag, and an `X-Robots-Tag: noindex,
+  nofollow` header. No password (FR-054). The post-deploy check asserts all three.
+- **Read for each visit** (phase 7): the header is set by the proxy (`src/proxy.ts`), not in
+  `next.config.ts`, whose headers are fixed when the site is built; `robots.ts` waits for the
+  visit (`connection()`). So one image serves staging and the live shop, and only `SITE_INDEXABLE`
+  in `deploy/.env` differs (checked on a build made without the setting and started with `true`
+  and `false`). An invalid value keeps the site out of search engines.
+- **Post-deploy check** (`deploy/tests/post-deploy.test.ts`): against `STAGING_URL` with the usual
+  certificate authorities, and, in `pnpm test:deploy`, against the test stack with Caddy's local
+  authority, so the checks are known to pass on a correct deploy before a server exists. The image
+  check (`manifest.test.ts`) runs in `images.yml` after each push, on the tag it published.
+- **Browser tests against the built backend** (FR-051): CI's e2e job starts the backend from
+  `medusa build`'s output, as its image does, instead of `medusa develop`. The production image
+  itself needs Redis and S3 storage, which the full stack of the deploy job provides; the browser
+  suite's placeholder catalogue and its photos are a development tool kept out of the image (T210).
 - **Images workflow**: `images.yml` on push to `main`: `docker/setup-qemu-action`,
   `docker/setup-buildx-action`, `docker/build-push-action` with `platforms:
   linux/amd64,linux/arm64`, tags `sha-<short>` and `main`, GHCR login with `GITHUB_TOKEN`.

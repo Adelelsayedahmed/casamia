@@ -56,3 +56,13 @@ export function readEnv(source: Readonly<Record<string, string | undefined>>): E
     catalogCacheSeconds: result.data.CATALOG_CACHE_SECONDS,
   };
 }
+
+/**
+ * Whether search engines may index the site, from SITE_INDEXABLE alone: true only when it is
+ * "true". Read by the proxy on every request (research R16), where an invalid setting must not
+ * stop the page: it keeps the site out of search engines, and the page names the setting.
+ */
+export function siteIndexable(source: Readonly<Record<string, string | undefined>>): boolean {
+  const result = schema.shape.SITE_INDEXABLE.safeParse(source.SITE_INDEXABLE);
+  return result.success && result.data;
+}

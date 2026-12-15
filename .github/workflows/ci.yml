@@ -119,7 +119,8 @@ jobs:
   # The storefront in a real browser (T066 to T068): built, then served with `next start`, in
   # English and Arabic at 375, 768, 1440 and 2560 px, with axe accessibility checks. Since phase 5
   # the categories come from the backend (T157), so the job runs a seeded backend with the
-  # placeholder catalogue, and the catalogue tests add a room through its Admin API.
+  # placeholder catalogue, and the catalogue tests add a room through its Admin API. Since phase 7
+  # the backend is built too (FR-051): both run as they ship.
   e2e:
     name: e2e
     runs-on: ubuntu-24.04
@@ -204,9 +205,15 @@ jobs:
           echo "MEDUSA_PUBLISHABLE_KEY=$key" >> "$GITHUB_ENV"
           pnpm --filter @casamia/backend placeholder-catalogue
 
-      - name: Start the backend
+      # FR-051 (T195): the backend as it ships, built (`medusa build`) and started from its build,
+      # as its image does. The build serves the photos the placeholder catalogue saved
+      # (apps/backend/static).
+      - name: Build and start the backend
         run: |
-          nohup pnpm --filter @casamia/backend dev > backend.log 2>&1 &
+          pnpm --filter @casamia/backend build
+          ln -s ../../static apps/backend/.medusa/server/static
+          cd apps/backend/.medusa/server
+          nohup ../../node_modules/.bin/medusa start > "$GITHUB_WORKSPACE/backend.log" 2>&1 &
           timeout 180 bash -c 'until curl -sf http://localhost:9000/health > /dev/null; do sleep 2; done'
 
       - name: Build the storefront

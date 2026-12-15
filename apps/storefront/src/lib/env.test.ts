@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readEnv } from "./env.ts";
+import { readEnv, siteIndexable } from "./env.ts";
 
 // contracts/environment.md, storefront: SITE_URL (required), SITE_INDEXABLE (default false), and
 // from phase 5 the backend's address and publishable key (required) and the catalogue's cache time.
@@ -76,5 +76,14 @@ describe("readEnv", () => {
     expect(() => readEnv({ ...site, CATALOG_CACHE_SECONDS: "5m" })).toThrow(
       "CATALOG_CACHE_SECONDS",
     );
+  });
+});
+
+describe("siteIndexable", () => {
+  it("is true only for SITE_INDEXABLE=true, needing no other setting", () => {
+    expect(siteIndexable({ SITE_INDEXABLE: "true" })).toBe(true);
+    for (const value of ["false", "", undefined, "yes", "TRUE"]) {
+      expect(siteIndexable({ SITE_INDEXABLE: value })).toBe(false);
+    }
   });
 });
