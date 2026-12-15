@@ -263,7 +263,8 @@ docker compose up -d
 
 ## Outside checks (T215)
 
-Not set up yet: Adel creates both with his email, both free, after the first start.
+Not set up yet: Adel creates both with his email, both free, once the domain is bought (Adel, 15
+Dec 2026), so they watch the final addresses.
 
 - **Backup check**: a Healthchecks.io check that expects one ping a day (grace 2 hours). Its ping
   address goes in `BACKUP_PING_URL`. The backup calls it after each good run only, so a night
