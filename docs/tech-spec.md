@@ -81,8 +81,8 @@ Large furniture and small items need two different delivery methods, so each pro
 
 | Delivery class | Items | Who delivers | Price rule |
 |---|---|---|---|
-| Parcel | Pillows, throws, small decor | Courier with an API, such as [Bosta](https://bosta.freshdesk.com/en/support/solutions/articles/36000414774-bosta-integrations) | Flat fee per governorate zone, from the courier's rate card |
-| Furniture | Sofas, beds, tables, storage | Casamia's own truck or a freight partner, with assembly | Fee per governorate zone, set by Casamia (see Requirement decisions) |
+| Parcel | Pillows, throws, small decor | Courier with an API, such as [Bosta](https://bosta.freshdesk.com/en/support/solutions/articles/36000414774-bosta-integrations) | The governorate's one delivery fee, the same for every order (`decisions.md`, Delivery) |
+| Furniture | Sofas, beds, tables, storage | Casamia's own truck or a freight partner, with assembly | The same fee: an order pays its governorate's fee once, whatever it holds |
 
 - The checkout asks for governorate, city or area, street, building, floor, apartment, landmark and a mobile number, because Egyptian addresses need all of these.
 - Medusa stores the 27 governorates as zones and picks a shipping option by the delivery class of the items in the cart.
@@ -114,8 +114,9 @@ The Medusa admin dashboard covers products, prices, customers, orders, discounts
 
 ## Requirement decisions
 
-Adel answered these on 5 Dec 2026. Delivery fees (6): one fee per governorate (Adel, 13 Dec 2026);
-the amounts are still open.
+Adel answered these on 5 Dec 2026. Delivery fees (6): one fee per governorate for every order,
+furniture and small items alike (Adel, 13 and 15 Dec 2026); the amounts and when delivery is free
+are still open.
 
 | # | Question | Decision | What it means for the build |
 |---|---|---|---|
