@@ -243,13 +243,17 @@ any payment, and a 30% deposit paid online or after a review call.
   the variants with the same value. The order line keeps line-item `metadata.custom_size`
   (`rule_id`, `rule_name`, `width_cm`, `length_cm`, `height_cm`); the server works out the unit
   price, never the browser. Different sofa limits (a two-seater, a corner sofa) are separate
-  rules.
+  rules: a rule holds the smallest and biggest size, so a new piece reuses the rule of another
+  piece of its kind, or gets a new rule with its own limits (Adel, 15 Dec 2026: "I may reuse this
+  rule for another Sofa"; no data change).
   Sofa rule: "size" is the volume, length × width × height (option C,
   https://claude.ai/artifact/Jn99LU4xkwUw29D7FYhtw8; research found makers pricing by one main
   measurement, and Adel chose volume; the examples above change only the length), priced on the
   straight line above. Example with one standard size: 220 × 95 × 80 cm at EGP 68,000, custom
   242 × 100 × 85 cm → 68,000 × (242 × 100 × 85) ÷ (220 × 95 × 80) = 83,657.89 → EGP 83,658
-  (rounded to the nearest pound, Orders and money 9). Its limits are open.
+  (rounded to the nearest pound, Orders and money 9). It starts with length 130–320 cm, width
+  (seat depth) 75–120 cm and height 65–100 cm (Adel, 15 Dec 2026, option A,
+  https://claude.ai/artifact/DpkxcXommi6GHLcxyyA6Ks), editable in the back office.
   Mattress rule: "size" is the area, width × length; the thickness stays the model's. No
   straight line: areas are compared with the mattress's standard sizes (Adel, 13 and
   15 Dec 2026, option B, https://claude.ai/artifact/BUonpDivJCkLDc6zWZpu6Z): up to the smallest
@@ -262,8 +266,8 @@ any payment, and a 30% deposit paid online or after a review call.
   replaces "nothing bigger than the biggest standard size" of 13 Dec; 70 cm, option B,
   https://claude.ai/artifact/GGZEAQVAAC18yJ9G5shifw, stops a typo such as 16 for 160 being
   priced and ordered); outside that the page shows no price and offers WhatsApp. The limits are
-  editable in the back office, in the Mattress rule, one pair for every mattress (option B, same
-  link).
+  editable in the back office, in the Mattress rule, one pair for every mattress that uses it
+  (option B, same link); a mattress with other limits uses another rule (Adel, 15 Dec 2026).
   On a mattress page the customer sets width and length with two sliders, 70 to 300 cm in 1 cm
   steps, with no typed box and no ticks (Adel, 15 Dec 2026, option A,
   https://claude.ai/artifact/AUef5qPdfCX9RN2J1VbtLU; ticks were tried and dropped); the price
@@ -311,7 +315,11 @@ any payment, and a 30% deposit paid online or after a review call.
 ## Delivery
 
 - Zone pricing per governorate (27 governorates): each governorate has its own delivery fee
-  (Adel, 13 Dec 2026). The amounts, and whether furniture and small items differ, are open.
+  (Adel, 13 Dec 2026). One fee per governorate for every order, furniture and small items alike,
+  however many items it holds (Adel, 15 Dec 2026, https://claude.ai/artifact/6RsWUCNkxWnvvyevSMU6NY:
+  "Each governorate has a fee"). The amounts are typed in the back office (Medusa's delivery
+  prices), needed by checkout in feature 003. When delivery is free is decided later (Adel,
+  15 Dec 2026).
 
 ## Admin / content
 
@@ -410,12 +418,9 @@ any payment, and a 30% deposit paid online or after a review call.
 
 ## Still open
 
-- Delivery fee amounts per governorate.
-- Custom sizes: the Sofa rule's starting limits (typed in the back office) and the sofa page's
-  controls (sliders like the mattresses?). The data model itself is approved (Products, size
-  rules: Adel, 15 Dec 2026).
-- The constitution (`.specify/memory/constitution.md`) still requires an order request, a review
-  and a deposit for furniture: Adel amends it with /speckit-constitution before feature 003.
+- Delivery: the fee amounts per governorate (typed in the back office) and when delivery is free.
+- Custom sizes: the sofa page's controls (sliders like the mattresses?), shown as samples when
+  the product page is built (feature 002).
 - Domain name (before production) and the showroom's address (the placeholder "Your showroom
   address" stays for now: Adel, 13 Dec 2026). The showroom opens every day, 11 am to 9 pm, and
   the WhatsApp number is in (Adel, 13 Dec 2026; he will change it later).
