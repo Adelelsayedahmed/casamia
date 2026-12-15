@@ -74,6 +74,6 @@ The check is called `ci`. Any of these makes it fail:
 
 ### Branch protection on `main`
 
-On since 11 Dec 2026 (Adel; task T022). A pull request can merge into `main` only when both
-checks, `ci` and `e2e`, pass on a branch that is up to date with `main`. The rule applies to
-admins too. No review is required, and nobody can force-push to `main` or delete it.
+On since 11 Dec 2026 (Adel; task T022). A pull request can merge into `main` only when its
+required checks pass on a branch that is up to date with `main`: `ci` and `e2e`, and since
+15 Dec 2026 (Adel) `deploy (amd64)` and `deploy (arm64)`. The rule applies to admins too. No review is required, and nobody can force-push to `main` or delete it.
