@@ -408,7 +408,7 @@ Monorepo per plan.md: `apps/backend/`, `apps/storefront/`, `packages/*`, `deploy
 - [X] T211 [US8] After the first staging deploy, run the seed in the backend container (no placeholder catalogue: T210); note the commands in `deploy/README.md` (code review of 12 Dec 2026, finding 5). Done 15 Dec 2026: the seed added 60 items (the store for Egypt, the 27 governorates, the 10 starting categories, the owner's login typed in by Adel); all 7 services healthy; one backup run by hand reached `store-backups`
 - [ ] T214 [US8] Before the first real photo is uploaded, set the final media address (for example `media.` plus the domain) as `PHOTO_URL` and the file storage's public address, and write in `deploy/README.md` the one-off update for a later host change (`docs/decisions.md`, "Choices after the code review of 12 Dec 2026", photo addresses A)
 - [X] T199 [US8] Deploy staging and run `STAGING_URL=https://<ip>.sslip.io pnpm test:post-deploy`. Done 15 Dec 2026: 9 of 9 passed against staging
-- [ ] T200 [US8] Time a restore-and-move rehearsal following `deploy/README.md`; record the time in the README
+- [X] T200 [US8] Time a restore-and-move rehearsal following `deploy/README.md`; record the time in the README. Done 15 Dec 2026: 1 min 15 s from the backup to a passing post-deploy check, the data whole (README, "Moving to another server")
 
 **Checkpoint**: PR 7 user story complete. Staging serves the site.
 

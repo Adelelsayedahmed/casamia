@@ -218,6 +218,14 @@ Everything lives in the database backup, the R2 buckets and `.env`, so a move ta
 5. Stop the old server: `docker compose down` (keep it until the new one has run a night's
    backup).
 
+Rehearsed on staging on 15 Dec 2026 (T200): from step 1's backup to a passing step 7 check took
+1 minute 15 seconds (backup 3 s, clone and `.env` 4 s, empty database 6 s, restore from R2 5 s,
+start 45 s, check 10 s). The data came back whole: the owner's login, the 10 categories, the
+region and the 27 delivery zones. The "new server" was a fresh clone on the same machine, run as
+a second project (`docker compose -p casamia-rehearsal …`, with only the old server's Caddy
+stopped to free ports 80 and 443). So installing Docker and the firewall (step 4's SSH commands,
+a few minutes) and changing the IP were not part of the timing.
+
 ## The photo address (T214)
 
 Photos are saved with their full address (`S3_FILE_URL` + the file's name). Before the first real
