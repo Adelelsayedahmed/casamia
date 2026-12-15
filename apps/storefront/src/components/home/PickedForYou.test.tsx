@@ -1,5 +1,5 @@
 import { screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { renderIn } from "@/test/intl";
 import { PickedForYou, type PickedProduct } from "./PickedForYou";
 
@@ -21,7 +21,23 @@ const products: PickedProduct[] = [
   },
 ];
 
+/** React's warnings about two list items with the same key, while `draw` runs. */
+function sameKeyWarnings(draw: () => void) {
+  const errors = vi.spyOn(console, "error").mockImplementation(() => undefined);
+  draw();
+  const found = errors.mock.calls.filter((call) => call.join(" ").includes("same key"));
+  errors.mockRestore();
+  return found;
+}
+
 describe("PickedForYou", () => {
+  it("shows a product picked twice as two cards", () => {
+    const [first] = products as [PickedProduct, ...PickedProduct[]];
+    const twice = [first, { ...first, material: "Bouclé, oak" }];
+    expect(sameKeyWarnings(() => renderIn("en", <PickedForYou products={twice} />))).toEqual([]);
+    expect(screen.getAllByRole("link", { name: /Nile sofa/ })).toHaveLength(2);
+  });
+
   it("shows each product's photo, name, material and price in pounds", () => {
     renderIn("en", <PickedForYou products={products} />);
     expect(screen.getByRole("heading", { level: 2, name: "Picked for you" })).toBeTruthy();

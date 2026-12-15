@@ -36,6 +36,13 @@ describe("Header", () => {
     },
   );
 
+  it("sits at the top of the window over the hero when there is no top bar", () => {
+    window.scrollTo(0, 0);
+    renderIn("en", <Header categories={navCategories("en")} links={links} topBar={false} />, "/en");
+    expect(header().className).toContain("top-0");
+    expect(header().className).not.toContain("top-9");
+  });
+
   it.each(["en", "ar"] as const)(
     "is transparent over the homepage's hero and turns solid after scrolling past most of it (%s)",
     (locale) => {
@@ -205,6 +212,30 @@ describe("Header", () => {
     });
     expect(screen.queryByRole("region")).toBeNull();
   });
+
+  it.each([
+    [1, 5],
+    [3, 5],
+    [5, 5],
+    [7, 7],
+    [8, 8],
+    [11, 8],
+  ])(
+    "lays %i room cards in %i columns: Furniture's size up to 5, one line up to 8 (code review, 15 Dec 2026)",
+    (count, columns) => {
+      const [furniture] = navCategories("en") as [NavCategory];
+      const room = furniture.children[0] as NavCategory;
+      const group = {
+        ...furniture,
+        children: Array.from({ length: count }, (_, i) => ({ ...room, id: `r${String(i)}` })),
+      };
+      renderIn("en", <Header categories={[group]} links={[]} />);
+      fireEvent.mouseEnter(within(mainNav()).getByText("Furniture").closest("li") as Element);
+      const grid = within(screen.getByRole("region")).getByRole("list");
+      expect(grid.style.getPropertyValue("--cols")).toBe(String(columns));
+      expect(grid.className).toContain("grid-cols-[repeat(var(--cols),minmax(0,1fr))]");
+    },
+  );
 
   it("shows a quiet tile for a room without a photo and no caption line without a caption", () => {
     const [furniture] = navCategories("en") as [NavCategory];

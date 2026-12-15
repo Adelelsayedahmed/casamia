@@ -8,7 +8,6 @@ import ComingSoonPage, { generateMetadata as comingSoonMetadata } from "./coming
 import LocaleLayout, { generateMetadata, generateStaticParams } from "./layout";
 import NotFound from "./not-found";
 import HomePage, { generateMetadata as homeMetadata } from "./page";
-import UnknownPage from "./[...rest]/page";
 
 // T065, T086, T087, FR-012 to FR-016.
 const params = (locale: string) => ({ params: Promise.resolve({ locale }) });
@@ -135,11 +134,7 @@ describe("coming-soon page", () => {
   });
 });
 
-describe("404", () => {
-  it("is what any unknown address in a language shows", () => {
-    expect(() => UnknownPage()).toThrow(expect.toSatisfy(isNotFound) as Error);
-  });
-
+describe("404 thrown by a page", () => {
   it.each([
     ["en", "Page not found"],
     ["ar", "الصفحة غير موجودة"],

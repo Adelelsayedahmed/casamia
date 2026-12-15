@@ -14,6 +14,7 @@ Tested by proxy unit tests (phase 3) and Playwright (phases 3 and 7).
 | `/showroom` (no locale) | 307 → `/<negotiated>/showroom`, query string kept |
 | `/fr/anything`, `/de`, `/en-gb/x` (first segment looks like a language code but is not `en`/`ar`) | 404, branded not-found page in English, no redirect |
 | `/en/unknown`, `/ar/unknown` | 404, branded not-found page in that language |
+| `/unknown.txt`, `/api` (one segment the proxy leaves alone) | 404, branded not-found page in English |
 | Cookie with any value other than `en`/`ar` | ignored; `Accept-Language` rule applies |
 
 Switching language: the switch links to the same path under the other locale and sets

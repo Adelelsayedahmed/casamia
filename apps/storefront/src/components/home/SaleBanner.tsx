@@ -150,9 +150,10 @@ export function SaleBanner({ label, title, linkText, href, photos, until }: Prop
           style={moving ? { transform: `scale(${e.scale.toFixed(4)})` } : undefined}
           className="absolute inset-0"
         >
+          {/* Keyed by place: the owner may pick one photo or product twice, and the order never changes on the page. */}
           {photos.map((photo, i) => (
             <Image
-              key={photo.src}
+              key={i}
               src={photo.src}
               alt={photo.alt}
               fill
@@ -218,7 +219,7 @@ export function SaleBanner({ label, title, linkText, href, photos, until }: Prop
               <span className="flex gap-1.5">
                 {photos.map((photo, i) => (
                   <button
-                    key={photo.src}
+                    key={i}
                     type="button"
                     aria-label={t("showPhoto", { number: i + 1, total: count })}
                     aria-current={i === shown}

@@ -64,6 +64,33 @@ test.describe("addresses and languages", () => {
     }
   });
 
+  test("a 404 is drawn on the server, in its language, before any script runs", async ({
+    request,
+    siteLocale,
+  }) => {
+    // Crawlers, screen readers and visitors without JavaScript get the page as the server sends it.
+    const cases = [
+      { path: `/${siteLocale}/unknown`, locale: siteLocale },
+      { path: "/fr/x", locale: "en" },
+      { path: "/unknown.txt", locale: "en" },
+      { path: "/api", locale: "en" },
+    ] as const;
+    for (const { path, locale } of cases) {
+      const response = await request.get(path);
+      expect(response.status(), path).toBe(404);
+      const html = await response.text();
+      expect(html, path).toContain(
+        `<html lang="${locale}" dir="${locale === "ar" ? "rtl" : "ltr"}"`,
+      );
+      expect(html, path).toMatch(
+        new RegExp(`<h1[^>]*>${locale === "en" ? "Page not found" : "الصفحة غير موجودة"}</h1>`),
+      );
+      expect(html, path).toContain("<header");
+      expect(html, path).toContain("<footer");
+      expect(html, path).toContain('<meta name="robots" content="noindex"');
+    }
+  });
+
   test("an unknown page shows the branded 404 in its language", async ({ page, siteLocale }) => {
     const response = await page.goto(`/${siteLocale}/unknown`);
     expect(response?.status()).toBe(404);
@@ -142,6 +169,56 @@ test.describe("header", () => {
       expect(used + 3 * (widest + gap)).toBeLessThanOrEqual(room);
     });
   }
+
+  // Code review of 15 Dec 2026 (Adel's pick A): every group's room cards are Furniture's size, from
+  // the start edge, so no panel is taller than Furniture's.
+  for (const [width, height] of [
+    [1280, 720],
+    [1366, 768],
+  ] as const) {
+    test(`every group's room cards fit in a ${String(width)}×${String(height)} window`, async ({
+      page,
+      siteLocale,
+    }) => {
+      await page.setViewportSize({ width, height });
+      await page.goto(`/${siteLocale}`);
+      const groups = page.locator("header nav > ul > li > a[aria-expanded]");
+      const widths: number[] = [];
+      for (let i = 0; i < (await groups.count()); i++) {
+        await groups.nth(i).hover();
+        const panel = page.locator("header nav").getByRole("region");
+        await expect(panel).toBeVisible();
+        const bottom = await panel.evaluate((el) => el.getBoundingClientRect().bottom);
+        expect(bottom, (await groups.nth(i).textContent()) ?? "").toBeLessThanOrEqual(height);
+        widths.push(
+          await panel
+            .getByRole("listitem")
+            .first()
+            .evaluate((li) => Math.round(li.getBoundingClientRect().width)),
+        );
+      }
+      expect(new Set(widths).size).toBe(1);
+    });
+  }
+
+  test("the shop words wrap onto a second line, never off the window, with many groups", async ({
+    page,
+    siteLocale,
+  }) => {
+    await page.setViewportSize({ width: 1001, height: 800 });
+    await page.goto(`/${siteLocale}`);
+    // Twice today's words, as if the owner added many groups in the admin.
+    const boxes = await page.locator("header nav > ul").evaluate((ul) => {
+      for (const li of [...ul.children]) ul.append(li.cloneNode(true));
+      return [...ul.children].map((li) => li.getBoundingClientRect());
+    });
+    expect(boxes.length).toBe(16);
+    for (const box of boxes) {
+      expect(box.left).toBeGreaterThanOrEqual(0);
+      expect(box.right).toBeLessThanOrEqual(1001);
+    }
+    expect(new Set(boxes.map((b) => Math.round(b.top))).size).toBeGreaterThan(1);
+  });
 
   test("pointing at Furniture opens its room cards", async ({ page, siteLocale }) => {
     await page.setViewportSize({ width: 1440, height: 900 });

@@ -46,7 +46,10 @@ export function PhoneMenu({ categories, links }: Props) {
     if (!root) return;
     const target = groupHandle
       ? root.querySelector<HTMLElement>("[data-back]")
-      : root.querySelector<HTMLElement>(`[data-group="${lastGroup.current}"]`);
+      : // Compared as text: a handle is the admin's, and may hold any character.
+        [...root.querySelectorAll<HTMLElement>("[data-group]")].find(
+          (button) => button.dataset.group === lastGroup.current,
+        );
     target?.focus();
   }, [groupHandle]);
 

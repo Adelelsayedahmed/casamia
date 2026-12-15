@@ -133,3 +133,20 @@ describe("exactVersion", () => {
     },
   );
 });
+
+// T004: the root .env.example lists every setting by service, as each service's own file names it.
+describe(".env.example", () => {
+  const names = (text: string) => [...text.matchAll(/^([A-Z0-9_]+)=/gm)].map((m) => m[1]);
+  /** The setting names under one `# --- <title> (...)` heading of the root file. */
+  const section = (text: string, title: string) =>
+    names(new RegExp(`^# --- ${title} \\(.*\\n((?:(?!# ---).*\\n?)*)`, "m").exec(text)?.[1] ?? "");
+  const rootFile = readFileSync(join(root, ".env.example"), "utf8");
+
+  it.each([
+    ["Backend", "apps/backend/.env.example"],
+    ["Storefront", "apps/storefront/.env.example"],
+    ["Deploy", "deploy/.env.example"],
+  ])("lists the %s settings of %s", (title, file) => {
+    expect(section(rootFile, title)).toEqual(names(readFileSync(join(root, file), "utf8")));
+  });
+});

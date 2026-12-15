@@ -19,6 +19,15 @@ const slides: HeroSlide[] = [
 ];
 const line = "Made by hand,\nfor the way you live.";
 
+/** React's warnings about two list items with the same key, while `draw` runs. */
+function sameKeyWarnings(draw: () => void) {
+  const errors = vi.spyOn(console, "error").mockImplementation(() => undefined);
+  draw();
+  const found = errors.mock.calls.filter((call) => call.join(" ").includes("same key"));
+  errors.mockRestore();
+  return found;
+}
+
 /** The photo on show (the others are hidden from screen readers). */
 function shownPhoto() {
   const shown = screen.getAllByRole("img");
@@ -53,6 +62,15 @@ describe("Hero", () => {
   afterEach(() => {
     vi.useRealTimers();
     setTabVisible(true);
+  });
+
+  it("shows the same photo twice as two slides, each with its own caption", () => {
+    const [first] = slides as [HeroSlide, ...HeroSlide[]];
+    const twice = [first, { ...first, caption: "The living room, by evening" }];
+    expect(sameKeyWarnings(() => renderIn("en", <Hero slides={twice} line={line} />))).toEqual([]);
+    expect(counter()).toBe("01 / 02");
+    wait(HERO_MS);
+    expect(caption()).toBe("The living room, by evening");
   });
 
   it("shows the first of 4 photos with its caption, the line as the page's heading, and 01 / 04", () => {
