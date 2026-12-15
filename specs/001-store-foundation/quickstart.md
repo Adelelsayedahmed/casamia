@@ -93,15 +93,18 @@ category cards and links are left out and every other section shows; one log lin
 ## Phase 6: production Docker
 
 ```bash
-cp deploy/.env.example deploy/.env                      # fill in; hosts can be localhost names
-docker compose -f deploy/docker-compose.yml up -d
-pnpm test:deploy                                        # smoke test: all healthy, 200s through Caddy
-docker compose -f deploy/docker-compose.yml run --rm backup backup-now
+pnpm test:deploy        # builds the images, starts the store, checks it, removes it
 ```
 
-Expect: storefront and admin through Caddy over HTTPS; the worker does not serve `/app`; a
-backup file lands in the bucket; `restore.sh` into an empty database gives the same row counts.
-Removing a required variable makes that container exit with a message naming it.
+Or by hand, as in `deploy/README.md` ("Try it on a laptop"): the test settings
+(`deploy/tests/compose.test.yml`, `deploy/tests/stack.env`) start the store with a local S3
+server in place of R2 and HTTPS on `https://shop.localhost:8443` and `https://api.localhost:8443`;
+`run --rm backup backup.sh` makes a backup.
+
+Expect: every service healthy; storefront and admin through Caddy over HTTPS; the worker does not
+serve `/app`; a backup file lands in the bucket; `restore.sh` into an empty database gives the
+same row counts. Removing a required setting stops `docker compose`, or the image's container,
+with a message naming it.
 
 ## Phase 7: staging
 

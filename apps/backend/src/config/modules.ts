@@ -119,6 +119,17 @@ function fileModules(env: Env): ModuleEntry[] {
   ];
 }
 
+/**
+ * Whether the database URL turns SSL off (`ssl_mode=disable` or `false`, or libpq's
+ * `sslmode=disable`). Medusa 2.23.2 reads it for its own connection but not for the migration
+ * lock and the modules' connections, which then try SSL with any host other than localhost; the
+ * deploy's Postgres runs beside the backend without SSL. So the choice is also passed on as
+ * Medusa's own driver option.
+ */
+function sslDisabled(databaseUrl: string): boolean {
+  return /[?&](?:ssl_mode=(?:disable|false)|sslmode=disable)(?:&|$)/i.test(databaseUrl);
+}
+
 export function buildMedusaConfig(env: Env) {
   const missing = REQUIRED_SETTINGS.filter((name) => read(env, name) === undefined);
   if (missing.length > 0) {
@@ -140,6 +151,9 @@ export function buildMedusaConfig(env: Env) {
   return {
     projectConfig: {
       databaseUrl: setting("DATABASE_URL"),
+      ...(sslDisabled(setting("DATABASE_URL"))
+        ? { databaseDriverOptions: { connection: { ssl: false } } }
+        : {}),
       redisUrl,
       workerMode: mode,
       http: {

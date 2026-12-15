@@ -254,12 +254,25 @@ Phase 5 reads categories only; collections join this reader in feature 002 (Adel
 - **Backup**: a small image (postgres 16 client + rclone + supercronic) runs nightly:
   `pg_dump | gzip` → upload to R2 (S3 API) with a dated name → `rclone delete --min-age 30d`.
   A `restore.sh` downloads a chosen backup and restores it into an empty database. Tested in CI
-  against MinIO with back-dated objects (phase 6 tests). The scripts are shell; their tests are
-  Vitest integration tests that run them against real Postgres and MinIO containers.
-- **Fail fast on missing settings**: each entrypoint checks its required variables and exits
-  with a message naming the missing one (FR-047).
-- **Alternatives**: R2 lifecycle rules for the 30-day deletion (not portable to MinIO tests or
-  other providers).
+  with back-dated objects (phase 6 tests). The scripts are shell; their tests are Vitest
+  integration tests that run them against real Postgres and an S3 test server. Built on the
+  server by `docker compose` (only the storefront and backend images go to GHCR); the schedule
+  comes from `BACKUP_SCHEDULE`, so there is no crontab file.
+- **S3 test server** (phase 6, Dec 2026): MinIO no longer publishes its Docker images (Docker
+  Hub and Quay hold none), so the tests use rclone's own `rclone serve s3`, from the backup image.
+  It keeps rclone's modification times, which `--min-age` reads, as R2 does.
+- **Database without SSL**: Postgres runs beside the backend on the stack's private network.
+  Medusa 2.23.2 tries SSL with any database host other than localhost unless the URL says
+  `ssl_mode=disable`, and reads that only for its own connection, not for the migration lock
+  and the modules' connections; `src/config/modules.ts` passes it on as Medusa's driver option.
+- **Fail fast on missing settings**: `docker compose` refuses to start without a required
+  setting of `deploy/.env` (`${NAME:?}`), and each entrypoint checks its own required variables
+  and exits with a message naming the missing ones (FR-047).
+- **Arm64 and amd64**: CI's deploy job builds and runs both images on an amd64 and an arm64
+  machine (GitHub's free arm64 runners for public repositories), rather than building arm64
+  under emulation.
+- **Alternatives**: R2 lifecycle rules for the 30-day deletion (not portable to other providers
+  or the test server).
 
 ## R16. Staging and "do not index" (phase 7)
 

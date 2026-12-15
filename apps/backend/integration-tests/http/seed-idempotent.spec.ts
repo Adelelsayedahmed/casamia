@@ -1,9 +1,10 @@
 import { describe, expect, it, jest } from "@jest/globals";
-import type { Logger, UpdateServiceZoneDTO } from "@medusajs/framework/types";
+import type { Logger, MedusaContainer, UpdateServiceZoneDTO } from "@medusajs/framework/types";
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils";
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils";
 import {
   deleteProductCategoriesWorkflow,
+  deleteRegionsWorkflow,
   linkSalesChannelsToApiKeyWorkflow,
   linkSalesChannelsToStockLocationWorkflow,
   updateApiKeysWorkflow,
@@ -17,6 +18,49 @@ import { arabicName, canSignIn, countAll, defined, OWNER_ENV, single } from "../
 
 // FR-008, SC-008: safe to run any number of times; fails before writing without credentials.
 jest.setTimeout(240_000);
+
+/** Today's date as the seed notes it (UTC). */
+const today = () => new Date().toISOString().slice(0, 10);
+
+/** The day the seed first set the store up, from the store's metadata. */
+async function seededAt(container: MedusaContainer): Promise<unknown> {
+  return single(await container.resolve(Modules.STORE).listStores({})).metadata?.seeded_at;
+}
+
+/** Writes the note straight into the database, or removes it (undefined). */
+async function setSeededAt(container: MedusaContainer, day: string | undefined) {
+  const pg = container.resolve(ContainerRegistrationKeys.PG_CONNECTION);
+  await (day === undefined
+    ? pg.raw("UPDATE store SET metadata = metadata - 'seeded_at'")
+    : pg.raw("UPDATE store SET metadata = coalesce(metadata, '{}'::jsonb) || ?::jsonb", [
+        JSON.stringify({ seeded_at: day }),
+      ]));
+}
+
+/**
+ * Deletes, as the owner would in the admin, 2 starting categories, the Suez delivery zone and
+ * Bedroom's Arabic name.
+ */
+async function removeStartingData(container: MedusaContainer) {
+  const products = container.resolve(Modules.PRODUCT);
+  const fulfillment = container.resolve(Modules.FULFILLMENT);
+  const translations = container.resolve(Modules.TRANSLATION);
+  const outdoor = single(await products.listProductCategories({ handle: "outdoor" }));
+  const decor = single(await products.listProductCategories({ handle: "decor" }));
+  await deleteProductCategoriesWorkflow(container).run({ input: [outdoor.id, decor.id] });
+  const zones = await fulfillment.listServiceZones({}, { take: null });
+  const suez = defined(
+    zones.find((z) => z.metadata?.iso_code === "EG-SUZ"),
+    "the Suez zone",
+  );
+  await fulfillment.deleteServiceZones([suez.id]);
+  const bedroom = single(await products.listProductCategories({ handle: "bedroom" }));
+  const bedroomArabic = single(
+    await translations.listTranslations({ reference_id: bedroom.id, locale_code: "ar-EG" }),
+  );
+  await translations.deleteTranslations([bedroomArabic.id]);
+  return { bedroomId: bedroom.id };
+}
 
 medusaIntegrationTestRunner({
   testSuite: ({ getContainer }) => {
@@ -40,64 +84,6 @@ medusaIntegrationTestRunner({
         info.mockRestore();
       });
 
-      it("adds only the missing parts when some data was removed", async () => {
-        const container = getContainer();
-        await runSeed(container, OWNER_ENV);
-        const full = await countAll(container);
-        const products = container.resolve(Modules.PRODUCT);
-        const fulfillment = container.resolve(Modules.FULFILLMENT);
-        const translations = container.resolve(Modules.TRANSLATION);
-
-        const furniture = single(await products.listProductCategories({ handle: "furniture" }));
-        const outdoor = single(await products.listProductCategories({ handle: "outdoor" }));
-        const decor = single(await products.listProductCategories({ handle: "decor" }));
-        // As the admin does it. Medusa keeps the deleted categories' translations.
-        await deleteProductCategoriesWorkflow(container).run({ input: [outdoor.id, decor.id] });
-        const zones = await fulfillment.listServiceZones({}, { take: null });
-        const suez = defined(
-          zones.find((z) => z.metadata?.iso_code === "EG-SUZ"),
-          "the Suez zone",
-        );
-        await fulfillment.deleteServiceZones([suez.id]);
-        const bedroom = single(await products.listProductCategories({ handle: "bedroom" }));
-        const bedroomArabic = single(
-          await translations.listTranslations({
-            reference_id: bedroom.id,
-            locale_code: "ar-EG",
-          }),
-        );
-        await translations.deleteTranslations([bedroomArabic.id]);
-
-        const result = await runSeed(container, OWNER_ENV);
-
-        expect(result.created.sort()).toEqual(
-          [
-            'category "decor"',
-            'category "outdoor"',
-            'Arabic name of category "bedroom"',
-            'Arabic name of category "decor"',
-            'Arabic name of category "outdoor"',
-            'delivery zone "Suez" (EG-SUZ)',
-          ].sort(),
-        );
-        // Everything is back; the 2 old translations Medusa kept for the deleted categories remain.
-        expect(await countAll(container)).toEqual({ ...full, translations: full.translations + 2 });
-        for (const category of await products.listProductCategories({}, { take: null })) {
-          const arabic = await translations.listTranslations({
-            reference_id: category.id,
-            locale_code: "ar-EG",
-          });
-          expect(arabic).toHaveLength(1);
-        }
-        const furnitureAgain = single(
-          await products.listProductCategories({ handle: "furniture" }),
-        );
-        expect(furnitureAgain.id).toBe(furniture.id);
-        const outdoorAgain = single(await products.listProductCategories({ handle: "outdoor" }));
-        expect(outdoorAgain).toMatchObject({ parent_category_id: furniture.id, rank: 4 });
-        expect(await arabicName(container, bedroom.id)).toBe("غرفة النوم");
-      });
-
       it("keeps the owner's changes: a renamed category and a new password", async () => {
         const container = getContainer();
         await runSeed(container, OWNER_ENV);
@@ -117,6 +103,165 @@ medusaIntegrationTestRunner({
         expect(await canSignIn(container, OWNER_ENV.ADMIN_EMAIL, OWNER_ENV.ADMIN_PASSWORD)).toBe(
           false,
         );
+      });
+    });
+
+    // T216 (Adel, 13 Dec 2026, option B): the starting categories, delivery zones and Arabic names
+    // are set up once per database, so what the owner deletes never comes back.
+    describe("once the store is set up (metadata.seeded_at)", () => {
+      it("notes the day of the first run and keeps that day on later runs", async () => {
+        const container = getContainer();
+        const before = today();
+        const first = await runSeed(container, OWNER_ENV);
+        const noted = await seededAt(container);
+        expect([before, today()]).toContain(noted);
+        expect(first.created).toContain(`store note seeded_at ${String(noted)}`);
+
+        await setSeededAt(container, "2026-01-01");
+        expect((await runSeed(container, OWNER_ENV)).created).toEqual([]);
+        expect(await seededAt(container)).toBe("2026-01-01");
+      });
+
+      it("leaves the starting categories, zones and Arabic names the owner deleted deleted", async () => {
+        const container = getContainer();
+        await runSeed(container, OWNER_ENV);
+        const full = await countAll(container);
+        const removed = await removeStartingData(container);
+
+        const result = await runSeed(container, OWNER_ENV);
+
+        expect(result.created).toEqual([]);
+        expect(await countAll(container)).toEqual({
+          ...full,
+          // Medusa keeps the deleted categories' translations; the deleted one stays deleted.
+          categories: full.categories - 2,
+          serviceZones: full.serviceZones - 1,
+          geoZones: full.geoZones - 1,
+          translations: full.translations - 1,
+        });
+        const products = container.resolve(Modules.PRODUCT);
+        expect(await products.listProductCategories({ handle: ["outdoor", "decor"] })).toEqual([]);
+        const zones = await container.resolve(Modules.FULFILLMENT).listServiceZones({});
+        expect(zones.some((z) => z.metadata?.iso_code === "EG-SUZ")).toBe(false);
+        expect(await arabicName(container, removed.bedroomId)).toBeUndefined();
+      });
+
+      it("makes the owner's login, the shop's key and the Egypt region again", async () => {
+        const container = getContainer();
+        await runSeed(container, OWNER_ENV);
+        await removeStartingData(container);
+        const afterOwnerChanges = await countAll(container);
+        const apiKeys = container.resolve(Modules.API_KEY);
+        const keyIds = (await apiKeys.listApiKeys({})).map((key) => key.id);
+        // Medusa deletes only revoked keys.
+        await apiKeys.revoke({ id: keyIds }, { revoked_by: "test" });
+        await apiKeys.deleteApiKeys(keyIds);
+        const users = container.resolve(Modules.USER);
+        await users.deleteUsers((await users.listUsers({})).map((u) => u.id));
+        const auth = container.resolve(Modules.AUTH);
+        await auth.deleteAuthIdentities((await auth.listAuthIdentities({})).map((a) => a.id));
+        const region = single(await container.resolve(Modules.REGION).listRegions({}));
+        await deleteRegionsWorkflow(container).run({ input: { ids: [region.id] } });
+
+        const result = await runSeed(container, OWNER_ENV);
+
+        expect(result.created).toEqual(
+          expect.arrayContaining([
+            'publishable key "Casamia storefront"',
+            'region "Egypt"',
+            `owner account ${OWNER_ENV.ADMIN_EMAIL}`,
+          ]),
+        );
+        expect(await countAll(container)).toEqual(afterOwnerChanges);
+        expect(await canSignIn(container, OWNER_ENV.ADMIN_EMAIL, OWNER_ENV.ADMIN_PASSWORD)).toBe(
+          true,
+        );
+      });
+
+      it("finishes a first run that stopped half-way, adding nothing twice", async () => {
+        const container = getContainer();
+        // The database refuses the Arabic names, after the zones and categories are in.
+        const pg = container.resolve(ContainerRegistrationKeys.PG_CONNECTION);
+        await pg.raw(
+          "CREATE FUNCTION refuse_names() RETURNS trigger AS $$ BEGIN " +
+            "RAISE EXCEPTION 'The database refused the names'; END $$ LANGUAGE plpgsql",
+        );
+        await pg.raw(
+          "CREATE TRIGGER refuse_names BEFORE INSERT ON translation FOR EACH ROW EXECUTE FUNCTION refuse_names()",
+        );
+        try {
+          await expect(runSeed(container, OWNER_ENV)).rejects.toMatchObject({
+            message: expect.stringContaining("The database refused the names"),
+          });
+        } finally {
+          await pg.raw("DROP TRIGGER refuse_names ON translation; DROP FUNCTION refuse_names()");
+        }
+        expect(await countAll(container)).toMatchObject({ categories: 10, translations: 0 });
+
+        const result = await runSeed(container, OWNER_ENV);
+
+        expect(result.created.filter((label) => /^(category|delivery zone) "/.test(label))).toEqual(
+          [],
+        );
+        expect(result.created.filter((label) => label.startsWith("Arabic name"))).toHaveLength(10);
+        expect(await countAll(container)).toMatchObject({
+          regions: 1,
+          serviceZones: 27,
+          categories: 10,
+          translations: 10,
+          users: 1,
+        });
+      });
+
+      it("finishes a first run that stopped before its note, adding nothing twice", async () => {
+        const container = getContainer();
+        // The database refuses the note, as it would on a lost connection at that moment.
+        const pg = container.resolve(ContainerRegistrationKeys.PG_CONNECTION);
+        await pg.raw(
+          "CREATE FUNCTION refuse_note() RETURNS trigger AS $$ BEGIN IF NEW.metadata ? 'seeded_at' " +
+            "THEN RAISE EXCEPTION 'The database refused the note'; END IF; RETURN NEW; END $$ LANGUAGE plpgsql",
+        );
+        await pg.raw(
+          "CREATE TRIGGER refuse_note BEFORE UPDATE ON store FOR EACH ROW EXECUTE FUNCTION refuse_note()",
+        );
+        try {
+          await expect(runSeed(container, OWNER_ENV)).rejects.toMatchObject({
+            message: expect.stringContaining("The database refused the note"),
+          });
+        } finally {
+          await pg.raw("DROP TRIGGER refuse_note ON store; DROP FUNCTION refuse_note()");
+        }
+        expect(await seededAt(container)).toBeUndefined();
+
+        const result = await runSeed(container, OWNER_ENV);
+
+        expect(result.created).toContain(
+          `store note seeded_at ${String(await seededAt(container))}`,
+        );
+        expect(result.created.filter((label) => /category|zone|Arabic/.test(label))).toEqual([]);
+        expect(await countAll(container)).toMatchObject({
+          regions: 1,
+          serviceZones: 27,
+          categories: 10,
+          translations: 10,
+          users: 1,
+        });
+      });
+
+      it("gives a database set up before the note existed the note and nothing else", async () => {
+        const container = getContainer();
+        await runSeed(container, OWNER_ENV);
+        // As the seed left a database before T216: the Egypt region is there, the note is not.
+        await setSeededAt(container, undefined);
+        await removeStartingData(container);
+        const before = await countAll(container);
+
+        const result = await runSeed(container, OWNER_ENV);
+
+        const noted = await seededAt(container);
+        expect(noted).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+        expect(result.created).toEqual([`store note seeded_at ${String(noted)}`]);
+        expect(await countAll(container)).toEqual(before);
       });
     });
 

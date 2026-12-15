@@ -7,5 +7,5 @@
     "checkJs": true,
     "types": ["node"]
   },
-  "include": ["scripts/*.ts", "scripts/*.mjs", "*.ts", "*.js"]
+  "include": ["scripts/*.ts", "scripts/*.mjs", "deploy/*.ts", "deploy/tests/*.ts", "*.ts", "*.js"]
 }

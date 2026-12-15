@@ -8,13 +8,13 @@ missing variable.
 
 | Variable | Required | Example / note |
 |---|---|---|
-| `DATABASE_URL` | yes | `postgres://casamia:…@postgres:5432/casamia` |
+| `DATABASE_URL` | yes | `postgres://casamia:…@postgres:5432/casamia`; `?ssl_mode=disable` turns SSL off for every connection (deploy: set by the compose file) |
 | `REDIS_URL` | no (dev), yes (deploy) | `redis://redis:6379`; unset → in-memory modules |
 | `JWT_SECRET`, `COOKIE_SECRET` | yes | long random strings |
 | `STORE_CORS`, `ADMIN_CORS`, `AUTH_CORS` | yes | site and backend origins (the admin and the API share the backend's address) |
-| `WORKER_MODE` | no | `shared` (default), `server`, `worker`; `server` and `worker` need `REDIS_URL` (start-up stops otherwise) |
+| `WORKER_MODE` | no (dev), yes (deploy) | `shared` (default), `server`, `worker`; `server` and `worker` need `REDIS_URL` (start-up stops otherwise); the image's entrypoint migrates the database in `server` mode only |
 | `ADMIN_DISABLED` | no | `true` on the worker; only `true` or `false` (unset = `false`), anything else stops start-up |
-| `MEDUSA_BACKEND_URL` | yes (deploy) | public API URL used by the admin |
+| `MEDUSA_BACKEND_URL` | no | the API's address for the admin, fixed when the admin is built; unset → the admin's own address (`/`), which the image keeps, as the admin and the API share the backend's address (option B) |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | seed only | owner account; seed stops without them |
 | `S3_ENDPOINT`, `S3_BUCKET`, `S3_REGION`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_FILE_URL` | all six or none (deploy: all) | Cloudflare R2 for uploaded photos (D2): `https://<account-id>.r2.cloudflarestorage.com`, region `auto`, `S3_FILE_URL` = the bucket's public address. None → Medusa's local file storage (development); some but not all stops start-up, naming the missing ones |
 
@@ -41,4 +41,12 @@ The showroom's address and opening hours were settings here until Adel made them
 | `BACKUP_S3_ENDPOINT`, `BACKUP_S3_BUCKET`, `BACKUP_S3_ACCESS_KEY`, `BACKUP_S3_SECRET_KEY` | yes | R2 bucket for backups |
 | `BACKUP_SCHEDULE` | no | cron, default `0 3 * * *` (03:00) |
 | `BACKUP_KEEP_DAYS` | no | default `30` |
+| `BACKUP_PING_URL` | no | the outside check's ping address, called after each good backup (T215) |
+| `MEDUSA_PUBLISHABLE_KEY` | yes | the storefront's key, printed by the seed; empty on the very first start only |
 | `IMAGE_TAG` | no | GHCR tag to run, default `main` |
+
+In deploy, the compose file sets the rest from these: `DATABASE_URL`, `REDIS_URL`, the three
+CORS lists, `WORKER_MODE`, `ADMIN_DISABLED`, `SITE_URL` (`https://` + `SITE_HOST`) and the
+storefront's `MEDUSA_BACKEND_URL` (the backend inside the stack). `PHOTO_URL` is a build setting
+of the storefront image (T209): the build stops without it, and refuses an address without a dot
+other than `localhost` (a name such as `medusa-server` works only inside the server).

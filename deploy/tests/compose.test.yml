@@ -1,0 +1,56 @@
+# The store's compose file as the deploy tests run it (`pnpm test:deploy`, CI's deploy job) and as
+# it can be tried on a laptop: images built from this checkout, an S3 test server in place of
+# Cloudflare R2 (rclone's own, from the backup image), and HTTPS on 127.0.0.1:8443 only, with
+# certificates from Caddy's local authority for the *.localhost names in stack.env.
+#   docker compose -f deploy/docker-compose.yml -f deploy/tests/compose.test.yml \
+#     --env-file deploy/tests/stack.env -p casamia-deploy-test up -d
+services:
+  caddy:
+    ports: !override
+      - "127.0.0.1:8443:443"
+
+  storefront:
+    image: casamia-storefront:test
+    build:
+      context: ..
+      dockerfile: apps/storefront/Dockerfile
+      args:
+        PHOTO_URL: ${S3_FILE_URL}
+
+  medusa-server:
+    image: casamia-backend:test
+    build:
+      context: ..
+      dockerfile: apps/backend/Dockerfile
+    depends_on:
+      s3:
+        condition: service_healthy
+
+  medusa-worker:
+    image: casamia-backend:test
+    pull_policy: never
+
+  backup:
+    image: casamia-backup:test
+    # The backup tests' stand-in for the outside check runs on the machine itself.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      s3:
+        condition: service_healthy
+
+  # Two buckets: the backups and the backend's photos, with the key pair from stack.env.
+  s3:
+    image: casamia-backup:test
+    entrypoint:
+      - sh
+      - -c
+      - >-
+        mkdir -p /tmp/s3/${BACKUP_S3_BUCKET} /tmp/s3/${S3_BUCKET} &&
+        exec rclone serve s3 /tmp/s3 --addr :9000 --config /dev/null
+        --auth-key ${BACKUP_S3_ACCESS_KEY},${BACKUP_S3_SECRET_KEY}
+    healthcheck:
+      test: ["CMD", "pgrep", "-x", "rclone"]
+      interval: 5s
+      timeout: 5s
+      retries: 10

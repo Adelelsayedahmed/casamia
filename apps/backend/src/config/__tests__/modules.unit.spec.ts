@@ -40,6 +40,33 @@ describe("buildMedusaConfig", () => {
     });
   });
 
+  // Medusa 2.23.2 reads ssl_mode=disable for its own connection only; the migration lock and the
+  // modules' connections would try SSL with the deploy's Postgres, which has none.
+  it("turns SSL off for every database connection when the URL says ssl_mode=disable", () => {
+    for (const query of [
+      "?ssl_mode=disable",
+      "?application_name=x&ssl_mode=false",
+      "?sslmode=disable",
+    ]) {
+      const { projectConfig } = buildMedusaConfig({
+        ...required,
+        DATABASE_URL: `postgres://casamia:casamia@postgres:5432/casamia${query}`,
+      });
+      expect(projectConfig.databaseDriverOptions).toEqual({ connection: { ssl: false } });
+    }
+  });
+
+  it("leaves SSL to Medusa when the URL does not turn it off", () => {
+    for (const url of [
+      required.DATABASE_URL,
+      "postgres://casamia:casamia@db.example.test:5432/casamia?ssl_mode=require",
+      "postgres://casamia:casamia@db.example.test:5432/ssl_mode=disable",
+    ]) {
+      const { projectConfig } = buildMedusaConfig({ ...required, DATABASE_URL: url });
+      expect(projectConfig.databaseDriverOptions).toBeUndefined();
+    }
+  });
+
   it.each(Object.keys(required))("stops with a message naming %s when it is missing", (name) => {
     expect(() => buildMedusaConfig({ ...required, [name]: undefined })).toThrow(name);
     expect(() => buildMedusaConfig({ ...required, [name]: "  " })).toThrow(name);
