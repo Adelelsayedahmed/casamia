@@ -1,6 +1,7 @@
-// The page around every page's content: <html lang dir>, the top bar, header, footer and
-// WhatsApp button, with the site's content already in the page's language, and the booking drawer
-// that any "Book a free consultation" button opens.
+// The page around every page's content: <html lang dir>, the top bar, header and footer, with the
+// site's content already in the page's language, and the booking drawer that any "Book a free
+// consultation" button opens. No floating WhatsApp button (Adel, 13 Dec 2026: its logo is not
+// premium); WhatsApp is a word in the footer's Contact column.
 import { NextIntlClientProvider, type AbstractIntlMessages } from "next-intl";
 import type { ReactNode } from "react";
 import { BookingProvider } from "@/components/booking/BookingProvider";
@@ -11,7 +12,6 @@ import type { SiteContent } from "@/content/schema";
 import { Footer } from "./Footer";
 import { Header } from "./Header";
 import { TopBar } from "./TopBar";
-import { WhatsAppButton } from "./WhatsAppButton";
 
 export interface SiteShellProps {
   locale: Locale;
@@ -62,7 +62,6 @@ export function SiteShell({
               paymentBadges={site.paymentBadges}
               year={year}
             />
-            <WhatsAppButton number={site.contact.whatsapp} />
           </BookingProvider>
         </NextIntlClientProvider>
       </body>

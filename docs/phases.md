@@ -114,8 +114,9 @@ with options and wait for his approval. In phase 2 this covers how governorates,
   gutter 48/18 px, 1800 px cap, larger type ≥ 1800 px).
 - Layout components: top bar (rotating lines), header (transparent over hero, solid on scroll,
   word navigation, العربية switch), phone menu (simple full-screen overlay in the same style),
-  footer (newsletter box, columns, big wordmark, payment badges), floating WhatsApp button
-  (number from the site content, editable in the admin; `docs/content-model.md`).
+  footer (newsletter box, columns, big wordmark, payment badges, a WhatsApp link with the number
+  from the site content, editable in the admin; `docs/content-model.md`). No floating WhatsApp
+  button (Adel, 13 Dec 2026).
 - Header words to start: Furniture, Mattresses, Tableware, Textiles, Decor, Made to measure,
   Showroom, Sale (Adel picked "Made to measure" from design samples, 5 Dec 2026). The group
   words come from the categories in their order (from the content file until phase 5), never
@@ -143,7 +144,7 @@ with options and wait for his approval. In phase 2 this covers how governorates,
 - Newsletter: empty or invalid email shows a message in both languages; a valid one shows the
   thank-you; no network request is sent.
 - Top bar rotates lines and stops rotating with reduced motion.
-- WhatsApp button links to `wa.me/<number>`, the number from the site content (admin-editable, Adel 5 Dec 2026); hidden when it is empty.
+- The footer's WhatsApp link goes to `wa.me/<number>`, the number from the site content (admin-editable, Adel 5 Dec 2026); hidden when it is empty. No floating WhatsApp button (Adel, 13 Dec 2026).
 - Playwright at 375, 768, 1440 and 2560 px in both languages: no horizontal scroll, header and
   footer visible; axe finds no serious issues.
 
@@ -253,9 +254,12 @@ with options and wait for his approval. In phase 2 this covers how governorates,
   admin only on server).
 - `deploy/docker-compose.yml`: caddy, storefront, medusa-server, medusa-worker, postgres, redis,
   backup; named volumes; health checks.
-- `deploy/Caddyfile`: automatic HTTPS for the site, `admin.` and `api.` hosts from env (temporary
-  `sslip.io` hostname until the domain exists).
+- `deploy/Caddyfile`: automatic HTTPS for two hosts from env: the site, and the backend, which
+  serves the admin at `/app` and the API (Adel, 13 Dec 2026, option B); temporary `sslip.io`
+  hostnames until the domain exists.
 - Backup container: nightly `pg_dump | gzip` to R2 (S3 API), delete after 30 days; restore script.
+- Alerts (Adel, 13 Dec 2026): the backup pings a free outside check after each good run, which
+  emails Adel when a run is missed; an outside uptime check watches the site and the backend.
 - `deploy/.env.example` documenting every variable.
 
 **Tests (minimum)**
@@ -305,5 +309,37 @@ with options and wait for his approval. In phase 2 this covers how governorates,
 
 Next features, each with its own `/speckit-specify` and its own phases: 002 catalogue (includes
 the product page with its full list of approved reviews), 003 cart
-and order requests (the first feature that sends email, so it also makes the newsletter fully
-work), 004 Paymob payments, 005 back office, 006 launch prep.
+and checkout (the first feature that sends email, so it also makes the newsletter fully
+work), 004 Paymob payments (with the "Request payment" button for cash-on-delivery orders:
+question 14, review R1, Adel, 15 Dec 2026, option A), 005 back office, 006 launch prep. With
+checkout following Ariika, 003 works on its own: orders land in Medusa's own Orders screen.
+
+Launch features placed (review R6; Adel, 15 Dec 2026, https://claude.ai/artifact/5TLXoKLgnV6j8YP2et881b,
+examples https://claude.ai/artifact/Je3z7kmcTLoia5sVMYG4yF):
+- 002 catalogue: search filters (price, colour, material, size, in stock), recently viewed
+  (kept in the browser), "Shop the look", fabric swatches as a small product.
+- 003 cart and checkout: coupon codes, wishlist (signed-in customers), order tracking and order
+  history.
+- 005 back office: return requests (14 days); until then by phone or WhatsApp.
+- 006 launch prep: privacy, terms, returns, warranty, payment and cancellation policy pages
+  (the last two linked from the footer's Help column); cookie notice with GA4 and Meta
+  Pixel (tracking only after "Accept").
+
+**Open items from Adel's data model review (11 Dec 2026)**, kept here so they are not lost
+(Adel, 13 Dec 2026). #12, the seed's owner step, was fixed in phase 5.
+- **#1 VAT:** decided (Adel, 15 Dec 2026, question 11, option A): prices include 14% VAT and the
+  site shows it (`docs/decisions.md`, Orders and money 10). Medusa's own settings, no new fields:
+  an Egypt tax region with a 14% default rate, and EGP prices and delivery prices marked tax
+  inclusive. Set up at the latest in 002, before any tax rate exists.
+- **#3 Piasters:** decided (Adel, 15 Dec 2026, question 10, option A): every worked-out price is
+  rounded to the nearest whole pound when it is worked out, and that amount is shown and charged
+  (`docs/decisions.md`, Orders and money 9). The formatter keeps refusing piasters; the money
+  code rounds first. Built with the first price the site works out (002/003).
+- **#5 The seed brings back deleted items:** each run re-creates a starting category, zone or
+  Arabic name the owner deleted. Decided (Adel, 13 Dec 2026, option B): the seed sets them up
+  once per database; built in phase 6 (T216).
+- **Order model (review R2):** decided (Adel, 13 Dec 2026, option A): an order is a real order
+  from the start. Checkout follows ariika.com: the full price online or cash on delivery, no
+  deposit and no review; for cash on delivery the team may ask for a payment first. See
+  `decisions.md`, Orders and money. Built in 003 and 004. The constitution still describes the
+  old flow (Adel amends it).

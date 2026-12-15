@@ -120,7 +120,8 @@ describe("Footer", () => {
       name: "We accept Visa, Mastercard, meeza, Apple Pay, and valU",
     });
     expect(within(badges).getAllByRole("listitem")).toHaveLength(5);
-    expect(badges.querySelectorAll("svg")).toHaveLength(3);
+    // Every badge is a logo since Adel's pick (15 Dec 2026); meeza and valU were words before.
+    expect(badges.querySelectorAll("svg")).toHaveLength(5);
     expect(screen.getByRole("link", { name: "Privacy" }).getAttribute("href")).toBe(
       "/en/coming-soon",
     );
@@ -139,6 +140,41 @@ describe("Footer", () => {
     unmount();
     renderIn("en", <Footer {...props("en", { paymentBadges: [] })} />);
     expect(screen.queryByRole("list", { name: /We accept/ })).toBeNull();
+  });
+
+  it("draws every badge as its logo in one colour, with no words (Adel, 15 Dec 2026, option A)", () => {
+    const all = ["visa", "mastercard", "meeza", "applepay", "valu", "souhoola", "seven"] as const;
+    renderIn("en", <Footer {...props("en", { paymentBadges: [...all] })} />);
+    const badges = screen.getByRole("list", {
+      name: "We accept Visa, Mastercard, meeza, Apple Pay, valU, souhoola, and seven",
+    });
+    expect(badges.textContent).toBe("");
+    const logos = [...badges.querySelectorAll("svg")];
+    expect(logos).toHaveLength(all.length);
+    for (const logo of logos) {
+      expect(logo.getAttribute("aria-hidden")).toBe("true");
+      expect(logo.getAttribute("fill")).toBe("currentColor");
+      // No colour of its own: every fill and stroke drawn (not a mask's black and white) is the
+      // badge's colour.
+      const painted = [...logo.querySelectorAll("[fill], [stroke]")].filter(
+        (e) => !e.closest("mask"),
+      );
+      const colours = painted.flatMap((e) => [e.getAttribute("fill"), e.getAttribute("stroke")]);
+      expect(colours.filter((c) => c !== null && c !== "currentColor")).toEqual([]);
+    }
+    // souhoola outlines its letters as well; the others are filled only.
+    expect(logos[5]?.querySelector("path")?.getAttribute("stroke")).toBe("currentColor");
+    expect(logos[0]?.querySelector("path")?.getAttribute("stroke")).toBeNull();
+  });
+
+  it("cuts the card out of meeza's panel with a mask of its own", () => {
+    renderIn("en", <Footer {...props("en", { paymentBadges: ["meeza"] })} />);
+    const logo = screen.getByRole("list", { name: "We accept meeza" }).querySelector("svg");
+    const mask = logo?.querySelector("mask");
+    const id = mask?.getAttribute("id") ?? "";
+    expect(id).toMatch(/^cut[a-zA-Z0-9]+$/);
+    expect(logo?.querySelector("rect")?.getAttribute("mask")).toBe(`url(#${id})`);
+    expect(mask?.querySelectorAll('path[fill="#000"]')).toHaveLength(2);
   });
 
   it("has no dead links: each goes to a built page, the coming-soon page or another site", () => {

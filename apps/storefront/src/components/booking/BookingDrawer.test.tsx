@@ -12,8 +12,9 @@ import { BookButton, BookingProvider } from "./BookingProvider";
 // messages in the visitor's language. The thank-you repeats the first name, place, day, time and
 // mobile. Nothing is sent anywhere in feature 001.
 //
-// The clock is Thursday 10 December 2026, 12:00 in Egypt: the days offered start on Saturday 12
-// (Friday 11 is left out), and the second, Sunday 13, is picked to start with.
+// The clock is Thursday 10 December 2026, 12:00 in Egypt: the days offered start on Friday 11
+// (Fridays included since Adel, 13 Dec 2026), and the second, Saturday 12, is picked to start
+// with. Times read with am and pm ("3 pm"), and keep their value ("15:00").
 const NOW = new Date("2026-12-10T10:00:00Z");
 
 function renderBooking(locale: Locale = "en") {
@@ -108,7 +109,7 @@ describe("BookingDrawer", () => {
     expect(document.body.style.overflow).toBe("");
   });
 
-  it("offers the three places, the three plans, 12 days without Fridays and five times", async () => {
+  it("offers the three places, the three plans, 14 days with Fridays and five times", async () => {
     const { m, dialog } = await openDrawer();
     const group = (legend: string) => within(dialog).getByRole("group", { name: legend });
     expect(
@@ -118,22 +119,32 @@ describe("BookingDrawer", () => {
     ).toEqual([m.places.showroom, m.places.home, m.places.video]);
     expect(within(group(m.what)).getAllByRole("radio")).toHaveLength(3);
     const days = within(group(m.day)).getAllByRole("radio");
-    expect(days).toHaveLength(12);
-    expect(days[0]?.getAttribute("aria-label")).toBe("Saturday 12 December");
-    expect(days.map((d) => d.getAttribute("aria-label"))).not.toContain("Friday 18 December");
+    expect(days).toHaveLength(14);
+    expect(days[0]?.getAttribute("aria-label")).toBe("Friday 11 December");
+    expect(days.map((d) => d.getAttribute("aria-label"))).toContain("Friday 18 December");
     expect(days.at(-1)?.getAttribute("aria-label")).toBe("Thursday 24 December");
-    expect(
-      within(group(m.time))
-        .getAllByRole("radio")
-        .map((r) => r.getAttribute("value")),
-    ).toEqual(["11:00", "13:00", "15:00", "17:00", "19:00"]);
+    const times = within(group(m.time)).getAllByRole("radio");
+    expect(times.map((r) => r.getAttribute("value"))).toEqual([
+      "11:00",
+      "13:00",
+      "15:00",
+      "17:00",
+      "19:00",
+    ]);
+    expect(times.map((r) => r.closest("label")?.textContent)).toEqual([
+      "11 am",
+      "1 pm",
+      "3 pm",
+      "5 pm",
+      "7 pm",
+    ]);
   });
 
-  it("starts with one piece, the second day and 15:00 picked, so only a name and mobile are needed", async () => {
+  it("starts with one piece, the second day and 3 pm picked, so only a name and mobile are needed", async () => {
     const { m, dialog } = await openDrawer();
     expect(radio(dialog, m.plans.piece).checked).toBe(true);
-    expect(radio(dialog, "Sunday 13 December").checked).toBe(true);
-    expect(radio(dialog, "15:00").checked).toBe(true);
+    expect(radio(dialog, "Saturday 12 December").checked).toBe(true);
+    expect(radio(dialog, "3 pm").checked).toBe(true);
   });
 
   it.each(["en", "ar"] as const)(
@@ -190,7 +201,7 @@ describe("BookingDrawer", () => {
     await user.click(radio(dialog, m.places.home));
     await user.click(radio(dialog, m.plans.room));
     await user.click(radio(dialog, "Monday 14 December"));
-    await user.click(radio(dialog, "17:00"));
+    await user.click(radio(dialog, "5 pm"));
     await user.type(field(dialog, m.name), "  Nour Hassan ");
     await user.type(field(dialog, m.mobile), "010 1234 5678");
     await user.type(field(dialog, m.email), "nour@example.com");
@@ -201,7 +212,7 @@ describe("BookingDrawer", () => {
     const heading = within(thanks).getByRole("heading", { name: "Thank you, Nour." });
     expect(document.activeElement).toBe(heading);
     expect(within(thanks).getByText(/^Your consultation/).textContent).toBe(
-      "Your consultation in your home on Monday 14 December at 17:00 is with our designer. We will call you on +20 10 1234 5678 to confirm.",
+      "Your consultation in your home on Monday 14 December at 5 pm is with our designer. We will call you on +20 10 1234 5678 to confirm.",
     );
     expect(within(thanks).getByText("+20 10 1234 5678").getAttribute("dir")).toBe("ltr");
     expect(fetchSpy).not.toHaveBeenCalled();
@@ -220,7 +231,7 @@ describe("BookingDrawer", () => {
     const thanks = screen.getByRole("dialog", { name: "شكرًا، نور." });
     const text = within(thanks).getByText("+20 10 1234 5678").closest("p");
     expect(text?.textContent).toBe(
-      "موعد استشارتك بمكالمة فيديو يوم الأحد 13 ديسمبر الساعة 15:00 مع أحد مصممينا. سنتصل بك على +20 10 1234 5678 للتأكيد.",
+      "موعد استشارتك بمكالمة فيديو يوم السبت 12 ديسمبر الساعة 3 مساءً مع أحد مصممينا. سنتصل بك على +20 10 1234 5678 للتأكيد.",
     );
   });
 

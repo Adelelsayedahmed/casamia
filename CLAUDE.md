@@ -19,10 +19,16 @@ EGP). Build it with the Spec Kit skills in `.claude/skills/` (/speckit-constitut
 ## Rules that are easy to miss
 
 - Never mention Cairo in brand copy.
-- Furniture checkout is an order request reviewed by an admin; only a verified Paymob webhook
-  marks money paid.
-- Custom SIZE only (no custom fabrics); price = nearest standard price × custom/standard main
-  dimension; smaller keeps the standard price. Deposit default 30%.
+- Checkout follows ariika.com (Adel, 13 Dec 2026): every product is paid in full, online
+  through Paymob or cash on delivery; no deposit or review. The team may ask for a payment
+  before a cash-on-delivery order proceeds. Only a verified Paymob webhook marks online money
+  paid.
+- Custom SIZE only (no custom fabrics), set up as size rules in the admin; each product picks a
+  rule or none (never by category). To start: Sofa (size = volume, L × W × H; between two
+  standard sizes the price moves in a straight line; smaller than the smallest keeps its price;
+  bigger than the biggest scales it) and Mattress (size = area, W × L; between two standard
+  sizes, the bigger one's price; bigger than the biggest scales by area; each side 70–300 cm).
+  See `docs/decisions.md`, Products. A payment asked for first is 30% by default.
 - Arabic is RTL from day one; use CSS logical properties.
 - Ask business questions one at a time; Adel likes being shown options and picking one.
 - Mockup photos are placeholders; replace before launch.

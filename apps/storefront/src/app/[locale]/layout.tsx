@@ -1,5 +1,5 @@
-// Every page's frame in one language (FR-012 to FR-016): lang and dir, fonts, top bar, header,
-// footer and WhatsApp button.
+// Every page's frame in one language (FR-012 to FR-016): lang and dir, fonts, top bar, header and
+// footer (no floating WhatsApp button: Adel, 13 Dec 2026).
 import type { Metadata } from "next";
 import { getMessages, getTranslations } from "next-intl/server";
 import { connection } from "next/server";

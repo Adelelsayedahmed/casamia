@@ -11,7 +11,7 @@ missing variable.
 | `DATABASE_URL` | yes | `postgres://casamia:…@postgres:5432/casamia` |
 | `REDIS_URL` | no (dev), yes (deploy) | `redis://redis:6379`; unset → in-memory modules |
 | `JWT_SECRET`, `COOKIE_SECRET` | yes | long random strings |
-| `STORE_CORS`, `ADMIN_CORS`, `AUTH_CORS` | yes | site, admin and API origins |
+| `STORE_CORS`, `ADMIN_CORS`, `AUTH_CORS` | yes | site and backend origins (the admin and the API share the backend's address) |
 | `WORKER_MODE` | no | `shared` (default), `server`, `worker`; `server` and `worker` need `REDIS_URL` (start-up stops otherwise) |
 | `ADMIN_DISABLED` | no | `true` on the worker; only `true` or `false` (unset = `false`), anything else stops start-up |
 | `MEDUSA_BACKEND_URL` | yes (deploy) | public API URL used by the admin |
@@ -36,7 +36,7 @@ The showroom's address and opening hours were settings here until Adel made them
 
 | Variable | Required | Note |
 |---|---|---|
-| `SITE_HOST`, `ADMIN_HOST`, `API_HOST` | yes | Caddy site addresses; `*.sslip.io` until the domain exists |
+| `SITE_HOST`, `BACKEND_HOST` | yes | Caddy site addresses: the shop, and the backend (admin at `/app` and the API; Adel, 13 Dec 2026, option B); `*.sslip.io` until the domain exists |
 | `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | yes | |
 | `BACKUP_S3_ENDPOINT`, `BACKUP_S3_BUCKET`, `BACKUP_S3_ACCESS_KEY`, `BACKUP_S3_SECRET_KEY` | yes | R2 bucket for backups |
 | `BACKUP_SCHEDULE` | no | cron, default `0 3 * * *` (03:00) |

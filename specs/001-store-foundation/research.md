@@ -205,8 +205,8 @@ Phase 5 reads categories only; collections join this reader in feature 002 (Adel
 
 - **Decision**: all "which day is it" logic uses the `Africa/Cairo` time zone through
   `Intl.DateTimeFormat` (no date library). The sale shows through the whole end date and is gone
-  from the next day 00:00 Egypt time (FR-029). Booking days: the next 12 days from tomorrow,
-  skipping Fridays (FR-033). Both are pure functions with the clock passed in, tested with fixed
+  from the next day 00:00 Egypt time (FR-029). Booking days: the next 14 days from tomorrow,
+  Fridays included (Adel, 13 Dec 2026, FR-033); times read "3 pm" / "3 مساءً". Both are pure functions with the clock passed in, tested with fixed
   dates around midnight and DST changes.
 - **Note**: `Africa/Cairo` is only the IANA zone identifier in code, never brand copy.
 
@@ -247,8 +247,10 @@ Phase 5 reads categories only; collections join this reader in feature 002 (Adel
 - **Backend image**: multi-stage, `medusa build` output (`.medusa/server`), production install,
   runs as `node`; `WORKER_MODE` and `ADMIN_DISABLED` choose the role; an entrypoint runs
   `medusa db:migrate` only in `server` mode, then `medusa start`.
-- **Caddy**: `caddy:2`, Caddyfile with three site blocks from env (`SITE_HOST`, `ADMIN_HOST`,
-  `API_HOST`), temporary `<ip>.sslip.io` hostnames until the domain exists.
+- **Caddy**: `caddy:2`, Caddyfile with two site blocks from env (`SITE_HOST`, `BACKEND_HOST`),
+  temporary `<ip>.sslip.io` hostnames until the domain exists. The backend's block serves the
+  admin at `/app` and the API, and sends its bare address to `/app` (Adel, 13 Dec 2026, option
+  B: one backend address, the usual Medusa setup, so the admin's calls stay same-site).
 - **Backup**: a small image (postgres 16 client + rclone + supercronic) runs nightly:
   `pg_dump | gzip` → upload to R2 (S3 API) with a dated name → `rclone delete --min-age 30d`.
   A `restore.sh` downloads a chosen backup and restores it into an empty database. Tested in CI

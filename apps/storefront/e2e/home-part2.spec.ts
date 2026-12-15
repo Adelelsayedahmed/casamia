@@ -7,7 +7,8 @@ import { expect, type Locale, test } from "./fixtures";
 // opens from the reading direction's end and closes again; the header's Made to measure and
 // Showroom links scroll to their sections; a keyboard alone reaches every link and button, with
 // visible focus; with reduced motion nothing moves anywhere; each new section looks as Adel
-// approved it (snapshots at 375 and 1440 px). The accessibility check with the drawer open was
+// approved it (snapshots at 375 and 1440 px); the days show at once as two weeks of seven (Adel,
+// 13 Dec 2026). The accessibility check with the drawer open was
 // removed (Adel, 12 Dec 2026): it failed now and then when it ran during the top bar's fade.
 const copy = {
   en: {
@@ -129,6 +130,41 @@ test("a visitor abroad books with a number from another country", async ({ page,
   await expect(page.getByRole("dialog", { name: c.thanks })).toBeVisible();
   await expect(page.getByText("+90 5321234567")).toBeVisible();
 });
+
+// Adel, 13 Dec 2026 (option B): the 14 days show at once as two full weeks of seven, so each
+// column is one weekday; no day hides off the side and no weekday name is cut, even on a phone.
+for (const width of [375, 1440]) {
+  test(`the days show at once as two weeks of seven at ${String(width)} px`, async ({
+    page,
+    siteLocale,
+  }) => {
+    await page.clock.setFixedTime(fixedNow);
+    await page.setViewportSize({ width, height: width > 1000 ? 900 : 812 });
+    await page.goto(`/${siteLocale}`);
+    const dialog = await openDrawer(page, siteLocale);
+    const panel = await dialog.boundingBox();
+    const days = await dialog.locator("label:has(input[name='day'])").evaluateAll((labels) =>
+      labels.map((label) => {
+        const box = label.getBoundingClientRect();
+        const words = [...(label.lastElementChild?.children ?? [])];
+        return {
+          left: Math.round(box.left),
+          right: Math.round(box.right),
+          top: Math.round(box.top),
+          cut: words.some((word) => word.scrollWidth > word.clientWidth),
+        };
+      }),
+    );
+    expect(days).toHaveLength(14);
+    expect(days.filter((day) => day.cut)).toEqual([]);
+    expect(Math.min(...days.map((day) => day.left))).toBeGreaterThanOrEqual(panel?.x ?? Infinity);
+    expect(Math.max(...days.map((day) => day.right))).toBeLessThanOrEqual(
+      (panel?.x ?? 0) + (panel?.width ?? 0),
+    );
+    expect(new Set(days.map((day) => day.top)).size).toBe(2);
+    expect(days.slice(7).map((day) => day.left)).toEqual(days.slice(0, 7).map((day) => day.left));
+  });
+}
 
 test("the drawer explains a missing name or wrong mobile, then thanks, and closes", async ({
   page,

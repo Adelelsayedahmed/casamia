@@ -15,7 +15,6 @@ import { paths } from "@/lib/routes";
 import { LanguageSwitch } from "./LanguageSwitch";
 import { Newsletter } from "./Newsletter";
 import { badgeNames, PaymentBadgeIcon } from "./PaymentBadges";
-import { whatsAppHref } from "./WhatsAppButton";
 
 export interface FooterProps {
   categories: NavCategory[];
@@ -29,6 +28,10 @@ export interface FooterProps {
 
 /** The most link columns beside the newsletter in one row, from 1440 px. */
 export const WIDE_COLUMNS = 7;
+
+export function whatsAppHref(number: string): string {
+  return `https://wa.me/${number}`;
+}
 
 export function instagramHref(account: string): string {
   return `https://www.instagram.com/${account}/`;
@@ -129,7 +132,10 @@ export function Footer(props: FooterProps) {
       <div className="mx-auto flex max-w-content flex-wrap items-center justify-between gap-2.5 border-t border-line pt-[18px] text-[12.5px] text-mute">
         <span>{t("copyright", { year: props.year })}</span>
         {props.paymentBadges.length > 0 && (
-          <ul aria-label={t("payments", { methods })} className="flex flex-wrap items-center gap-2">
+          <ul
+            aria-label={t("payments", { methods })}
+            className="flex flex-wrap items-center gap-1.5 sm:gap-2"
+          >
             {props.paymentBadges.map((badge) => (
               <li key={badge}>
                 <PaymentBadgeIcon badge={badge} />

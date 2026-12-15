@@ -29,7 +29,7 @@ these sections, then stop, commit, push and open the PR:
 | 3 – Storefront shell | Phase 5 US3 | T048–T091 |
 | 4 – Homepage part 1 | Phase 6 US4 | T092–T118 |
 | 5 – Homepage part 2 and backend connection | Phase 7 US5, Phase 8 US6 | T119–T168, T212, T213 |
-| 6 – Production Docker | Phase 9 US7 | T169–T188, T208–T210 |
+| 6 – Production Docker | Phase 9 US7 | T169–T188, T208–T210, T215, T216 |
 | 7 – Ship to staging | Phase 10 US8, Phase 11 Polish | T189–T207, T211, T214 |
 
 Every PR also: lists any improvements over the mockup for Adel; keeps `docs/content-model.md`
@@ -170,7 +170,7 @@ Monorepo per plan.md: `apps/backend/`, `apps/storefront/`, `packages/*`, `deploy
 - [X] T060 [P] [US3] PhoneMenu test `apps/storefront/src/components/layout/PhoneMenu.test.tsx`: opens full screen, traps focus, closes on Escape and on link click, returns focus to "Menu"
 - [X] T061 [P] [US3] LanguageSwitch test `apps/storefront/src/components/layout/LanguageSwitch.test.tsx`: links to the same path in the other locale and sets `NEXT_LOCALE`
 - [X] T062 [P] [US3] Newsletter test `apps/storefront/src/components/layout/Newsletter.test.tsx`: empty and invalid email show a message in both languages; valid email shows the thank-you; no network request (data-model.md Newsletter sign-up.email, FR-024)
-- [X] T063 [P] [US3] WhatsAppButton test `apps/storefront/src/components/layout/WhatsAppButton.test.tsx`: links to `wa.me/<number>`; hidden when the number is empty; Instagram link follows the same rule (FR-025)
+- [X] T063 [P] [US3] WhatsAppButton test `apps/storefront/src/components/layout/WhatsAppButton.test.tsx`: links to `wa.me/<number>`; hidden when the number is empty; Instagram link follows the same rule (FR-025) (removed with the button, Adel, 13 Dec 2026: its logo is not premium; the footer's WhatsApp link stays, and `src/app/[locale]/layout.test.tsx` checks it is the only one)
 - [X] T064 [P] [US3] Footer test `apps/storefront/src/components/layout/Footer.test.tsx`: newsletter, Shop column from categories, Help and Contact columns, wordmark, "© <year> Casamia", 5 payment badges, Privacy · Terms; no dead links
 - [X] T065 [P] [US3] Layout test `apps/storefront/src/app/[locale]/layout.test.tsx`: `<html lang dir>` is `en`/`ltr` and `ar`/`rtl`; hreflang alternates present
 - [X] T066 [P] [US3] Playwright `apps/storefront/e2e/shell.spec.ts`: redirects, language switch keeps the page, `/fr/x` English 404, `/en/unknown` and `/ar/unknown` branded 404 in that language, coming-soon page, header 3 to 8 groups fit at 1440 and 2560 px without wrapping
@@ -194,7 +194,7 @@ Monorepo per plan.md: `apps/backend/`, `apps/storefront/`, `packages/*`, `deploy
 - [X] T081 [P] [US3] Implement `apps/storefront/src/components/layout/TopBar.tsx`
 - [X] T082 [US3] Implement `apps/storefront/src/components/layout/Header.tsx` and `NavMenu.tsx` per Adel's pick in T048 (group words from categories, Bespoke, Showroom, Sale, language switch, Search, Account, Bag (0))
 - [X] T083 [P] [US3] Implement `apps/storefront/src/components/layout/PhoneMenu.tsx` and `LanguageSwitch.tsx`
-- [X] T084 [P] [US3] Implement `apps/storefront/src/components/layout/Newsletter.tsx` and `WhatsAppButton.tsx`
+- [X] T084 [P] [US3] Implement `apps/storefront/src/components/layout/Newsletter.tsx` and `WhatsAppButton.tsx` (`WhatsAppButton.tsx` removed, Adel, 13 Dec 2026)
 - [X] T085 [US3] Implement `apps/storefront/src/components/layout/Footer.tsx`
 - [X] T086 [US3] Create `apps/storefront/src/app/[locale]/layout.tsx` (fonts, `lang`/`dir`, hreflang, top bar, header, footer, WhatsApp) and `src/app/[locale]/page.tsx` (empty main area)
 - [X] T087 [P] [US3] Create `apps/storefront/src/app/[locale]/coming-soon/page.tsx`, `src/app/[locale]/not-found.tsx` and the English `src/app/not-found.tsx`
@@ -267,7 +267,7 @@ Monorepo per plan.md: `apps/backend/`, `apps/storefront/`, `packages/*`, `deploy
 ### Tests for User Story 5 ⚠️ write first
 
 - [X] T121 [P] [US5] Phone test `apps/storefront/src/lib/phone.test.ts`: accepts 10/11/12/15 prefixes with `+20`, `0020`, leading 0, spaces, dashes; rejects other prefixes and lengths; returns E.164 (data-model.md Consultation request.mobile, research R14)
-- [X] T122 [P] [US5] Booking days test in `apps/storefront/src/lib/dates.test.ts`: the next 12 days from tomorrow without Fridays, Egypt time; times 11:00, 13:00, 15:00, 17:00, 19:00 (data-model.md Consultation request.day, .time)
+- [X] T122 [P] [US5] Booking days test in `apps/storefront/src/lib/dates.test.ts`: the next 12 days from tomorrow without Fridays, Egypt time; times 11:00, 13:00, 15:00, 17:00, 19:00 (data-model.md Consultation request.day, .time) (Adel, 13 Dec 2026: Fridays included, times shown as am/pm, 14 days shown as two weeks of seven)
 - [X] T123 [P] [US5] BookingDrawer test `apps/storefront/src/components/booking/BookingDrawer.test.tsx`: opens from every "Book a free consultation" link; focus trapped; closes on Escape, the dimmed background and Close; name and valid mobile required; email optional but validated; messages in both languages; thank-you shows first name, place, day, time and mobile; no network request (data-model.md Consultation request fields, FR-033, FR-034)
 - [X] T124 [P] [US5] MadeToMeasure and DesignerSpread tests `apps/storefront/src/components/home/MadeToMeasure.test.tsx` and `DesignerSpread.test.tsx`: photo + one line only; quote, text, button
 - [X] T125 [P] [US5] Showroom test `apps/storefront/src/components/home/Showroom.test.tsx`: title, line, photo, address and hours from the content source in both languages (Adel, 11 Dec 2026: admin content, not settings); an empty address or hours is left out
@@ -363,7 +363,7 @@ Monorepo per plan.md: `apps/backend/`, `apps/storefront/`, `packages/*`, `deploy
 - [ ] T175 [P] [US7] Create `apps/backend/Dockerfile` (multi-stage, `medusa build`, production install, user `node`) and `apps/backend/docker-entrypoint.sh` (checks required env, runs `db:migrate` only when `WORKER_MODE=server`, then `medusa start`) Add `apps/backend/.dockerignore` that keeps every `.env*` file (including the committed `.env.test`) out of the image.
 - [ ] T176 [P] [US7] Create `apps/storefront/docker-entrypoint.sh` (checks required env, starts `server.js`)
 - [ ] T177 [US7] Create `deploy/docker-compose.yml`: caddy, storefront, medusa-server, medusa-worker, postgres, redis, backup; named volumes; health checks; images from GHCR by `IMAGE_TAG`
-- [ ] T178 [P] [US7] Create `deploy/Caddyfile` with `SITE_HOST`, `ADMIN_HOST`, `API_HOST` site blocks and automatic HTTPS
+- [ ] T178 [P] [US7] Create `deploy/Caddyfile` with `SITE_HOST` and `BACKEND_HOST` site blocks and automatic HTTPS; the backend's block serves the admin at `/app` and the API, and sends its bare address to `/app` (Adel, 13 Dec 2026, option B)
 - [ ] T179 [P] [US7] Create `deploy/backup/Dockerfile` (postgres 16 client, rclone, supercronic), `deploy/backup/backup.sh`, `deploy/backup/restore.sh`, `deploy/backup/crontab`, with `BACKUP_SCHEDULE` and `BACKUP_KEEP_DAYS` (research R15)
 - [ ] T180 [US7] Create `deploy/.env.example` documenting every variable from `contracts/environment.md` (FR-049)
 - [ ] T181 [US7] Add security headers in `apps/storefront/next.config.ts` per `contracts/routes.md` "Every response", with a test in `apps/storefront/src/headers.test.ts`
@@ -374,9 +374,11 @@ Monorepo per plan.md: `apps/backend/`, `apps/storefront/`, `packages/*`, `deploy
 - [ ] T186 [US7] Check memory use of all 7 containers fits the 12 GB free server with headroom; note it in `deploy/README.md`
 - [ ] T187 [US7] Confirm no secret is in any image layer or committed file (`docker history`, repo scan)
 - [ ] T188 [US7] ⏸ Adel: create the R2 backup bucket and access keys (values go only in the server's `deploy/.env`), or approve the agent doing it with his account
-- [ ] T208 [US7] Make the admin photo panel (`apps/backend/src/admin/widgets/category-image.tsx`) call the dashboard's backend address (`__BACKEND_URL__`, or `@medusajs/js-sdk` with session auth) instead of its own host, so it loads and saves when the admin and the API are on separate hosts (`ADMIN_HOST`, `API_HOST`); with a test (code review of 12 Dec 2026, finding 3)
+- [X] T208 [US7] Dropped (Adel, 13 Dec 2026, option B: the admin is served by the backend at `/app`, on the API's address, so the panel's own host is the API). Was: make the admin photo panel (`apps/backend/src/admin/widgets/category-image.tsx`) call the dashboard's backend address (`__BACKEND_URL__`, or `@medusajs/js-sdk` with session auth) instead of its own host, so it loads and saves when the admin and the API are on separate hosts (`ADMIN_HOST`, `API_HOST`); with a test (code review of 12 Dec 2026, finding 3)
 - [ ] T209 [US7] Pass `PHOTO_URL` to the storefront image build as a build argument (`next.config.ts` reads it when the site is built) and fail the build without it; one media address for every environment, or one image per environment. An internal address such as `http://medusa-server:9000/static` is refused by `apps/storefront/src/lib/photos.ts` (code review of 12 Dec 2026, finding 4)
-- [ ] T210 [US7] ⏸ Adel: decide whether staging gets the placeholder catalogue, and whether it may run only once per database (a marker is a data-model change). If staging gets it, copy `apps/backend/src/scripts/seed-data/photos/` into the backend image: `medusa build` compiles only the code (code review of 12 Dec 2026, findings 5 and 6)
+- [X] T210 [US7] ⏸ Adel: decide whether staging gets the placeholder catalogue, and whether it may run only once per database (a marker is a data-model change). If staging gets it, copy `apps/backend/src/scripts/seed-data/photos/` into the backend image: `medusa build` compiles only the code (code review of 12 Dec 2026, findings 5 and 6) (Adel, 13 Dec 2026: staging matches production, so it gets only the seed; the placeholder catalogue stays a development tool and its photos stay out of the image)
+- [ ] T215 [US7] Alerts (Adel, 13 Dec 2026; review of 12 Dec 2026, P3): `deploy/backup/backup.sh` calls `BACKUP_PING_URL` (a free Healthchecks.io-style check) after each good run, so a missed run emails Adel; the backup test (T172) proves it calls the address on success only. ⏸ Adel: create the check and a free uptime check on `/en` and the backend's `/health`, with his email; note both in `deploy/README.md`
+- [ ] T216 [US7] The seed sets up the starting categories, delivery zones and Arabic names once per database (Adel, 13 Dec 2026, option B; data model review #5, code review C11): its first run saves `seeded_at` in the store's metadata; later runs only make sure the owner's login, the API key, the Egypt region and the workshop exist. A database set up before the note existed (the Egypt region is there, the note is not) gets the note and nothing else. Integration test in `apps/backend/integration-tests/http/seed-idempotent.spec.ts`: after a first run, delete a starting category, a delivery zone and an Arabic name, run the seed again: they stay deleted, the note keeps its first date, SC-008's counts still hold on a new database, and a deleted API key or owner login is made again
 
 **Checkpoint**: PR 6 complete. The whole store runs from one package.
 
@@ -403,7 +405,7 @@ Monorepo per plan.md: `apps/backend/`, `apps/storefront/`, `packages/*`, `deploy
 - [ ] T196 [US8] Add `pnpm test:post-deploy` to root `package.json`
 - [ ] T197 [US8] Complete `deploy/README.md`: create the Oracle Always Free A1 instance, install Docker, open ports 80/443, copy `deploy/` and `.env`, pull and start, restore a backup, move to another host in under an hour (FR-052, SC-010)
 - [ ] T198 [US8] ⏸ Adel: create the Oracle instance and give access, or follow `deploy/README.md` himself; set the staging `.env` (`SITE_INDEXABLE=false`, sslip.io hosts)
-- [ ] T211 [US8] After the first staging deploy, run the seed (and the placeholder catalogue if T210 says so) in the backend container; note the commands in `deploy/README.md` (code review of 12 Dec 2026, finding 5)
+- [ ] T211 [US8] After the first staging deploy, run the seed in the backend container (no placeholder catalogue: T210); note the commands in `deploy/README.md` (code review of 12 Dec 2026, finding 5)
 - [ ] T214 [US8] Before the first real photo is uploaded, set the final media address (for example `media.` plus the domain) as `PHOTO_URL` and the file storage's public address, and write in `deploy/README.md` the one-off update for a later host change (`docs/decisions.md`, "Choices after the code review of 12 Dec 2026", photo addresses A)
 - [ ] T199 [US8] Deploy staging and run `STAGING_URL=https://<ip>.sslip.io pnpm test:post-deploy`
 - [ ] T200 [US8] Time a restore-and-move rehearsal following `deploy/README.md`; record the time in the README

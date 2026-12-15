@@ -116,6 +116,11 @@ Picked from samples: https://claude.ai/artifact/EKspR6uBd9UWcmfbfwnEMB.
   the only thing that confirms a payment.
 - Images: Cloudflare R2 through Medusa's S3 file provider (swappable to S3).
 - Email: Resend (or SES) with React Email.
+- Messages: WhatsApp and email, no SMS (question 17; Adel, 15 Dec 2026, option A,
+  https://claude.ai/artifact/CDQD2mgniSXeUYMAXs9Xrp). Sign-in codes and order updates go on
+  WhatsApp through Meta's own WhatsApp Business Platform (Cloud API, no provider in between;
+  about $0.0036 a message in Egypt), and every order update also by email. A customer whose
+  number has no WhatsApp signs in with an email link.
 - Search: Medusa's built-in search (no search server at ~100 products).
 
 ## Hosting
@@ -128,29 +133,133 @@ Picked from samples: https://claude.ai/artifact/EKspR6uBd9UWcmfbfwnEMB.
   `.env` + restore backup + DNS change).
 - Staging (Adel, 5 Dec 2026): open to anyone with the link, no password, and tells search engines
   not to index it. It may show Pinterest, brand and free-licence placeholder photos.
+- The domain is bought before production, not now (Adel, 13 Dec 2026): staging uses the
+  temporary `sslip.io` name until then.
+- Two web addresses, not three (Adel, 13 Dec 2026, option B, the usual Medusa setup; review of
+  12 Dec 2026, P1): the shop, and one backend address (for example `admin.<domain>`) that serves
+  both the admin dashboard at `/app` and the API, as on a developer's computer. The bare backend
+  address takes you to `/app`. Same-site, so no cross-site sign-in settings and no T208.
+- Alerts (Adel, 13 Dec 2026): a free outside service (Healthchecks.io or similar) emails Adel
+  when a nightly backup does not run, and an outside uptime check emails him when the site or
+  the backend stops (phase 6, T215).
 
 ## Orders and money
 
-1. Ready-to-ship items (in stock) are paid at checkout. Furniture is an order REQUEST; at
-   checkout the customer chooses "Pay deposit now" or "Send request, pay after review".
-2. Every request is reviewed by an admin (approve, adjust price/details and send back, or
-   decline). If the price changes after a deposit, the difference is settled by payment link.
-3. Deposit: default 30%, a store setting; admin can change it per order. The order stores the
-   amount actually requested.
-4. Admin "Request deposit" / "Request balance" creates a Paymob link tied to the order and sends
-   it by email and WhatsApp. Showroom cash/card payments are recorded manually.
-5. Balance can be paid in cash on delivery; delivery team records it; order closes when paid.
-6. Order flow: request → admin review → deposit link → deposit paid → in production → balance
-   link → balance paid → delivered. Unpaid links expire; admin can resend.
+Checkout follows ariika.com (Adel, 13 Dec 2026: points 1, 2 and 4 of the comparison). Ariika
+offers the same payment choices for every product, at the full price, with no deposit and no
+review. This replaces the earlier rules for standard pieces: an order request reviewed before
+any payment, and a 30% deposit paid online or after a review call.
+
+1. One checkout for every product, furniture and in-stock pieces alike: "Pay online" (cards,
+   Apple Pay, wallets, and installments with valU, souhoola and seven, through Paymob) or "Cash on delivery". The
+   customer pays the full price either way: online at checkout, or in cash to the delivery team,
+   who records it; the order closes when paid.
+   Like Ariika, "Cash on delivery" shows a note (Adel, 13 Dec 2026, option A revised,
+   https://claude.ai/artifact/3L4PLUJdDF6FTEGkdMegi3): "In some cases, a payment is needed to
+   proceed with your order. If this applies to yours, we will call you." / "في بعض الحالات يلزم
+   الدفع لمتابعة الطلب. إذا كان هذا ينطبق على طلبك، سنتصل بك." For such an order the team calls,
+   then requests the payment (Paymob link by WhatsApp and email, or at the showroom); the order
+   waits until it is paid. The note is fixed in the code (Adel, 13 Dec 2026). Which orders need
+   it: the team decides each order, custom sizes included, with no fixed rule (Adel, 13 Dec
+   2026, option A, https://claude.ai/artifact/54CTHtnfak635XSijySL52). The amount is 30% by
+   default, a store setting the team can change for an order.
+2. Standard pieces have no deposit and no admin review before paying: a placed order goes to
+   production (made to order) or to delivery (in stock).
+3. Custom-size pieces are paid like any other piece (Adel, 13 Dec 2026): the team may ask for a
+   payment before a cash-on-delivery order proceeds (1). "Request payment" creates a Paymob link
+   tied to the order and sends it by email and WhatsApp.
+4. Showroom cash or card payments are recorded on the order by hand. If an order's price
+   changes, the difference is settled by a payment link.
+5. Order flow, standard pieces: placed (paid online, or cash on delivery) → in production (made
+   to order) → delivered, cash collected if not paid online.
+6. Not taken from Ariika (point 3): an expected delivery date on each product and its
+   cancellation rule (72 hours for a full refund, 7 days for half, then none). The product page
+   keeps its lead time in weeks (tech-spec, Product model).
 7. E-receipts (Egyptian Tax Authority) are handled outside the site.
+8. Order model (review R2; Adel, 13 Dec 2026, option A,
+   https://claude.ai/artifact/X7yBJ4PACwSCEpJ4phTowj; kept when following Ariika): an order is a
+   real Medusa order from the moment it is placed, not a Medusa draft order. One Orders list with
+   filters; every payment is on that same order, under one order number; a cancelled order stays
+   in the list as Cancelled.
+9. Rounding (question 10, review #3; Adel, 15 Dec 2026, option A,
+   https://claude.ai/artifact/2TsFKRDc2mTNVTLxUke9ir): every price the site works out (a custom
+   size, a percentage sale, a payment the team asks for) is rounded to the nearest whole pound,
+   50 piasters and up rounding up, when it is worked out; that rounded amount is both shown and
+   charged. Examples: custom sofa 83,657.89 → EGP 83,658; 15% off EGP 47,990 = 40,791.50 →
+   EGP 40,792; 30% of EGP 83,658 = 25,097.40 → EGP 25,097. Prices typed in the back office are
+   whole pounds.
+10. VAT (question 11, review #1; Adel, 15 Dec 2026, option A,
+   https://claude.ai/artifact/RWf6NyULTMD7tkBj6N2np3): prices include Egypt's 14% VAT, like
+   Ariika, and the site says so: "VAT included" under product prices, and "Includes EGP 8,535
+   VAT (14%)" under the checkout total (EGP 68,000 sofa + EGP 1,500 delivery). Delivery fees
+   include VAT too. Adel's reason: each order carries its VAT, clear for the tax authority. The
+   order keeps the exact VAT (with piasters); pages show it rounded to the pound (9). E-receipts
+   stay outside the site (7).
+11. Cancellations (question 15, review R4; Adel, 15 Dec 2026): every cancellation is a request
+   that the team reviews first; nothing is cancelled automatically. The customer asks from the
+   order page ("Ask to cancel") or on WhatsApp. The cancellation policy page (its own link in the
+   footer's Help column, Adel, 15 Dec 2026) states the guide the team follows
+   (option A, https://claude.ai/artifact/FoW2s7M1W2gBMKddKgJZHG): before production starts, a
+   full refund; once production has started, up to 30% may be kept to cover work done and the
+   rest is refunded. The team may keep less or nothing, never more. Final wording: Adel's lawyer.
+   Refunds go back the way the money came (Paymob to the same card or wallet; cash by bank
+   transfer). Returns after delivery (14 days) are the returns policy.
 
 ## Products
 
 - Standard sizes and fabrics are product options → Medusa variants.
-- NO custom fabrics. Custom SIZE only. Price grows with size:
-  `custom price = nearest standard size price × (custom main dimension ÷ standard main dimension)`.
-  Smaller than standard keeps the standard price.
-  Example: 220 cm sofa at EGP 68,000, custom 242 cm → EGP 74,800.
+- NO custom fabrics. Custom SIZE only. Price grows with size (Adel, 13 Dec 2026, option B,
+  https://claude.ai/artifact/QQFrWWfLD45q3dvhCt2fm5): between two standard sizes the price moves
+  in a straight line from one standard price to the other (sofas; mattresses below) (220 cm at EGP 68,000 and 260 cm at
+  EGP 80,000 → 240 cm costs EGP 74,000); smaller than the smallest standard size keeps its
+  price; bigger than the biggest scales its price
+  (`biggest standard price × custom size ÷ biggest standard size`). With one standard size:
+  220 cm at EGP 68,000, custom 242 cm → EGP 74,800. Was: scale the nearest standard size, which
+  left a tie and a price jump halfway between two sizes.
+  Custom sizes are set up as size rules (Adel, 15 Dec 2026, option A,
+  https://claude.ai/artifact/UaccNVjfCxx9Tk5YdNNQjc): a "Custom size rules" page in the back
+  office lists the rules (name, the sides the customer sets, how the price moves, smallest and
+  biggest per side), and each product picks one rule or None, so any sofa or mattress may take
+  custom sizes or not. To start, two rules, Sofa and Mattress (custom sizes on sofas and
+  mattresses: Adel, 13 Dec 2026); a new kind is a new rule, with no code, when it is priced like
+  one of the two. The two price methods stay in code. Data model approved (Adel, 15 Dec 2026,
+  https://claude.ai/artifact/KLURg5z5TJ7crPzWYUyWoT), built in features 002/003: a small module
+  with one table `custom_size_rule` (`id` prefix `csrule`, `name` (back office only), `measure`
+  area | volume, `price_method` next_size_up | straight_line, `width_min_cm`, `width_max_cm`,
+  `length_min_cm`, `length_max_cm`, `height_min_cm`, `height_max_cm` (whole cm; height empty for
+  area), timestamps); a module link product → rule (many products to one rule, option A), and a
+  rule in use can't be deleted (the page says how many products use it). Standard sizes are the
+  variants' own `width`, `length`, `height` and prices; a product can pick a rule only when every
+  variant has the sides it needs; with another option (such as firmness), the standard sizes are
+  the variants with the same value. The order line keeps line-item `metadata.custom_size`
+  (`rule_id`, `rule_name`, `width_cm`, `length_cm`, `height_cm`); the server works out the unit
+  price, never the browser. Different sofa limits (a two-seater, a corner sofa) are separate
+  rules.
+  Sofa rule: "size" is the volume, length × width × height (option C,
+  https://claude.ai/artifact/Jn99LU4xkwUw29D7FYhtw8; research found makers pricing by one main
+  measurement, and Adel chose volume; the examples above change only the length), priced on the
+  straight line above. Example with one standard size: 220 × 95 × 80 cm at EGP 68,000, custom
+  242 × 100 × 85 cm → 68,000 × (242 × 100 × 85) ÷ (220 × 95 × 80) = 83,657.89 → EGP 83,658
+  (rounded to the nearest pound, Orders and money 9). Its limits are open.
+  Mattress rule: "size" is the area, width × length; the thickness stays the model's. No
+  straight line: areas are compared with the mattress's standard sizes (Adel, 13 and
+  15 Dec 2026, option B, https://claude.ai/artifact/BUonpDivJCkLDc6zWZpu6Z): up to the smallest
+  standard area → the smallest's price; between two → the price of the next standard size up
+  (160 × 200 cm at EGP 20,000 and 180 × 200 cm at EGP 24,000 → 170 × 200 cm costs EGP 24,000);
+  over the biggest → `biggest price × area ÷ biggest area` (180 × 200 cm at EGP 24,000 →
+  200 × 210 cm costs EGP 28,000). Example (120 × 200 at 15,000, 150 × 190 at 17,500,
+  160 × 200 at 20,000, 180 × 200 at 24,000): 130 × 195 = 25,350 cm² → next up 150 × 190
+  (28,500 cm²) → EGP 17,500. Each side is 70 to 300 cm (Adel, 15 Dec 2026: 300 × 300 cm
+  replaces "nothing bigger than the biggest standard size" of 13 Dec; 70 cm, option B,
+  https://claude.ai/artifact/GGZEAQVAAC18yJ9G5shifw, stops a typo such as 16 for 160 being
+  priced and ordered); outside that the page shows no price and offers WhatsApp. The limits are
+  editable in the back office, in the Mattress rule, one pair for every mattress (option B, same
+  link).
+  On a mattress page the customer sets width and length with two sliders, 70 to 300 cm in 1 cm
+  steps, with no typed box and no ticks (Adel, 15 Dec 2026, option A,
+  https://claude.ai/artifact/AUef5qPdfCX9RN2J1VbtLU; ticks were tried and dropped); the price
+  updates as they move. Every standard size has its length, width and height (Medusa variant
+  fields).
 - One shared fabric/finish library (photo, name, price difference); each product selects which
   library fabrics it offers.
 - Lead time per product (weeks), shown on the product page.
@@ -159,13 +268,14 @@ Picked from samples: https://claude.ai/artifact/EKspR6uBd9UWcmfbfwnEMB.
 
 ## Customers
 
-- Guest checkout with mobile number required; account optional (email or mobile).
+- Guest checkout with mobile number required; account optional (email or mobile). Signing in
+  with a mobile sends a code on WhatsApp; without WhatsApp, an email link (Adel, 15 Dec 2026).
 - Egyptian address fields: governorate, city/area, street, building, floor, apartment, landmark,
   mobile.
 - Wishlist: signed-in customers only.
 - Product reviews: verified buyers with a delivered order only; admin approves each before it
   shows.
-- WhatsApp button on the site.
+- WhatsApp as a link in the footer's Contact column, not a floating button (Adel, 13 Dec 2026: its logo is not premium).
 - Newsletter sign-up in the footer (Adel, 5 Dec 2026). In feature 001 it checks the email and
   shows a thank-you but saves and sends nothing. It becomes fully working (sign-ups saved, emails
   sent) in the first feature that adds email sending, currently 003.
@@ -191,8 +301,8 @@ Picked from samples: https://claude.ai/artifact/EKspR6uBd9UWcmfbfwnEMB.
 
 ## Delivery
 
-- Zone pricing per governorate (27 governorates). The actual fee rule is NOT decided yet
-  (decide later); build so any rule fits.
+- Zone pricing per governorate (27 governorates): each governorate has its own delivery fee
+  (Adel, 13 Dec 2026). The amounts, and whether furniture and small items differ, are open.
 
 ## Admin / content
 
@@ -224,6 +334,14 @@ Picked from samples: https://claude.ai/artifact/EKspR6uBd9UWcmfbfwnEMB.
   captions, Arabic names and homepage sections that the placeholder catalogue script loads
   (`pnpm --filter backend placeholder-catalogue`), with the 11 child categories of shop structure
   A, until Casamia's own photoshoot; the owner changes any of them in the admin.
+- The seed sets up the starting categories, delivery zones and Arabic names only once per
+  database (Adel, 13 Dec 2026, option B; data model review #5, code review C11): its first run
+  saves `seeded_at` (the date) in the store's metadata, and later runs only make sure the owner's
+  login, the shop's API key, the Egypt region and the workshop exist. So a category, zone or
+  Arabic name the owner deletes never comes back (T216).
+- Staging matches production (Adel, 13 Dec 2026): it gets only the seed, not the placeholder
+  catalogue, and the owner creates the categories in its admin. The placeholder catalogue stays
+  a development tool, so its photos are not copied into the backend image (T210).
 - Data structures review before phase 5 (Adel, 11 Dec 2026, https://claude.ai/artifact/AyqcFJemL9RoiCJDSEkM4M):
   the data model stays as approved on 5 Dec, with the photo's alt text as two fields (English,
   Arabic). Collections (reading them, their photo link, order and visibility) and the "N pieces"
@@ -239,21 +357,60 @@ Picked from samples: https://claude.ai/artifact/EKspR6uBd9UWcmfbfwnEMB.
   verified buyers (same rules as product reviews); the admin picks which ones appear. Placement:
   just before the footer, after the showroom (Adel). Look: Adel chooses from options. Until real reviews exist it uses placeholder reviews
   behind the content layer.
-- Admin extras: order review widget, deposit/balance buttons, production stages, delivery
+- Admin extras: a "Request payment" button for cash-on-delivery orders that need a payment
+  first (Orders and money 1; built with Paymob in feature 004: question 14, review R1, Adel,
+  15 Dec 2026, option A, https://claude.ai/artifact/UzCs8vyYHL4rX6iKHGe5ZB), production stages, delivery
   scheduling, consultation bookings, fabric library, staff roles (owner, sales, workshop), reports.
 
 ## Payments display
 
 - No payment banner on the homepage.
-- Footer bottom shows small monochrome outlined badges: Visa, Mastercard, meeza, Apple Pay, valU.
-- Top bar lines include "Pay in installments with valU" and "No payment until we review your
-  order".
+- Footer bottom shows small monochrome outlined badges: Visa, Mastercard, Apple Pay, valU,
+  souhoola, seven. The installment companies were added (Adel, 15 Dec 2026, option A,
+  https://claude.ai/artifact/9wygqpGqkD4m8sLPs5gZkN). Every badge is the
+  company's logo in one colour, not its name (option A,
+  https://claude.ai/artifact/9Ge8ZTB5UU5rdzzrxuN8i7). meeza is switched off (Adel, 15 Dec 2026);
+  its logo stays in the code. On phones (below 640 px) the badges are a little smaller, so all
+  six stay on one line (option 2A, https://claude.ai/artifact/R3QT3CH9TdTzjQCgzYreqi). Paymob
+  connects all of them (also Sympl, Forsa, Halan); show only those the Paymob account offers.
+- Top bar lines: delivery, workshop and "Bring it home today, pay in installments" / «خذها إلى
+  بيتك اليوم وادفع بالتقسيط», general with no company named (Adel, 15 Dec 2026, option 1C,
+  https://claude.ai/artifact/R3QT3CH9TdTzjQCgzYreqi; it replaced "Pay in installments with
+  valU"). "No payment until we review your order" was removed, since checkout follows Ariika
+  (Adel, 15 Dec 2026, option C, https://claude.ai/artifact/3i3JezESRDGBBZCc5EYeBU).
+- Footer Help column: Delivery, Payment, Cancellation policy, Made-to-measure orders, Care.
+  "Payment & deposits" became "Payment" (option B), and the cancellation policy has its own link
+  and page (Adel, 15 Dec 2026). Both pages come with feature 006; until then the links lead to
+  "coming soon".
 - An installment line under product prices ("or EGP 4,000/month with valU") may be added later.
-- Paymob methods to check on the account: cards (Visa, Mastercard, Meeza), Apple Pay, wallets,
-  valU, Souhoola, Sympl, Forsa, Halan, bank installments, Aman/kiosk.
+- Paymob methods to switch on (question 17; Adel, 15 Dec 2026, option A,
+  https://claude.ai/artifact/HMGf1CngA4AHHaawaWB3bk): cards (Visa, Mastercard, Meeza), Apple Pay,
+  mobile wallets, and installments with valU, souhoola and seven, so the footer matches the
+  account. Not for now: Sympl, Forsa, Halan, bank installments, Aman/kiosk.
+
+
+## Page addresses
+
+- Plain words, one level (question 13, review R10; Adel, 15 Dec 2026, option C,
+  https://claude.ai/artifact/3vVWofhrtFhFnpvbHa4pXT): categories `/en/shop/<handle>`, products
+  `/en/products/<handle>`, collections `/en/collections/<handle>` (and the same under `/ar/`).
+  A product's address never changes when it moves category; "shop" keeps admin-made category
+  names apart from the site's own pages (`/en/sale`, `/en/account`). Handles stay in English
+  letters in both languages. Feature 002 renames today's `/c/<handle>` (`src/lib/routes.ts`;
+  those links lead to "coming soon" until then).
 
 ## Still open
 
-- Delivery fees rule.
-- Domain name, WhatsApp number, showroom address and opening hours.
+- Delivery fee amounts per governorate.
+- Custom sizes: the Sofa rule's starting limits (typed in the back office) and the sofa page's
+  controls (sliders like the mattresses?). The data model itself is approved (Products, size
+  rules: Adel, 15 Dec 2026).
+- The constitution (`.specify/memory/constitution.md`) still requires an order request, a review
+  and a deposit for furniture: Adel amends it with /speckit-constitution before feature 003.
+- Domain name (before production) and the showroom's address (the placeholder "Your showroom
+  address" stays for now: Adel, 13 Dec 2026). The showroom opens every day, 11 am to 9 pm, and
+  the WhatsApp number is in (Adel, 13 Dec 2026; he will change it later).
+- Adel's outside accounts (question 17, 15 Dec 2026): a Paymob merchant account with test keys
+  now and the methods above switched on (live keys before launch); a verified Meta business
+  account and the shop's WhatsApp number on Meta's WhatsApp Business Platform. No SMS provider.
 - Logo (later, with Claude). Real product photoshoot replaces all mockup photos before launch.

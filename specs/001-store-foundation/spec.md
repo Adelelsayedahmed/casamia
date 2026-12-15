@@ -109,7 +109,7 @@ admin as the owner, and see the region, governorates and categories.
 
 A visitor opens the site. They land on English or Arabic: their saved choice first, then their
 browser's language, then English. Arabic reads right to left with the whole layout mirrored. Every
-page has the top bar, header, footer and floating WhatsApp button; on a phone the menu opens as a
+page has the top bar, header and footer (no floating WhatsApp button: Adel, 13 Dec 2026); on a phone the menu opens as a
 full-screen overlay. Switching language keeps them on the same page. Links to pages not built yet
 lead to a branded "coming soon" page, and unknown addresses to a branded 404.
 
@@ -138,9 +138,9 @@ at phone and desktop widths.
    keyboard focus inside, and closes on Escape and on choosing a link.
 7. **Given** the visitor scrolls down, **When** the page moves past the top, **Then** the header
    turns from transparent to solid.
-8. **Given** a WhatsApp number is configured, **When** the visitor taps the WhatsApp button,
-   **Then** a WhatsApp chat with that number opens; with no number configured the button is not
-   shown.
+8. **Given** a WhatsApp number is configured, **When** the visitor taps WhatsApp in the footer's
+   Contact column, **Then** a WhatsApp chat with that number opens; with no number configured the
+   link is not shown (no floating WhatsApp button: Adel, 13 Dec 2026).
 9. **Given** the footer newsletter box, **When** the visitor subscribes with an empty or invalid
    email, **Then** a message in their language shows; with a valid email a thank-you shows, and
    nothing is saved or sent in this feature.
@@ -209,8 +209,8 @@ sections with 0, 1 and many reviews.
    empty email is accepted.
 4. **Given** valid details, **When** the visitor submits, **Then** a thank-you shows with their
    first name, the place, day and time, and nothing is sent anywhere in this feature.
-5. **Given** the day picker, **When** it opens, **Then** it offers the next 12 days from tomorrow,
-   without Fridays, and the times 11:00, 13:00, 15:00, 17:00 and 19:00.
+5. **Given** the day picker, **When** it opens, **Then** it offers the next 14 days from tomorrow,
+   Fridays included, all at once as two weeks of seven, and the times 11 am, 1 pm, 3 pm, 5 pm and 7 pm (Adel, 13 Dec 2026).
 6. **Given** reviews exist in the content source, **When** the reviews section renders, **Then**
    it shows them in the layout the owner chose, with only names or initials (never phone or
    email), long text wraps, and Arabic reviews read right to left; with no reviews the section is
@@ -373,7 +373,8 @@ a secure connection in both languages, and sign in to the admin.
   after seeing the design samples.
 - **FR-008**: The setup script MUST be safe to run any number of times: it adds only what is
   missing and never duplicates. It MUST fail clearly, before changing anything, when the owner
-  credentials are missing.
+  credentials are missing. After its first run on a database it MUST NOT re-create a starting
+  category, delivery zone or Arabic name the owner deleted (Adel, 13 Dec 2026).
 - **FR-009**: The backend MUST list active categories, in admin order, only to callers presenting the
   storefront access key, and refuse all others.
 - **FR-010**: The backend MUST use the shared cache and job queue when one is configured, and MUST
@@ -417,8 +418,9 @@ a secure connection in both languages, and sign in to the admin.
 - **FR-024**: The newsletter sign-up MUST check the email and show a message in the visitor's
   language when it is empty or not valid, and a thank-you when it is valid. In this feature it
   saves and sends nothing.
-- **FR-025**: A floating WhatsApp button MUST open a chat with the configured number and MUST be
-  hidden when no number is configured. The Instagram link follows the same rule.
+- **FR-025**: The footer's WhatsApp link MUST open a chat with the configured number and MUST be
+  hidden when no number is configured. The Instagram link follows the same rule. There is no
+  floating WhatsApp button (Adel, 13 Dec 2026: its logo is not premium).
 - **FR-026**: There MUST be a branded 404 page and a branded "coming soon" page in both languages.
   Every link MUST lead to a built page, a section of the current page, or the "coming soon" page;
   there are no dead links.
@@ -452,7 +454,7 @@ a secure connection in both languages, and sign in to the admin.
   designer spread with photo, quote, short text and a "Book a free consultation" button.
 - **FR-033**: Every "Book a free consultation" link MUST open the booking drawer: where to meet
   (showroom, home, video call), what is planned (one piece, a room, a whole home), a day (the next
-  12 days from tomorrow, without Fridays) and a time (11:00, 13:00, 15:00, 17:00, 19:00), full
+  14 days from tomorrow, Fridays included, shown at once as two weeks of seven) and a time (11 am, 1 pm, 3 pm, 5 pm, 7 pm) (Adel, 13 Dec 2026), full
   name, mobile with a country code list that starts on +20 (Adel, 12 Dec 2026), optional email and
   a note. Name and a valid mobile are required, an Egyptian one or one from another country;
   an email, if given, MUST be valid. Messages MUST appear in the visitor's language. The drawer
@@ -619,9 +621,11 @@ categories.
 - A mobile from another country is its country code and number, 8 to 15 digits in all, of a
   length its own country uses; it is checked by length only (Adel, 12 Dec 2026). If the countries'
   lengths cannot be loaded, the overall length alone decides.
-- Booking days skip Fridays because the showroom is open Saturday to Thursday.
-- Domain, WhatsApp number, Instagram handle, showroom address and opening hours are not decided;
-  they come from configuration, with placeholders until then.
+- Booking days include Fridays: the showroom is open seven days a week, 11 am to 9 pm (Adel, 13 Dec
+  2026).
+- The WhatsApp number and the opening hours (every day, 11 am to 9 pm) are decided (Adel, 13 Dec
+  2026); the domain, Instagram handle and showroom address are not, and come from configuration,
+  with placeholders until then.
 - Whether the header says "Bespoke", "Made to measure" or "Custom" is an open design item the owner
   settles in phase 3.
 - Structure B (owner, 5 Dec 2026) is a starting proposal, not final. The owner confirms or changes
@@ -646,7 +650,7 @@ categories.
 - Payment badges are display only; no payment is taken in this feature.
 
 **Out of scope for this feature**: product, category and search pages (feature 002); cart,
-checkout, order requests and delivery fees (feature 003); payments (feature 004); admin content
+checkout and delivery fees (feature 003); payments (feature 004); admin content
 page, booking storage, staff roles and reviews module (feature 005, reviews with 002); customer
 accounts and wishlist; emails and WhatsApp messages, including saving newsletter sign-ups and
 sending newsletters (first feature that adds email); SEO sitemaps and structured data, analytics,
