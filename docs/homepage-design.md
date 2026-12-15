@@ -85,7 +85,9 @@ Text links are underlined with a 1 px bottom border (`.u`). Navigation is words,
 
 1. **Top bar** (36 px, hairline under it): sale line "The Winter Sale: up to 20% off · Shop the
    sale", then rotating lines: "Delivered and installed anywhere in Egypt", "Made to order in our
-   own workshop", "Pay in installments with valU", "No payment until we review your order".
+   own workshop", "Bring it home today, pay in installments". (Adel, 15 Dec 2026: the mockup's
+   "Pay in installments with valU" became general, and "No payment until we review your order"
+   was removed when checkout followed Ariika.)
 2. **Header**: left nav Rooms, Storage, Textiles & Decor, Bespoke, Showroom, Sale; centre logo
    CASAMIA; right العربية, Search, Account, Bag (0). Mobile: "Menu" and "Bag (0)". The build
    starts from new words instead (see "Shop structure" below).
@@ -114,17 +116,18 @@ Text links are underlined with a 1 px bottom border (`.u`). Navigation is words,
    wood and fabric together; the workshop makes it); outlined button "Book a free consultation".
 10. **The showroom**: centred title "The showroom" + "Every piece, in person. Sit on it, touch the
     fabrics, and choose with our designer."; one 16:9 editorial photo (so-editorial; 1:1 on
-    mobile); info row Address | Opening hours (placeholders "Your showroom address",
-    "Saturday to Thursday, ...").
+    mobile); info row Address | Opening hours (placeholder "Your showroom address"; "Seven days a
+    week, 11 am to 9 pm", Adel, 13 Dec 2026).
 11. **Footer** (ivory): newsletter + Subscribe (in feature 001 it checks the email and says
     thank you but saves nothing; it works fully with the first feature that sends email);
     columns Shop (Living, Bedroom, Dining, Outdoor, Storage, Textiles & Decor; in the build it
-    follows the admin's categories), Help (Delivery, Payment & deposits, Bespoke orders, Care),
+    follows the admin's categories), Help (Delivery, Payment, Cancellation policy, Made-to-measure orders, Care; Adel, 15 Dec 2026),
     Contact (WhatsApp, Instagram, Showroom, العربية); huge "CASAMIA" wordmark; bottom row
-    "© 2026 Casamia", payment badges (Visa, Mastercard, meeza, Apple Pay, valU; small monochrome
-    outlined), "Privacy · Terms".
+    "© 2026 Casamia", payment badges (Visa, Mastercard, Apple Pay, valU, souhoola, seven, as
+    logos; small monochrome outlined; meeza switched off, Adel, 15 Dec 2026), "Privacy · Terms".
 
-Also on every page: floating WhatsApp button.
+No floating WhatsApp button (Adel, 13 Dec 2026: its logo is not premium); WhatsApp is a word in
+the footer's Contact column.
 
 **New (5 Dec 2026): customer reviews section.** Not in the mockup yet. Placement (Adel, 5 Dec 2026):
 just before the footer, after the showroom. Look to be chosen from options during phase 5, following the taste rules (quiet, no
@@ -221,7 +224,9 @@ Samples: https://claude.ai/artifact/Ly6wo42MuQBn63Hs3fhMGQ (task T119). Adel pic
   gets a short message under its field in the visitor's language (the mockup only turned the line
   red); in Arabic the drawer opens from the left; focus stays inside the drawer and Escape closes
   it; the second day offered and 15:00 are picked to start with, as in the mockup, so a visitor
-  only types a name and a mobile.
+  only types a name and a mobile. The days show at once as two full weeks, seven to a row, so
+  each column is one weekday (Adel, 13 Dec 2026, option B); the mockup's single sideways row hid
+  most of them on a phone.
 - **Mobile from outside Egypt: a country code list (C)** (Adel, 12 Dec 2026): the "+20" before
   the mobile field gets a small arrow and opens the device's own list of countries, Egypt first
   and picked, then a short list, then "Other countries", which loads every other country by
@@ -267,7 +272,8 @@ Samples: https://claude.ai/artifact/Ly6wo42MuQBn63Hs3fhMGQ (task T119). Adel pic
 Opens from the right on any "Book a free consultation" link. Title "Book a free consultation",
 sub "100% free, with no commitment. About one hour with our designer." Questions: Where shall we
 meet? (At the showroom / In your home / By video call); What are you planning? (One piece / A
-room / A whole home); Choose a day + time (11:00, 13:00, 15:00, 17:00, 19:00); Your details (Full
+room / A whole home); Choose a day (the next 14 days, Fridays included, all at once as two weeks
+of seven, each box with its weekday) + time (11 am, 1 pm, 3 pm, 5 pm, 7 pm; Adel, 13 Dec 2026); Your details (Full
 name, Mobile with a country code list that starts on +20, Email optional, Anything we should
 know?). Button "Request appointment",
 note "We call you within a day to confirm. The consultation is free, there is nothing to pay."

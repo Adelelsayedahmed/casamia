@@ -150,7 +150,7 @@ apps/storefront/               # Next.js 16.5
 │   │   ├── not-found.tsx      # English 404 for unsupported prefixes
 │   │   └── robots.ts
 │   ├── components/
-│   │   ├── layout/            # TopBar, Header, NavMenu, PhoneMenu, Footer, Newsletter, WhatsAppButton, LanguageSwitch
+│   │   ├── layout/            # TopBar, Header, NavMenu, PhoneMenu, Footer, Newsletter, LanguageSwitch
 │   │   ├── home/              # Hero, SaleBanner, CardSection, FeatureBanner (Mattresses), PickedForYou,
 │   │   │                      # MadeToMeasure, DesignerSpread, Showroom, Reviews
 │   │   ├── booking/           # BookingDrawer, DayPicker, form fields

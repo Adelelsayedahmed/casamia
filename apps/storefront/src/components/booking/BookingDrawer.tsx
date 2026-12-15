@@ -11,7 +11,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { type SyntheticEvent, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useFocusTrap } from "@/components/ui/useFocusTrap";
-import { bookingDays, formatDay, formatWeekday } from "@/lib/dates";
+import { bookingDays, formatDay, formatTime, formatWeekday } from "@/lib/dates";
 import { isEmail } from "@/lib/email";
 import {
   type DialCountry,
@@ -67,7 +67,7 @@ export function BookingDrawer({ place: startPlace, onClose }: Props) {
   const [place, setPlace] = useState<Place>(startPlace);
   const [plan, setPlan] = useState<Plan>("piece");
   // The second day offered and 15:00 to start with, as in the mockup, so a visitor only has to
-  // type a name and a mobile (SC-012). Twelve days are always offered.
+  // type a name and a mobile (SC-012). Fourteen days are always offered.
   const [day, setDay] = useState(days[1]);
   const [time, setTime] = useState("15:00");
   // The mobile's country: Egypt, the first in the list, to start with, as in the mockup's "+20".
@@ -324,7 +324,7 @@ export function BookingDrawer({ place: startPlace, onClose }: Props) {
               {t.rich("thanksText", {
                 place: request.place,
                 day: `${formatWeekday(request.day, locale, "long")} ${formatDay(request.day, locale)}`,
-                time: request.time,
+                time: formatTime(request.time, locale),
                 mobile: request.mobile,
                 // The number reads left to right on the Arabic site too.
                 ltr: (number) => <bdi dir="ltr">{number}</bdi>,

@@ -47,9 +47,6 @@
     "invalid": "Please enter a valid email address, like name@example.com.",
     "thanks": "Thank you. We'll write to you when there's something new."
   },
-  "whatsapp": {
-    "chat": "Chat with us on WhatsApp"
-  },
   "comingSoon": {
     "title": "Coming soon",
     "text": "This page is still being made. Please come back soon.",

@@ -9,8 +9,8 @@ export const siteContent: SiteContent = {
     lines: [
       { en: "Delivered and installed anywhere in Egypt", ar: "توصيل وتركيب في أي مكان في مصر" },
       { en: "Made to order in our own workshop", ar: "يُصنع حسب الطلب في ورشتنا" },
-      { en: "Pay in installments with valU", ar: "قسّط مع valU" },
-      { en: "No payment until we review your order", ar: "لا دفع قبل أن نراجع طلبك" },
+      // General, with no company named: the footer's logos show them (Adel, 15 Dec 2026, 1C).
+      { en: "Bring it home today, pay in installments", ar: "خذها إلى بيتك اليوم وادفع بالتقسيط" },
     ],
   },
   // Made to measure and Showroom scroll to their homepage sections until their pages exist
@@ -22,7 +22,9 @@ export const siteContent: SiteContent = {
   ],
   helpLinks: [
     { label: { en: "Delivery", ar: "التوصيل" }, href: "/help/delivery" },
-    { label: { en: "Payment & deposits", ar: "الدفع والعربون" }, href: "/help/payment" },
+    // "Payment", with the cancellation policy as its own link (Adel, 15 Dec 2026).
+    { label: { en: "Payment", ar: "الدفع" }, href: "/help/payment" },
+    { label: { en: "Cancellation policy", ar: "سياسة الإلغاء" }, href: "/help/cancellations" },
     {
       label: { en: "Made-to-measure orders", ar: "طلبات المقاسات الخاصة" },
       href: "/help/made-to-measure",
@@ -33,21 +35,24 @@ export const siteContent: SiteContent = {
     { label: { en: "Made to measure", ar: "حسب المقاس" }, href: "/#made-to-measure" },
     { label: { en: "Sale", ar: "التخفيضات" }, href: "/sale" },
   ],
-  // Casamia's own number and account are entered before launch; empty hides them (FR-025).
-  contact: { whatsapp: "", instagram: "" },
-  // Placeholders until the showroom's address and hours are decided (docs/decisions.md).
+  // The WhatsApp number (Adel, 13 Dec 2026; he will change it later); the Instagram account is
+  // entered before launch. Empty hides its links (FR-025).
+  contact: { whatsapp: "201120324907", instagram: "" },
+  // The address is a placeholder until it is decided; the showroom opens every day, 11 am to 9 pm
+  // (Adel, 13 Dec 2026).
   showroom: {
     address: { en: "Your showroom address", ar: "عنوان المعرض" },
     hours: {
-      en: "Saturday to Thursday,\n11 am to 9 pm",
-      ar: "من السبت إلى الخميس،\n11 صباحًا حتى 9 مساءً",
+      en: "Seven days a week,\n11 am to 9 pm",
+      ar: "طوال أيام الأسبوع،\n11 صباحًا حتى 9 مساءً",
     },
   },
   newsletterLine: {
     en: "New pieces and fabrics, once a month.",
     ar: "قطع وأقمشة جديدة، مرة كل شهر.",
   },
-  paymentBadges: ["visa", "mastercard", "meeza", "applepay", "valu"],
+  // Logos in one colour; meeza is switched off (Adel, 15 Dec 2026).
+  paymentBadges: ["visa", "mastercard", "applepay", "valu", "souhoola", "seven"],
 };
 
 /** The homepage (docs/homepage-design.md "Sections" and "Homepage part 1"). */

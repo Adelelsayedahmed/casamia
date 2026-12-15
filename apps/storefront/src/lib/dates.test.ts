@@ -4,6 +4,7 @@ import {
   bookingTimes,
   egyptToday,
   formatDay,
+  formatTime,
   formatWeekday,
   saleShowing,
 } from "./dates";
@@ -62,20 +63,20 @@ describe("formatDay", () => {
   });
 });
 
-// T122, FR-033, data-model.md Consultation request.day and .time: the drawer offers the next 12
-// days from tomorrow, Egypt time, without Fridays (the showroom opens Saturday to Thursday), and
-// five times. Thursday 10 December 2026 is followed by Friday 11 and Saturday 12.
+// T122, FR-033, data-model.md Consultation request.day and .time: the drawer offers the next 14
+// days from tomorrow (two full weeks), Egypt time, Fridays included (the showroom opens seven
+// days a week: Adel, 13 Dec 2026), and five times. Thursday 10 December 2026 is followed by Friday 11.
 describe("bookingDays", () => {
-  const weekday = (day: string) => new Date(`${day}T00:00:00Z`).getUTCDay();
-
-  it("gives 12 days from tomorrow, leaving out Fridays", () => {
+  it("gives the 14 days from tomorrow, two full weeks, Fridays included", () => {
     expect(bookingDays(at("2026-12-10T10:00:00Z"))).toEqual([
+      "2026-12-11",
       "2026-12-12",
       "2026-12-13",
       "2026-12-14",
       "2026-12-15",
       "2026-12-16",
       "2026-12-17",
+      "2026-12-18",
       "2026-12-19",
       "2026-12-20",
       "2026-12-21",
@@ -83,13 +84,6 @@ describe("bookingDays", () => {
       "2026-12-23",
       "2026-12-24",
     ]);
-  });
-
-  it("starts tomorrow when tomorrow is not a Friday", () => {
-    const days = bookingDays(at("2026-12-12T10:00:00Z")); // Saturday
-    expect(days[0]).toBe("2026-12-13");
-    expect(days).toHaveLength(12);
-    expect(days.map(weekday)).not.toContain(5);
   });
 
   it("counts days in Egypt time: just after midnight in Egypt it is already the next day", () => {
@@ -101,14 +95,41 @@ describe("bookingDays", () => {
 
   it("runs across the end of a month and a year", () => {
     const days = bookingDays(at("2026-12-28T10:00:00Z")); // Monday
-    expect(days.slice(0, 4)).toEqual(["2026-12-29", "2026-12-30", "2026-12-31", "2027-01-02"]);
-    expect(days.map(weekday)).not.toContain(5);
+    expect(days.slice(0, 5)).toEqual([
+      "2026-12-29",
+      "2026-12-30",
+      "2026-12-31",
+      "2027-01-01",
+      "2027-01-02",
+    ]);
+    expect(days).toHaveLength(14);
+    expect(days.at(-1)).toBe("2027-01-11");
   });
 });
 
 describe("bookingTimes", () => {
   it("are 11:00, 13:00, 15:00, 17:00 and 19:00", () => {
     expect(bookingTimes).toEqual(["11:00", "13:00", "15:00", "17:00", "19:00"]);
+  });
+
+  // Adel, 13 Dec 2026: shown with am and pm, like the showroom's hours.
+  it.each([
+    ["en", ["11 am", "1 pm", "3 pm", "5 pm", "7 pm"]],
+    ["ar", ["11 صباحًا", "1 مساءً", "3 مساءً", "5 مساءً", "7 مساءً"]],
+  ] as const)("read in %s as %j", (locale, words) => {
+    expect(bookingTimes.map((time) => formatTime(time, locale))).toEqual(words);
+  });
+
+  // Ready for other times (the admin's calendar, feature 005): minutes, midnight, noon, one digit.
+  it.each([
+    ["00:00", "12 am", "12 صباحًا"],
+    ["12:00", "12 pm", "12 مساءً"],
+    ["11:30", "11:30 am", "11:30 صباحًا"],
+    ["9:00", "9 am", "9 صباحًا"],
+    ["21:05", "9:05 pm", "9:05 مساءً"],
+  ])("reads %s as %s / %s", (time, en, ar) => {
+    expect(formatTime(time, "en")).toBe(en);
+    expect(formatTime(time, "ar")).toBe(ar);
   });
 });
 

@@ -28,8 +28,8 @@ test("the phone menu has no serious accessibility issue", async ({ page, siteLoc
   expect(await seriousA11yIssues(page)).toEqual([]);
 });
 
-// The payment badges in the footer's bottom row are boxes of one size on one line, whether a badge
-// holds a mark (Visa, Mastercard, Apple Pay) or a word (meeza, valU): none sits higher than another.
+// The payment badges in the footer's bottom row are boxes of one size on one line, whatever logo a
+// badge holds: none sits higher than another (on phones too, Adel, 15 Dec 2026, option 2A).
 for (const width of widths) {
   test(`the payment badges line up at ${String(width)} px`, async ({ page, siteLocale }) => {
     await page.setViewportSize({ width, height: 900 });

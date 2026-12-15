@@ -17,7 +17,7 @@ uses Medusa 2.23.2's own models.
 
 | Spec entity | Medusa model (module) | Seeded values |
 |---|---|---|
-| Store | `Store` (store) | name "Casamia", supported currency `egp` (default), default sales channel, default region and location |
+| Store | `Store` (store) | name "Casamia", supported currency `egp` (default), default sales channel, default region and location; `metadata.seeded_at` (`YYYY-MM-DD`), written by the seed's first run (Adel, 13 Dec 2026, T216) |
 | Sales channel | `SalesChannel` (sales channel) | "Casamia web" |
 | Storefront access key | `ApiKey` type `publishable` (api key), linked to the sales channel | title "Casamia storefront" |
 | Region | `Region` (region) | "Egypt", currency `egp`, country `eg` |
@@ -37,6 +37,8 @@ No shipping options or fees are created: the fee rule is not decided (decisions.
 - Every starting category has a non-empty English and Arabic name (unit test over the data file).
 - 27 governorates, ISO 3166-2 codes unique, English and Arabic names non-empty (unit test).
 - Re-running the seed changes no counts (FR-008, SC-008).
+- After its first run, the seed never re-creates a starting category, delivery zone or Arabic
+  name the owner deleted (`metadata.seeded_at`, Adel, 13 Dec 2026).
 - A category that the storefront receives without a photo or Arabic name still renders (FR-043).
   The photo falls back to a plain paper2 tile, the Arabic name to the English name.
 
@@ -144,7 +146,7 @@ A keeps "what a thing is" in categories and leaves collections for edits and cam
 |---|---|---|
 | Homepage content | hero slides (photo, alt EN/AR, caption EN/AR); sale (photos, title, text, link, optional `endDate` as `YYYY-MM-DD`); top-bar lines; "Picked for you" products (name, material, price in EGP, photo, link); the made-to-measure banner (photo, line), the designer spread (photo, quote, who says it, text), the showroom (photo, line; its address and opening hours with the site's contact details); homepage reviews (Adel, 11 Dec 2026) | `apps/storefront/src/content/home.ts` behind `ContentSource` (`contracts/content-source.md`) |
 | Review (placeholder) | name or initials, text, language (`en` / `ar`) | content file |
-| Consultation request | place (`showroom` / `home` / `video`), plan (`piece` / `room` / `home`), day (`YYYY-MM-DD`), time (`11:00` … `19:00`), full name, mobile (E.164), optional email, note | form state only; nothing sent |
+| Consultation request | place (`showroom` / `home` / `video`), plan (`piece` / `room` / `home`), day (`YYYY-MM-DD`), time (`11:00` … `19:00`, shown as "11 am" … "7 pm"), full name, mobile (E.164), optional email, note | form state only; nothing sent |
 | Newsletter sign-up | email, locale | form state only; nothing sent |
 | Saved copy of categories (collections from feature 002) | last good Store API response per locale, fetched-at time | storefront server memory (`research.md` R11) |
 

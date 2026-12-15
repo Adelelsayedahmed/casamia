@@ -16,7 +16,7 @@ type Img = {
 type Link = { label: Localized; href: string }       // href: a site path ("/showroom") or https URL
 type PaymentBadge = "visa" | "mastercard" | "meeza" | "applepay" | "valu"
 
-// Site-wide content of the shell (top bar, header, footer, WhatsApp button); Adel, 5 Dec 2026.
+// Site-wide content of the shell (top bar, header, footer); Adel, 5 Dec 2026.
 interface SiteContent {
   topBar: { saleLine: Localized | null; lines: Localized[] }
   headerLinks: Link[]               // after the category words: Made to measure, Showroom, Sale

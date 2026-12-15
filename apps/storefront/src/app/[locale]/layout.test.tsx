@@ -68,6 +68,14 @@ describe("language layout", () => {
     },
   );
 
+  it("has no floating WhatsApp button: WhatsApp is only the footer's Contact link (Adel, 13 Dec 2026)", async () => {
+    // Whatever the number (empty hides the footer link too), nothing outside the footer opens WhatsApp.
+    const html = await renderPage("en", <p>page</p>);
+    expect(html).toContain("<footer");
+    expect(html.slice(0, html.indexOf("<footer"))).not.toContain("wa.me");
+    expect(html.slice(html.indexOf("</footer>"))).not.toContain("wa.me");
+  });
+
   it("is drawn for each visit: the top bar's sale line goes once the sale has ended (FR-029)", async () => {
     connection.mockClear();
     await renderPage("en", <p>page</p>);

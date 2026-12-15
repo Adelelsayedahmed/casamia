@@ -39,25 +39,41 @@ export function formatDay(day: string, locale: Locale): string {
   return dayMonth[locale].format(new Date(Date.UTC(year, month - 1, date)));
 }
 
-// Booking a consultation (FR-033, data-model.md Consultation request): the next 12 days from
-// tomorrow, Egypt time, without Fridays (the showroom opens Saturday to Thursday), and five times.
-const BOOKING_DAYS = 12;
-const FRIDAY = 5;
+// Booking a consultation (FR-033, data-model.md Consultation request): the next 14 days from
+// tomorrow, Egypt time, Fridays included (the showroom opens seven days a week), shown as two
+// full weeks, and five times (Adel, 13 Dec 2026).
+const BOOKING_DAYS = 14;
 
 export const bookingTimes = ["11:00", "13:00", "15:00", "17:00", "19:00"] as const;
 
-/** Twelve days, so always at least two (the drawer starts on the second). */
+/** Fourteen days, so always at least two (the drawer starts on the second). */
 export type BookingDays = [string, string, ...string[]];
 
 /** The days a consultation can be booked on, as "YYYY-MM-DD", from tomorrow in Egypt. */
 export function bookingDays(now: Date): BookingDays {
   const [year, month, date] = egyptToday(now).split("-").map(Number) as [number, number, number];
   const days: string[] = [];
-  for (let ahead = 1; days.length < BOOKING_DAYS; ahead++) {
-    const day = new Date(Date.UTC(year, month - 1, date + ahead));
-    if (day.getUTCDay() !== FRIDAY) days.push(day.toISOString().slice(0, 10));
+  for (let ahead = 1; ahead <= BOOKING_DAYS; ahead++) {
+    days.push(new Date(Date.UTC(year, month - 1, date + ahead)).toISOString().slice(0, 10));
   }
   return days as BookingDays;
+}
+
+const dayPeriod: Record<Locale, [string, string]> = {
+  en: ["am", "pm"],
+  ar: ["صباحًا", "مساءً"],
+};
+
+/**
+ * A time ("15:00", "9:30") as the visitor reads it, like the showroom's hours: "3 pm", "9:30 am" /
+ * "3 مساءً" (Adel, 13 Dec 2026); minutes only when there are any, midnight and noon as 12. The time
+ * itself stays "15:00".
+ */
+export function formatTime(time: string, locale: Locale): string {
+  const hour = Number(time.slice(0, -3));
+  const minutes = time.slice(-2);
+  const clock = `${String(hour % 12 || 12)}${minutes === "00" ? "" : `:${minutes}`}`;
+  return `${clock} ${dayPeriod[locale][hour < 12 ? 0 : 1]}`;
 }
 
 const weekdays: Record<"short" | "long", Record<Locale, Intl.DateTimeFormat>> = {

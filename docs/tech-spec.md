@@ -9,7 +9,7 @@
 
 Casamia runs on a Next.js storefront and a Medusa v2 commerce backend on PostgreSQL, with Paymob for payments. The stack is settled. What is still open is a set of business rules that change the data model and the order flow, mainly how custom orders are priced, when money is taken, and how delivery is charged. Those questions are in **Requirement decisions, with the answers so far**.
 
-The one rule that shapes everything: most pieces are made to order in Casamia's own workshop, and an admin reviews every order before any money is taken. So checkout places an order request, not a paid order.
+Most pieces are made to order in Casamia's own workshop. Checkout follows ariika.com (Adel, 13 Dec 2026): every product is paid in full, online through Paymob or cash on delivery, with no deposit and no review before paying. Like Ariika, the team may ask for a payment (30% by default) before a cash-on-delivery order proceeds, custom sizes included; it decides each order (`decisions.md`, Orders and money).
 
 ## Tech stack
 
@@ -24,8 +24,8 @@ Everything is TypeScript, so one language covers the storefront, the backend and
 | Payments | [Paymob](https://developers.paymob.com/paymob-docs) Intention API, Unified Checkout, Payment Links | current | Cards, Meeza, Apple Pay, wallets, valU and other installments. No Medusa plugin exists, so we write a small Medusa payment provider | Agreed |
 | Styling | Tailwind CSS with the mockup's design tokens | 4 | Fast to match the approved mockup, RTL support with logical properties | Recommended |
 | Product images | Cloudflare R2 (S3 API, can switch to Amazon S3), served through Cloudflare's CDN | n/a | Medusa stores file links, Next.js resizes for each screen | Recommended |
-| Transactional email | Resend (or Amazon SES) with React Email templates | n/a | Order request received, deposit link, status updates | Recommended |
-| WhatsApp and SMS | WhatsApp Business messages through a provider, SMS fallback | n/a | Egyptian customers expect WhatsApp updates | To decide |
+| Transactional email | Resend (or Amazon SES) with React Email templates | n/a | Order confirmation, payment link, status updates (also on WhatsApp) | Recommended |
+| WhatsApp | Meta's WhatsApp Business Platform (Cloud API), no SMS | n/a | Sign-in codes and order updates on WhatsApp, updates also by email; no WhatsApp means an email link (`decisions.md`, Adel, 15 Dec 2026) | Agreed |
 | Search | Medusa's product search at launch, Meilisearch later | n/a | A catalogue under a few hundred products does not need a search server | Recommended |
 | Analytics | GA4 and Meta Pixel, with a cookie notice | n/a | Ads on Instagram and Facebook are the likely main channel | Recommended |
 | Hosting | Oracle Cloud free tier, everything in Docker Compose, Cloudflare in front | n/a | See Hosting options | To decide |
@@ -41,11 +41,11 @@ The storefront and the admin never talk to Paymob, the courier or the database d
 
 _(diagram in the original doc)_
 
-Each box is an order status the customer sees on their order page and gets a message for. At review the admin can approve, change the price or details and send it back for the customer to accept, or decline the order. Ready-to-ship items may skip the review and be paid at checkout, depending on question 1. Unpaid deposit links expire after a set number of days, which the admin can resend.
+Each box is an order status the customer sees on their order page and gets a message for (WhatsApp and email). Since 13 Dec 2026 checkout follows ariika.com: every product, furniture or in stock, is paid in full, online through Paymob or cash on delivery, with no deposit and no review; the team may ask for a payment before a cash-on-delivery order proceeds (it decides each order, custom sizes included). The diagram's review, deposit and balance steps no longer apply. An order is a real Medusa order from the start, not a draft order (`decisions.md`, Orders and money). An unpaid payment link expires after a set number of days, and the admin can send it again.
 
 ## Product model
 
-A product has a small set of standard options that become Medusa variants, plus a free-text custom request that never becomes a variant. This keeps prices and stock exact for standard pieces and sends anything unusual to the admin review.
+A product has a small set of standard options that become Medusa variants. A custom size never becomes a variant: the product's size rule prices it and the order line keeps the measurements (`decisions.md`, Products). This keeps prices and stock exact for standard pieces.
 
 | Concept | How it is stored | Example |
 |---|---|---|
@@ -54,7 +54,7 @@ A product has a small set of standard options that become Medusa variants, plus 
 | Standard size | Product option, becomes a variant | 3-seater 220 cm, 4-seater 260 cm |
 | Fabric or finish | Product option, or a shared material library (see Requirement decisions) | Bouclé ivory, Linen sand, Velvet olive, Walnut, Oak |
 | Price | One EGP price per variant, sale price through Medusa price lists | EGP 68,000, sale EGP 59,000 |
-| Custom request | Line-item metadata: custom size in cm and notes; price scales with the size | 242 cm wide = 10% bigger, 10% more |
+| Custom request | Line-item metadata: custom length, width and height in cm, and notes. Custom sizes are size rules in the admin; each product picks one or none (to start: Sofa, size = volume, L × W × H; Mattress, size = area, W × L); a sofa between two standard sizes moves in a straight line between their prices; a mattress takes the bigger size's price, scales by area past the biggest; each side 70–300 cm (`decisions.md`, Products) | 220 × 95 × 80 cm at EGP 68,000, custom 242 × 100 × 85 cm = EGP 83,658 |
 | Lead time | Product field in weeks, shown on the product page | Made to order in 4 to 6 weeks |
 | Ready to ship | Variant with stock above zero | Pillows, throws, decor |
 | Dimensions and weight | Variant fields, used for delivery pricing | 220 x 95 x 80 cm, 65 kg |
@@ -64,12 +64,12 @@ Fabric swatches are a separate small product (free or paid) so a customer can or
 
 ## Payments with Paymob
 
-We build one Medusa payment provider for Paymob and use it for every payment, so deposits, balances and ready-to-ship orders all land in the same order record.
+We build one Medusa payment provider for Paymob and use it for every payment, so payments at checkout and payments asked for on cash-on-delivery orders land in the same order record.
 
 - **Create a payment:** the backend calls Paymob's [Intention API](https://developers.paymob.com/paymob-docs/developers/intention-apis/overview) with the amount, the order id and the allowed methods, and gets a checkout link.
-- **Deposit and balance links:** the admin presses "Request deposit" or "Request balance" on an order. The backend creates an intention for that amount and sends the link by email and WhatsApp. This replaces hand-made [payment links](https://developers.paymob.com/paymob-docs/integration-paths/no-code/payment-links) from the Paymob dashboard, so every payment is tied to its order automatically.
+- **Request payment:** on a cash-on-delivery order the admin presses "Request payment" (30% by default; the amount can be changed for the order). The backend creates an intention for that amount and sends the link on WhatsApp and by email. This replaces hand-made [payment links](https://developers.paymob.com/paymob-docs/integration-paths/no-code/payment-links) from the Paymob dashboard, so every payment is tied to its order automatically.
 - **Confirmation:** Paymob's webhook (HMAC-verified) marks the payment captured and moves the order to the next status. The customer's return page only shows a message; it never confirms payment by itself.
-- **Methods:** cards (Visa, Mastercard, Meeza), Apple Pay, mobile wallets, valU and other installment partners, depending on what is activated on the Casamia Paymob account.
+- **Methods:** cards (Visa, Mastercard, Meeza), Apple Pay, mobile wallets, and installments with valU, souhoola and seven (Adel, 15 Dec 2026; `decisions.md`, Payments display).
 - **Refunds:** started from the Medusa admin through Paymob's refund API.
 - **Showroom payments:** the admin records a cash or card-machine payment manually on the order.
 
@@ -93,7 +93,7 @@ Large furniture and small items need two different delivery methods, so each pro
 
 - **Two languages:** URLs carry the language, `/en/...` and `/ar/...`, with the HTML direction switched to right-to-left for Arabic. Layout uses CSS logical properties, so one stylesheet serves both. Arabic type follows the mockup's Arabic pairing.
 - **Currency:** EGP only, prices shown as "EGP 68,000" in English and "68,000 ج.م" in Arabic.
-- **SEO:** server-rendered pages, product structured data (price, availability), a sitemap per language, hreflang links between the two languages, and clean product URLs such as `/en/living/sofas/nile-sofa`.
+- **SEO:** server-rendered pages, product structured data (price, availability), a sitemap per language, hreflang links between the two languages, and clean URLs: `/en/products/nile-sofa`, `/en/shop/living`, `/en/collections/winter-edit` (`decisions.md`, Page addresses).
 - **Speed targets:** Largest Contentful Paint under 2.5 s on a mid-range phone over 4G, images served as AVIF or WebP at the right size, and the hero slideshow loading only its first photo up front.
 - **Accessibility:** keyboard use, visible focus, alt text on every product photo, and reduced motion for people who turn animations off.
 
@@ -103,32 +103,32 @@ The Medusa admin dashboard covers products, prices, customers, orders, discounts
 
 | Need | Built as |
 |---|---|
-| Review a new order request: confirm price, custom details, lead time | Order page widget with Approve, Adjust price, Reject |
-| Request a deposit or the balance | Button that creates a Paymob link and sends it |
+| Ask a cash-on-delivery customer for a payment before the order proceeds (30% by default; no order review: checkout follows Ariika, `decisions.md`) | "Request payment" button on the order page that creates a Paymob link and sends it; built with Paymob in feature 004 (Adel, 15 Dec 2026) |
 | Production stages: in production, quality check, ready | Custom order status field with a timeline |
 | Schedule delivery and assembly | Delivery date and team fields on the order |
 | Consultation bookings (showroom, home, video) | Small Medusa module with a list and calendar view |
 | Homepage content: hero slides, sale banner, top-bar line, picked for you | Content settings page in the admin (see Requirement decisions) |
 | Fabric and finish library | Admin page for swatches with photo, name, price difference |
 | Staff roles | Owner, sales, workshop, each seeing only what they need |
-| Reports | Orders, deposits collected, balances due, best sellers |
+| Reports | Orders, payments collected (online and cash on delivery), amounts still due on cash-on-delivery orders, best sellers |
 
 ## Requirement decisions
 
-Adel answered these on 5 Dec 2026. Still open: delivery fees (6, decide later).
+Adel answered these on 5 Dec 2026. Delivery fees (6): one fee per governorate (Adel, 13 Dec 2026);
+the amounts are still open.
 
 | # | Question | Decision | What it means for the build |
 |---|---|---|---|
-| 1 | Does a customer pay anything at checkout? | Ready-to-ship items are paid at checkout. Furniture is a request, and the customer may also pay the deposit online at checkout. | Checkout offers "Pay deposit now" or "Send request, pay after review" for furniture. If the admin later changes the price, the difference is settled by link. |
-| 2 | How big is the deposit? | Default 30%, admin can change it per order. | Deposit percentage is a store setting; the order stores the amount actually requested. |
-| 3 | Custom fabrics and sizes? | No custom fabrics. Custom size only, priced as a percentage. | Fabric is always a standard option. Price grows with the size: custom price = nearest standard size price × (custom main dimension ÷ standard main dimension). Smaller sizes keep the standard price. Example: 220 cm sofa at EGP 68,000, custom 242 cm (10% bigger) = EGP 74,800. |
+| 1 | Does a customer pay anything at checkout? | Yes, the full price, as on ariika.com (Adel, 13 Dec 2026): "Pay online" (cards, Apple Pay, wallets, and installments with valU, souhoola and seven, through Paymob) or "Cash on delivery", for every product. Was: furniture is a request with an optional deposit. | One checkout for every basket. No review before payment. Cash on delivery shows a note; the team may ask for a payment before such an order proceeds. |
+| 2 | How big is the deposit? | No deposit at checkout (13 Dec 2026). When the team asks a cash-on-delivery customer for a payment first: 30% by default, changeable per order. Was: a 30% deposit on every furniture order. | A store setting for the default; the order stores the amount actually requested. |
+| 3 | Custom fabrics and sizes? | No custom fabrics. Custom size only. | Fabric is always a standard option. Custom sizes are size rules in the admin, picked per product (Adel, 15 Dec 2026); to start Sofa (size = volume, length × width × height) and Mattress (size = area, width × length) (`decisions.md`, Products). Sofas: between two standard sizes the price moves in a straight line between their prices; smaller than the smallest keeps its price; bigger than the biggest scales its price. Mattresses: between two standard sizes, the bigger one's price; bigger than the biggest scales its price by area; each side 70–300 cm. |
 | 4 | How are fabrics and finishes set up? | One shared fabric library; each product picks which of its fabrics it offers. | Same fabric photo and name everywhere, edited once. |
-| 5 | How do customers sign in? | Guest checkout with mobile number, account optional. | Phone number is required at checkout; accounts use email or mobile. |
-| 6 | How is furniture delivery charged? | Decide later. | Build zone pricing per governorate so any rule fits. |
+| 5 | How do customers sign in? | Guest checkout with mobile number, account optional. | Phone number is required at checkout; accounts use email or mobile. A mobile gets its code on WhatsApp, not SMS; without WhatsApp, an email link (Adel, 15 Dec 2026). |
+| 6 | How is furniture delivery charged? | Each governorate has its own fee (Adel, 13 Dec 2026); amounts later. | Build zone pricing per governorate so any rule fits. |
 | 7 | Can the balance be paid on delivery? | Yes, cash is accepted on delivery. | Delivery team records the cash payment on the order; the order closes when it is marked paid. |
 | 8 | Where does it run? | Oracle Cloud free tier first, in Docker, easy to move later. | See Hosting plan. |
 | 9 | Who edits homepage content? | Content page in the Medusa admin, with the layout itself in code. | Admin edits photos, sale banner and top-bar line; section order and design stay in code. |
-| 10 | Extras at launch | Wishlist (signed-in customers only), WhatsApp button, product reviews. | Medusa has no built-in wishlist or reviews, so both are small custom modules. Reviews: only verified buyers with a delivered order, each approved by an admin before it shows. |
+| 10 | Extras at launch | Wishlist (signed-in customers only), WhatsApp link in the footer (no floating button: Adel, 13 Dec 2026), product reviews. | Medusa has no built-in wishlist or reviews, so both are small custom modules. Reviews: only verified buyers with a delivered order, each approved by an admin before it shows. |
 | 11 | Egyptian Tax Authority e-receipts | Handled outside the site. | No tax-authority integration in the build. |
 | 12 | Catalogue size and launch date | About 100 products; date not set. | No search server needed; Medusa's own search is enough. |
 
@@ -181,8 +181,8 @@ Each phase ends with something you can open and click. Timings depend on questio
 
 1. **Foundation:** monorepo, Medusa backend with PostgreSQL and Redis, Next.js storefront, both languages, deployed to a staging address.
 2. **Catalogue:** categories, products, options, fabric library, product and category pages in the approved design, homepage wired to real data.
-3. **Cart and order requests:** cart, checkout with Egyptian address fields, order request emails, delivery zones.
-4. **Payments:** Paymob provider, deposit and balance links, webhooks, refunds, tested in Paymob's test mode.
-5. **Back office:** order review widget, production stages, delivery scheduling, consultation bookings, homepage content page.
+3. **Cart and checkout:** cart, checkout (pay online or cash on delivery) with Egyptian address fields, order emails, delivery zones.
+4. **Payments:** Paymob provider, the "Request payment" link, webhooks, refunds, tested in Paymob's test mode.
+5. **Back office:** production stages, delivery scheduling, consultation bookings, homepage content page.
 6. **Launch prep:** real product photos, Arabic copy, SEO, analytics, speed and accessibility checks, live Paymob keys, domain.
 

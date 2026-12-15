@@ -14,7 +14,15 @@ const href = z.string().regex(/^(\/(?!\/)|https:\/\/)/, "a site path or an https
 export const linkSchema = z.object({ label: localizedSchema, href });
 export type Link = z.infer<typeof linkSchema>;
 
-export const paymentBadges = ["visa", "mastercard", "meeza", "applepay", "valu"] as const;
+export const paymentBadges = [
+  "visa",
+  "mastercard",
+  "meeza",
+  "applepay",
+  "valu",
+  "souhoola",
+  "seven",
+] as const;
 export type PaymentBadge = (typeof paymentBadges)[number];
 
 export const siteContentSchema = z.object({
@@ -23,7 +31,7 @@ export const siteContentSchema = z.object({
   helpLinks: z.array(linkSchema),
   footerShopLinks: z.array(linkSchema),
   contact: z.object({
-    /** Digits with the country code, e.g. 201234567890; "" hides the WhatsApp button and link. */
+    /** Digits with the country code, e.g. 201234567890; "" hides the WhatsApp links. */
     whatsapp: z.union([
       z.literal(""),
       z.string().regex(/^[1-9]\d{7,14}$/, "digits with the country code"),
