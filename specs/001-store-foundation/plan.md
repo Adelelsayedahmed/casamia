@@ -76,7 +76,7 @@ governorates.
 | Principle | How this plan complies | Result |
 |---|---|---|
 | I. Backend owns business rules | The storefront calls only the Store API with the publishable key (`contracts/store-api.md`). No business rule in 001 is computed in the storefront. The price formatter only formats. Delivery zones are data, with no fee guessed. | Pass |
-| II. Review before money | No checkout or payment in 001. Payment badges are display only. | Pass (n/a) |
+| II. Paid in full, confirmed safely (constitution 2.0.0; was "Review before money") | No checkout or payment in 001. Payment badges are display only. | Pass (n/a) |
 | III. Bilingual and RTL | `/en` and `/ar` with `lang`/`dir`. All copy comes from message files or the content source. The rtl-friendly lint rule is an error. EGP formatting per locale has 100% coverage. | Pass |
 | IV. Quiet luxury, true to design | Tokens live in `packages/design-tokens`. Adel picks every section from options or samples (phases 3–5). Every content item is asked admin-or-code and recorded in `docs/content-model.md`. Mockup photos are listed in `design/PHOTO-SOURCES.md`. No Cairo in brand copy (test). | Pass |
 | V. Thoroughly tested | Every phase lists unit, integration, e2e and axe tests. The 99%/100% thresholds are enforced in CI. Workarounds are banned (FR-057). Backend on Jest and the coverage exclusion list as approved in constitution 1.5.0. | Pass |
