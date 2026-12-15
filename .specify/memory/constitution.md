@@ -5,12 +5,12 @@
 ### I. The Backend Owns Every Business Rule
 
 All commerce logic lives in the Medusa backend (`apps/backend`): prices, custom-size pricing,
-deposits, order statuses, delivery fees, Paymob calls, courier calls and notifications.
+payment amounts, order statuses, delivery fees, Paymob calls, courier calls and notifications.
 
 - The storefront (`apps/storefront`) and admin extensions MUST NOT call Paymob, couriers or the
   database directly. They talk only to the Medusa Store and Admin APIs.
-- A price, deposit or fee shown to a customer MUST be computed by the backend. The storefront
-  MAY show a preview, but the backend value is the one stored and charged.
+- A price, payment amount or fee shown to a customer MUST be computed by the backend. The
+  storefront MAY show a preview, but the backend value is the one stored and charged.
 - Custom behaviour is built as Medusa modules, workflows, subscribers, API routes and admin
   widgets, never by patching Medusa core.
 - A business rule that is not decided yet (currently the delivery fee rule) MUST be built as
@@ -19,36 +19,46 @@ deposits, order statuses, delivery fees, Paymob calls, courier calls and notific
 
 Rationale: one place for rules means one place to test them and no drift between surfaces.
 
-### II. Review Before Money
+### II. Paid in Full, Confirmed Safely
 
-Casamia makes furniture to order in its own workshop, so a furniture order is a request that an
-admin reviews before it becomes a commitment.
+Checkout follows ariika.com (Adel, 13 Dec 2026): every product, made to order or ready to ship,
+is paid in full, with no deposit and no admin review before paying.
 
-- Ready-to-ship items (variant stock above zero, e.g. textiles, decor) are paid at checkout.
-- Furniture checkout MUST create an order request. The customer chooses "Pay deposit now" or
-  "Send request, pay after review".
-- An admin reviews every request: approve, adjust price or details and send it back, or
-  decline. If the price changes after a deposit is paid, the difference is settled by a payment
-  link.
-- A payment is confirmed ONLY by an HMAC-verified Paymob webhook, or by a manual payment that
-  staff record (showroom cash or card machine, cash on delivery). A customer return page MUST
-  NOT mark anything paid.
+- Checkout offers "Pay online" (through Paymob) or "Cash on delivery" for every product; the
+  customer pays the full price either way.
+- The team MAY ask a cash-on-delivery customer for a payment before the order proceeds, with
+  "Request payment" on the order. The team decides each order (custom sizes included). The amount
+  is 30% by default, a store setting the team MAY change per order, and the order stores the
+  amount asked for.
+- A payment is confirmed ONLY by an HMAC-verified Paymob webhook, or by a payment that staff
+  record (cash on delivery, showroom cash or card machine). A customer return page MUST NOT mark
+  anything paid.
 - No card data ever touches Casamia servers; all card entry happens on Paymob.
-- Every payment (deposit, balance, price difference, ready-to-ship, refund) MUST be linked to
-  its order. Deposit and balance links are created from the order in the admin, not by hand in
-  the Paymob dashboard.
+- Every payment (at checkout, asked for on a cash-on-delivery order, cash recorded on delivery,
+  refund) MUST be linked to its order. Payment links are created from the order in the admin, not
+  by hand in the Paymob dashboard.
+- Every cancellation is a request the team reviews; nothing is cancelled automatically. Refunds go
+  back the way the money came (Paymob to the same card or wallet; cash by bank transfer).
 
 The confirmed money rules are:
 
 - Custom SIZE only; no custom fabrics. Fabrics and finishes are always standard options from the
   shared fabric library.
-- Custom price = nearest standard size price × (custom main dimension ÷ standard main
-  dimension). A custom size smaller than standard keeps the standard price. Example: 220 cm
-  sofa at EGP 68,000, custom 242 cm → EGP 74,800.
-- Deposit default is 30%, a store setting. An admin MAY change it per order, and the order
-  stores the amount actually requested.
+- Custom sizes are size rules set up in the admin; each product picks one rule or none, never by
+  category. Smaller than the smallest standard size keeps that size's price; bigger than the
+  biggest scales its price.
+  - Sofa: size = volume (length × width × height); between two standard sizes the price moves in
+    a straight line. Example: 220×95×80 cm at EGP 68,000, custom 242×100×85 cm → EGP 83,658.
+  - Mattress: size = area (width × length); between two standard sizes it takes the next
+    standard size up; bigger than the biggest scales by area. Each side is 70–300 cm; outside
+    that range no price is given.
+- Every worked-out price (custom sizes, percentages) is rounded to the nearest whole pound
+  (50 piasters up); the rounded amount is shown and charged.
+- Prices, delivery fees included, include 14% VAT and the site says so; orders keep the exact
+  VAT.
 
-Rationale: protects the customer and the workshop, and keeps PCI scope with Paymob.
+Rationale: one price, paid once and confirmed only by a trusted source, protects the customer and
+the workshop, and keeps PCI scope with Paymob.
 
 ### III. Bilingual and Right-to-Left From Day One
 
@@ -107,13 +117,15 @@ Rationale: the brand is the product; an off-brand page costs more than a missing
 
 Code that decides an amount of money or an order status MUST have automated tests before merge:
 
-- custom-size pricing, including the smaller-than-standard rule;
-- deposit, balance and price-difference amounts;
+- size-rule pricing: both methods (volume in a straight line, area to the next size up),
+  smaller than the smallest and bigger than the biggest, the side limits, and rounding to the
+  pound;
+- payment amounts asked for (the 30% default and a per-order change) and the VAT shown;
 - delivery-zone fees;
 - Paymob webhook HMAC verification and idempotency;
-- order status transitions (request → admin review → deposit link → deposit paid → in
-  production → balance link → balance paid → delivered, plus expiry and resend of unpaid
-  links).
+- order status transitions (placed, paid online or cash on delivery → payment asked for → paid →
+  in production → ready → delivered; the payment step only for a cash-on-delivery order the team
+  asks to pay first; plus expiry and resend of unpaid payment links).
 
 Beyond money paths, every phase ships many tests (Adel, 5 Dec 2026):
 
@@ -211,9 +223,13 @@ principle, MINOR for a new principle or materially expanded guidance, PATCH for 
 
 Runtime guidance for coding agents lives in `CLAUDE.md`.
 
-**Version**: 1.5.1 | **Ratified**: 2026-12-05 | **Last Amended**: 2026-12-05
+**Version**: 2.0.0 | **Ratified**: 2026-12-05 | **Last Amended**: 2026-12-15
 
 1.5.0 (5 Dec 2026): backend unit tests run on Jest (Medusa's runners need it); approved coverage
 exclusion list added to principle V.
 1.5.1 (5 Dec 2026): shell scripts added to the approved exclusion list; they are tested by the
 deployment integration tests.
+2.0.0 (15 Dec 2026): principle II redefined as "Paid in Full, Confirmed Safely" (checkout follows
+Ariika: full payment online or cash on delivery, no deposit or review); the main-dimension
+formula replaced by size rules; rounding to the pound and prices including 14% VAT added;
+principles I and V brought in line (`docs/decisions.md`, 13–15 Dec 2026).
