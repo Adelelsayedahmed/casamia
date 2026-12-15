@@ -13,7 +13,13 @@ the repository root. Settings: `contracts/environment.md`. Routes: `contracts/ro
 ## Phase 1: monorepo and CI
 
 ```bash
-pnpm install && pnpm lint && pnpm typecheck && pnpm test && pnpm build
+pnpm install && pnpm lint && pnpm typecheck && pnpm test
+# A clean clone has no .env files, so the build gets the settings CI gives it (ci.yml, "Build").
+# Throwaway values: the build connects to nothing.
+DATABASE_URL=postgres://build:build@localhost:5432/build JWT_SECRET=build-only \
+  COOKIE_SECRET=build-only STORE_CORS=http://localhost:3000 ADMIN_CORS=http://localhost:9000 \
+  AUTH_CORS=http://localhost:9000 SITE_URL=http://localhost:3000 \
+  MEDUSA_BACKEND_URL=http://localhost:9000 MEDUSA_PUBLISHABLE_KEY=pk_build_only pnpm build
 ```
 
 Expect: all five pass; coverage summary at ≥ 99% for each workspace. Open a PR: the CI run is
@@ -108,13 +114,15 @@ with a message naming it.
 
 ## Phase 7: staging
 
-Merge to `main` → `images.yml` pushes `casamia-storefront` and `casamia-backend` for amd64 and
-arm64 (`docker buildx imagetools inspect ghcr.io/<owner>/casamia-storefront:main` lists both).
-Follow `deploy/README.md` on the Oracle instance, then:
+Set the repository variable `PHOTO_URL` (`deploy/README.md`, steps 1 and 2), then merge to
+`main` → `images.yml` pushes `casamia-storefront` and `casamia-backend` for amd64 and arm64 and
+checks both are listed (`docker buildx imagetools inspect ghcr.io/<owner>/casamia-storefront:main`
+lists both). Follow `deploy/README.md` on the Oracle instance, then:
 
 ```bash
 STAGING_URL=https://<ip>.sslip.io pnpm test:post-deploy
 ```
 
-Expect: valid HTTPS, `/en` and `/ar` 200, admin sign-in 200, security headers and
-`X-Robots-Tag: noindex` present; no password prompt.
+Expect: valid HTTPS, `/en` and `/ar` 200, admin sign-in 200, security headers,
+`X-Robots-Tag: noindex, nofollow`, the robots meta tag and `robots.txt` `Disallow: /`; no password
+prompt; both images list amd64 and arm64.

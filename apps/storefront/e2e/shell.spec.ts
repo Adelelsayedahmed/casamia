@@ -135,6 +135,23 @@ test.describe("addresses and languages", () => {
     }
   });
 
+  // T190, FR-054: this server runs as staging does (SITE_INDEXABLE=false, playwright.config.ts).
+  test("tells search engines to stay away: robots.txt, header and meta tag", async ({
+    request,
+    siteLocale,
+  }) => {
+    const robots = await request.get("/robots.txt");
+    expect(robots.status()).toBe(200);
+    expect(await robots.text()).toMatch(/^User-Agent: \*\nDisallow: \/\n/);
+    for (const path of [`/${siteLocale}`, `/${siteLocale}/coming-soon`]) {
+      const response = await request.get(path);
+      expect(response.headers()["x-robots-tag"], path).toBe("noindex, nofollow");
+      expect(await response.text(), path).toContain(
+        '<meta name="robots" content="noindex, nofollow"',
+      );
+    }
+  });
+
   test("pages not built yet show the coming-soon page", async ({ page, siteLocale }) => {
     const response = await page.goto(`/${siteLocale}/coming-soon`);
     expect(response?.status()).toBe(200);

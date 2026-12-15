@@ -120,8 +120,9 @@ Text links are underlined with a 1 px bottom border (`.u`). Navigation is words,
     week, 11 am to 9 pm", Adel, 13 Dec 2026).
 11. **Footer** (ivory): newsletter + Subscribe (in feature 001 it checks the email and says
     thank you but saves nothing; it works fully with the first feature that sends email);
-    columns Shop (Living, Bedroom, Dining, Outdoor, Storage, Textiles & Decor; in the build it
-    follows the admin's categories), Help (Delivery, Payment, Cancellation policy, Made-to-measure orders, Care; Adel, 15 Dec 2026),
+    columns Shop (Living, Bedroom, Dining, Outdoor, Storage, Textiles & Decor; in the build each
+    group of the admin's categories has its own column, then More, as in the section on the
+    header and footer below), Help (Delivery, Payment, Cancellation policy, Made-to-measure orders, Care; Adel, 15 Dec 2026),
     Contact (WhatsApp, Instagram, Showroom, العربية); huge "CASAMIA" wordmark; bottom row
     "© 2026 Casamia", payment badges (Visa, Mastercard, Apple Pay, valU, souhoola, seven, as
     logos; small monochrome outlined; meeza switched off, Adel, 15 Dec 2026), "Privacy · Terms".
