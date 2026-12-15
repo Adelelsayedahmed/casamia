@@ -151,6 +151,10 @@ Picked from samples: https://claude.ai/artifact/EKspR6uBd9UWcmfbfwnEMB.
   its key himself, from a short step list the agent writes, at the start of phase 7, in one
   sitting with the photo storage. The 4 values go only in the server's `deploy/.env`, never in
   the code or in chat (T188).
+- Oracle stays totally free (Adel, 15 Dec 2026): Free Tier only, never Pay As You Go, only
+  Always Free resources. Staging runs in the home region, Saudi Arabia West (Jeddah), with the
+  full 2 OCPU / 12 GB. Adel keeps the 12 GB and accepts that Oracle may stop the quiet staging
+  server as idle; he then presses Start in the console, and nothing is lost.
 
 ## Orders and money
 

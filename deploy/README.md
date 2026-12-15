@@ -72,9 +72,10 @@ In the Cloudflare dashboard, **Storage & databases** → **R2** → **Overview**
    launch (T214). The backups bucket stays private.
 4. Back on **Overview** → **Account Details** → **API Tokens** → **Manage** → **Create Account
    API token**: name `casamia-server`, permission **Object Read & Write**, applied to the two
-   buckets only. Copy the **Access Key ID**, the **Secret Access Key** (shown only once; if it is
-   lost, delete the token and make a new one) and the **S3 endpoint**
-   (`https://<account-id>.r2.cloudflarestorage.com`). They go only in the server's `deploy/.env`
+   buckets only. Keep the page open: it shows the **Access Key ID** and the **Secret Access Key**
+   only once (if they are lost, delete the token and make a new one), and the **S3 endpoint**
+   (`https://<account-id>.r2.cloudflarestorage.com`, the **Default** one). The **Token value**
+   and the bucket's `r2.dev` address are neither. These go only in the server's `deploy/.env`
    (step 5), never in the repository or a chat.
 
 ### 2. The photo address for the images (Adel)
@@ -87,32 +88,42 @@ it and stops, naming it, while it is missing.
 ### 3. The images
 
 Each merge to `main` publishes `ghcr.io/adelelsayedahmed/casamia-storefront` and
-`casamia-backend`, for amd64 and arm64, tagged `sha-<short id>` and `main`. A new package on
-GHCR is private. **Adel**, once, for each of the two: GitHub → your profile → **Packages** → the
-package → **Package settings** → **Change visibility** → **Public**. The repository is public
-already and the images hold no secret (`tests/images.test.ts`), so the server pulls them with no
-login. (To keep them private instead, sign the server in once with
-`docker login ghcr.io -u <github user>` and a token that may only read packages.)
+`casamia-backend`, for amd64 and arm64, tagged `sha-<short id>` and `main`. They take the
+repository's visibility, so while it is public they are too, with nothing to click (checked on 15
+Dec 2026: both pulled with no login). The images hold no secret (`tests/images.test.ts`). If the
+repository is ever made private, sign the server in once with
+`docker login ghcr.io -u <github user>` and a token that may only read packages.
 
 ### 4. The server (Adel, T198)
 
-Oracle Cloud → **Compute** → **Instances** → **Create instance**:
+The account stays on the Free Tier, never Pay As You Go, so nothing can be charged (Adel, 15 Dec
+2026). Free servers run only in the home region picked at sign-up (staging: Saudi Arabia West,
+Jeddah). In the Oracle Cloud console:
 
-- Image **Ubuntu 24.04**; shape **VM.Standard.A1.Flex** (Ampere, ARM) with **2 OCPUs and 12 GB**,
-  the whole Always Free allowance. Boot volume 100 GB.
-- Add your SSH public key. Create. ("Out of host capacity": try again later or another
-  availability domain.)
-- **Networking** → the instance's subnet → its **security list** → **Add ingress rules**: source
-  `0.0.0.0/0`, TCP, destination ports `80` and `443`.
-- To stop Oracle reclaiming an idle free server, upgrade the account to Pay As You Go; it stays
-  free inside the limits.
+1. **Networking** → **Virtual cloud networks** → **Actions** → **Start VCN Wizard** → **Create
+   VCN with Internet Connectivity**, name `casamia`. (A network made inside the instance form
+   leaves "Assign a public IPv4 address" switched off.)
+2. **Compute** → **Instances** → **Create instance**: image **Ubuntu 24.04**; shape
+   **VM.Standard.A1.Flex** (Ampere, ARM) with **2 OCPUs and 12 GB**, the whole Always Free
+   allowance; capacity on demand; the `casamia` network and its **public** subnet, with **Assign
+   a public IPv4 address** on; your SSH public key; boot volume 100 GB. Create. ("Out of host
+   capacity": try again later or another availability domain.)
+3. **Networking** → the `casamia` network → **Security** → its **Default Security List** →
+   **Add ingress rules**: source `0.0.0.0/0`, TCP, destination ports `80,443`.
+
+Oracle may stop a free server that is quiet for 7 days: processor, network and memory all under
+20% (staging uses about 1.2 GB of the 12 GB). Adel accepts this for staging (15 Dec 2026). If it
+happens, nothing is lost: **Compute** → **Instances** → the server → **Start**. Docker, the
+firewall and every service start again by themselves, and the address stays the same.
 
 Then over SSH (`ssh ubuntu@<ip>`):
 
 ```bash
-# Ubuntu's own firewall on Oracle's images refuses everything but SSH: let the web in.
-sudo iptables -I INPUT 6 -m state --state NEW -p tcp --dport 80 -j ACCEPT
-sudo iptables -I INPUT 6 -m state --state NEW -p tcp --dport 443 -j ACCEPT
+# Oracle's Ubuntu image lets in only SSH and refuses the rest at a REJECT line: let the web in
+# just above it.
+n=$(sudo iptables -L INPUT --line-numbers -n | awk '$2 == "REJECT" {print $1; exit}')
+sudo iptables -I INPUT "$n" -m state --state NEW -p tcp --dport 443 -j ACCEPT
+sudo iptables -I INPUT "$n" -m state --state NEW -p tcp --dport 80 -j ACCEPT
 sudo netfilter-persistent save
 # Docker with Compose.
 curl -fsSL https://get.docker.com | sudo sh
@@ -143,8 +154,11 @@ From `casamia/deploy` on the server:
 ```bash
 docker compose build backup                        # the backup image is built on the server
 docker compose up -d --wait medusa-server          # creates the database's tables
-docker compose exec -e ADMIN_EMAIL=<owner email> -e ADMIN_PASSWORD=<a strong password> \
+read -rp "Owner email: " ADMIN_EMAIL; read -rsp "Password: " ADMIN_PASSWORD; echo
+export ADMIN_EMAIL ADMIN_PASSWORD                  # typed, so the password is in no history
+docker compose exec -e ADMIN_EMAIL -e ADMIN_PASSWORD \
   medusa-server medusa exec ./src/scripts/seed.js  # prints MEDUSA_PUBLISHABLE_KEY=pk_…
+unset ADMIN_PASSWORD
 ```
 
 Put the printed key in `.env` as `MEDUSA_PUBLISHABLE_KEY`, then start everything:
