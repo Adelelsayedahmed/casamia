@@ -16,12 +16,16 @@ if [ -n "$missing" ]; then
   exit 1
 fi
 
-# Any arguments run in place of the server, with the same checks: for example the seed,
-# `docker compose exec medusa-server medusa exec ./src/scripts/seed.js`.
+# Any arguments run in place of the server, with the same checks, for example
+# `docker compose run --rm medusa-server medusa exec ./src/scripts/seed.js`. (`docker compose
+# exec` runs a command in the running container and skips this script.)
 if [ "$#" -gt 0 ]; then exec "$@"; fi
 
+# --execute-safe-links: when an upgrade removes or changes a link between Medusa's modules, the
+# migration would ask which link tables to delete or change, and a container cannot answer. It
+# creates new link tables and leaves the rest as they are.
 case "$WORKER_MODE" in
-  server) medusa db:migrate ;;
+  server) medusa db:migrate --execute-safe-links ;;
   worker) ;;
   *)
     echo "casamia backend: WORKER_MODE must be server or worker (got \"$WORKER_MODE\")." >&2

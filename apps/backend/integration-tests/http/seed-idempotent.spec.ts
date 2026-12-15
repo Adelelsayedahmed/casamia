@@ -3,6 +3,7 @@ import type { Logger, MedusaContainer, UpdateServiceZoneDTO } from "@medusajs/fr
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils";
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils";
 import {
+  createRegionsWorkflow,
   deleteProductCategoriesWorkflow,
   deleteRegionsWorkflow,
   linkSalesChannelsToApiKeyWorkflow,
@@ -169,10 +170,16 @@ medusaIntegrationTestRunner({
           expect.arrayContaining([
             'publishable key "Casamia storefront"',
             'region "Egypt"',
+            "store default region",
             `owner account ${OWNER_ENV.ADMIN_EMAIL}`,
           ]),
         );
         expect(await countAll(container)).toEqual(afterOwnerChanges);
+        // Medusa leaves the store's default on the deleted region; the new one replaces it.
+        const newRegion = single(await container.resolve(Modules.REGION).listRegions({}));
+        expect(newRegion.id).not.toBe(region.id);
+        const store = single(await container.resolve(Modules.STORE).listStores({}));
+        expect(store.default_region_id).toBe(newRegion.id);
         expect(await canSignIn(container, OWNER_ENV.ADMIN_EMAIL, OWNER_ENV.ADMIN_PASSWORD)).toBe(
           true,
         );
@@ -239,6 +246,27 @@ medusaIntegrationTestRunner({
           `store note seeded_at ${String(await seededAt(container))}`,
         );
         expect(result.created.filter((label) => /category|zone|Arabic/.test(label))).toEqual([]);
+        expect(await countAll(container)).toMatchObject({
+          regions: 1,
+          serviceZones: 27,
+          categories: 10,
+          translations: 10,
+          users: 1,
+        });
+      });
+
+      it("sets up a database whose Egypt region was made by hand before the first run", async () => {
+        const container = getContainer();
+        await createRegionsWorkflow(container).run({
+          input: { regions: [{ name: "Egypt", currency_code: "egp", countries: ["eg"] }] },
+        });
+
+        const result = await runSeed(container, OWNER_ENV);
+
+        expect(result.created).not.toContain('region "Egypt"');
+        expect(result.created).toContain(
+          `store note seeded_at ${String(await seededAt(container))}`,
+        );
         expect(await countAll(container)).toMatchObject({
           regions: 1,
           serviceZones: 27,

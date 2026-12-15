@@ -6,13 +6,16 @@
 set -eu
 set -o pipefail
 
+# At least 1 day: 0 would delete every backup, the new one too.
 keep="${BACKUP_KEEP_DAYS:-30}"
 case "$keep" in
-  '' | *[!0-9]*)
-    echo "backup: BACKUP_KEEP_DAYS must be a whole number of days (got \"$keep\")." >&2
-    exit 1
-    ;;
+  '' | *[!0-9]*) valid=no ;;
+  *) if [ "$keep" -ge 1 ]; then valid=yes; else valid=no; fi ;;
 esac
+if [ "$valid" = no ]; then
+  echo "backup: BACKUP_KEEP_DAYS must be a whole number of days, at least 1 (got \"$keep\")." >&2
+  exit 1
+fi
 
 name="casamia-$(date -u +%Y-%m-%dT%H-%M-%SZ).sql.gz"
 file="/tmp/$name"

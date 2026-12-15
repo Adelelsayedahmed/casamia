@@ -1,7 +1,8 @@
 # The whole store from this one file and one settings file, deploy/.env (FR-044, research R15):
 # the secure web front (Caddy), the storefront, the backend's server and worker, Postgres, Redis
 # and the nightly backup. Every setting is described in deploy/.env.example (FR-049); a required
-# one that is missing stops `docker compose` at once, naming it. Start it from this folder:
+# one that is missing stops `docker compose` at once, naming it. The very first start goes in
+# steps (deploy/README.md, "First start on a server"); after that, from this folder:
 #   docker compose up -d
 # The images come from GHCR at IMAGE_TAG (phase 7 publishes them); the backup image is built here.
 name: casamia-store

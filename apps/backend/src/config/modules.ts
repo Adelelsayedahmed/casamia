@@ -111,6 +111,9 @@ function fileModules(env: Env): ModuleEntry[] {
               file_url: s3("S3_FILE_URL"),
               // R2 serves the bucket from its public address; it keeps no per-file permissions.
               acl: false,
+              // The bucket in the path (endpoint/bucket/file), not in the host name, which R2
+              // accepts and an S3 server inside Docker needs (s3:9000, not media.s3:9000).
+              additional_client_config: { forcePathStyle: true },
             },
           },
         ],

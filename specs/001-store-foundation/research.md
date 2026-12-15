@@ -246,14 +246,18 @@ Phase 5 reads categories only; collections join this reader in feature 002 (Adel
   `node server.js` as user `node`.
 - **Backend image**: multi-stage, `medusa build` output (`.medusa/server`), production install,
   runs as `node`; `WORKER_MODE` and `ADMIN_DISABLED` choose the role; an entrypoint runs
-  `medusa db:migrate` only in `server` mode, then `medusa start`.
+  `medusa db:migrate --execute-safe-links` only in `server` mode, then `medusa start` (without
+  the flag, an upgrade that removes or changes a link between modules makes the migration ask
+  which link tables to change, and the container hangs; code review of 15 Dec 2026).
 - **Caddy**: `caddy:2`, Caddyfile with two site blocks from env (`SITE_HOST`, `BACKEND_HOST`),
   temporary `<ip>.sslip.io` hostnames until the domain exists. The backend's block serves the
   admin at `/app` and the API, and sends its bare address to `/app` (Adel, 13 Dec 2026, option
   B: one backend address, the usual Medusa setup, so the admin's calls stay same-site).
 - **Backup**: a small image (postgres 16 client + rclone + supercronic) runs nightly:
   `pg_dump | gzip` → upload to R2 (S3 API) with a dated name → `rclone delete --min-age 30d`.
-  A `restore.sh` downloads a chosen backup and restores it into an empty database. Tested in CI
+  A `restore.sh` downloads a chosen backup, checks it is whole (`gzip -t`), and restores it into
+  an empty database in one transaction (psql saves whatever reaches it before its input ends, so
+  a download that broke off must never be streamed in; code review of 15 Dec 2026). Tested in CI
   with back-dated objects (phase 6 tests). The scripts are shell; their tests are Vitest
   integration tests that run them against real Postgres and an S3 test server. Built on the
   server by `docker compose` (only the storefront and backend images go to GHCR); the schedule

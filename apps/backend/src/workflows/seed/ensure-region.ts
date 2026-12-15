@@ -34,6 +34,15 @@ export async function ensureRegion(
   }
   const regionId = (region as { id: string }).id;
 
-  await ensureStoreDefault(container, report, storeId, "default_region_id", regionId);
+  // Deleting a region leaves the store's default pointing at it; the region made again replaces it.
+  const regions = container.resolve(Modules.REGION);
+  await ensureStoreDefault(
+    container,
+    report,
+    storeId,
+    "default_region_id",
+    regionId,
+    async (currentId) => (await regions.listRegions({ id: currentId })).length > 0,
+  );
   return regionId;
 }

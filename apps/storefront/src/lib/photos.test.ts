@@ -41,4 +41,11 @@ describe("photoImages", () => {
       );
     }
   });
+
+  it("accepts a public IPv6 address, which has no dot either", () => {
+    expect(photoImages("http://[2001:db8::1]/media")).toEqual({
+      remotePatterns: [new URL("http://[2001:db8::1]/media/**")],
+      dangerouslyAllowLocalIP: false,
+    });
+  });
 });

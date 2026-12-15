@@ -182,6 +182,7 @@ describe("buildMedusaConfig", () => {
               file_url: "https://files.example.test",
               // R2 serves the bucket from its public address; it keeps no per-file permissions.
               acl: false,
+              additional_client_config: { forcePathStyle: true },
             },
           },
         ],

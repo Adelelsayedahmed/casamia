@@ -38,7 +38,9 @@ set up once per database (Adel, 13 Dec 2026): the first run notes the day in the
 deleted never comes back. Every run makes sure the store, its sales channel and publishable key,
 the Egypt region, the Workshop and the owner's login exist, adding only what is missing, and
 prints "nothing to add" when nothing is. A database set up before the note existed (the Egypt
-region is there, the note is not) gets the note and nothing else. The seed never changes a record
+region and some categories or a delivery set are there, the note is not) gets the note and nothing
+else; one with only a hand-made Egypt region is set up as new. When the Egypt region was deleted,
+the seed makes it again and makes it the store's default. The seed never changes a record
 that exists, so names, order or a password the owner changed in the admin are kept. Without
 `ADMIN_EMAIL` or `ADMIN_PASSWORD` it stops before writing anything.
 

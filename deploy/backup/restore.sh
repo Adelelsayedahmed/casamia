@@ -25,5 +25,14 @@ if [ "$tables" != 0 ]; then
   exit 1
 fi
 
-rclone cat "backup:$BACKUP_S3_BUCKET/$name" | gunzip | psql -q -v ON_ERROR_STOP=1 --single-transaction > /dev/null
+# Downloaded and checked whole first: psql saves whatever reaches it before its input ends, so a
+# download that broke off would leave half a database.
+file="/tmp/$name"
+trap 'rm -f "$file"' EXIT
+rclone copyto "backup:$BACKUP_S3_BUCKET/$name" "$file"
+if ! gzip -t "$file" 2> /dev/null; then
+  echo "restore: $name is incomplete or damaged; nothing was restored." >&2
+  exit 1
+fi
+gunzip -c "$file" | psql -q -v ON_ERROR_STOP=1 --single-transaction > /dev/null
 echo "restore: $name restored into $PGDATABASE."

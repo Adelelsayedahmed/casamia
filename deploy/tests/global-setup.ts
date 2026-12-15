@@ -15,22 +15,30 @@ declare module "vitest" {
   }
 }
 
-/** Keeps the stack's logs for a failed run (CI uploads them); *.log files are not committed. */
-async function saveLogs() {
-  writeFileSync(`${root}deploy/tests/stack.log`, await composeOk(["logs", "--no-color"]));
+/**
+ * Keeps the stack's logs for a failed run (CI uploads them; *.log files are not committed), then
+ * removes the stack and its data, also when the logs cannot be saved, so the next run starts clean.
+ */
+async function stop() {
+  try {
+    writeFileSync(`${root}deploy/tests/stack.log`, await composeOk(["logs", "--no-color"]));
+  } catch (error) {
+    console.error("The stack's logs could not be saved:", error);
+  }
+  await composeOk(["down", "--volumes", "--remove-orphans"]);
 }
 
 export default async function setup(project: TestProject) {
   try {
     await start(project);
   } catch (error) {
-    await saveLogs();
+    // The error that stopped the start is the one reported, even if the stack cannot be removed.
+    await stop().catch((stopError: unknown) => {
+      console.error("The stack could not be removed:", stopError);
+    });
     throw error;
   }
-  return async () => {
-    await saveLogs();
-    await composeOk(["down", "--volumes", "--remove-orphans"]);
-  };
+  return stop;
 }
 
 async function start(project: TestProject) {

@@ -64,8 +64,8 @@ export async function runSeed(
     await ensureCategoryTranslations(container, report, categoryIds);
   }
   await ensureSeedNote(container, report, storeId);
-  // After the note: a database with the Egypt region and no note was set up before the note
-  // existed (isNewDatabase), never by a first run that stopped early.
+  // After the note: a first run that stopped early has no Egypt region, so the next run finishes
+  // it (isNewDatabase).
   await ensureRegion(container, report, storeId);
   await ensureOwner(container, report, owner);
 

@@ -36,6 +36,8 @@ MEDUSA_PUBLISHABLE_KEY=pk_… $C up -d --wait
 
 Then open `https://shop.localhost:8443/en` and `https://api.localhost:8443/app` (sign in with the
 owner above). The browser warns about the certificate: it comes from Caddy's own local authority.
+A photo uploaded in the admin is saved in the local S3 server but does not show: the test stack's
+photo address (`S3_FILE_URL`) is a placeholder.
 
 ```bash
 $C run --rm backup backup.sh                    # a backup now
@@ -44,8 +46,9 @@ $C down --volumes                               # stop and delete everything
 ```
 
 `pnpm test:deploy` does all of this by itself and checks the result: every service healthy, the
-shop, admin and Store API through Caddy, the worker without the admin, the settings checks, the
-backups and the restore, and the images. CI runs it on an amd64 and an arm64 machine.
+shop, admin and Store API through Caddy, the worker without the admin, a photo upload in the
+admin, a server start after an upgrade that removed a link, the settings checks, the backups and
+the restore, and the images. CI runs it on an amd64 and an arm64 machine.
 
 ## First start on a server
 
@@ -58,21 +61,23 @@ The server guide (Oracle, moving to another host) comes with phase 7. The start 
 3. Run the seed, which sets up the store for Egypt and the owner's admin account:
    `docker compose exec -e ADMIN_EMAIL=… -e ADMIN_PASSWORD=… medusa-server medusa exec ./src/scripts/seed.js`.
    Put the `MEDUSA_PUBLISHABLE_KEY` it prints in `.env`.
-4. Start everything: `docker compose up -d`.
+4. Start everything: `docker compose up -d`. (Before step 3 the storefront cannot start: it
+   needs the key.)
 
 ## Backups
 
 Every night at `BACKUP_SCHEDULE` (cron, UTC; 03:00 unless set) the database is dumped, compressed
 and saved in the backup bucket as `casamia-<date and time>.sql.gz`; backups older than
-`BACKUP_KEEP_DAYS` (30) are deleted.
+`BACKUP_KEEP_DAYS` (30, at least 1) are deleted.
 
 ```bash
 docker compose run --rm backup backup.sh                                   # one now
 docker compose run --rm backup sh -c 'rclone lsf "backup:$BACKUP_S3_BUCKET"' # the list
 ```
 
-A restore goes into an empty database only, so it never mixes with live data. On a new server,
-before the backend's first start:
+A restore goes into an empty database only, so it never mixes with live data. It downloads the
+backup and checks it is whole before it writes anything, and writes it all or nothing. On a new
+server, before the backend's first start:
 
 ```bash
 docker compose up -d --wait postgres
