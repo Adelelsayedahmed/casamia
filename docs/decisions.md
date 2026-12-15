@@ -146,11 +146,16 @@ Picked from samples: https://claude.ai/artifact/EKspR6uBd9UWcmfbfwnEMB.
   address takes you to `/app`. Same-site, so no cross-site sign-in settings and no T208.
 - Alerts (Adel, 13 Dec 2026): a free outside service (Healthchecks.io or similar) emails Adel
   when a nightly backup does not run, and an outside uptime check emails him when the site or
-  the backend stops (phase 6, T215).
+  the backend stops (phase 6, T215). Both are set up once the domain is bought, with the final
+  photo address (T214), not on the temporary staging address (Adel, 15 Dec 2026).
 - R2 backup storage (Adel, 15 Dec 2026, option A): Adel creates the backup storage space and
   its key himself, from a short step list the agent writes, at the start of phase 7, in one
   sitting with the photo storage. The 4 values go only in the server's `deploy/.env`, never in
   the code or in chat (T188).
+- Oracle stays totally free (Adel, 15 Dec 2026): Free Tier only, never Pay As You Go, only
+  Always Free resources. Staging runs in the home region, Saudi Arabia West (Jeddah), with the
+  full 2 OCPU / 12 GB. Adel keeps the 12 GB and accepts that Oracle may stop the quiet staging
+  server as idle; he then presses Start in the console, and nothing is lost.
 
 ## Orders and money
 

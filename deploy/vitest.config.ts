@@ -9,6 +9,8 @@ export default defineConfig({
   root: import.meta.dirname,
   test: {
     include: ["tests/*.test.ts"],
+    // The published images exist only after a merge (images.yml, vitest.post-deploy.config.ts).
+    exclude: ["tests/manifest.test.ts"],
     globalSetup: ["tests/global-setup.ts"],
     // One stack for all: the files run one after the other.
     fileParallelism: false,

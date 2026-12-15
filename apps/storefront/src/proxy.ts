@@ -4,15 +4,19 @@
 //    page matches.
 // 2. Everything else goes to next-intl: the root and addresses without a language redirect to the
 //    visitor's language; /en/... and /ar/... are served.
+// 3. Unless SITE_INDEXABLE is true (staging), every answer says `X-Robots-Tag: noindex, nofollow`
+//    (FR-054, research R16). Read here for each visit, not in next.config.ts, whose headers are
+//    fixed when the site is built: one image serves staging and the live shop.
 import createMiddleware from "next-intl/middleware";
 import { NextResponse, type NextRequest } from "next/server";
 import { isLocale } from "./i18n/locales";
 import { routing } from "./i18n/routing";
+import { siteIndexable } from "./lib/env";
 
 const languageCode = /^[a-z]{2}(-[a-z]{2})?$/i;
 const intl = createMiddleware(routing);
 
-export default function proxy(request: NextRequest): NextResponse {
+function route(request: NextRequest): NextResponse {
   const [, first = ""] = request.nextUrl.pathname.split("/");
   if (languageCode.test(first) && !isLocale(first)) {
     const url = request.nextUrl.clone();
@@ -20,6 +24,12 @@ export default function proxy(request: NextRequest): NextResponse {
     return NextResponse.rewrite(url);
   }
   return intl(request);
+}
+
+export default function proxy(request: NextRequest): NextResponse {
+  const response = route(request);
+  if (!siteIndexable(process.env)) response.headers.set("X-Robots-Tag", "noindex, nofollow");
+  return response;
 }
 
 export const config = {

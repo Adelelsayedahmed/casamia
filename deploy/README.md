@@ -50,19 +50,195 @@ shop, admin and Store API through Caddy, the worker without the admin, a photo u
 admin, a server start after an upgrade that removed a link, the settings checks, the backups and
 the restore, and the images. CI runs it on an amd64 and an arm64 machine.
 
-## First start on a server
+## Staging on the free Oracle server
 
-The server guide (Oracle, moving to another host) comes with phase 7. The start itself:
+The steps for the first deploy, in order (FR-052). The parts marked **Adel** need his accounts;
+everything else can be done by whoever has the server.
 
-1. Copy `deploy/` to the server, then `cp .env.example .env` and fill it in. A required setting
-   that is missing stops `docker compose`, naming it.
-2. Start the backend: `docker compose up -d --wait medusa-server`. It creates the database's
-   tables on its first start.
-3. Run the seed, which sets up the store for Egypt and the owner's admin account:
-   `docker compose exec -e ADMIN_EMAIL=… -e ADMIN_PASSWORD=… medusa-server medusa exec ./src/scripts/seed.js`.
-   Put the `MEDUSA_PUBLISHABLE_KEY` it prints in `.env`.
-4. Start everything: `docker compose up -d`. (Before step 3 the storefront cannot start: it
-   needs the key.)
+### 1. Photo and backup storage (Adel, T188)
+
+In the Cloudflare dashboard, **Storage & databases** → **R2** → **Overview**:
+
+1. The first time, complete the checkout that adds R2 to the account. The free monthly usage
+   (10 GB stored, 1 million writes, 10 million reads, downloads free) is far above what staging
+   uses; only usage above it is charged.
+2. **Create bucket** twice: `store-media` (the photos) and `store-backups` (the nightly
+   database backups). Location: automatic (no jurisdiction, so the endpoint below stays the
+   usual one); storage class: Standard (the free usage covers only Standard).
+3. Open `store-media` → **Settings** → **Public Development URL** → **Enable**, type `allow`,
+   **Allow**; **Public URL Access** then shows **Allowed**. Copy its address
+   (`https://pub-<id>.r2.dev`): this is the photo address for staging. Cloudflare limits r2.dev
+   traffic and means it for testing, so the photos move to an address on the domain before
+   launch (T214). The backups bucket stays private.
+4. Back on **Overview** → **Account Details** → **API Tokens** → **Manage** → **Create Account
+   API token**: name `casamia-server`, permission **Object Read & Write**, applied to the two
+   buckets only. Keep the page open: it shows the **Access Key ID** and the **Secret Access Key**
+   only once (if they are lost, delete the token and make a new one), and the **S3 endpoint**
+   (`https://<account-id>.r2.cloudflarestorage.com`, the **Default** one). The **Token value**
+   and the bucket's `r2.dev` address are neither. These go only in the server's `deploy/.env`
+   (step 5), never in the repository or a chat.
+
+### 2. The photo address for the images (Adel)
+
+GitHub → the repository → **Settings** → **Secrets and variables** → **Actions** → **Variables**
+→ **New repository variable**: `PHOTO_URL` = the `store-media` address from step 1, without a
+trailing slash. The images workflow (`.github/workflows/images.yml`) builds the storefront with
+it and stops, naming it, while it is missing.
+
+### 3. The images
+
+Each merge to `main` publishes `ghcr.io/adelelsayedahmed/casamia-storefront` and
+`casamia-backend`, for amd64 and arm64, tagged `sha-<short id>` and `main`. They take the
+repository's visibility, so while it is public they are too, with nothing to click (checked on 15
+Dec 2026: both pulled with no login). The images hold no secret (`tests/images.test.ts`). If the
+repository is ever made private, sign the server in once with
+`docker login ghcr.io -u <github user>` and a token that may only read packages.
+
+### 4. The server (Adel, T198)
+
+The account stays on the Free Tier, never Pay As You Go, so nothing can be charged (Adel, 15 Dec
+2026). Free servers run only in the home region picked at sign-up (staging: Saudi Arabia West,
+Jeddah). In the Oracle Cloud console:
+
+1. **Networking** → **Virtual cloud networks** → **Actions** → **Start VCN Wizard** → **Create
+   VCN with Internet Connectivity**, name `casamia`. (A network made inside the instance form
+   leaves "Assign a public IPv4 address" switched off.)
+2. **Compute** → **Instances** → **Create instance**: image **Ubuntu 24.04**; shape
+   **VM.Standard.A1.Flex** (Ampere, ARM) with **2 OCPUs and 12 GB**, the whole Always Free
+   allowance; capacity on demand; the `casamia` network and its **public** subnet, with **Assign
+   a public IPv4 address** on; your SSH public key; boot volume 100 GB. Create. ("Out of host
+   capacity": try again later or another availability domain.)
+3. **Networking** → the `casamia` network → **Security** → its **Default Security List** →
+   **Add ingress rules**: source `0.0.0.0/0`, TCP, destination ports `80,443`.
+
+Oracle may stop a free server that is quiet for 7 days: processor, network and memory all under
+20% (staging uses about 1.2 GB of the 12 GB). Adel accepts this for staging (15 Dec 2026). If it
+happens, nothing is lost: **Compute** → **Instances** → the server → **Start**. Docker, the
+firewall and every service start again by themselves, and the address stays the same.
+
+Then over SSH (`ssh ubuntu@<ip>`):
+
+```bash
+# Oracle's Ubuntu image lets in only SSH and refuses the rest at a REJECT line: let the web in
+# just above it.
+n=$(sudo iptables -L INPUT --line-numbers -n | awk '$2 == "REJECT" {print $1; exit}')
+sudo iptables -I INPUT "$n" -m state --state NEW -p tcp --dport 443 -j ACCEPT
+sudo iptables -I INPUT "$n" -m state --state NEW -p tcp --dport 80 -j ACCEPT
+sudo netfilter-persistent save
+# Docker with Compose.
+curl -fsSL https://get.docker.com | sudo sh
+sudo usermod -aG docker ubuntu && exit          # sign in again for the group to apply
+# The deploy folder, from the public repository.
+git clone https://github.com/Adelelsayedahmed/casamia.git && cd casamia/deploy
+cp .env.example .env && chmod 600 .env
+```
+
+### 5. The settings
+
+Fill in `deploy/.env` (every setting is described there). For staging:
+
+- `SITE_HOST=<ip with dashes>.sslip.io` and `BACKEND_HOST=api.<ip with dashes>.sslip.io`, for
+  example `203-0-113-7.sslip.io`: names that point at the server's address, until the domain
+  exists. Caddy gets their certificates.
+- `POSTGRES_PASSWORD`, `JWT_SECRET`, `COOKIE_SECRET`: each `openssl rand -hex 32`.
+- `S3_*`: the S3 endpoint, `store-media`, region `auto`, the key pair, and `S3_FILE_URL` = the
+  same photo address as `PHOTO_URL`.
+- `BACKUP_S3_*`: the same endpoint and key pair, bucket `store-backups`.
+- `SITE_INDEXABLE=false`: staging stays out of search engines (FR-054).
+- `IMAGE_TAG`: empty (`main`), or a `sha-<short id>` to pin one change.
+
+### 6. First start (T211)
+
+From `casamia/deploy` on the server:
+
+```bash
+docker compose build backup                        # the backup image is built on the server
+docker compose up -d --wait medusa-server          # creates the database's tables
+read -rp "Owner email: " ADMIN_EMAIL; read -rsp "Password: " ADMIN_PASSWORD; echo
+export ADMIN_EMAIL ADMIN_PASSWORD                  # typed, so the password is in no history
+docker compose exec -e ADMIN_EMAIL -e ADMIN_PASSWORD \
+  medusa-server medusa exec ./src/scripts/seed.js  # prints MEDUSA_PUBLISHABLE_KEY=pk_…
+unset ADMIN_PASSWORD
+```
+
+Put the printed key in `.env` as `MEDUSA_PUBLISHABLE_KEY`, then start everything:
+
+```bash
+docker compose up -d --wait
+```
+
+The seed sets up the store for Egypt, the 27 governorates, the starting categories and the
+owner's admin login, once (running it again changes nothing the owner edited). Staging gets no
+placeholder catalogue (T210): categories get their photos in the admin.
+
+### 7. Check it (T199)
+
+From a laptop with this repository:
+
+```bash
+STAGING_URL=https://<ip with dashes>.sslip.io pnpm test:post-deploy
+```
+
+It checks the HTTPS certificates, `/en` and `/ar`, the admin's sign-in page at
+`https://api.<…>/app`, the security headers, the "do not index" signals (header, meta tag,
+`robots.txt`) and that no password is asked (FR-053, FR-054), and that the images on GHCR hold
+both CPU types (`IMAGE_TAG`, `main` unless set). `STAGING_BACKEND_URL` overrides the backend's
+address.
+
+### Updating
+
+After a merge, once `images.yml` has finished:
+
+```bash
+git pull && docker compose pull && docker compose up -d --wait
+```
+
+The backend applies new database migrations as it starts.
+
+## Moving to another server (SC-010)
+
+Everything lives in the database backup, the R2 buckets and `.env`, so a move takes under an hour:
+
+1. On the old server: `docker compose run --rm backup backup.sh` (a backup now), then copy
+   `deploy/.env` somewhere safe (it holds every secret).
+2. Prepare the new server as in steps 4 and 5 (any Linux machine with Docker, ARM or x86; open
+   ports 80 and 443), with the same `.env`.
+3. Restore the backup into the new, empty database, then start:
+
+   ```bash
+   docker compose build backup
+   docker compose up -d --wait postgres
+   docker compose run --rm backup restore.sh latest
+   docker compose up -d --wait
+   ```
+
+4. Point the addresses at the new server: with sslip.io names, change `SITE_HOST` and
+   `BACKEND_HOST` to the new IP (and run the step 7 check); with the domain, change its DNS
+   records.
+5. Stop the old server: `docker compose down` (keep it until the new one has run a night's
+   backup).
+
+Rehearsed on staging on 15 Dec 2026 (T200): from step 1's backup to a passing step 7 check took
+1 minute 15 seconds (backup 3 s, clone and `.env` 4 s, empty database 6 s, restore from R2 5 s,
+start 45 s, check 10 s). The data came back whole: the owner's login, the 10 categories, the
+region and the 27 delivery zones. The "new server" was a fresh clone on the same machine, run as
+a second project (`docker compose -p casamia-rehearsal …`, with only the old server's Caddy
+stopped to free ports 80 and 443). So installing Docker and the firewall (step 4's SSH commands,
+a few minutes) and changing the IP were not part of the timing.
+
+## The photo address (T214)
+
+Photos are saved with their full address (`S3_FILE_URL` + the file's name). Before the first real
+photo is uploaded, set the final address (for example `media.` plus the domain, connected to
+`store-media` in R2 → **Settings** → **Custom domains**) as both `S3_FILE_URL` in `.env` and the
+`PHOTO_URL` variable on GitHub, then merge or re-run `images.yml` and update the server. Should the
+address ever change after photos exist, one update rewrites the saved ones (`docs/decisions.md`,
+photo addresses A):
+
+```bash
+docker compose exec postgres psql -U casamia -d casamia -c \
+  "UPDATE category_image SET url = replace(url, '<old address>', '<new address>') WHERE url LIKE '<old address>%';"
+```
 
 ## Backups
 
@@ -87,7 +263,8 @@ docker compose up -d
 
 ## Outside checks (T215)
 
-Not set up yet: Adel creates both with his email, both free.
+Not set up yet: Adel creates both with his email, both free, once the domain is bought (Adel, 15
+Dec 2026), so they watch the final addresses.
 
 - **Backup check**: a Healthchecks.io check that expects one ping a day (grace 2 hours). Its ping
   address goes in `BACKUP_PING_URL`. The backup calls it after each good run only, so a night

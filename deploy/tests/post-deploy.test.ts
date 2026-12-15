@@ -1,0 +1,97 @@
+// T191, FR-053, FR-054, quickstart Phase 7: after a deploy, the shop and the admin answer over a
+// valid HTTPS certificate, carry the security headers and the "do not index" signal, and ask for
+// no password. Against staging:
+//   STAGING_URL=https://<ip>.sslip.io pnpm test:post-deploy
+// The backend is at https://api.<the same host> unless STAGING_BACKEND_URL says otherwise
+// (deploy/README.md). `pnpm test:deploy` runs the same checks against the test stack, so they are
+// known to pass on a correct deploy before any server exists.
+import { describe, expect, inject, it } from "vitest";
+import { HTTPS_PORT, httpsGet, httpsGetPublic, type HttpsResponse } from "./stack.ts";
+
+interface Target {
+  site: string;
+  backend: string;
+  get: (url: string) => Promise<HttpsResponse>;
+}
+
+function target(): Target {
+  const staging = process.env.STAGING_URL?.trim().replace(/\/+$/, "");
+  if (staging) {
+    const backend =
+      process.env.STAGING_BACKEND_URL?.trim().replace(/\/+$/, "") ??
+      `https://api.${new URL(staging).host}`;
+    return { site: staging, backend, get: httpsGetPublic };
+  }
+  // The test stack of `pnpm test:deploy`: its setup provides Caddy's local authority.
+  const ca = inject("caddyRootCa") as string | undefined;
+  if (ca === undefined) {
+    throw new Error(
+      "Set STAGING_URL, e.g. STAGING_URL=https://<ip>.sslip.io pnpm test:post-deploy",
+    );
+  }
+  return {
+    site: `https://shop.localhost:${String(HTTPS_PORT)}`,
+    backend: `https://api.localhost:${String(HTTPS_PORT)}`,
+    get: (url) => httpsGet(url, ca),
+  };
+}
+
+const { site, backend, get } = target();
+
+describe(`after a deploy (${site})`, () => {
+  it("serves the shop and the backend over HTTPS with a trusted certificate", async () => {
+    for (const url of [site, backend]) expect(new URL(url).protocol, url).toBe("https:");
+    for (const url of [`${site}/en`, `${backend}/health`]) {
+      const response = await get(url);
+      expect({ url, authorized: response.authorized }).toEqual({ url, authorized: true });
+    }
+  });
+
+  it.each([
+    ["en", 'lang="en" dir="ltr"'],
+    ["ar", 'lang="ar" dir="rtl"'],
+  ])("answers /%s", async (locale, html) => {
+    const page = await get(`${site}/${locale}`);
+    expect(page.status).toBe(200);
+    expect(page.body).toContain(html);
+  });
+
+  it("answers the admin's sign-in page", async () => {
+    const page = await get(`${backend}/app/login`);
+    expect(page.status).toBe(200);
+    expect(page.body).toContain("<html");
+  });
+
+  it("carries the security headers", async () => {
+    const page = await get(`${site}/en`);
+    expect(page.headers).toMatchObject({
+      "strict-transport-security": "max-age=31536000",
+      "x-content-type-options": "nosniff",
+      "referrer-policy": "strict-origin-when-cross-origin",
+      "x-frame-options": "SAMEORIGIN",
+      "permissions-policy": "camera=(), microphone=(), geolocation=()",
+    });
+  });
+
+  it("tells search engines not to index it", async () => {
+    for (const locale of ["en", "ar"]) {
+      const page = await get(`${site}/${locale}`);
+      expect(page.headers["x-robots-tag"], locale).toContain("noindex");
+      expect(page.body, locale).toContain('<meta name="robots" content="noindex, nofollow"');
+    }
+    const robots = await get(`${site}/robots.txt`);
+    expect(robots.status).toBe(200);
+    expect(robots.body).toMatch(/^Disallow: \/$/m);
+  });
+
+  it("asks for no password", async () => {
+    for (const url of [`${site}/en`, `${site}/ar`, `${backend}/app/login`]) {
+      const response = await get(url);
+      expect({
+        url,
+        status: response.status,
+        prompt: response.headers["www-authenticate"],
+      }).toEqual({ url, status: 200, prompt: undefined });
+    }
+  });
+});

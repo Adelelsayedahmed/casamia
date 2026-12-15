@@ -9,11 +9,18 @@ the repository root. Settings: `contracts/environment.md`. Routes: `contracts/ro
   enable`), so pnpm 12.26.0 is used automatically.
 - Docker with Compose v2 (phases 2, 6).
 - Playwright browsers for e2e: `pnpm --filter storefront exec playwright install --with-deps`.
+- `jq`, for phase 2's checks.
 
 ## Phase 1: monorepo and CI
 
 ```bash
-pnpm install && pnpm lint && pnpm typecheck && pnpm test && pnpm build
+pnpm install && pnpm lint && pnpm typecheck && pnpm test
+# A clean clone has no .env files, so the build gets the settings CI gives it (ci.yml, "Build").
+# Throwaway values: the build connects to nothing.
+DATABASE_URL=postgres://build:build@localhost:5432/build JWT_SECRET=build-only \
+  COOKIE_SECRET=build-only STORE_CORS=http://localhost:3000 ADMIN_CORS=http://localhost:9000 \
+  AUTH_CORS=http://localhost:9000 SITE_URL=http://localhost:3000 \
+  MEDUSA_BACKEND_URL=http://localhost:9000 MEDUSA_PUBLISHABLE_KEY=pk_build_only pnpm build
 ```
 
 Expect: all five pass; coverage summary at ≥ 99% for each workspace. Open a PR: the CI run is
@@ -25,7 +32,8 @@ naming the required version.
 
 ```bash
 docker compose -f docker-compose.dev.yml up -d          # Postgres 16 + Redis 7
-cp apps/backend/.env.example apps/backend/.env          # set ADMIN_EMAIL / ADMIN_PASSWORD
+cp apps/backend/.env.example apps/backend/.env          # fill in JWT_SECRET and COOKIE_SECRET
+                                                        # (openssl rand -hex 32), ADMIN_EMAIL, ADMIN_PASSWORD
 pnpm --filter backend exec medusa db:migrate
 pnpm --filter backend seed                              # prints the publishable key
 pnpm --filter backend seed                              # second run: "nothing to add"
@@ -45,15 +53,17 @@ pnpm --filter backend test                              # unit + integration (Je
 ## Phase 3: storefront shell
 
 ```bash
+cp apps/storefront/.env.example apps/storefront/.env.local  # MEDUSA_PUBLISHABLE_KEY: the seed's key
 pnpm --filter storefront dev                            # http://localhost:3000
-pnpm --filter storefront test && pnpm --filter storefront test:e2e
+pnpm --filter storefront test
 ```
 
 Expect: `/` goes to `/en` (or `/ar` with an Arabic browser or saved choice); `/ar` is mirrored;
 the switch keeps the page; `/fr/x` shows the English 404; header turns solid on scroll; phone
 menu traps focus and closes on Esc; newsletter thanks a valid email and sends no request.
-Playwright at 375, 768, 1440, 2560 px in both languages, axe clean. Adel approves header, footer
-and phone menu from the design samples.
+Playwright at 375, 768, 1440, 2560 px in both languages, axe clean (the browser tests need phase
+5's placeholder catalogue, so they run at the end of phase 5). Adel approves header, footer and
+phone menu from the design samples.
 
 ## Phase 4: homepage part 1
 
@@ -68,13 +78,15 @@ reduced motion stops every movement; LCP check passes. Adel approves each sectio
 pnpm --filter backend exec medusa db:migrate          # adds the category photo table and link
 pnpm --filter backend seed                              # prints MEDUSA_PUBLISHABLE_KEY
 pnpm --filter backend placeholder-catalogue             # photos, captions, Arabic text, sections
-# apps/storefront/.env.local: MEDUSA_BACKEND_URL=http://localhost:9000,
-# MEDUSA_PUBLISHABLE_KEY=<from the seed>, PHOTO_URL=http://localhost:9000/static
+# apps/storefront/.env.local from phase 3 already has MEDUSA_BACKEND_URL=http://localhost:9000,
+# the seed's MEDUSA_PUBLISHABLE_KEY and PHOTO_URL=http://localhost:9000/static
 pnpm --filter backend dev & pnpm --filter storefront dev
-# The catalogue browser tests, against the running backend, with the owner's sign-in from
-# apps/backend/.env and the two backend settings above:
+# Every browser test, as CI runs them: the site built for :3200 (playwright.config.ts starts it
+# there), then all projects; the catalogue tests sign in with the owner's login from
+# apps/backend/.env and use the two backend settings above:
+SITE_URL=http://localhost:3200 pnpm --filter storefront build
 ADMIN_EMAIL=… ADMIN_PASSWORD=… MEDUSA_BACKEND_URL=… MEDUSA_PUBLISHABLE_KEY=… \
-  pnpm --filter storefront test:e2e --project=catalogue --no-deps
+  pnpm --filter storefront test:e2e
 ```
 
 The placeholder catalogue can run again without duplicates: it only fills in what is missing or
@@ -108,13 +120,15 @@ with a message naming it.
 
 ## Phase 7: staging
 
-Merge to `main` → `images.yml` pushes `casamia-storefront` and `casamia-backend` for amd64 and
-arm64 (`docker buildx imagetools inspect ghcr.io/<owner>/casamia-storefront:main` lists both).
-Follow `deploy/README.md` on the Oracle instance, then:
+Set the repository variable `PHOTO_URL` (`deploy/README.md`, steps 1 and 2), then merge to
+`main` → `images.yml` pushes `casamia-storefront` and `casamia-backend` for amd64 and arm64 and
+checks both are listed (`docker buildx imagetools inspect ghcr.io/<owner>/casamia-storefront:main`
+lists both). Follow `deploy/README.md` on the Oracle instance, then:
 
 ```bash
 STAGING_URL=https://<ip>.sslip.io pnpm test:post-deploy
 ```
 
-Expect: valid HTTPS, `/en` and `/ar` 200, admin sign-in 200, security headers and
-`X-Robots-Tag: noindex` present; no password prompt.
+Expect: valid HTTPS, `/en` and `/ar` 200, admin sign-in 200, security headers,
+`X-Robots-Tag: noindex, nofollow`, the robots meta tag and `robots.txt` `Disallow: /`; no password
+prompt; both images list amd64 and arm64.
