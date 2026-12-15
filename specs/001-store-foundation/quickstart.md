@@ -9,6 +9,7 @@ the repository root. Settings: `contracts/environment.md`. Routes: `contracts/ro
   enable`), so pnpm 12.26.0 is used automatically.
 - Docker with Compose v2 (phases 2, 6).
 - Playwright browsers for e2e: `pnpm --filter storefront exec playwright install --with-deps`.
+- `jq`, for phase 2's checks.
 
 ## Phase 1: monorepo and CI
 
@@ -31,7 +32,8 @@ naming the required version.
 
 ```bash
 docker compose -f docker-compose.dev.yml up -d          # Postgres 16 + Redis 7
-cp apps/backend/.env.example apps/backend/.env          # set ADMIN_EMAIL / ADMIN_PASSWORD
+cp apps/backend/.env.example apps/backend/.env          # fill in JWT_SECRET and COOKIE_SECRET
+                                                        # (openssl rand -hex 32), ADMIN_EMAIL, ADMIN_PASSWORD
 pnpm --filter backend exec medusa db:migrate
 pnpm --filter backend seed                              # prints the publishable key
 pnpm --filter backend seed                              # second run: "nothing to add"
@@ -51,15 +53,17 @@ pnpm --filter backend test                              # unit + integration (Je
 ## Phase 3: storefront shell
 
 ```bash
+cp apps/storefront/.env.example apps/storefront/.env.local  # MEDUSA_PUBLISHABLE_KEY: the seed's key
 pnpm --filter storefront dev                            # http://localhost:3000
-pnpm --filter storefront test && pnpm --filter storefront test:e2e
+pnpm --filter storefront test
 ```
 
 Expect: `/` goes to `/en` (or `/ar` with an Arabic browser or saved choice); `/ar` is mirrored;
 the switch keeps the page; `/fr/x` shows the English 404; header turns solid on scroll; phone
 menu traps focus and closes on Esc; newsletter thanks a valid email and sends no request.
-Playwright at 375, 768, 1440, 2560 px in both languages, axe clean. Adel approves header, footer
-and phone menu from the design samples.
+Playwright at 375, 768, 1440, 2560 px in both languages, axe clean (the browser tests need phase
+5's placeholder catalogue, so they run at the end of phase 5). Adel approves header, footer and
+phone menu from the design samples.
 
 ## Phase 4: homepage part 1
 
@@ -74,13 +78,15 @@ reduced motion stops every movement; LCP check passes. Adel approves each sectio
 pnpm --filter backend exec medusa db:migrate          # adds the category photo table and link
 pnpm --filter backend seed                              # prints MEDUSA_PUBLISHABLE_KEY
 pnpm --filter backend placeholder-catalogue             # photos, captions, Arabic text, sections
-# apps/storefront/.env.local: MEDUSA_BACKEND_URL=http://localhost:9000,
-# MEDUSA_PUBLISHABLE_KEY=<from the seed>, PHOTO_URL=http://localhost:9000/static
+# apps/storefront/.env.local from phase 3 already has MEDUSA_BACKEND_URL=http://localhost:9000,
+# the seed's MEDUSA_PUBLISHABLE_KEY and PHOTO_URL=http://localhost:9000/static
 pnpm --filter backend dev & pnpm --filter storefront dev
-# The catalogue browser tests, against the running backend, with the owner's sign-in from
-# apps/backend/.env and the two backend settings above:
+# Every browser test, as CI runs them: the site built for :3200 (playwright.config.ts starts it
+# there), then all projects; the catalogue tests sign in with the owner's login from
+# apps/backend/.env and use the two backend settings above:
+SITE_URL=http://localhost:3200 pnpm --filter storefront build
 ADMIN_EMAIL=… ADMIN_PASSWORD=… MEDUSA_BACKEND_URL=… MEDUSA_PUBLISHABLE_KEY=… \
-  pnpm --filter storefront test:e2e --project=catalogue --no-deps
+  pnpm --filter storefront test:e2e
 ```
 
 The placeholder catalogue can run again without duplicates: it only fills in what is missing or
