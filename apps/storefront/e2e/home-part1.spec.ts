@@ -7,16 +7,7 @@ import { expect, test } from "./fixtures";
 // 11 Dec 2026; WCAG 2.2.2); with reduced motion nothing moves; each section, and the solid header
 // past the hero, looks as Adel approved it (visual snapshots at 375 and 1440 px in both
 // languages; baselines in e2e/__snapshots__/).
-const sections = [
-  "hero",
-  "sale",
-  "rooms",
-  "mattress_banner",
-  "storage",
-  "table",
-  "textiles_decor",
-  "picked",
-] as const;
+const sections = ["hero", "sale", "rooms", "mattress_banner", "corners", "picked"] as const;
 
 /** The stylesheet that leaves the pinned header out of the section pictures. */
 const hideHeader = fileURLToPath(new URL("./hide-header.css", import.meta.url));
@@ -102,6 +93,62 @@ test("the hero and sale slideshows can be paused, and played again", async ({
     await page.clock.runFor(ms);
     await expect.poll(() => shownPhoto(slideshow)).toBe((shown + 1) % count);
   }
+});
+
+// Homepage version B (Adel, 16 Dec 2026): the rooms in one row that slides sideways, starting where
+// the page's content starts; Next and Previous on computers, a swipe on phones.
+test("the Rooms row slides sideways with Next and Previous, from the content's edge", async ({
+  page,
+  siteLocale,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`/${siteLocale}`);
+  const rooms = page.locator("[data-section='rooms']");
+  await rooms.scrollIntoViewIfNeeded();
+  const [previous, next] = siteLocale === "en" ? ["Previous", "Next"] : ["السابق", "التالي"];
+  const edges = await rooms.evaluate((section) => {
+    const box = (el: Element | null) => (el as Element).getBoundingClientRect();
+    return { title: box(section.querySelector("h2")), first: box(section.querySelector("li")) };
+  });
+  // The first photo lines up with the title, at the start of the reading direction.
+  if (siteLocale === "en") expect(edges.first.left).toBeCloseTo(edges.title.left, 0);
+  else expect(edges.first.right).toBeCloseTo(edges.title.right, 0);
+  const last = rooms.getByRole("listitem").last();
+  await expect(last).not.toBeInViewport({ ratio: 0.9 });
+  await expect(rooms.getByRole("button", { name: previous })).toHaveAttribute(
+    "aria-disabled",
+    "true",
+  );
+  for (
+    let i = 0;
+    i < 4 &&
+    !(await last.evaluate(
+      (li) =>
+        li.getBoundingClientRect().width > 0 &&
+        li.getBoundingClientRect().left >= 0 &&
+        li.getBoundingClientRect().right <= window.innerWidth,
+    ));
+    i++
+  ) {
+    await rooms.getByRole("button", { name: next }).click();
+    await page.waitForTimeout(700); // the slide is smooth
+  }
+  await expect(last).toBeInViewport({ ratio: 0.9 });
+  await expect(rooms.getByRole("button", { name: next })).toHaveAttribute("aria-disabled", "true");
+  await rooms.getByRole("button", { name: previous }).click();
+  await expect(rooms.getByRole("button", { name: next })).toHaveAttribute("aria-disabled", "false");
+  // The page itself never scrolls sideways.
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(1440);
+});
+
+test("on a phone the Rooms row is swiped, with no buttons", async ({ page, siteLocale }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto(`/${siteLocale}`);
+  const rooms = page.locator("[data-section='rooms']");
+  await rooms.scrollIntoViewIfNeeded();
+  await expect(rooms.getByRole("listitem").first()).toBeInViewport({ ratio: 0.9 });
+  await expect(rooms.getByRole("listitem").nth(1)).not.toBeInViewport({ ratio: 0.9 });
+  await expect(rooms.getByRole("button")).toBeHidden();
 });
 
 test.describe("with reduced motion", () => {

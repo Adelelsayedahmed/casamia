@@ -132,55 +132,6 @@ export const homeContent: HomeContent = {
     // No end date: the banner and the top bar's sale line show until the content changes.
     endDate: null,
   },
-  pickedForYou: [
-    {
-      name: { en: "Nile sofa", ar: "كنبة النيل" },
-      material: { en: "Washed linen, oak", ar: "كتان مغسول، بلوط" },
-      priceEgp: 48000,
-      image: {
-        src: "/img/sig-sofa.jpg",
-        alt: { en: "The Nile sofa in washed linen", ar: "كنبة النيل بالكتان المغسول" },
-      },
-      href: "/p/nile-sofa",
-    },
-    {
-      name: { en: "Zamalek lounge chair", ar: "كرسي الزمالك" },
-      material: { en: "Bouclé", ar: "بوكليه" },
-      priceEgp: 24500,
-      image: {
-        src: "/img/pr-armchair.jpg",
-        alt: { en: "The Zamalek lounge chair in bouclé", ar: "كرسي الزمالك بقماش البوكليه" },
-        focus: "85% 50%",
-      },
-      href: "/p/zamalek-lounge-chair",
-    },
-    {
-      name: { en: "Maadi bed", ar: "سرير المعادي" },
-      material: { en: "Upholstered, oak frame", ar: "منجّد، بإطار من البلوط" },
-      priceEgp: 42000,
-      image: {
-        src: "/img/p-bed.jpg",
-        alt: {
-          en: "The Maadi bed, upholstered, with an oak frame",
-          ar: "سرير المعادي، منجّد بإطار من البلوط",
-        },
-      },
-      href: "/p/maadi-bed",
-    },
-    {
-      name: { en: "Heliopolis chair", ar: "كرسي هليوبوليس" },
-      material: { en: "Solid oak, linen seat", ar: "بلوط صلب، مقعد من الكتان" },
-      priceEgp: 6800,
-      image: {
-        src: "/img/pr-chair.jpg",
-        alt: {
-          en: "The Heliopolis chair in solid oak with a linen seat",
-          ar: "كرسي هليوبوليس من البلوط الصلب بمقعد من الكتان",
-        },
-      },
-      href: "/p/heliopolis-chair",
-    },
-  ],
   madeToMeasure: {
     image: {
       src: "/img/workshop.jpg",

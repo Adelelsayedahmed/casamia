@@ -2,7 +2,7 @@
 // products a page shows, in which order, with which filters, worked out on the storefront server
 // from the catalogue snapshot. The address holds the whole query, so Back and shared links give the
 // same list; unknown or malformed values are ignored, never an error.
-import type { NavCategory } from "./navigation";
+import type { NavCategory, NavCollection } from "./navigation";
 import type { Catalogue, CatalogueProduct } from "./snapshot";
 
 export const SORTS = ["owner", "newest", "price-asc", "price-desc"] as const;
@@ -258,21 +258,43 @@ export const sortProducts = (products: CatalogueProduct[], sort: Sort) =>
   [...products].sort(ORDERS[sort]);
 
 /**
- * The photo that stands for each room in the menu, by category id (Adel, 16 Dec 2026, menu A): its
- * first piece with a photo, in the owner's order, sub-categories included. A room without one is
- * left out; with no catalogue to read, every room is.
+ * The photo that stands for each category in the menus and on the homepage, by category id (Adel,
+ * 16 Dec 2026): its first piece with a photo, in the owner's order, sub-categories included. A
+ * category without one is left out; with no catalogue to read, all are.
  */
-export function roomPieces(tree: NavCategory[], catalogue: Catalogue): Record<string, string> {
+export function firstPieces(
+  categories: NavCategory[],
+  catalogue: Catalogue,
+): Record<string, string> {
   if (catalogue === "unavailable") return {};
   const pieces = sortProducts(catalogue, "owner");
   return Object.fromEntries(
-    tree
-      .flatMap((group) => group.children)
-      .flatMap((room) => {
-        const [photo] = inCategory(pieces, room).flatMap((piece) => piece.photos);
-        return photo ? [[room.id, photo.url]] : [];
-      }),
+    categories.flatMap((category) => {
+      const [photo] = inCategory(pieces, category).flatMap((piece) => piece.photos);
+      return photo ? [[category.id, photo.url]] : [];
+    }),
   );
+}
+
+/** How many pieces the homepage's "Picked for you" shows. */
+export const PICKED_COUNT = 4;
+
+/**
+ * The collection the owner marks for the homepage's "Picked for you" (`metadata.home_section`), and
+ * its first pieces in the owner's order (FR-031); null when no collection is marked. Without a
+ * catalogue to read, it has no pieces, and the section is left out.
+ */
+export function pickedForYou(
+  collections: NavCollection[],
+  catalogue: Catalogue,
+): { collection: NavCollection; pieces: CatalogueProduct[] } | null {
+  const collection = collections.find((c) => c.pickedForYou);
+  if (collection === undefined) return null;
+  const pieces =
+    catalogue === "unavailable"
+      ? []
+      : sortProducts(inCollection(catalogue, collection.id), "owner").slice(0, PICKED_COUNT);
+  return { collection, pieces };
 }
 
 export interface Listing {

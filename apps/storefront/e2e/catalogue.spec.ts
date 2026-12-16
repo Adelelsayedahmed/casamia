@@ -20,8 +20,11 @@ function setting(name: string): string {
   return value;
 }
 
-/** The homepage sections a category can be placed in (data-model.md D3). */
-const categorySections = ["rooms", "storage", "table", "textiles_decor", "mattress_banner"];
+/**
+ * The homepage sections the backend fills: the categories' (data-model.md D3; Storage, For the table
+ * and Textiles & Decor share one band since 16 Dec 2026) and Picked for you, from a collection.
+ */
+const categorySections = ["rooms", "mattress_banner", "corners", "picked"];
 const study = {
   en: { name: "Study", caption: "Desks, shelves and chairs", alt: "A desk by a window" },
   ar: { name: "المكتب", caption: "مكاتب ورفوف وكراسي", alt: "مكتب بجوار نافذة" },

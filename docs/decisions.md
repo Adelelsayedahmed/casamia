@@ -41,8 +41,8 @@ seeing design samples (header and menus in feature 001 phase 3, homepage in phas
 - Storage beside the rooms (Adel, 16 Dec 2026, https://claude.ai/artifact/RmTSUEibKvE9DUFq8pf6Z3#bookcases;
   changes shop structure A): Living has no Bookcases section. Furniture has a Storage category after
   the rooms, holding Bookcases and Shoe cabinets, which left Living and Entrance with their pieces.
-  Storage is in the menus and the footer; the homepage's Rooms still shows the five rooms, and its
-  Storage section still shows the two. Like Bookcases before, Storage is made in the admin (the
+  Storage is in the menus and the footer; the homepage's Rooms still shows the five rooms, and
+  Bookcases and Shoe cabinets are in its "For every corner of the home" band (since 16 Dec 2026). Like Bookcases before, Storage is made in the admin (the
   placeholder catalogue adds it for development); the seed's 10 starting categories are unchanged.
 - Desktop menu with any number of groups and rooms (Adel, 15 Dec 2026, after the code review,
   "anything is fine for now", so the recommended A for both): up to 8 rooms share a line, with

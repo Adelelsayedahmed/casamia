@@ -11,7 +11,6 @@ const publicDir = new URL("../../public", import.meta.url).pathname;
 const images = (home: HomeContent) => [
   ...home.hero.slides.map((s) => s.image),
   ...(home.sale?.photos ?? []),
-  ...home.pickedForYou.map((p) => p.image),
 ];
 
 describe("homepage content", () => {
@@ -22,7 +21,7 @@ describe("homepage content", () => {
 
   it("has every photo in public/", () => {
     const all = images(homeContent);
-    expect(all).toHaveLength(4 + 3 + 4); // hero, sale, Picked for you (homepage-design.md)
+    expect(all).toHaveLength(4 + 3); // hero and sale (homepage-design.md)
     for (const { src } of all) expect(existsSync(publicDir + src), src).toBe(true);
   });
 
@@ -51,7 +50,6 @@ describe("homepage content", () => {
 describe("homepage content schema", () => {
   const sale = homeContent.sale as NonNullable<HomeContent["sale"]>;
   const [slide] = homeContent.hero.slides as [HomeContent["hero"]["slides"][number]];
-  const [product] = homeContent.pickedForYou as [HomeContent["pickedForYou"][number]];
   const valid = (patch: Partial<HomeContent>) =>
     homeContentSchema.safeParse({ ...homeContent, ...patch }).success;
 
@@ -73,10 +71,6 @@ describe("homepage content schema", () => {
   it("needs at least one hero slide and one sale photo", () => {
     expect(valid({ hero: { ...homeContent.hero, slides: [] } })).toBe(false);
     expect(valid({ sale: { ...sale, photos: [] } })).toBe(false);
-  });
-
-  it.each([-1, 48000.5, Number.NaN])("rejects the price %j", (priceEgp) => {
-    expect(valid({ pickedForYou: [{ ...product, priceEgp }] })).toBe(false);
   });
 
   it("rejects a photo without alt text in either language, or outside public/", () => {
@@ -106,6 +100,6 @@ describe("homepage content schema", () => {
   });
 
   it("rejects a link that leaves the site without https", () => {
-    expect(valid({ pickedForYou: [{ ...product, href: "http://example.com" }] })).toBe(false);
+    expect(valid({ sale: { ...sale, href: "http://example.com" } })).toBe(false);
   });
 });
