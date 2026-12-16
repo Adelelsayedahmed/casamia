@@ -29,7 +29,8 @@ Model Decisions).
 - **Decision**: extend the 001 reader (research 001 R11, `src/lib/catalog/`) with a **catalogue
   snapshot**: every published product of the Casamia sales channel, per language, read from
   `GET /store/products` in pages of 50 with the fields the pages need (contracts/store-api.md),
-  validated with zod, kept fresh for 5 minutes, and kept as the last good copy after that. Every
+  validated with zod, read again in the background every 4 minutes (code review of 16 Dec 2026),
+  and kept as the last good copy when a read fails. Every
   listing (`/shop`, a category, a collection, `/sale`, search), every "{n} pieces" count, "Picked
   for you", recently viewed cards and the sitemaps are worked out on the storefront server from
   this copy. The product page reads its product from it too.

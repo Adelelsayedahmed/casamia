@@ -117,11 +117,13 @@ describe("a category's page while the backend is down (FR-050)", () => {
     const before = pieceNames("Living");
     cleanup();
     down();
-    // An hour later the copy is old, so the backend is asked, and does not answer.
+    // An hour later the copy is late: the page shows it at once, and a read behind it fails.
     vi.useFakeTimers({ now: Date.now() + 3_600_000, toFake: ["Date"] });
     await drawPage("en", CategoryPage(pageProps("en", "living")));
-    expect(console.error).toHaveBeenCalled();
     expect(pieceNames("Living")).toEqual(before);
+    await vi.waitFor(() => {
+      expect(console.error).toHaveBeenCalled();
+    });
   });
 
   it("is the error page, not a 404 or an empty shop, with no copy at all", async () => {

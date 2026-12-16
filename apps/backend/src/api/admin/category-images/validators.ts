@@ -1,4 +1,5 @@
 import { z } from "@medusajs/framework/zod";
+import { ALT_MAX } from "../../../lib/alt-text";
 
 /**
  * A photo, after the admin uploaded it with POST /admin/uploads, and its alt text in both
@@ -11,8 +12,8 @@ export const SetCategoryImage = z
     option_value_id: z.string().min(1).optional(),
     url: z.url({ protocol: /^https?$/ }),
     file_id: z.string().min(1),
-    alt_en: z.string().trim().max(300).default(""),
-    alt_ar: z.string().trim().max(300).default(""),
+    alt_en: z.string().trim().max(ALT_MAX).default(""),
+    alt_ar: z.string().trim().max(ALT_MAX).default(""),
   })
   .strict()
   .refine((body) => (body.category_id === undefined) !== (body.option_value_id === undefined), {

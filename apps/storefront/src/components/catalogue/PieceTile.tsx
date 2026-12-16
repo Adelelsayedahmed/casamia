@@ -1,6 +1,8 @@
 // A piece on the shop's one solid background (Adel, 16 Dec 2026, "keep the background solid"). The
 // piece shows whole, never cut off, and its photo's white studio background takes the tile's warm
-// tone, so every photo taken on white looks the same. Without a photo it is the plain tile.
+// tone, so every photo taken on white looks the same. The tile keeps that blending to itself
+// (`isolate`), so the browser does not blend it with the page behind (code review of
+// 16 Dec 2026). Without a photo it is the plain tile.
 import Image from "next/image";
 
 interface Props {
@@ -14,7 +16,7 @@ interface Props {
 
 export function PieceTile({ src, alt, sizes, className }: Props) {
   return (
-    <span className={`relative block overflow-hidden bg-tile ${className}`}>
+    <span className={`relative isolate block overflow-hidden bg-tile ${className}`}>
       {src !== null && (
         <Image
           src={src}

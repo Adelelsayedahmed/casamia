@@ -6,7 +6,8 @@ import type { HttpTypes } from "@medusajs/framework/types";
 import { Toaster } from "@medusajs/ui";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import FabricPhotoWidget, { ALT_MAX, config } from "../fabric-photo";
+import { ALT_MAX } from "../../../lib/alt-text";
+import FabricPhotoWidget, { config } from "../fabric-photo";
 import { browserShims, dismissMessages, fakeBackend } from "./jsdom";
 
 // T018, data-model D9: the fabric photo panel on the page of a value of the shared Fabric option.
@@ -39,15 +40,12 @@ const savedPhoto: Photo = {
 
 function backend(start: { photo?: Photo; title?: string; is_exclusive?: boolean }) {
   const state = { photo: start.photo ?? null };
-  const option = { id: OPTION, title: start.title ?? "Fabric", is_exclusive: start.is_exclusive };
+  const option = { title: start.title ?? "Fabric", is_exclusive: start.is_exclusive };
   const server = fakeBackend(({ method, path, body }) => {
-    if (method === "GET" && path === `/admin/product-options/${OPTION}`) {
-      return { status: 200, body: { product_option: option } };
-    }
     if (method === "GET" && path === `/admin/product-options/${OPTION}/values/${VALUE}`) {
       return {
         status: 200,
-        body: { product_option_value: { id: VALUE, category_image: state.photo } },
+        body: { product_option_value: { id: VALUE, option, category_image: state.photo } },
       };
     }
     if (method === "POST" && path === "/admin/uploads") {
@@ -118,9 +116,9 @@ describe("the fabric photo panel", () => {
     expect(screen.getByText("Loading the fabric's photo…")).toBeTruthy();
 
     expect((await screen.findByRole<HTMLImageElement>("img")).src).toBe(savedPhoto.url);
+    // One request: the value's photo with its option (code review of 16 Dec 2026).
     expect(server.calls.map((c) => c.search)).toEqual([
-      "?fields=id,title,is_exclusive",
-      "?fields=id,*category_image",
+      "?fields=id,*category_image,option.title,option.is_exclusive",
     ]);
     expect(screen.getByLabelText<HTMLInputElement>("Description, English").value).toBe(
       savedPhoto.alt_en,

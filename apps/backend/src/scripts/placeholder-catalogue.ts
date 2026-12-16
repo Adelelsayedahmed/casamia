@@ -397,7 +397,7 @@ async function addProduct(
             width: v.dimensions.widthCm,
             height: v.dimensions.heightCm,
             manage_inventory: true,
-            // Made to order (data-model.md, Adel 16 Dec 2026), as the variant-defaults subscriber does.
+            // Made to order (data-model.md, Adel 16 Dec 2026), as src/workflows/hooks/variant-defaults.ts does.
             allow_backorder: true,
             prices: [{ currency_code: "egp", amount: v.priceEgp }],
           })),

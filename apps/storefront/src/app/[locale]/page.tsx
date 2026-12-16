@@ -87,7 +87,8 @@ export default async function HomePage({ params }: Props) {
                 href: paths.category(rooms.parent.handle),
               }
         }
-        rooms={rooms.cards}
+        // The rooms draw in the browser: without the categories inside them, which they do not show.
+        rooms={rooms.cards.map((room) => ({ ...room, children: [] }))}
       />
       {/* One banner for each category the admin marks for it (the Mattresses banner). */}
       {sectionCards(tree, "mattress_banner").cards.map((category) => (

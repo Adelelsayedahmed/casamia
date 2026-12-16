@@ -192,7 +192,13 @@ const ShopOrderPage = () => {
                       {row.thumbnail === null ? (
                         <span className="bg-ui-bg-component h-8 w-8 rounded" />
                       ) : (
-                        <img src={row.thumbnail} alt="" className="h-8 w-8 rounded object-cover" />
+                        <img
+                          src={row.thumbnail}
+                          alt=""
+                          loading="lazy"
+                          decoding="async"
+                          className="h-8 w-8 rounded object-cover"
+                        />
                       )}
                       <span>{row.title}</span>
                     </div>

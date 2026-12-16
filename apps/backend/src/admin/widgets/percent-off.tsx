@@ -166,7 +166,13 @@ const PercentOffPanel = ({ list }: { list: HttpTypes.AdminPriceList }) => {
             {piece.thumbnail === null ? (
               <span className="bg-ui-bg-component h-8 w-8 rounded" />
             ) : (
-              <img src={piece.thumbnail} alt="" className="h-8 w-8 rounded object-cover" />
+              <img
+                src={piece.thumbnail}
+                alt=""
+                loading="lazy"
+                decoding="async"
+                className="h-8 w-8 rounded object-cover"
+              />
             )}
             <Label htmlFor={`piece-${piece.id}`} size="small" className="grow">
               {piece.title}

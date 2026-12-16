@@ -3,7 +3,9 @@ import type { HttpTypes } from "@medusajs/framework/types";
 import { ContainerRegistrationKeys, MedusaError, Modules } from "@medusajs/framework/utils";
 
 // The publish check (FR-005). Medusa's own check of the request runs first, on the same routes,
-// so these read its checked body (`validatedBody`).
+// so these read its checked body (`validatedBody`). A product in the shop is checked on every
+// change too, so it cannot lose its last photo or a price while it stays published (code review
+// of 16 Dec 2026).
 
 /** Whether a list of prices has an EGP one. */
 const hasEgp = (prices: readonly { currency_code?: string }[]): boolean =>
@@ -24,11 +26,13 @@ export function missingToPublish(product: {
   return missing;
 }
 
-function refusal(missing: string[]): MedusaError | undefined {
+function refusal(missing: string[], inShop = false): MedusaError | undefined {
   if (missing.length === 0) return undefined;
   return new MedusaError(
     MedusaError.Types.INVALID_DATA,
-    `Cannot publish yet. Add ${missing.join("; ")}.`,
+    inShop
+      ? `Not saved: a product in the shop needs ${missing.join("; ")}.`
+      : `Cannot publish yet. Add ${missing.join("; ")}.`,
   );
 }
 
@@ -48,8 +52,9 @@ export function publishNew(req: MedusaRequest, _res: MedusaResponse, next: Medus
 }
 
 /**
- * A product being published (POST /admin/products/:id with status "published"): its stored
- * photos, name and prices, with what the same request changes.
+ * A product being published, or changed while it is published (POST /admin/products/:id): its
+ * stored photos, name and prices, with what the same request changes. A request that makes it a
+ * draft, or changes a draft, is not checked.
  */
 export async function publishExisting(
   req: MedusaRequest,
@@ -57,7 +62,7 @@ export async function publishExisting(
   next: MedusaNextFunction,
 ) {
   const body = req.validatedBody as HttpTypes.AdminUpdateProduct;
-  if (body.status !== "published") {
+  if (body.status !== undefined && body.status !== "published") {
     next();
     return;
   }
@@ -65,6 +70,11 @@ export async function publishExisting(
   const product = await req.scope
     .resolve(Modules.PRODUCT)
     .retrieveProduct(id, { relations: ["images", "variants"] });
+  const inShop = body.status === undefined;
+  if (inShop && product.status !== "published") {
+    next();
+    return;
+  }
   const priced = await pricedVariants(
     req,
     product.variants.map((v) => v.id),
@@ -79,7 +89,7 @@ export async function publishExisting(
       return { title: v.title, hasPrice: prices === undefined ? priced.has(v.id) : hasEgp(prices) };
     }),
   });
-  next(refusal(missing));
+  next(refusal(missing, inShop));
 }
 
 /** The ids of the variants that have an EGP price. */

@@ -4,10 +4,11 @@
 // Nothing changes until Save.
 import { defineWidgetConfig } from "@medusajs/admin-sdk";
 import type { DetailWidgetProps, HttpTypes } from "@medusajs/framework/types";
-import { Button, Container, Heading, Input, Label, Select, Text, toast } from "@medusajs/ui";
+import { Button, Container, Heading, Label, Select, Text, toast } from "@medusajs/ui";
 import { useQueryClient } from "@tanstack/react-query";
-import { type ChangeEvent, useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { type Photo, savePhoto } from "../lib/photo";
+import { PhotoField, usePhotoDraft } from "../lib/photo-field";
 import { call, send } from "../lib/request";
 
 /** data-model D3, with the words the owner sees. "none" is stored as "" (not on the homepage). */
@@ -19,9 +20,6 @@ export const SECTIONS = [
   { value: "textiles_decor", label: "Textiles & Decor" },
   { value: "mattress_banner", label: "Mattresses banner" },
 ] as const;
-
-/** The longest alt text the route takes (api/admin/category-images/validators.ts). */
-export const ALT_MAX = 300;
 
 /** Where Medusa's own category pages keep the categories they read (its dashboard's query key). */
 const MEDUSA_CATEGORIES = ["categories"];
@@ -50,19 +48,13 @@ const CategoryImageWidget = ({ data }: DetailWidgetProps<HttpTypes.AdminProductC
   const queryClient = useQueryClient();
   const [saved, setSaved] = useState<Saved | null>(null);
   const [failed, setFailed] = useState(false);
-  const [file, setFile] = useState<File | null>(null);
-  const [removed, setRemoved] = useState(false);
-  const [altEn, setAltEn] = useState("");
-  const [altAr, setAltAr] = useState("");
+  const draft = usePhotoDraft(saved?.photo ?? null);
   const [section, setSection] = useState("none");
   const [saving, setSaving] = useState(false);
 
   const show = (next: Saved) => {
     setSaved(next);
-    setFile(null);
-    setRemoved(false);
-    setAltEn(next.photo?.alt_en ?? "");
-    setAltAr(next.photo?.alt_ar ?? "");
+    draft.reset(next.photo);
     setSection(sectionOf(next.metadata));
   };
 
@@ -71,15 +63,6 @@ const CategoryImageWidget = ({ data }: DetailWidgetProps<HttpTypes.AdminProductC
       setFailed(true);
     });
   }, [data.id]);
-
-  // A chosen file is shown before it is saved; its address is let go when it changes.
-  const preview = useMemo(() => (file ? URL.createObjectURL(file) : null), [file]);
-  useEffect(
-    () => () => {
-      if (preview !== null) URL.revokeObjectURL(preview);
-    },
-    [preview],
-  );
 
   if (saved === null) {
     return (
@@ -93,25 +76,10 @@ const CategoryImageWidget = ({ data }: DetailWidgetProps<HttpTypes.AdminProductC
     );
   }
 
-  const shown = file ? preview : removed ? null : (saved.photo?.url ?? null);
-
-  const choose = (event: ChangeEvent<HTMLInputElement>) => {
-    const chosen = (event.target.files as FileList).item(0);
-    if (chosen !== null) {
-      setFile(chosen);
-      setRemoved(false);
-    }
-  };
-
-  const remove = () => {
-    setFile(null);
-    setRemoved(true);
-  };
-
   const save = async () => {
     setSaving(true);
     try {
-      await savePhoto({ category_id: data.id }, saved.photo, { file, removed, altEn, altAr });
+      await savePhoto({ category_id: data.id }, saved.photo, draft);
       if (section !== sectionOf(saved.metadata)) {
         // Medusa replaces a category's whole metadata on save, so the section goes onto the
         // metadata stored now: it may have changed in Medusa's own Metadata form since the panel
@@ -141,68 +109,13 @@ const CategoryImageWidget = ({ data }: DetailWidgetProps<HttpTypes.AdminProductC
         </Text>
       </div>
       <div className="flex flex-col gap-y-4 px-6 py-4">
-        {shown === null ? (
-          <div className="bg-ui-bg-subtle text-ui-fg-muted flex aspect-[4/3] items-center justify-center rounded-md">
-            <Text size="small">No photo</Text>
-          </div>
-        ) : (
-          <img
-            src={shown}
-            alt="The category's photo"
-            className="aspect-[4/3] w-full rounded-md object-cover"
-          />
-        )}
-        <div className="flex gap-x-2">
-          <Button asChild variant="secondary" size="small">
-            <label htmlFor={`photo-${data.id}`}>
-              {shown === null ? "Upload photo" : "Replace photo"}
-            </label>
-          </Button>
-          <input
-            id={`photo-${data.id}`}
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            className="sr-only"
-            onChange={choose}
-          />
-          {shown !== null && (
-            <Button variant="secondary" size="small" onClick={remove}>
-              Remove
-            </Button>
-          )}
-        </div>
-        {shown !== null && (
-          <>
-            <div className="flex flex-col gap-y-2">
-              <Label htmlFor={`alt-en-${data.id}`} size="small" weight="plus">
-                Alt text, English
-              </Label>
-              <Input
-                id={`alt-en-${data.id}`}
-                maxLength={ALT_MAX}
-                value={altEn}
-                onChange={(event) => {
-                  setAltEn(event.target.value);
-                }}
-              />
-            </div>
-            <div className="flex flex-col gap-y-2">
-              <Label htmlFor={`alt-ar-${data.id}`} size="small" weight="plus">
-                Alt text, Arabic
-              </Label>
-              <Input
-                id={`alt-ar-${data.id}`}
-                dir="rtl"
-                lang="ar"
-                maxLength={ALT_MAX}
-                value={altAr}
-                onChange={(event) => {
-                  setAltAr(event.target.value);
-                }}
-              />
-            </div>
-          </>
-        )}
+        <PhotoField
+          draft={draft}
+          idPrefix={`${data.id}-`}
+          photoAlt="The category's photo"
+          textLabel="Alt text"
+          frame="aspect-[4/3] w-full"
+        />
         <div className="flex flex-col gap-y-2">
           <Label htmlFor={`section-${data.id}`} size="small" weight="plus">
             Homepage section

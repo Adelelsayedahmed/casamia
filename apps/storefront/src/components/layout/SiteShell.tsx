@@ -7,7 +7,7 @@ import type { ReactNode } from "react";
 import { BookingProvider } from "@/components/booking/BookingProvider";
 import { direction, type Locale } from "@/i18n/locales";
 import { pick, pickLinks } from "@/content/source";
-import type { NavCategory } from "@/lib/catalog/navigation";
+import type { MenuCategory } from "@/lib/catalog/navigation";
 import type { SiteContent } from "@/content/schema";
 import { Footer } from "./Footer";
 import { Header } from "./Header";
@@ -17,7 +17,7 @@ export interface SiteShellProps {
   locale: Locale;
   messages: AbstractIntlMessages;
   site: SiteContent;
-  categories: NavCategory[];
+  categories: MenuCategory[];
   /** The piece photo that stands for each room in the menus, by category id. */
   pieces: Record<string, string>;
   fontClasses: string;

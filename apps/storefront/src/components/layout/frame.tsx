@@ -9,7 +9,7 @@ import { fontVariables } from "@/app/fonts";
 import { contentSource, currentSiteContent } from "@/content/source";
 import type { Locale } from "@/i18n/locales";
 import { firstPieces } from "@/lib/catalog/listing";
-import { getNavCategories } from "@/lib/catalog/navigation";
+import { getNavCategories, toMenu } from "@/lib/catalog/navigation";
 import { getCatalogue } from "@/lib/catalog/snapshot";
 import { readEnv } from "@/lib/env";
 import { SiteShell } from "./SiteShell";
@@ -45,7 +45,7 @@ export async function localeFrame(locale: Locale, children: ReactNode): Promise<
       locale={locale}
       messages={messages}
       site={currentSiteContent(site, home, now)}
-      categories={categories}
+      categories={toMenu(categories)}
       pieces={firstPieces(
         categories.flatMap((group) => group.children),
         catalogue,

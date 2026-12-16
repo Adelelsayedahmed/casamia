@@ -126,7 +126,7 @@ apps/backend/src/
 │       └── category-images/   # 001, extended to fabrics and looks
 ├── workflows/                 # custom-size-price and percent-off (money, 100%), seed steps
 │                              # (tax region, Fabric option, rules)
-├── subscribers/variant-defaults.ts  # new variants allow backorder (Adel, 16 Dec 2026)
+├── workflows/hooks/variant-defaults.ts  # new variants allow backorder (Adel, 16 Dec 2026; a subscriber until the code review)
 ├── admin/
 │   ├── widgets/               # product details, photo descriptions, rule picker, fabric photo,
 │   │                          # tag kind, percent off

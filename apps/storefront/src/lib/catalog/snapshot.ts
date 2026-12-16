@@ -7,6 +7,7 @@ import { cache } from "react";
 import type { Locale } from "@/i18n/locales";
 import { readEnv } from "@/lib/env";
 import { type CatalogSettings, medusaLocales } from "./navigation";
+import { readAllPages, timed } from "./pages";
 import { createSavedCopy } from "./saved-copy";
 import {
   type StoreProduct,
@@ -62,11 +63,17 @@ export interface CatalogueProduct {
 /** The whole catalogue in one language, or "unavailable" when it has never been read. */
 export type Catalogue = CatalogueProduct[] | "unavailable";
 
-/** The fields of contracts/store-api.md; the custom size fields come with US4. */
+/**
+ * The fields of contracts/store-api.md; the custom size fields come with US4. The choices
+ * (variants), most of the answer, come with only the fields the site uses (code review of
+ * 16 Dec 2026: 40% less per choice). The smaller parts come whole: the backend leaves out some
+ * of their fields when they are named one by one (the tags' kind, the categories).
+ */
 export const PRODUCT_FIELDS = [
-  "id,handle,title,material,description,created_at,thumbnail,metadata,collection_id",
+  "id,handle,title,material,description,created_at,metadata,collection_id",
   "*images,*categories,*tags,*options,*options.values",
-  "*variants,*variants.options,*variants.images,+variants.inventory_quantity",
+  "variants.id,variants.title,variants.length,variants.width,variants.height",
+  "variants.manage_inventory,+variants.inventory_quantity,variants.options.id,*variants.images",
   "*variants.calculated_price",
   "product_detail.lead_time_weeks,product_detail.delivery_class,product_detail.care_notes",
 ].join(",");
@@ -83,57 +90,49 @@ export function createCatalogueReader(settings: CatalogSettings): CatalogueReade
     baseUrl: settings.medusaBackendUrl,
     publishableKey: settings.medusaPublishableKey,
   });
+  /**
+   * The region whose currency is the pound (the seed's Egypt region): prices are read in it. It is
+   * looked up once, for as long as the server runs.
+   */
+  let regionId: string | undefined;
+  const poundRegion = async () => {
+    const { regions } = storeRegionsSchema.parse(
+      await timed((signal) =>
+        sdk.client.fetch<unknown>("/store/regions", {
+          query: { fields: "id,currency_code", limit: 50 },
+          signal,
+        }),
+      ),
+    );
+    const region = regions.find((r) => r.currency_code.toLowerCase() === "egp");
+    if (!region) throw new Error("The backend has no region with prices in EGP.");
+    return region.id;
+  };
   const copy = createSavedCopy<Catalogue>({
     none: "unavailable",
     freshSeconds: settings.catalogCacheSeconds,
     failure:
       "The catalogue could not be read from the backend: the last good copy is served, or the " +
       "product pages say the catalogue is unavailable until it answers.",
-    read: async (locale, signal) => {
-      // Prices are read in the region whose currency is the pound (the seed's Egypt region).
-      const { regions } = storeRegionsSchema.parse(
-        await sdk.client.fetch<unknown>("/store/regions", {
-          query: { fields: "id,currency_code", limit: 50 },
-          signal,
-        }),
-      );
-      const region = regions.find((r) => r.currency_code.toLowerCase() === "egp");
-      if (!region) throw new Error("The backend has no region with prices in EGP.");
-
-      const products: CatalogueProduct[] = [];
-      let offset = 0;
-      for (;;) {
-        const answer = await sdk.client.fetch<unknown>("/store/products", {
-          // In id order, so the pages neither repeat nor skip a product.
-          query: {
-            fields: PRODUCT_FIELDS,
-            region_id: region.id,
-            limit: LIMIT,
-            offset,
-            order: "id",
-          },
-          headers: { "x-medusa-locale": medusaLocales[locale] },
-          signal,
-        });
-        const page = storeProductsPageSchema.parse(answer);
-        for (const item of page.products) {
-          const product = storeProductSchema.safeParse(item);
-          if (!product.success) {
-            console.error(
-              "A product from the backend does not match what the site reads, so it is left out:",
-              item,
-              product.error.issues,
-            );
-            continue;
-          }
-          const used = toCatalogueProduct(product.data, locale);
-          if (used) products.push(used);
-        }
-        offset += page.products.length;
-        // An empty page ends the read too, should the count promise more than the pages hold.
-        if (offset >= page.count || page.products.length === 0) break;
-      }
-      return products;
+    read: async (locale) => {
+      regionId ??= await poundRegion();
+      const region = regionId;
+      const products = await readAllPages({
+        page: async (offset, signal) => {
+          const answer = await sdk.client.fetch<unknown>("/store/products", {
+            // In id order, so the pages neither repeat nor skip a product.
+            query: { fields: PRODUCT_FIELDS, region_id: region, limit: LIMIT, offset, order: "id" },
+            headers: { "x-medusa-locale": medusaLocales[locale] },
+            signal,
+          });
+          const page = storeProductsPageSchema.parse(answer);
+          return { records: page.products, count: page.count };
+        },
+        item: storeProductSchema,
+        mismatch:
+          "A product from the backend does not match what the site reads, so it is left out:",
+      });
+      return products.flatMap((product) => toCatalogueProduct(product, locale) ?? []);
     },
   });
   return { getCatalogue: copy.get };

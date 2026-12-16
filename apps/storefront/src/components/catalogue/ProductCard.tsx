@@ -30,16 +30,21 @@ export function toCard(product: CatalogueProduct): CardProduct {
 
 /** The widths a tile is shown at: a third of the page on computers, half on phones. */
 const SIZES = "(min-width: 1800px) 570px, (min-width: 1001px) 33vw, 50vw";
-/** A lead piece: two thirds on computers, the whole width on phones. */
-const LEAD_SIZES = "(min-width: 1800px) 1140px, (min-width: 1001px) 66vw, 100vw";
+/**
+ * A lead piece: its tile is two thirds of the page on computers, but half as tall as wide, so the
+ * 3:2 photo in it is shown at three quarters of that, half the page; on phones the whole width.
+ */
+const LEAD_SIZES = "(min-width: 1800px) 855px, (min-width: 1001px) 50vw, 100vw";
 
 interface Props {
   product: CardProduct;
   /** The wide piece that leads a group (ProductGrid). */
   lead?: boolean;
+  /** The widths the tile is shown at, where it is not on a shop page (next/image). */
+  sizes?: string;
 }
 
-export function ProductCard({ product, lead = false }: Props) {
+export function ProductCard({ product, lead = false, sizes }: Props) {
   const t = useTranslations("shop");
   const locale = useLocale();
   const { priceEgp, regularPriceEgp, onSale } = product.price;
@@ -50,7 +55,7 @@ export function ProductCard({ product, lead = false }: Props) {
       <PieceTile
         src={product.photo?.url ?? null}
         alt={product.photo?.alt ?? product.name}
-        sizes={lead ? LEAD_SIZES : SIZES}
+        sizes={sizes ?? (lead ? LEAD_SIZES : SIZES)}
         // On computers a lead tile is as tall as the square ones beside it: a third of the grid,
         // less its two gaps.
         className={`reveal ${lead ? "aspect-[4/3] desktop:aspect-auto desktop:h-[calc((100cqw-56px)/3)]" : "aspect-square"}`}

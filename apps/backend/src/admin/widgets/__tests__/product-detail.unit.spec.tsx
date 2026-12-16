@@ -9,11 +9,13 @@ import userEvent from "@testing-library/user-event";
 import ProductDetailWidget, { config, DELIVERIES } from "../product-detail";
 import { browserShims, dismissMessages, fakeBackend } from "./jsdom";
 
-// T018, data-model D7: the Casamia details panel on a product's page. The backend's detail route
-// is played by a stand-in that keeps what was saved.
+// T018, data-model D7: the Casamia details panel on a product's page. Medusa's product route and
+// the backend's detail route are played by a stand-in that keeps what was saved.
 const ID = "prod_nile";
 const nile = { id: ID } as HttpTypes.AdminProduct;
 const PATH = `/admin/products/${ID}/detail`;
+/** Medusa's own product route, which gives the linked details. */
+const PRODUCT = `/admin/products/${ID}`;
 
 interface Detail {
   lead_time_weeks: number;
@@ -24,8 +26,10 @@ interface Detail {
 function backend(start: Detail | null) {
   const state = { detail: start };
   const server = fakeBackend(({ method, path, body }) => {
-    if (path !== PATH) return undefined;
-    if (method === "GET") return { status: 200, body: { product_detail: state.detail } };
+    if (method === "GET" && path === PRODUCT) {
+      return { status: 200, body: { product: { id: ID, product_detail: state.detail } } };
+    }
+    if (method !== "POST" || path !== PATH) return undefined;
     const sent = body as Partial<Detail>;
     if (sent.lead_time_weeks === undefined) {
       return {
@@ -148,7 +152,7 @@ describe("the Casamia details panel", () => {
 
   it("says so when the details cannot be loaded", async () => {
     const server = backend(null);
-    server.failing.push(`GET ${PATH}`);
+    server.failing.push(`GET ${PRODUCT}`);
     globalThis.fetch = server.fetch;
     render(<ProductDetailWidget data={nile} />);
     expect(

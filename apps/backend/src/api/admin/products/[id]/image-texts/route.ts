@@ -42,23 +42,17 @@ export async function POST(
     );
   }
 
-  await updateProductsWorkflow(req.scope).run({
-    input: {
-      selector: { id },
-      update: {
-        images: images.map((image) => {
-          const text = texts.get(image.id);
-          return {
-            id: image.id,
-            url: image.url,
-            metadata: text === undefined ? image.metadata : withTexts(image.metadata, text),
-          };
-        }),
-      },
-    },
+  const written = images.map((image) => {
+    const text = texts.get(image.id);
+    return {
+      id: image.id,
+      url: image.url,
+      metadata: text === undefined ? image.metadata : withTexts(image.metadata, text),
+    };
   });
-  const updated = await req.scope
-    .resolve(Modules.PRODUCT)
-    .retrieveProduct(id, { relations: ["images"] });
-  res.json({ images: updated.images });
+  await updateProductsWorkflow(req.scope).run({
+    input: { selector: { id }, update: { images: written } },
+  });
+  // The photos as written, in their order: no second read (code review of 16 Dec 2026).
+  res.json({ images: written });
 }

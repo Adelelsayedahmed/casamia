@@ -38,6 +38,22 @@ describe("PickedForYou", () => {
     expect(chair?.querySelector("s")?.textContent).toContain("EGP 6,000");
   });
 
+  it.each([
+    [2, "33vw"],
+    [4, "25vw"],
+  ])("asks for photos as wide as %i cards to a row show them", (count, width) => {
+    show(
+      "en",
+      Array.from({ length: count }, (_, i) => ({
+        ...(products[0] as CardProduct),
+        handle: `p${String(i)}`,
+      })),
+    );
+    for (const img of screen.getAllByRole("img")) {
+      expect(img.getAttribute("sizes")).toContain(`(min-width: 1001px) ${width}`);
+    }
+  });
+
   it("writes prices the Arabic way on the Arabic site", () => {
     show("ar");
     expect(screen.getByRole("heading", { name: "اخترنا لك" })).toBeTruthy();

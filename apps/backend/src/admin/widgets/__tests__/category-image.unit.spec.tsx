@@ -8,7 +8,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
-import CategoryImageWidget, { ALT_MAX, config, SECTIONS } from "../category-image";
+import { ALT_MAX } from "../../../lib/alt-text";
+import CategoryImageWidget, { config, SECTIONS } from "../category-image";
 
 // T151, data-model D2 and D3: the category photo panel in the admin. The backend's admin routes
 // it calls (read the category, upload, set or delete the photo, save the metadata) are played by

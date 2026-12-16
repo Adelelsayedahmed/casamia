@@ -60,7 +60,10 @@ describe("ProductCard", () => {
     const img = screen.getByRole("img");
     expect(img.parentElement?.className).toContain("aspect-[4/3]");
     expect(img.parentElement?.className).toContain("desktop:h-[calc((100cqw-56px)/3)]");
-    expect(img.getAttribute("sizes")).toContain("66vw");
+    // The tile is two thirds of the page, but half as tall as wide: its 3:2 photo shows at half.
+    expect(img.getAttribute("sizes")).toBe(
+      "(min-width: 1800px) 855px, (min-width: 1001px) 50vw, 100vw",
+    );
   });
 
   it("keeps a plain tile for a piece without a photo, and no empty material line", () => {

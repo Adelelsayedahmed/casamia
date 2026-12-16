@@ -24,6 +24,12 @@ export const DELIVERIES = [
   { value: "parcel", label: "Parcel: delivered by courier" },
 ] as const;
 
+const DETAIL_FIELDS = [
+  "product_detail.lead_time_weeks",
+  "product_detail.delivery_class",
+  "product_detail.care_notes",
+].join(",");
+
 interface Detail {
   lead_time_weeks: number;
   delivery_class: string;
@@ -32,6 +38,8 @@ interface Detail {
 
 const ProductDetailWidget = ({ data }: DetailWidgetProps<HttpTypes.AdminProduct>) => {
   const path = `/admin/products/${data.id}/detail`;
+  /** Medusa's own product route gives the linked details (code review of 16 Dec 2026). */
+  const read = `/admin/products/${data.id}?fields=id,${DETAIL_FIELDS}`;
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
   const [leadTime, setLeadTime] = useState("");
@@ -47,15 +55,15 @@ const ProductDetailWidget = ({ data }: DetailWidgetProps<HttpTypes.AdminProduct>
   };
 
   useEffect(() => {
-    void call<{ product_detail: Detail | null }>(path).then(
-      ({ product_detail }) => {
-        show(product_detail);
+    void call<{ product: { product_detail?: Detail | null } }>(read).then(
+      ({ product }) => {
+        show(product.product_detail ?? null);
       },
       () => {
         setFailed(true);
       },
     );
-  }, [path]);
+  }, [read]);
 
   if (!loaded) {
     return (

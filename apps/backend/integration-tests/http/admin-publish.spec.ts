@@ -138,5 +138,46 @@ medusaIntegrationTestRunner({
         expect((await refusal(publish())).status).toBe(404);
       });
     });
+
+    // Code review of 16 Dec 2026: the check also runs on a change that does not say "published".
+    describe("changing a product already in the shop", () => {
+      let id = "";
+      const change = (changes: Record<string, unknown>) =>
+        api.post(`/admin/products/${id}`, changes, shop.admin);
+
+      beforeEach(async () => {
+        const { data } = await create(sizes([egp], [egp]));
+        id = data.product.id;
+      });
+
+      it("refuses taking its last photo or a price away, and keeps it as it was", async () => {
+        const { data } = await api.get<{ product: { variants: { id: string; title: string }[] } }>(
+          `/admin/products/${id}?fields=id,variants.id,variants.title`,
+          shop.admin,
+        );
+        const big = data.product.variants.find((v) => v.title === "250 cm");
+        expect(await refusal(change({ images: [] }))).toEqual({
+          status: 400,
+          message: "Not saved: a product in the shop needs a photo.",
+        });
+        expect(await refusal(change({ variants: [{ id: big?.id, prices: [] }] }))).toEqual({
+          status: 400,
+          message: 'Not saved: a product in the shop needs a price for "250 cm".',
+        });
+        const product = await getContainer()
+          .resolve(Modules.PRODUCT)
+          .retrieveProduct(id, { relations: ["images"] });
+        expect([product.status, product.images.length]).toEqual(["published", 1]);
+      });
+
+      it("lets other edits through, and lets it go back to draft without its photo", async () => {
+        await change({ title: "Nile sofa, deep" });
+        expect((await getContainer().resolve(Modules.PRODUCT).retrieveProduct(id)).title).toBe(
+          "Nile sofa, deep",
+        );
+        await change({ status: "draft", images: [] });
+        expect(await statusOfProduct(id)).toBe("draft");
+      });
+    });
   },
 });

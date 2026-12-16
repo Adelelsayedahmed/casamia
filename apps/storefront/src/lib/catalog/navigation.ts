@@ -10,6 +10,7 @@ import { cache } from "react";
 import { homeSections, type HomeSection } from "@/content/sections";
 import type { Locale } from "@/i18n/locales";
 import { type Env, readEnv } from "@/lib/env";
+import { readAllPages } from "./pages";
 import { createSavedCopy } from "./saved-copy";
 import {
   storeCategoriesPageSchema,
@@ -35,6 +36,28 @@ export interface NavCategory {
   productCount: number;
   children: NavCategory[];
 }
+
+/**
+ * A category as the menus and the footer use it: its name, address and caption. The header draws
+ * in the browser, so it gets only these, not the whole category (code review of 16 Dec 2026).
+ */
+export interface MenuCategory {
+  id: string;
+  handle: string;
+  name: string;
+  caption: string | null;
+  children: MenuCategory[];
+}
+
+/** The menus' categories, from the tree. */
+export const toMenu = (tree: NavCategory[]): MenuCategory[] =>
+  tree.map(({ id, handle, name, caption, children }) => ({
+    id,
+    handle,
+    name,
+    caption,
+    children: toMenu(children),
+  }));
 
 /** A collection (D12) for its page and the homepage, in one language. */
 export interface NavCollection {
@@ -85,33 +108,23 @@ export function createCatalog(settings: CatalogSettings): Catalog {
     failure:
       "The categories could not be read from the backend: the last good copy is served, " +
       "or the category cards and links are left out until it answers.",
-    read: async (locale, signal) => {
-      const list: StoreCategory[] = [];
-      let offset = 0;
-      for (;;) {
-        const answer = await sdk.client.fetch<unknown>("/store/product-categories", {
-          // In id order, so the pages neither repeat nor skip a category.
-          query: { fields: CATEGORY_FIELDS, limit: LIMIT, offset, order: "id" },
-          headers: { "x-medusa-locale": medusaLocales[locale] },
-          signal,
-        });
-        const page = storeCategoriesPageSchema.parse(answer);
-        for (const item of page.product_categories) {
-          const category = storeCategorySchema.safeParse(item);
-          if (category.success) list.push(category.data);
-          else {
-            console.error(
-              "A category from the backend does not match what the site reads, so it is left " +
-                "out, with the categories inside it:",
-              item,
-              category.error.issues,
-            );
-          }
-        }
-        offset += page.product_categories.length;
-        // An empty page ends the read too, should the count promise more than the pages hold.
-        if (offset >= page.count || page.product_categories.length === 0) break;
-      }
+    read: async (locale) => {
+      const list = await readAllPages({
+        page: async (offset, signal) => {
+          const answer = await sdk.client.fetch<unknown>("/store/product-categories", {
+            // In id order, so the pages neither repeat nor skip a category.
+            query: { fields: CATEGORY_FIELDS, limit: LIMIT, offset, order: "id" },
+            headers: { "x-medusa-locale": medusaLocales[locale] },
+            signal,
+          });
+          const { product_categories, count } = storeCategoriesPageSchema.parse(answer);
+          return { records: product_categories, count };
+        },
+        item: storeCategorySchema,
+        mismatch:
+          "A category from the backend does not match what the site reads, so it is left " +
+          "out, with the categories inside it:",
+      });
       return toNavCategories(list, locale);
     },
   });
@@ -122,30 +135,21 @@ export function createCatalog(settings: CatalogSettings): Catalog {
     failure:
       "The collections could not be read from the backend: the last good copy is served, " +
       "or the collection pages and links are left out until it answers.",
-    read: async (locale, signal) => {
-      const list: StoreCollection[] = [];
-      let offset = 0;
-      for (;;) {
-        const answer = await sdk.client.fetch<unknown>("/store/collections", {
-          query: { fields: COLLECTION_FIELDS, limit: LIMIT, offset, order: "id" },
-          headers: { "x-medusa-locale": medusaLocales[locale] },
-          signal,
-        });
-        const page = storeCollectionsPageSchema.parse(answer);
-        for (const item of page.collections) {
-          const collection = storeCollectionSchema.safeParse(item);
-          if (collection.success) list.push(collection.data);
-          else {
-            console.error(
-              "A collection from the backend does not match what the site reads, so it is left out:",
-              item,
-              collection.error.issues,
-            );
-          }
-        }
-        offset += page.collections.length;
-        if (offset >= page.count || page.collections.length === 0) break;
-      }
+    read: async (locale) => {
+      const list = await readAllPages({
+        page: async (offset, signal) => {
+          const answer = await sdk.client.fetch<unknown>("/store/collections", {
+            query: { fields: COLLECTION_FIELDS, limit: LIMIT, offset, order: "id" },
+            headers: { "x-medusa-locale": medusaLocales[locale] },
+            signal,
+          });
+          const { collections, count } = storeCollectionsPageSchema.parse(answer);
+          return { records: collections, count };
+        },
+        item: storeCollectionSchema,
+        mismatch:
+          "A collection from the backend does not match what the site reads, so it is left out:",
+      });
       return toNavCollections(list, locale);
     },
   });
