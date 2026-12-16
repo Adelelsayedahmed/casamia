@@ -250,6 +250,13 @@ export function navCategories(locale: Locale): NavCategory[] {
   return toNavCategories(storeCategories(locale), locale);
 }
 
+/** A piece for every room of every group, as the menus get them. */
+export const navPieces: Record<string, string> = Object.fromEntries(
+  navCategories("en").flatMap((group) =>
+    group.children.map((room) => [room.id, photoUrl(`p-${room.handle}`)]),
+  ),
+);
+
 /** Medusa's list answers carry the total and the page they show. */
 const page = (name: string, list: object[]) => ({
   [name]: list,

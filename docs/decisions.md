@@ -45,11 +45,13 @@ seeing design samples (header and menus in feature 001 phase 3, homepage in phas
   Storage section still shows the two. Like Bookcases before, Storage is made in the admin (the
   placeholder catalogue adds it for development); the seed's 10 starting categories are unchanged.
 - Desktop menu with any number of groups and rooms (Adel, 15 Dec 2026, after the code review,
-  "anything is fine for now", so the recommended A for both): every group's room cards are
-  Furniture's size, 5 to a line from the start edge (as many as the largest group has, up to 8 on
-  one line with narrower cards;
-  more wrap and the panel scrolls inside), and the header words wrap onto a second line when they
-  do not fit. Samples: https://claude.ai/artifact/6QHX6VtmRQKrbwN6VycHVj.
+  "anything is fine for now", so the recommended A for both): up to 8 rooms share a line, with
+  narrower cards as they grow in number; more wrap and the panel scrolls inside; and the header
+  words wrap onto a second line when they do not fit. Samples:
+  https://claude.ai/artifact/6QHX6VtmRQKrbwN6VycHVj. That pick's one card size from the start edge
+  gave way on 16 Dec 2026 to one whole piece for each room on one solid colour, every group in the
+  middle (menu A, https://claude.ai/artifact/9t6Fx5RFGyQtMF9wEHeZNn), on the phone menu too; each
+  room's piece is its first in the Shop order.
 - Tables and TV units are furniture, inside their rooms: coffee and side tables and TV units in
   Living, dining tables in Dining.
 - Two new homepage spots: a Mattresses banner (one photo, one line, a link) and a "For the table"

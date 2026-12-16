@@ -20,12 +20,14 @@ import { Wordmark } from "./Wordmark";
 
 interface Props {
   categories: NavCategory[];
+  /** The piece photo that stands for each room in the menus, by category id. */
+  pieces: Record<string, string>;
   links: SiteLink[];
   /** Whether the top bar is drawn above the header (it has no lines when no sale runs). */
   topBar?: boolean;
 }
 
-export function Header({ categories, links, topBar = true }: Props) {
+export function Header({ categories, pieces, links, topBar = true }: Props) {
   const t = useTranslations("header");
   const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
@@ -61,7 +63,7 @@ export function Header({ categories, links, topBar = true }: Props) {
       }`}
     >
       <div className="mx-auto grid max-w-content grid-cols-[1fr_auto_1fr] items-center text-[13.5px] desktop:hidden">
-        <PhoneMenu categories={categories} links={links} />
+        <PhoneMenu categories={categories} pieces={pieces} links={links} />
         <Wordmark />
         <Link href={paths.bag} className="justify-self-end">
           {bag}
@@ -79,7 +81,7 @@ export function Header({ categories, links, topBar = true }: Props) {
             <Link href={paths.bag}>{bag}</Link>
           </div>
         </div>
-        <NavMenu categories={categories} links={links} onOpenChange={setMenuOpen} />
+        <NavMenu categories={categories} pieces={pieces} links={links} onOpenChange={setMenuOpen} />
       </div>
     </header>
   );

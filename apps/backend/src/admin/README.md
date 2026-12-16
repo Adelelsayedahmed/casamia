@@ -83,3 +83,4 @@ The shop shows a product's **first** photo on one solid warm background (`docs/h
 "Shop pages"). It works when that photo shows the whole piece alone on a white background, in
 landscape 3:2; photos in a room can follow as the second and later ones. On the shop's pages the
 1st, 6th, 11th… piece of the Shop order is shown wide, so a sofa, bed or table suits those places.
+The first piece of each category in the Shop order also stands for that category in the header's menu.

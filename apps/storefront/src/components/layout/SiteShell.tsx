@@ -18,6 +18,8 @@ export interface SiteShellProps {
   messages: AbstractIntlMessages;
   site: SiteContent;
   categories: NavCategory[];
+  /** The piece photo that stands for each room in the menus, by category id. */
+  pieces: Record<string, string>;
   fontClasses: string;
   skipLabel: string;
   year: number;
@@ -29,6 +31,7 @@ export function SiteShell({
   messages,
   site,
   categories,
+  pieces,
   fontClasses,
   skipLabel,
   year,
@@ -50,6 +53,7 @@ export function SiteShell({
             <TopBar saleLine={saleLine} lines={topBarLines} />
             <Header
               categories={categories}
+              pieces={pieces}
               links={pickLinks(site.headerLinks, locale)}
               topBar={saleLine !== null || topBarLines.length > 0}
             />

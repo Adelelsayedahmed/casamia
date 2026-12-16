@@ -163,12 +163,21 @@ options, in the mockup's look). Adel picked:
 - **"Made to measure"** is the header word (not "Bespoke" or "Custom"). Header words: Furniture,
   Mattresses, Tableware, Textiles, Decor (from the admin's categories), then Made to measure,
   Showroom, Sale.
-- **Desktop menu B**: pointing at a group that has rooms (Furniture) opens a full-width panel:
-  the group's name and "All Furniture" in a head row, then one photo card per room with its name
-  and a short caption (the Rooms section's grammar). A group without rooms opens no panel.
+- **Desktop menu: pieces on one solid colour (A, Adel, 16 Dec 2026, after his review;
+  https://claude.ai/artifact/9t6Fx5RFGyQtMF9wEHeZNn)**. It replaced menu B, one room photo per card,
+  whose photos had different light and colours side by side and left half the panel empty for the
+  groups with three. Pointing at a group that has rooms (Furniture) opens a full-width panel in the
+  shop's warm tone (`tile`): one whole piece for each room, its name in the serif and a short caption
+  under it, in the middle of the window, and "All Furniture" in the middle below. A group without
+  rooms opens no panel. The piece is the first one of that room in the owner's Shop order, so it
+  needs no photos of its own. A room without a piece keeps its place; with no pieces at all (the
+  backend is down) the panel shows the names alone.
 - **Phone menu B**: full screen. The first screen lists the groups (serif), then Made to
   measure, Showroom, Sale, and العربية, Search, Account at the bottom. Tapping a group with rooms
-  slides in a second screen of room photo tiles with "← Back" and "All Furniture". Names in
+  slides in a second screen of its rooms with "← Back" and "All Furniture": two tiles to a row, each
+  with the same whole piece on the same solid colour as the desktop menu, the name in the serif
+  below (Adel, 16 Dec 2026, https://claude.ai/artifact/9t6Fx5RFGyQtMF9wEHeZNn#phone; it was room
+  photos). Names in
   links stay as the admin writes them (Adel, 11 Dec 2026).
 - **Footer B**: Newsletter; one column per group that has sub-categories (Furniture, Tableware,
   Textiles, Decor); a More column with the other groups (Mattresses), Made to measure and Sale
@@ -264,7 +273,7 @@ Samples: https://claude.ai/artifact/Ly6wo42MuQBn63Hs3fhMGQ (task T119). Adel pic
   - On a tablet, the first tap on Furniture or another group opens its room cards; a second tap,
     or the panel's "All" link, follows the link (the mockup's menu opened only on mouse hover).
   - Escape still closes the phone menu and the booking drawer after a click on their text.
-  - The room photos in the menu do not grow on hover when the visitor asks for reduced motion.
+  - The photos in the menu do not grow on hover when the visitor asks for reduced motion.
   - A page that fails shows a quiet error page like the 404, with "Try again" and a link home,
     in the visitor's language (2A); the mockup had none.
   - The browser tab and a phone's home screen show a serif "C" until the logo arrives (3A).

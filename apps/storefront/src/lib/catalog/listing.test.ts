@@ -11,6 +11,7 @@ import {
   type ListingQuery,
   onSale,
   readQuery,
+  roomPieces,
   sortProducts,
   withFilters,
   withoutFilters,
@@ -212,6 +213,39 @@ describe("sortProducts", () => {
     const list = [akhmim, nile];
     sortProducts(list, "price-desc");
     expect(ids(list)).toEqual(["akhmim", "nile"]);
+  });
+});
+
+describe("roomPieces", () => {
+  // Menu A (Adel, 16 Dec 2026): each room in the menu is shown by its first piece.
+  const photo = (id: string) => `https://files.example.test/${id}.jpg`;
+  const sub = nav("c_bookcases");
+  const tree = [nav("c_furniture", [nav("c_living", [sub]), nav("c_dining")]), nav("c_mattresses")];
+
+  it("takes each room's first piece in the owner's order, sub-categories included", () => {
+    const pieces = [
+      product("sofa", { categoryIds: ["c_living"], rank: 2 }),
+      product("bookcase", { categoryIds: ["c_bookcases"], rank: 0 }),
+      product("chair", { categoryIds: ["c_dining"] }),
+      product("table", { categoryIds: ["c_dining"], rank: 7 }),
+    ];
+    expect(roomPieces(tree, pieces)).toEqual({
+      c_living: photo("bookcase"),
+      c_dining: photo("table"),
+    });
+  });
+
+  it("passes over a piece without a photo, and leaves out a room with none", () => {
+    const pieces = [
+      product("bare", { categoryIds: ["c_living"], rank: 0, photos: [] }),
+      product("sofa", { categoryIds: ["c_living"], rank: 1 }),
+      product("plain", { categoryIds: ["c_dining"], photos: [] }),
+    ];
+    expect(roomPieces(tree, pieces)).toEqual({ c_living: photo("sofa") });
+  });
+
+  it("has none without a catalogue to read", () => {
+    expect(roomPieces(tree, "unavailable")).toEqual({});
   });
 });
 

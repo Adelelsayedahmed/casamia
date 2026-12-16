@@ -3,7 +3,7 @@
 // from the catalogue snapshot. The address holds the whole query, so Back and shared links give the
 // same list; unknown or malformed values are ignored, never an error.
 import type { NavCategory } from "./navigation";
-import type { CatalogueProduct } from "./snapshot";
+import type { Catalogue, CatalogueProduct } from "./snapshot";
 
 export const SORTS = ["owner", "newest", "price-asc", "price-desc"] as const;
 export type Sort = (typeof SORTS)[number];
@@ -256,6 +256,24 @@ const ORDERS: Record<Sort, (a: CatalogueProduct, b: CatalogueProduct) => number>
 
 export const sortProducts = (products: CatalogueProduct[], sort: Sort) =>
   [...products].sort(ORDERS[sort]);
+
+/**
+ * The photo that stands for each room in the menu, by category id (Adel, 16 Dec 2026, menu A): its
+ * first piece with a photo, in the owner's order, sub-categories included. A room without one is
+ * left out; with no catalogue to read, every room is.
+ */
+export function roomPieces(tree: NavCategory[], catalogue: Catalogue): Record<string, string> {
+  if (catalogue === "unavailable") return {};
+  const pieces = sortProducts(catalogue, "owner");
+  return Object.fromEntries(
+    tree
+      .flatMap((group) => group.children)
+      .flatMap((room) => {
+        const [photo] = inCategory(pieces, room).flatMap((piece) => piece.photos);
+        return photo ? [[room.id, photo.url]] : [];
+      }),
+  );
+}
 
 export interface Listing {
   /** The query as applied: values this page does not offer left out. */

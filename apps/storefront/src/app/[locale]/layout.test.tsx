@@ -67,6 +67,13 @@ describe("language layout", () => {
     },
   );
 
+  it("gives the header's menu the first piece of each room (menu A, 16 Dec 2026)", async () => {
+    const shell = await LocaleLayout({ children: <p>page</p>, ...params("en") });
+    const { pieces } = shell.props as { pieces: Record<string, string> };
+    expect(Object.keys(pieces)).toEqual(["pcat_living"]); // the test plates have no photo
+    expect(pieces.pcat_living).toContain("nile-sofa"); // placed first in the owner's order
+  });
+
   it("has no floating WhatsApp button: WhatsApp is only the footer's Contact link (Adel, 13 Dec 2026)", async () => {
     // Whatever the number (empty hides the footer link too), nothing outside the footer opens WhatsApp.
     const html = await renderPage("en", <p>page</p>);

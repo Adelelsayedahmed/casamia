@@ -2,11 +2,12 @@ import { act, fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import type { NavCategory } from "@/lib/catalog/navigation";
-import { navCategories } from "@/test/categories";
+import { navCategories, navPieces as pieces } from "@/test/categories";
 import { renderIn } from "@/test/intl";
 import { Header } from "./Header";
 
-// T059, Header A and menu B (homepage-design.md): the shop words follow the admin's categories.
+// T059, Header A, and menu A of 16 Dec 2026 (homepage-design.md): the shop words follow the
+// admin's categories; each room in a group's menu is shown by one whole piece.
 const links = [
   { label: "Made to measure", href: "/made-to-measure" },
   { label: "Showroom", href: "/showroom" },
@@ -30,7 +31,11 @@ describe("Header", () => {
   // Whether a page opens with a photo is read in the styles (globals.css `over-photo`), so the
   // browser tests check how it looks (e2e/listing.spec.ts); here, what the header asks for.
   it("is solid where nothing opens the page, and over a photo asks to be see-through", () => {
-    renderIn("en", <Header categories={navCategories("en")} links={links} />, "/en/coming-soon");
+    renderIn(
+      "en",
+      <Header pieces={pieces} categories={navCategories("en")} links={links} />,
+      "/en/coming-soon",
+    );
     const classes = header().className.split(" ");
     expect(classes).toEqual(expect.arrayContaining(["sticky", "top-0", "bg-paper", "text-ink"]));
     expect(classes).toEqual(
@@ -48,7 +53,11 @@ describe("Header", () => {
 
   it("sits at the top of the window over the photo when there is no top bar", () => {
     window.scrollTo(0, 0);
-    renderIn("en", <Header categories={navCategories("en")} links={links} topBar={false} />, "/en");
+    renderIn(
+      "en",
+      <Header pieces={pieces} categories={navCategories("en")} links={links} topBar={false} />,
+      "/en",
+    );
     expect(header().className).toContain("top-0");
     expect(header().className).not.toContain("top-9");
   });
@@ -63,7 +72,7 @@ describe("Header", () => {
       const { unmount } = renderIn(
         locale,
         <>
-          <Header categories={navCategories(locale)} links={links} />
+          <Header pieces={pieces} categories={navCategories(locale)} links={links} />
           <section data-photo-top={share} />
         </>,
       );
@@ -81,7 +90,7 @@ describe("Header", () => {
   );
 
   it("shows the group words in rank order, then the extra links", () => {
-    renderIn("en", <Header categories={navCategories("en")} links={links} />);
+    renderIn("en", <Header pieces={pieces} categories={navCategories("en")} links={links} />);
     const words = within(mainNav())
       .getAllByRole("link")
       .map((a) => a.textContent);
@@ -100,7 +109,7 @@ describe("Header", () => {
   it("shows a renamed or reordered category as the admin left it", () => {
     const [furniture, ...rest] = navCategories("en") as [NavCategory, ...NavCategory[]];
     const renamed = [...rest, { ...furniture, name: "Furnishings" }];
-    renderIn("en", <Header categories={renamed} links={[]} />);
+    renderIn("en", <Header pieces={pieces} categories={renamed} links={[]} />);
     const words = within(mainNav())
       .getAllByRole("link")
       .map((a) => a.textContent);
@@ -108,7 +117,7 @@ describe("Header", () => {
   });
 
   it("has Search, Account, Bag (0) and the language switch, in Arabic too", () => {
-    renderIn("ar", <Header categories={navCategories("ar")} links={[]} />);
+    renderIn("ar", <Header pieces={pieces} categories={navCategories("ar")} links={[]} />);
     for (const name of [
       "بحث",
       "حسابي",
@@ -121,9 +130,13 @@ describe("Header", () => {
     expect(screen.getByRole("button", { name: "القائمة" })).toBeTruthy();
   });
 
-  it("opens the room cards when pointing at a group with rooms, solid over a hero", () => {
+  it("shows each room by its piece when pointing at a group with rooms, solid over a hero", () => {
     window.scrollTo(0, 0);
-    renderIn("en", <Header categories={navCategories("en")} links={links} />, "/en");
+    renderIn(
+      "en",
+      <Header pieces={pieces} categories={navCategories("en")} links={links} />,
+      "/en",
+    );
     fireEvent.mouseEnter(within(mainNav()).getByText("Furniture").closest("li") as Element);
     const panel = screen.getByRole("region", { name: "Furniture: rooms" });
     expect(header().dataset.solid).toBe("true");
@@ -140,11 +153,22 @@ describe("Header", () => {
       "EntranceShoe cabinets, consoles, benches",
       "OutdoorLounge and dining",
     ]);
-    expect(panel.querySelectorAll("img")).toHaveLength(5);
-    for (const img of panel.querySelectorAll("img")) {
+    const photos = [...panel.querySelectorAll("img")];
+    expect(photos.map((img) => /p-[a-z]+/.exec(decodeURIComponent(img.src))?.[0])).toEqual([
+      "p-living",
+      "p-bedroom",
+      "p-dining",
+      "p-entrance",
+      "p-outdoor",
+    ]);
+    expect(panel.className.split(" ")).toContain("bg-tile"); // one solid tone
+    for (const img of photos) {
+      const classes = img.className.split(" ");
+      expect(img.alt).toBe(""); // the name is next to it
+      expect(classes).toEqual(expect.arrayContaining(["object-contain", "mix-blend-multiply"]));
       // The photos grow on pointing only when motion is allowed (SC-007), as everywhere else.
-      expect(img.className.split(" ")).toContain("motion-safe:group-hover:scale-[1.03]");
-      expect(img.className.split(" ")).not.toContain("group-hover:scale-[1.03]");
+      expect(classes).toContain("motion-safe:group-hover:scale-[1.03]");
+      expect(classes).not.toContain("group-hover:scale-[1.03]");
     }
     expect(
       within(mainNav()).getByRole("link", { name: "Furniture" }).getAttribute("aria-expanded"),
@@ -156,7 +180,7 @@ describe("Header", () => {
   });
 
   it("opens the room cards on the first tap on a touch screen, and follows the link on the next", () => {
-    renderIn("en", <Header categories={navCategories("en")} links={links} />);
+    renderIn("en", <Header pieces={pieces} categories={navCategories("en")} links={links} />);
     const furniture = within(mainNav()).getByRole("link", { name: "Furniture" });
     fireEvent.pointerDown(furniture, { pointerType: "touch" });
     expect(fireEvent.click(furniture)).toBe(false); // the link is not followed
@@ -166,7 +190,7 @@ describe("Header", () => {
   });
 
   it("follows the link at once for a mouse, the keyboard, or a group without rooms", () => {
-    renderIn("en", <Header categories={navCategories("en")} links={links} />);
+    renderIn("en", <Header pieces={pieces} categories={navCategories("en")} links={links} />);
     const furniture = within(mainNav()).getByRole("link", { name: "Furniture" });
     fireEvent.pointerDown(furniture, { pointerType: "mouse" });
     expect(fireEvent.click(furniture)).toBe(true);
@@ -181,7 +205,7 @@ describe("Header", () => {
   });
 
   it("opens no panel for a group without rooms or an extra link", () => {
-    renderIn("en", <Header categories={navCategories("en")} links={links} />);
+    renderIn("en", <Header pieces={pieces} categories={navCategories("en")} links={links} />);
     fireEvent.mouseEnter(within(mainNav()).getByText("Furniture").closest("li") as Element);
     fireEvent.mouseEnter(within(mainNav()).getByText("Mattresses").closest("li") as Element);
     expect(screen.queryByRole("region")).toBeNull();
@@ -197,7 +221,11 @@ describe("Header", () => {
     const user = userEvent.setup();
     renderIn(
       "ar",
-      <Header categories={navCategories("ar")} links={[{ label: "المعرض", href: "/showroom" }]} />,
+      <Header
+        pieces={pieces}
+        categories={navCategories("ar")}
+        links={[{ label: "المعرض", href: "/showroom" }]}
+      />,
     );
     const nav = screen.getByRole("navigation", { name: "القائمة الرئيسية" });
     act(() => {
@@ -205,8 +233,9 @@ describe("Header", () => {
     });
     const panel = screen.getByRole("region", { name: "الأثاث: الغرف" });
     expect(within(panel).getByRole("link", { name: "كل الأثاث" })).toBeTruthy();
-    await user.tab(); // into the panel: "All" and the room cards come next
-    expect(document.activeElement?.textContent).toBe("كل الأثاث");
+    await user.tab(); // into the panel: the rooms come next, then "All"
+    expect(document.activeElement?.textContent).toContain("المعيشة");
+    within(panel).getByRole("link", { name: "كل الأثاث" }).focus();
     expect(screen.getByRole("region")).toBeTruthy();
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("region")).toBeNull();
@@ -227,14 +256,13 @@ describe("Header", () => {
   });
 
   it.each([
-    [1, 5],
-    [3, 5],
-    [5, 5],
-    [7, 7],
+    [1, 1],
+    [3, 3],
+    [6, 6],
     [8, 8],
     [11, 8],
   ])(
-    "lays %i room cards in %i columns: Furniture's size up to 5, one line up to 8 (code review, 15 Dec 2026)",
+    "lays %i rooms in %i columns in the middle: one line up to 8 (menu A, 16 Dec 2026)",
     (count, columns) => {
       const [furniture] = navCategories("en") as [NavCategory];
       const room = furniture.children[0] as NavCategory;
@@ -242,46 +270,47 @@ describe("Header", () => {
         ...furniture,
         children: Array.from({ length: count }, (_, i) => ({ ...room, id: `r${String(i)}` })),
       };
-      renderIn("en", <Header categories={[group]} links={[]} />);
+      renderIn("en", <Header pieces={pieces} categories={[group]} links={[]} />);
       fireEvent.mouseEnter(within(mainNav()).getByText("Furniture").closest("li") as Element);
       const grid = within(screen.getByRole("region")).getByRole("list");
       expect(grid.style.getPropertyValue("--cols")).toBe(String(columns));
-      expect(grid.className).toContain("grid-cols-[repeat(var(--cols),minmax(0,1fr))]");
+      expect(grid.className.split(" ")).toEqual(
+        expect.arrayContaining([
+          "grid-cols-[repeat(var(--cols),minmax(0,320px))]",
+          "justify-center",
+        ]),
+      );
     },
   );
 
-  it("gives a small group's cards the size of the largest group's", () => {
-    const [furniture, ...rest] = navCategories("en") as [NavCategory, ...NavCategory[]];
-    const room = furniture.children[0] as NavCategory;
-    const children = [...furniture.children, { ...room, id: "sixth", handle: "sixth" }];
-    renderIn("en", <Header categories={[{ ...furniture, children }, ...rest]} links={[]} />);
-    for (const group of ["Furniture", "Decor"]) {
-      fireEvent.mouseEnter(within(mainNav()).getByText(group).closest("li") as Element);
-      const grid = within(screen.getByRole("region")).getByRole("list");
-      expect(grid.style.getPropertyValue("--cols"), group).toBe("6");
-    }
-  });
-
-  it("shows a quiet tile for a room without a photo and no caption line without a caption", () => {
-    const [furniture] = navCategories("en") as [NavCategory];
-    const bare = {
-      ...furniture,
-      children: [
-        {
-          ...furniture,
-          id: "r",
-          handle: "hall",
-          name: "Hall",
-          imageUrl: null,
-          caption: null,
-          children: [],
-        },
-      ],
+  describe("a group whose rooms have no photo of a piece", () => {
+    const openFurniture = (
+      shown: Record<string, string>,
+      change: (room: NavCategory) => NavCategory = (room) => room,
+    ) => {
+      const [furniture] = navCategories("en") as [NavCategory];
+      const group = { ...furniture, children: furniture.children.map(change) };
+      renderIn("en", <Header pieces={shown} categories={[group]} links={[]} />);
+      fireEvent.mouseEnter(within(mainNav()).getByText("Furniture").closest("li") as Element);
+      return screen.getByRole("region");
     };
-    renderIn("en", <Header categories={[bare]} links={[]} />);
-    fireEvent.mouseEnter(within(mainNav()).getByText("Furniture").closest("li") as Element);
-    const panel = screen.getByRole("region");
-    expect(panel.querySelectorAll("img")).toHaveLength(0);
-    expect(within(panel).getAllByRole("listitem")[0]?.textContent).toBe("Hall");
+
+    it("keeps the place of a room without one beside the others", () => {
+      const panel = openFurniture({ pcat_bedroom: "http://localhost:9000/static/p-bedroom.jpg" });
+      expect(panel.querySelectorAll("img")).toHaveLength(1);
+      expect(panel.querySelectorAll(".aspect-\\[3\\/2\\]")).toHaveLength(5);
+    });
+
+    it("shows the names alone when no room has one (the backend is down, or no pieces yet)", () => {
+      const panel = openFurniture({});
+      expect(panel.querySelectorAll(".aspect-\\[3\\/2\\]")).toHaveLength(0);
+      expect(within(panel).getAllByRole("listitem")).toHaveLength(5);
+      expect(within(panel).getByRole("link", { name: "All Furniture" })).toBeTruthy();
+    });
+
+    it("shows no caption line for a room without a caption", () => {
+      const panel = openFurniture({}, (room) => ({ ...room, caption: null }));
+      expect(within(panel).getAllByRole("listitem")[0]?.textContent).toBe("Living");
+    });
   });
 });

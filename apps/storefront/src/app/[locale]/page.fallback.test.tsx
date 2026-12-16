@@ -42,7 +42,7 @@ const asText = (name: string) => `>${name.replace(/&/g, "&amp;")}<`;
 // to show what the outage left out.
 const pages = { en: "", ar: "" };
 const answered = { en: "", ar: "" };
-let logged = 0;
+let logged: unknown[] = [];
 
 beforeAll(async () => {
   vi.stubEnv("SITE_URL", "https://staging.casamia.example/");
@@ -52,7 +52,7 @@ beforeAll(async () => {
   pages.en = await home("en");
   pages.ar = await home("ar");
   await home("en");
-  logged = errors.mock.calls.length;
+  logged = errors.mock.calls.map(([message]) => message as unknown);
   vi.stubGlobal("fetch", storeApi);
   // After an outage a visit does not wait for the backend: it starts the check that brings the
   // categories back, and the visits after that check show them.
@@ -93,7 +93,10 @@ describe("the homepage with the backend down", () => {
     },
   );
 
-  it("logs the failure once for the whole outage, however many pages are drawn", () => {
-    expect(logged).toBe(1);
+  // The header's menu reads the pieces too (menu A, 16 Dec 2026), so there are two lists to fail.
+  it("logs each list's failure once for the whole outage, however many pages are drawn", () => {
+    expect(logged).toHaveLength(2);
+    expect(logged).toContainEqual(expect.stringMatching(/^The categories could not be read/));
+    expect(logged).toContainEqual(expect.stringMatching(/^The catalogue could not be read/));
   });
 });

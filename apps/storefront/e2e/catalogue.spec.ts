@@ -244,8 +244,12 @@ test("with the backend stopped, the site shows its saved copy and logs the outag
     await expect(rooms.getByText(study[locale].name, { exact: true })).toBeVisible();
     expect(await sectionsOf(page)).toEqual(fullPage);
   }
-  const logged = storefront.errors().split("could not be read from the backend").length - 1;
-  expect(logged).toBe(1);
+  // The page reads two lists, the categories and (for the menus) the pieces: one line for each,
+  // however many visits.
+  for (const list of ["categories", "catalogue"]) {
+    const line = `The ${list} could not be read from the backend`;
+    expect(storefront.errors().split(line).length - 1, list).toBe(1);
+  }
 });
 
 test("with the backend stopped, a category's page shows its saved pieces (FR-050)", async ({
