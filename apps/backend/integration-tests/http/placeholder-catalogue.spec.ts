@@ -69,6 +69,7 @@ const COLLECTION_FIELDS =
 interface StoreProduct {
   handle: string;
   collection_id: string | null;
+  metadata: Record<string, unknown> | null;
   title: string;
   material: string;
   description: string;
@@ -206,8 +207,9 @@ medusaIntegrationTestRunner({
         const en = await storeProducts(publishableKey, "en-US");
         const ar = await storeProducts(publishableKey, ARABIC);
         expect(en.count).toBe(PLACEHOLDER_PRODUCTS.length);
-        for (const p of PLACEHOLDER_PRODUCTS) {
+        for (const [rank, p] of PLACEHOLDER_PRODUCTS.entries()) {
           const inEnglish = defined(en.byHandle.get(p.handle), `product "${p.handle}"`);
+          expect(inEnglish.metadata).toEqual({ rank }); // its place in the Shop order
           const inArabic = defined(ar.byHandle.get(p.handle), `product "${p.handle}" in Arabic`);
           expect([inEnglish.title, inEnglish.material, inEnglish.description]).toEqual([
             p.name.en,
@@ -263,8 +265,8 @@ medusaIntegrationTestRunner({
 
         // Tags carry their kind; sizes and their option are in Arabic too.
         const nile = defined(en.byHandle.get("nile-sofa"), "the Nile sofa");
-        expect(nile.tags.find((t) => t.value === "Green")?.metadata?.kind).toBe("colour");
-        expect(nile.tags.find((t) => t.value === "Oak")?.metadata?.kind).toBe("material");
+        expect(nile.tags.find((t) => t.value === "Black")?.metadata?.kind).toBe("colour");
+        expect(nile.tags.find((t) => t.value === "Velvet")?.metadata?.kind).toBe("material");
         const nileAr = defined(ar.byHandle.get("nile-sofa"), "the Nile sofa in Arabic");
         expect(nileAr.options.map((o) => o.title).sort()).toEqual(["المقاس", "Fabric"].sort());
         const sizeAr = defined(
@@ -272,7 +274,7 @@ medusaIntegrationTestRunner({
           "the size option in Arabic",
         );
         expect(sizeAr.values.map((v) => v.value).sort()).toEqual(["220 سم", "260 سم"]);
-        expect(nileAr.tags.map((t) => t.value)).toContain("أخضر");
+        expect(nileAr.tags.map((t) => t.value)).toContain("أسود");
 
         // The sale: its pieces at 15% off, the regular price beside it; the rest unchanged.
         for (const handle of PLACEHOLDER_SALE.handles) {
@@ -305,7 +307,9 @@ medusaIntegrationTestRunner({
             alt_ar: PLACEHOLDER_COLLECTION.photo.alt.ar,
           },
         });
-        expect(picked.category_image?.url).toMatch(/^http:\/\/localhost:9000\/static\/\d+-p-/);
+        expect(picked.category_image?.url).toMatch(
+          /^http:\/\/localhost:9000\/static\/\d+-r-picked\.jpg$/,
+        );
         expect(single(await collections(ARABIC)).title).toBe(PLACEHOLDER_COLLECTION.title.ar);
         const inCollection = [...en.byHandle.values()]
           .filter((p) => p.collection_id === picked.id)

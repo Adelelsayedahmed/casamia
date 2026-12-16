@@ -349,8 +349,14 @@ interface Shop {
 const variantTitle = (v: PlaceholderProduct["variants"][number]): string =>
   [v.size?.en, v.fabric].filter((part) => part !== null && part !== undefined).join(" / ");
 
-/** One product as the owner adds it: photo, choices, prices, tags, details and Arabic text. */
-async function addProduct(container: MedusaContainer, shop: Shop, p: PlaceholderProduct) {
+/** One product as the owner adds it: photo, choices, prices, tags, place in the Shop order (D11),
+ *  details and Arabic text. */
+async function addProduct(
+  container: MedusaContainer,
+  shop: Shop,
+  p: PlaceholderProduct,
+  rank: number,
+) {
   const file = await upload(container, p.photo.file);
   const sizeValues = [...new Set(p.variants.flatMap((v) => (v.size ? [v.size.en] : [])))];
   const fabrics = [...new Set(p.variants.flatMap((v) => (v.fabric ? [v.fabric] : [])))];
@@ -364,6 +370,7 @@ async function addProduct(container: MedusaContainer, shop: Shop, p: Placeholder
           material: p.material.en,
           description: p.description.en,
           thumbnail: file.url,
+          metadata: { rank },
           images: [{ url: file.url, metadata: { alt_en: p.photo.alt.en, alt_ar: p.photo.alt.ar } }],
           category_ids:
             p.category === null ? [] : [(shop.categories.get(p.category) as CategoryRow).id],
@@ -458,9 +465,9 @@ async function fillProducts(container: MedusaContainer, report: SeedReport, shop
   const handles = PLACEHOLDER_PRODUCTS.map((p) => p.handle);
   const existing = await container.resolve(Modules.PRODUCT).listProducts({ handle: handles });
   const have = new Set(existing.map((p) => p.handle));
-  for (const p of PLACEHOLDER_PRODUCTS) {
+  for (const [rank, p] of PLACEHOLDER_PRODUCTS.entries()) {
     if (have.has(p.handle)) continue;
-    await addProduct(container, shop, p);
+    await addProduct(container, shop, p, rank);
     report.add(`product "${p.handle}"`);
   }
 }

@@ -1,13 +1,13 @@
-// A product card on the shop pages (docs/homepage-design.md "Shop pages", card A): the first photo
-// at 4:5, the name and material line at the start, the price at the end. On sale: the sale price,
-// with the regular price struck through beneath it in grey; no badge on the photo.
+// A product card on the shop pages (docs/homepage-design.md "Shop pages", the pieces B): the piece
+// on the solid tile, its name in the serif, the material line and the price under it. On sale: the
+// sale price, with the regular price struck through beside it in grey; no badge on the photo.
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/components/ui/Link";
-import { Photo } from "@/components/ui/Photo";
 import { type CardPrice, cardPrice } from "@/lib/catalog/listing";
 import type { CatalogueProduct } from "@/lib/catalog/snapshot";
 import { formatPrice } from "@/lib/format/price";
 import { paths } from "@/lib/routes";
+import { PieceTile } from "./PieceTile";
 
 export interface CardProduct {
   handle: string;
@@ -28,10 +28,18 @@ export function toCard(product: CatalogueProduct): CardProduct {
   };
 }
 
-/** The widths a card is shown at: 4 to a row on computers, 2 on phones. */
-const SIZES = "(min-width: 1800px) 450px, (min-width: 1001px) 25vw, 50vw";
+/** The widths a tile is shown at: a third of the page on computers, half on phones. */
+const SIZES = "(min-width: 1800px) 570px, (min-width: 1001px) 33vw, 50vw";
+/** A lead piece: two thirds on computers, the whole width on phones. */
+const LEAD_SIZES = "(min-width: 1800px) 1140px, (min-width: 1001px) 66vw, 100vw";
 
-export function ProductCard({ product }: { product: CardProduct }) {
+interface Props {
+  product: CardProduct;
+  /** The wide piece that leads a group (ProductGrid). */
+  lead?: boolean;
+}
+
+export function ProductCard({ product, lead = false }: Props) {
   const t = useTranslations("shop");
   const locale = useLocale();
   const { priceEgp, regularPriceEgp, onSale } = product.price;
@@ -39,32 +47,38 @@ export function ProductCard({ product }: { product: CardProduct }) {
   const regular = formatPrice(regularPriceEgp, locale);
   return (
     <Link href={paths.product(product.handle)} className="group block">
-      <Photo
+      <PieceTile
         src={product.photo?.url ?? null}
         alt={product.photo?.alt ?? product.name}
-        sizes={SIZES}
-        className="reveal aspect-[4/5]"
+        sizes={lead ? LEAD_SIZES : SIZES}
+        // On computers a lead tile is as tall as the square ones beside it: a third of the grid,
+        // less its two gaps.
+        className={`reveal ${lead ? "aspect-[4/3] desktop:aspect-auto desktop:h-[calc((100cqw-56px)/3)]" : "aspect-square"}`}
       />
-      <span className="mt-3.5 flex flex-col gap-0.5 text-[14.5px] desktop:flex-row desktop:justify-between desktop:gap-3 large:text-base">
-        <span className="min-w-0 [overflow-wrap:anywhere]">
-          {product.name}
-          {product.materialLine !== null && (
-            <span className="block text-[13.5px] font-light large:text-[15px]">
-              {product.materialLine}
-            </span>
-          )}
+      <span
+        className={`mt-3.5 block font-serif leading-[1.1] font-light [overflow-wrap:anywhere] desktop:mt-[22px] desktop:text-[30px] large:text-[34px] ${lead ? "text-[32px]" : "text-[22px]"}`}
+      >
+        {product.name}
+      </span>
+      {product.materialLine !== null && (
+        <span className="mt-1.5 block text-[13px] text-mute desktop:mt-2 desktop:text-[14.5px] large:text-base">
+          {product.materialLine}
         </span>
+      )}
+      <span className="mt-1.5 block text-[13px] desktop:mt-[11px] desktop:text-[15px] large:text-[17px]">
         {onSale ? (
-          <span className="flex shrink-0 flex-row gap-1.5 whitespace-nowrap desktop:flex-col desktop:items-end desktop:gap-0">
+          <>
             <span className="sr-only">{t("salePrice", { price })}</span>
-            <span aria-hidden="true">{price}</span>
-            <s className="font-light text-mute">
+            <span aria-hidden="true" className="whitespace-nowrap">
+              {price}
+            </span>{" "}
+            <s className="ms-1.5 whitespace-nowrap text-mute">
               <span className="sr-only">{t("regularPrice", { price: regular })}</span>
               <span aria-hidden="true">{regular}</span>
             </s>
-          </span>
+          </>
         ) : (
-          <span className="shrink-0 whitespace-nowrap">{price}</span>
+          <span className="whitespace-nowrap">{price}</span>
         )}
       </span>
     </Link>

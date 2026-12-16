@@ -47,7 +47,7 @@ const pages = ["/shop", "/shop/living", "/collections/picked-for-you", "/sale"];
 const laptop = { width: 1440, height: 900 };
 const phone = { width: 375, height: 812 };
 
-const cards = (page: Page) => page.locator("main ul[aria-label] > li:has(img, .bg-paper2)");
+const cards = (page: Page) => page.locator("main ul[aria-label] > li:has(.bg-tile)");
 const names = (page: Page) =>
   cards(page).evaluateAll((all) => all.map((li) => li.textContent.trim()));
 
@@ -66,6 +66,17 @@ const open = async (page: Page, locale: Locale, path: string) => {
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 };
 
+/** How many pieces each row holds, for rows that repeat this pattern. */
+function rowsOf(count: number, pattern: number[]): number[] {
+  const rows: number[] = [];
+  for (let left = count, row = 0; left > 0; row++) {
+    const held = Math.min(pattern[row % pattern.length] as number, left);
+    rows.push(held);
+    left -= held;
+  }
+  return rows;
+}
+
 for (const path of pages) {
   for (const width of widths) {
     test(`${path} at ${String(width)} px`, async ({ page, siteLocale }) => {
@@ -78,12 +89,25 @@ for (const path of pages) {
       );
       expect(scroll).toBeLessThanOrEqual(0);
 
-      // Four cards to a row on computers, two on phones and tablets.
-      const tops = await cards(page).evaluateAll((all) =>
-        all.map((li) => Math.round(li.getBoundingClientRect().top)),
+      // Like a magazine: on computers a wide piece leads, as tall as the one beside it, then a row
+      // of three; on phones and tablets the lead takes the whole width, then pairs.
+      const tiles = await cards(page).evaluateAll((all) =>
+        all.map((li) => {
+          const { top, width, height } = (
+            li.querySelector(".bg-tile") as Element
+          ).getBoundingClientRect();
+          return { top, width, height };
+        }),
       );
-      const perRow = width < desktopFrom ? 2 : 4;
-      expect(tops.filter((top) => top === tops[0])).toHaveLength(Math.min(perRow, tops.length));
+      const perRow = [...Map.groupBy(tiles, ({ top }) => Math.round(top)).values()];
+      expect(perRow.map((row) => row.length)).toEqual(
+        rowsOf(tiles.length, width < desktopFrom ? [1, 2, 2] : [2, 3]),
+      );
+      const [lead, second] = tiles;
+      expect(lead?.width).toBeGreaterThan((second?.width ?? 0) * 1.8);
+      if (width >= desktopFrom) {
+        expect(Math.abs((lead?.height ?? 0) - (second?.height ?? 0))).toBeLessThan(1);
+      }
 
       const sort = page.getByRole("combobox", { name: t.sort });
       if (width < desktopFrom) {

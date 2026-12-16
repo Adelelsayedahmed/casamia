@@ -1,11 +1,11 @@
 "use client";
 // The filter row, its panel and the chosen filters (filters A, docs/homepage-design.md "Shop
-// pages"): "Filter" at the start of a thin row and "Sort: Featured" at its end; Filter opens a
-// panel from the start side with Price, Colour, Material, Size and Ready to ship, and its foot has
-// "Clear filters" and "Show {n} pieces". Chosen filters show under the row, each with its own ×.
-// On phones "Filter and sort" opens the panel full screen with the sorts first, and the row ends
-// with how many pieces are left. Every change is a new address, so Back restores the list
-// (contracts/routes.md "Listing query"); only values the page's pieces have are offered (FR-029).
+// pages"): "Filter" at the start of a quiet row, how many pieces are left, and "Sort: Featured" at
+// its end. Filter opens a panel from the start side with Price, Colour, Material, Size and Ready to
+// ship, and its foot has "Clear filters" and "Show {n} pieces". Chosen filters show under the row,
+// each with its own ×. On phones "Filter and sort" opens the panel full screen with the sorts
+// first. Every change is a new address, so Back restores the list (contracts/routes.md "Listing
+// query"); only values the page's pieces have are offered (FR-029).
 import NextLink from "next/link";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
@@ -100,8 +100,8 @@ export function Filters({ basePath, query: applied, facets, total }: Props) {
   const keepPlace = () => opener.current?.focus();
 
   return (
-    <div className="mb-6 text-[13.5px] desktop:mb-8 large:text-[15px]">
-      <div className="flex items-center justify-between gap-3 border-y border-line py-2.5">
+    <div className="mb-6 text-[13.5px] desktop:mb-[34px] desktop:text-[14px] large:text-[15.5px]">
+      <div className="flex items-baseline justify-between gap-3 desktop:grid desktop:grid-cols-[1fr_auto_1fr]">
         <button
           ref={opener}
           type="button"
@@ -109,7 +109,7 @@ export function Filters({ basePath, query: applied, facets, total }: Props) {
           onClick={() => {
             setOpen(true);
           }}
-          className="cursor-pointer"
+          className="cursor-pointer justify-self-start border-b border-current pb-[3px]"
         >
           <span className="hidden desktop:inline">
             {count === 0 ? t("filter") : t("filterCount", { count })}
@@ -118,7 +118,7 @@ export function Filters({ basePath, query: applied, facets, total }: Props) {
             {count === 0 ? t("filterAndSort") : t("filterAndSortCount", { count })}
           </span>
         </button>
-        <span role="status" className="text-mute desktop:sr-only">
+        <span role="status" className="text-mute">
           {t("pieces", { count: total })}
         </span>
         <SortSelect

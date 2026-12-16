@@ -4,6 +4,7 @@ import { describe, expect, it } from "@jest/globals";
 import { STARTING_CATEGORIES } from "../categories";
 import { PLACEHOLDER_CATEGORIES, starting } from "../placeholder-catalogue";
 import {
+  PLACEHOLDER_COLLECTION,
   PLACEHOLDER_FABRICS,
   PLACEHOLDER_PRODUCTS,
   PLACEHOLDER_SALE,
@@ -99,11 +100,12 @@ describe("placeholder catalogue", () => {
     }
   });
 
-  it("gives each category, product and fabric a photo from the folder, using each photo once", () => {
+  it("gives each category, product, fabric and the collection a photo from the folder, each used once", () => {
     const files = [
       ...PLACEHOLDER_CATEGORIES.map((p) => p.photo.file),
       ...PLACEHOLDER_PRODUCTS.map((p) => p.photo.file),
       ...PLACEHOLDER_FABRICS.map((f) => f.photo.file),
+      PLACEHOLDER_COLLECTION.photo.file,
     ];
     expect(files.sort()).toEqual(readdirSync(photos).sort());
   });

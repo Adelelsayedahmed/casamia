@@ -7,7 +7,7 @@ import type { Locale } from "@/i18n/locales";
 import type { CatalogueProduct } from "@/lib/catalog/snapshot";
 import { ProductCard, toCard } from "./ProductCard";
 
-// T039, FR-031, card A (docs/homepage-design.md "Shop pages").
+// T039, FR-031, the pieces B (docs/homepage-design.md "Shop pages").
 const piece = (locale: Locale, handle: string) =>
   storeProducts(locale)
     .filter((p) => p.handle === handle)
@@ -47,10 +47,26 @@ describe("ProductCard", () => {
     },
   );
 
+  it("shows the piece whole, its white photo background tinted to the tile's one tone", () => {
+    const { container } = card("en", "nile-sofa");
+    const classes = screen.getByRole("img").className.split(" ");
+    expect(classes).toContain("object-contain"); // never cut off
+    expect(classes).toContain("mix-blend-multiply");
+    expect(container.querySelector(".bg-tile")?.className).toContain("aspect-square");
+  });
+
+  it("gives a lead piece a wide tile, as tall as the square ones beside it on computers", () => {
+    renderIn("en", <ProductCard product={toCard(piece("en", "nile-sofa"))} lead />);
+    const img = screen.getByRole("img");
+    expect(img.parentElement?.className).toContain("aspect-[4/3]");
+    expect(img.parentElement?.className).toContain("desktop:h-[calc((100cqw-56px)/3)]");
+    expect(img.getAttribute("sizes")).toContain("66vw");
+  });
+
   it("keeps a plain tile for a piece without a photo, and no empty material line", () => {
     const { container } = card("en", "fayoum-plates");
     expect(screen.queryByRole("img")).toBeNull();
-    expect(container.querySelector(".bg-paper2")).not.toBeNull();
+    expect(container.querySelector(".bg-tile")).not.toBeNull();
     expect(screen.getByRole("link").textContent).toBe("Fayoum platesEGP 1,450");
   });
 

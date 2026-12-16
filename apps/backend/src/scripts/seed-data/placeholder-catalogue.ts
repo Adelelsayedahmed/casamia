@@ -167,7 +167,10 @@ export const PLACEHOLDER_CATEGORIES: readonly PlaceholderCategory[] = [
     caption: { en: "Mattresses, for every kind of sleep.", ar: "مراتب تناسب كل طريقة نوم." },
     photo: {
       file: "mattress.jpg",
-      alt: { en: "A bed made with white linen", ar: "سرير مفروش بملايات بيضاء من الكتان" },
+      alt: {
+        en: "Grey linen bedding against a dark green wall",
+        ar: "مفارش سرير من الكتان الرمادي أمام حائط أخضر داكن",
+      },
     },
     homeSection: "mattress_banner",
   }),

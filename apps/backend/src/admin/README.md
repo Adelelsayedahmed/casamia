@@ -76,3 +76,10 @@ this list: the regular price less the percentage, rounded to the nearest pound (
 40,792). Pieces left unticked keep their prices. Any price can still be changed by hand under the
 list's products. While the list is active, the shop shows the sale price with the regular price
 struck through, and the piece is on the Sale page.
+
+## Photos of the pieces
+
+The shop shows a product's **first** photo on one solid warm background (`docs/homepage-design.md`
+"Shop pages"). It works when that photo shows the whole piece alone on a white background, in
+landscape 3:2; photos in a room can follow as the second and later ones. On the shop's pages the
+1st, 6th, 11th… piece of the Shop order is shown wide, so a sofa, bed or table suits those places.

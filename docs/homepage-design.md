@@ -48,6 +48,7 @@ kept as it is for now (T136).
 |---|---|
 | paper (background) | `#f3efe9` |
 | paper2 (alt background) | `#ebe6de` |
+| tile (the solid background every piece stands on) | `#e9e1d5` |
 | ink (text) | `#1d1b18` |
 | mute (secondary text) | `#716b64` |
 | line (hairlines) | `#d9d2c7` |
@@ -284,15 +285,23 @@ Samples: https://claude.ai/artifact/Pi3Nrw3kpPbsbJbHeUrVUq (feature 002, task T0
     without a photo, uses the homepage hero's first photo. So no page opens with a bare title.
   - The line: a category's caption; the sale banner's title on the Sale; "Every piece, for every
     room of the home." on All pieces; none on a collection.
-- **Filters and sort: one Filter button and a panel (A)**. A thin row between hairlines: Filter at
-  the start, "Sort: Featured" at the end. Filter opens a panel from the start side with Price
+- **Filters and sort: one Filter button and a panel (A)**. A quiet row: Filter, underlined, at the
+  start, how many pieces are left in the middle, "Sort: Featured", underlined, at the end. Filter opens a panel from the start side with Price
   (from, to), Colour, Material, Size and Ready to ship, and "Clear filters" and "Show {n} pieces"
   at its foot. The chosen filters show under the row, each with its own ×, then "Clear filters".
   On phones, "Filter and sort (n)" opens one full-screen panel with the sorts first. Only values
   some piece on the page has are offered.
-- **The card: as Picked for you (A)**. Four to a row (two on phones), the first photo at 4:5, the
-  name and material line at the start, the price at the end; during a sale, the sale price with
-  the regular price struck through under it in grey. No badge on the photo.
+- **The pieces: like a magazine, on one solid background (B, Adel, 16 Dec 2026, after his review;
+  https://claude.ai/artifact/Ayect3NBQgTkV4Q3BELH6M)**. It replaced the first pick, four to a row
+  as in Picked for you, whose mixed photos and small plain text he found poor; he asked to "keep
+  the background solid". Every piece stands whole, never cut off, on one warm tone (`tile`). Pieces
+  come in groups of five: on computers a wide piece leads with one beside it, then a row of three;
+  on phones the lead takes the whole width, then pairs. The owner's Shop order says which pieces
+  lead. Under each: the name in the serif, the material line in grey, the price; during a sale, the
+  sale price with the regular price struck through beside it. No badge on the photo.
+  - The photo: the piece alone on a white background. The shop turns the white into the tone, so
+    any photo taken on white matches the rest. This is the brief for Casamia's own photoshoot: the
+    whole piece, white background, the same soft light, landscape 3:2.
 - **Show more: an outlined button (B)**. A thin line that fills as the list grows, "24 of 31
   pieces", and an outlined "Show more" button like "Book a free consultation".
 - **Empty pages (as shown)**: a centred serif line and an underlined way back: "No pieces match

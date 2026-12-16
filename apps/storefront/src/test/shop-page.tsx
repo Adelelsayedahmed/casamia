@@ -45,7 +45,7 @@ export async function drawPage(locale: Locale, page: Promise<ReactElement>) {
 export const pieceNames = (list: string) =>
   within(screen.getByRole("list", { name: list }))
     .getAllByRole("listitem")
-    .map((li) => li.querySelector("a > span:last-of-type > span")?.firstChild?.textContent);
+    .map((li) => li.querySelector(".font-serif")?.textContent);
 
 /** The words in the row under the head, each with its address. */
 export const rowLinks = (name: string) =>

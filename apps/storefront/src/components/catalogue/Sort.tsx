@@ -14,7 +14,7 @@ interface Props {
 export function SortSelect({ value, onChange }: Props) {
   const t = useTranslations("shop");
   return (
-    <label className="relative hidden items-center gap-1 desktop:flex">
+    <label className="relative hidden items-center gap-1 justify-self-end border-b border-current pb-[3px] desktop:flex">
       <span aria-hidden="true">{t("sortBy")}:</span>
       <select
         aria-label={t("sortBy")}
