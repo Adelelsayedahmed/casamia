@@ -38,7 +38,7 @@ describe("LanguageSwitch", () => {
 
   it.each([
     ["/en", "ar", "/ar"],
-    ["/en/c/living", "ar", "/ar/c/living"],
+    ["/en/shop/living", "ar", "/ar/shop/living"],
     ["/ar/coming-soon", "en", "/en/coming-soon"],
     ["/english", "ar", "/ar/english"],
   ] as const)("switches %s to %s as %s", (path, to, expected) => {

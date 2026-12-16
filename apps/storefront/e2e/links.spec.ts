@@ -71,3 +71,53 @@ test("every link reaches a page", async ({ page, siteLocale }) => {
     expect(response.status(), href).toBe(200);
   }
 });
+
+// T047, FR-040, SC-011: the shop pages' links, and the way from the homepage to every piece.
+const shopPages = ["/shop", "/shop/living", "/collections/picked-for-you", "/sale"];
+
+test("every link of the shop pages reaches a page, and none leads to /c/", async ({
+  page,
+  siteLocale,
+}) => {
+  const found = new Set<string>();
+  for (const path of shopPages) {
+    await page.goto(`/${siteLocale}${path}?price=1-900000`); // with a filter, so its links show
+    for (const href of await hrefs(page)) if (href.startsWith("/")) found.add(href);
+  }
+  expect(found.size).toBeGreaterThan(30);
+  for (const href of found) {
+    expect(href, "a link in either language").toMatch(/^\/(en|ar)(\/|$|#)/);
+    expect(href).not.toContain("/c/");
+    const response = await page.request.get(href);
+    expect(response.status(), href).toBe(200);
+  }
+});
+
+test("every piece is at most 3 clicks from the homepage", async ({ page, siteLocale }) => {
+  const shopLink = new RegExp(`^/${siteLocale}/(shop|collections|sale)([/?]|$)`);
+  const pieces = () =>
+    page
+      .locator("main ul[aria-label] > li a[href]:has(.reveal)")
+      .evaluateAll((cards) => cards.map((card) => card.textContent));
+  await page.goto(`/${siteLocale}/shop?shown=240`);
+  const all = new Set(await pieces());
+  expect(all.size).toBeGreaterThan(24);
+
+  // A piece on a page one or two clicks away is one click further.
+  const reached = new Set<string | null>();
+  const visited = new Set<string>();
+  await page.goto(`/${siteLocale}`);
+  let next = (await hrefs(page)).filter((href) => shopLink.test(href));
+  for (const clicks of [1, 2]) {
+    const found: string[] = [];
+    for (const href of new Set(next)) {
+      if (visited.has(href)) continue;
+      visited.add(href);
+      await page.goto(href);
+      for (const piece of await pieces()) reached.add(piece);
+      if (clicks === 1) found.push(...(await hrefs(page)).filter((link) => shopLink.test(link)));
+    }
+    next = found;
+  }
+  expect([...all].filter((piece) => !reached.has(piece))).toEqual([]);
+});

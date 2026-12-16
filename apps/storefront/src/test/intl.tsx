@@ -1,6 +1,10 @@
 // Renders a component the way the site does: inside next-intl's provider with the real messages,
-// at an address (Next's own pathname context, which usePathname() reads).
+// at an address (Next's own contexts, which usePathname() and useRouter() read).
 import { render } from "@testing-library/react";
+import {
+  AppRouterContext,
+  type AppRouterInstance,
+} from "next/dist/shared/lib/app-router-context.shared-runtime.js";
 import { PathnameContext } from "next/dist/shared/lib/hooks-client-context.shared-runtime.js";
 import { NextIntlClientProvider } from "next-intl";
 import type { ReactElement } from "react";
@@ -10,13 +14,23 @@ import en from "@/messages/en.json";
 
 export const messages = { en, ar };
 
-export function renderIn(locale: Locale, ui: ReactElement, pathname = `/${locale}`) {
+/** A router that does nothing but call `push`, which a test that goes somewhere gives. */
+export const testRouter = (push?: AppRouterInstance["push"]) => ({ push }) as AppRouterInstance;
+
+export function renderIn(
+  locale: Locale,
+  ui: ReactElement,
+  pathname = `/${locale}`,
+  router = testRouter(),
+) {
   return render(
-    <PathnameContext.Provider value={pathname}>
-      <NextIntlClientProvider locale={locale} messages={messages[locale]} timeZone="Africa/Cairo">
-        {ui}
-      </NextIntlClientProvider>
-    </PathnameContext.Provider>,
+    <AppRouterContext.Provider value={router}>
+      <PathnameContext.Provider value={pathname}>
+        <NextIntlClientProvider locale={locale} messages={messages[locale]} timeZone="Africa/Cairo">
+          {ui}
+        </NextIntlClientProvider>
+      </PathnameContext.Provider>
+    </AppRouterContext.Provider>,
   );
 }
 

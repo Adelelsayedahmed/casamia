@@ -35,6 +35,8 @@ export interface CatalogueProduct {
   options: {
     id: string;
     title: string;
+    /** A shared option (Fabric, D9); the product's own options, its sizes, are not. */
+    shared: boolean;
     values: { id: string; value: string; rank: number | null }[];
   }[];
   /** Only choices with a price. */
@@ -204,6 +206,7 @@ export function toCatalogueProduct(product: StoreProduct, locale: Locale): Catal
     options: product.options.map((option) => ({
       id: option.id,
       title: option.title,
+      shared: option.is_exclusive === false,
       values: option.values.map((v) => ({ id: v.id, value: v.value, rank: v.rank ?? null })),
     })),
     variants,
@@ -222,3 +225,15 @@ export const getCatalogue = cache((locale: Locale): Promise<Catalogue> => {
   shared ??= createCatalogueReader(readEnv(process.env));
   return shared.getCatalogue(locale);
 });
+
+/**
+ * The catalogue for a page that is about products (FR-050): the saved copy while the backend is
+ * down; with none, the error page ("Try again"), never an empty shop or a 404.
+ */
+export async function pageCatalogue(locale: Locale): Promise<CatalogueProduct[]> {
+  const catalogue = await getCatalogue(locale);
+  if (catalogue === "unavailable") {
+    throw new Error("The catalogue has never been read from the backend, so the page cannot draw.");
+  }
+  return catalogue;
+}

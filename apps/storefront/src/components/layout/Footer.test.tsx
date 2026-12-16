@@ -181,7 +181,7 @@ describe("Footer", () => {
     renderIn("ar", <Footer {...props("ar")} />);
     for (const link of screen.getAllByRole("link")) {
       expect(link.getAttribute("href")).toMatch(
-        /^(\/ar\/coming-soon|\/ar(#[a-z-]+)?|\/en|https:\/\/.+)$/,
+        /^(\/ar\/coming-soon|\/ar(#[a-z-]+)?|\/ar\/shop(\/[a-z-]+)?|\/ar\/sale|\/en|https:\/\/.+)$/,
       );
     }
   });

@@ -44,7 +44,7 @@ describe("PhoneMenu", () => {
     ]);
     expect(within(dialog).getByRole("button", { name: "Furniture" })).toBeTruthy();
     expect(within(dialog).getByRole("link", { name: "Mattresses" }).getAttribute("href")).toBe(
-      "/en/coming-soon",
+      "/en/shop/mattresses",
     );
     for (const name of ["اقرأ الموقع بالعربية", "Search", "Account"]) {
       expect(within(dialog).getByRole("link", { name })).toBeTruthy();

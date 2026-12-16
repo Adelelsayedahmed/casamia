@@ -64,7 +64,9 @@ describe("proxy: an address without a language", () => {
     expect(redirectTarget(request("/showroom?ref=ig", { "accept-language": "ar" }))).toBe(
       "/ar/showroom?ref=ig",
     );
-    expect(redirectTarget(request("/c/living", { cookie: "NEXT_LOCALE=en" }))).toBe("/en/c/living");
+    expect(redirectTarget(request("/shop/living", { cookie: "NEXT_LOCALE=en" }))).toBe(
+      "/en/shop/living",
+    );
   });
 });
 
@@ -98,6 +100,19 @@ describe("proxy: a supported language", () => {
     expect(cookie).toMatch(/Max-Age=31536000/i);
     expect(cookie).toMatch(/SameSite=lax/i);
     expect(cookie).toMatch(/Path=\//i);
+  });
+});
+
+describe("proxy: an address that cannot be read", () => {
+  it.each([
+    ["/en/shop/%E0%A4%A", "/en/shop/E0A4A"],
+    ["/ar/collections/100%", "/ar/collections/100"],
+  ])("sends %s to %s, an unknown page's 404, not a server error", (path, to) => {
+    expect(redirectTarget(request(path))).toBe(to);
+  });
+
+  it("leaves an address with encoded letters as it is", () => {
+    expect(redirectTarget(request("/ar/shop/%D9%83%D9%86%D8%A8"))).toBeNull();
   });
 });
 

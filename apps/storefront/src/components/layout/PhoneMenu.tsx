@@ -7,6 +7,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "@/components/ui/Link";
 import { useFocusTrap } from "@/components/ui/useFocusTrap";
+import { useStillPage } from "@/components/ui/useStillPage";
 import type { SiteLink } from "@/content/source";
 import type { NavCategory } from "@/lib/catalog/navigation";
 import { paths } from "@/lib/routes";
@@ -29,15 +30,7 @@ export function PhoneMenu({ categories, links }: Props) {
   const group = categories.find((c) => c.handle === groupHandle);
 
   useFocusTrap(dialog, open);
-
-  // Keep the page behind still while the menu covers it.
-  useEffect(() => {
-    if (!open) return;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = "";
-    };
-  }, [open]);
+  useStillPage(open);
 
   // Moving between the two screens puts focus on the new screen's first control, or back on
   // the group that was opened.

@@ -3,8 +3,8 @@
 // them up in the admin. Run it after the seed with
 // `pnpm --filter @casamia/backend placeholder-catalogue`. Safe to run any number of times: it
 // creates a missing child category and fills in an empty caption, homepage section, Arabic text
-// or photo; it adds a fabric, tag, product or the sale only when none of that name (or handle)
-// exists. Whatever is already there, made by the owner or an earlier run, is kept.
+// or photo; it adds a fabric, tag, product, the sale or the collection only when none of that
+// name (or handle) exists. Whatever is already there, made by the owner or an earlier run, is kept.
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import type {
@@ -16,6 +16,8 @@ import type {
 } from "@medusajs/framework/types";
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils";
 import {
+  batchLinkProductsToCollectionWorkflow,
+  createCollectionsWorkflow,
   createInventoryLevelsWorkflow,
   createPriceListsWorkflow,
   createProductCategoriesWorkflow,
@@ -40,6 +42,7 @@ import {
   type PlaceholderCategory,
 } from "./seed-data/placeholder-catalogue";
 import {
+  PLACEHOLDER_COLLECTION,
   PLACEHOLDER_FABRICS,
   PLACEHOLDER_PRODUCTS,
   PLACEHOLDER_SALE,
@@ -492,6 +495,36 @@ async function fillSale(container: MedusaContainer, report: SeedReport) {
   report.add(`sale "${PLACEHOLDER_SALE.title}"`);
 }
 
+/** "Picked for you" (D12) with its photo and pieces, unless a collection has its handle. */
+async function fillCollection(container: MedusaContainer, report: SeedReport) {
+  const c = PLACEHOLDER_COLLECTION;
+  const products = container.resolve(Modules.PRODUCT);
+  if ((await products.listProductCollections({ handle: c.handle })).length > 0) return;
+  const { result } = await createCollectionsWorkflow(container).run({
+    input: { collections: [{ title: c.title.en, handle: c.handle, metadata: { ...c.metadata } }] },
+  });
+  const collection = result[0] as { id: string };
+  await translate(container, "product_collection", collection.id, { title: c.title.ar });
+  const pieces = await products.listProducts({ handle: [...c.handles] });
+  await batchLinkProductsToCollectionWorkflow(container).run({
+    input: { id: collection.id, add: pieces.map((piece) => piece.id), remove: [] },
+  });
+  const file = await upload(container, c.photo.file);
+  const photo = await container
+    .resolve<CategoryMediaModuleService>(CATEGORY_MEDIA_MODULE)
+    .createCategoryImages({
+      url: file.url,
+      file_id: file.id,
+      alt_en: c.photo.alt.en,
+      alt_ar: c.photo.alt.ar,
+    });
+  await container.resolve(ContainerRegistrationKeys.LINK).create({
+    [Modules.PRODUCT]: { product_collection_id: collection.id },
+    [CATEGORY_MEDIA_MODULE]: { category_image_id: photo.id },
+  });
+  report.add(`collection "${c.handle}"`);
+}
+
 /** The store's channel and Workshop location, as the seed set them. */
 async function storeDefaults(container: MedusaContainer) {
   const { data } = await container.resolve(ContainerRegistrationKeys.QUERY).graph({
@@ -544,6 +577,7 @@ export async function runPlaceholderCatalogue(container: MedusaContainer): Promi
     tags,
   });
   await fillSale(container, report);
+  await fillCollection(container, report);
 
   const logger = container.resolve<Logger>(ContainerRegistrationKeys.LOGGER);
   if (report.created.length === 0) {

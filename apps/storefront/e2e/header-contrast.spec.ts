@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures";
+import { type Box, contrastBehind, expect, test } from "./fixtures";
 
 // The header over the hero: its white words stay readable on every hero photo. axe cannot check
 // this (it compares a fixed header with the page's paper, not the photo behind it), so this test
@@ -67,7 +67,7 @@ for (const [width, height] of screens) {
           .filter(({ box }) => box.width > 0 && box.height > 0)
           .map(({ name, box }) => ({
             name,
-            box: [box.x, box.y, box.width, box.height] as [number, number, number, number],
+            box: [box.x, box.y, box.width, box.height] as Box,
           })),
       );
       expect(words.length).toBeGreaterThan(0);
@@ -78,41 +78,10 @@ for (const [width, height] of screens) {
         }
       }, hideWords);
 
-      const ratios = await page.evaluate(
-        async ({ png, boxes }) => {
-          const img = new Image();
-          img.src = `data:image/png;base64,${png}`;
-          await img.decode();
-          const canvas = document.createElement("canvas");
-          canvas.width = img.width;
-          canvas.height = img.height;
-          const ctx = canvas.getContext("2d") as CanvasRenderingContext2D;
-          ctx.drawImage(img, 0, 0);
-          const linear = (v: number) => {
-            const c = v / 255;
-            return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-          };
-          return boxes.map(([x, y, w, h]) => {
-            const d = ctx.getImageData(
-              Math.round(x),
-              Math.round(y),
-              Math.max(1, Math.round(w)),
-              Math.max(1, Math.round(h)),
-            ).data;
-            const lums: number[] = [];
-            for (let k = 0; k < d.length; k += 4) {
-              lums.push(
-                0.2126 * linear(d[k] as number) +
-                  0.7152 * linear(d[k + 1] as number) +
-                  0.0722 * linear(d[k + 2] as number),
-              );
-            }
-            lums.sort((a, b) => a - b);
-            const light = lums[Math.floor(lums.length * 0.9)] as number;
-            return 1.05 / (light + 0.05); // white (luminance 1) against the 90th-percentile pixel
-          });
-        },
-        { png, boxes: words.map(({ box }) => box) },
+      const ratios = await contrastBehind(
+        page,
+        png,
+        words.map(({ box }) => ({ box, text: [255, 255, 255] })),
       );
       ratios.forEach((ratio, k) => {
         if (ratio < AA) {

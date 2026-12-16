@@ -26,7 +26,7 @@ describe("TopBar", () => {
     renderIn("en", <TopBar saleLine="The Winter Sale: up to 20% off" lines={lines} />);
     expect(shownLine()).toBe("The Winter Sale: up to 20% off. Shop the sale");
     expect(screen.getByRole("link", { name: "Shop the sale" }).getAttribute("href")).toBe(
-      "/en/coming-soon",
+      "/en/sale",
     );
     expect(screen.getByRole("region", { name: "Announcements" })).toBeTruthy();
   });

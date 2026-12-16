@@ -17,6 +17,7 @@ import placeholderCatalogue, {
 import { percentOff } from "../../src/lib/money";
 import { PLACEHOLDER_CATEGORIES } from "../../src/scripts/seed-data/placeholder-catalogue";
 import {
+  PLACEHOLDER_COLLECTION,
   PLACEHOLDER_FABRICS,
   PLACEHOLDER_PRODUCTS,
   PLACEHOLDER_SALE,
@@ -48,14 +49,26 @@ const PHOTOS = join(__dirname, "..", "..", "src", "scripts", "seed-data", "photo
 
 /** The storefront's snapshot fields (contracts/store-api.md); the custom size fields come with US4. */
 const PRODUCT_FIELDS = [
-  "id,handle,title,material,description,metadata",
+  "id,handle,title,material,description,metadata,collection_id",
   "*images,*categories,*tags,*options,*options.values",
   "*variants,*variants.options,+variants.inventory_quantity,*variants.calculated_price",
   "product_detail.lead_time_weeks,product_detail.delivery_class,product_detail.care_notes",
 ].join(",");
 
+interface StoreCollection {
+  id: string;
+  handle: string;
+  title: string;
+  metadata: Record<string, unknown> | null;
+  category_image: { url: string; alt_en: string; alt_ar: string } | null;
+}
+
+const COLLECTION_FIELDS =
+  "id,handle,title,metadata,category_image.url,category_image.alt_en,category_image.alt_ar";
+
 interface StoreProduct {
   handle: string;
+  collection_id: string | null;
   title: string;
   material: string;
   description: string;
@@ -186,6 +199,7 @@ medusaIntegrationTestRunner({
             'product "nile-sofa"',
             'product "fabric-swatches"',
             `sale "${PLACEHOLDER_SALE.title}"`,
+            `collection "${PLACEHOLDER_COLLECTION.handle}"`,
           ]),
         );
 
@@ -272,6 +286,31 @@ medusaIntegrationTestRunner({
         }
         const sofa = single(nile.variants.filter((v) => v.title === "220 cm / Velvet"));
         expect(sofa.calculated_price.calculated_amount).toBe(75_000);
+
+        // "Picked for you" (D12): its photo, Arabic title and pieces, as the storefront reads them.
+        const collections = async (locale: string) =>
+          (
+            await client.get<{ collections: StoreCollection[] }>(
+              `/store/collections?fields=${COLLECTION_FIELDS}&limit=100`,
+              { headers: { "x-publishable-api-key": publishableKey, "x-medusa-locale": locale } },
+            )
+          ).data.collections;
+        const picked = single(await collections("en-US"));
+        expect(picked).toMatchObject({
+          handle: PLACEHOLDER_COLLECTION.handle,
+          title: PLACEHOLDER_COLLECTION.title.en,
+          metadata: PLACEHOLDER_COLLECTION.metadata,
+          category_image: {
+            alt_en: PLACEHOLDER_COLLECTION.photo.alt.en,
+            alt_ar: PLACEHOLDER_COLLECTION.photo.alt.ar,
+          },
+        });
+        expect(picked.category_image?.url).toMatch(/^http:\/\/localhost:9000\/static\/\d+-p-/);
+        expect(single(await collections(ARABIC)).title).toBe(PLACEHOLDER_COLLECTION.title.ar);
+        const inCollection = [...en.byHandle.values()]
+          .filter((p) => p.collection_id === picked.id)
+          .map((p) => p.handle);
+        expect(inCollection.sort()).toEqual([...PLACEHOLDER_COLLECTION.handles].sort());
 
         // The fabrics, with their photos and Arabic names, as the storefront reads them.
         const fabrics = async (locale: string) =>

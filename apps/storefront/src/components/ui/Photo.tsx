@@ -12,9 +12,11 @@ interface Props {
   className?: string;
   /** CSS object-position, e.g. "50% 72%". */
   focus?: string | undefined;
+  /** The page's largest photo, at its top: loaded up front instead of when it comes into view. */
+  first?: boolean;
 }
 
-export function Photo({ src, alt, sizes, className = "", focus }: Props) {
+export function Photo({ src, alt, sizes, className = "", focus, first = false }: Props) {
   return (
     <span className={`relative block overflow-hidden bg-paper2 ${className}`}>
       {src !== null && (
@@ -23,6 +25,8 @@ export function Photo({ src, alt, sizes, className = "", focus }: Props) {
           alt={alt}
           fill
           sizes={sizes}
+          preload={first}
+          fetchPriority={first ? "high" : undefined}
           style={focus === undefined ? undefined : { objectPosition: focus }}
           className="object-cover transition-transform duration-[1.6s] ease-casamia motion-safe:group-hover:scale-[1.03]"
         />

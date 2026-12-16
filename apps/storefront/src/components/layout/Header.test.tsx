@@ -27,7 +27,7 @@ function scrollTo(y: number) {
 }
 
 describe("Header", () => {
-  it.each(["/en/coming-soon", "/en/c/living", "/en/"])(
+  it.each(["/en/coming-soon", "/en/shop/living", "/en/"])(
     "is solid on a page without a hero (%s)",
     (pathname) => {
       renderIn("en", <Header categories={navCategories("en")} links={links} />, pathname);
@@ -115,7 +115,7 @@ describe("Header", () => {
     const panel = screen.getByRole("region", { name: "Furniture: rooms" });
     expect(header().dataset.solid).toBe("true");
     expect(within(panel).getByRole("link", { name: "All Furniture" }).getAttribute("href")).toBe(
-      "/en/coming-soon",
+      "/en/shop/furniture",
     );
     const cards = within(panel)
       .getAllByRole("listitem")

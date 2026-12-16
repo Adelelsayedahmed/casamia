@@ -11,6 +11,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { type SyntheticEvent, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useFocusTrap } from "@/components/ui/useFocusTrap";
+import { useStillPage } from "@/components/ui/useStillPage";
 import { bookingDays, formatDay, formatTime, formatWeekday } from "@/lib/dates";
 import { isEmail } from "@/lib/email";
 import {
@@ -80,14 +81,7 @@ export function BookingDrawer({ place: startPlace, onClose }: Props) {
   const [request, setRequest] = useState<Request | null>(null);
 
   useFocusTrap(panel, true);
-
-  // Keep the page behind still while the drawer covers it.
-  useEffect(() => {
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = "";
-    };
-  }, []);
+  useStillPage(true);
 
   // Egypt's length is known; another country's is asked for when it is picked.
   useEffect(() => {

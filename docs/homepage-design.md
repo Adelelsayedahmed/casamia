@@ -268,6 +268,40 @@ Samples: https://claude.ai/artifact/Ly6wo42MuQBn63Hs3fhMGQ (task T119). Adel pic
     in the visitor's language (2A); the mockup had none.
   - The browser tab and a phone's home screen show a serif "C" until the logo arrives (3A).
 
+## Shop pages (Adel, 16 Dec 2026, from design samples)
+
+Samples: https://claude.ai/artifact/Pi3Nrw3kpPbsbJbHeUrVUq (feature 002, task T034). Adel picked:
+
+- **The top of a page: a photo band (B)**. A category, sub-category or collection opens with its
+  own photo (the one its homepage card and menu use) as a wide band, with the serif title and the
+  piece count over it on a soft dark shade. Under it, the sub-categories that hold published pieces
+  as a row of small words, "All" first and underlined, each opening that sub-category's own page.
+  One without a photo gets the plain title and count. All pieces shows the homepage hero's first
+  photo and the Sale the sale banner's first photo (option A); with none set, the plain title. All
+  pieces' row lists the groups.
+- **Filters and sort: one Filter button and a panel (A)**. A thin row between hairlines: Filter at
+  the start, "Sort: Featured" at the end. Filter opens a panel from the start side with Price
+  (from, to), Colour, Material, Size and Ready to ship, and "Clear filters" and "Show {n} pieces"
+  at its foot. The chosen filters show under the row, each with its own ×, then "Clear filters".
+  On phones, "Filter and sort (n)" opens one full-screen panel with the sorts first. Only values
+  some piece on the page has are offered.
+- **The card: as Picked for you (A)**. Four to a row (two on phones), the first photo at 4:5, the
+  name and material line at the start, the price at the end; during a sale, the sale price with
+  the regular price struck through under it in grey. No badge on the photo.
+- **Show more: an outlined button (B)**. A thin line that fills as the list grows, "24 of 31
+  pieces", and an outlined "Show more" button like "Book a free consultation".
+- **Empty pages (as shown)**: a centred serif line and an underlined way back: "No pieces match
+  these filters." with "Clear filters"; "Nothing here yet." or "No pieces are on sale right now."
+  with "Shop all pieces".
+
+Where the built pages go beyond the samples:
+
+- The band's shade is a little deeper behind the words than in the sample, so the title and the
+  count stay readable over any photo, a white one included (measured in `e2e/listing.spec.ts`).
+- The band cuts a category's or collection's photo low (80% down), where the furniture stands; a
+  tall photo gives only a thin slice. The hero's and the sale banner's photos keep their own focus.
+- A price is applied on Enter or on leaving the field, with no extra button; Arabic digits work.
+
 ## Booking drawer
 
 Opens from the right on any "Book a free consultation" link. Title "Book a free consultation",
@@ -284,5 +318,5 @@ the admin.
 ## Open design items
 
 - Eastern/Arab models in designer and showroom photos: revisit with the real photoshoot.
-- Product page, category page, cart and checkout are not designed yet; they must follow these
-  rules.
+- Product page, cart and checkout are not designed yet; they must follow these rules. The shop
+  pages are designed (above).

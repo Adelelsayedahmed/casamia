@@ -308,6 +308,6 @@ test.describe("header on a touch screen held sideways", () => {
     await expect(panel).toBeVisible();
     expect(new URL(page.url()).pathname).toBe(`/${siteLocale}`);
     await furniture.tap();
-    await expect(page).toHaveURL(new RegExp(`/${siteLocale}/coming-soon$`));
+    await expect(page).toHaveURL(new RegExp(`/${siteLocale}/shop/furniture$`));
   });
 });

@@ -77,6 +77,13 @@
 [dir="rtl"] .drawer-in {
   --drawer-from: -100%;
 }
+/* The shop pages' filter panel comes from the start side instead (filters A). */
+.drawer-in-start {
+  --drawer-from: -100%;
+}
+[dir="rtl"] .drawer-in-start {
+  --drawer-from: 100%;
+}
 
 /* A quote in the marks of its own language (the designer's quote, reviews). */
 .quoted {
@@ -108,6 +115,19 @@
     rgb(18 14 10 / 0.5) 55%,
     rgb(18 14 10 / 0.42) 72%,
     rgb(18 14 10 / 0)
+  );
+}
+
+/* The photo band at the top of a shop page (head B): a soft dark shade under the title and the
+   piece count, deep enough for both to stay readable over a white photo (3:1 for the large title,
+   4.5:1 for the small count), gone before the top of the photo. */
+.band-shade {
+  background: linear-gradient(
+    0deg,
+    rgb(20 18 15 / 0.67),
+    rgb(20 18 15 / 0.63) 20%,
+    rgb(20 18 15 / 0.47) 36%,
+    rgb(20 18 15 / 0) 76%
   );
 }
 

@@ -65,3 +65,7 @@ only new texts are the labels of the four back office panels, which live in thei
 
 | Section | Item | Admin or code | Notes | Decided |
 |---|---|---|---|---|
+| Shop pages | Page titles (All pieces, Sale), "All", "{n} pieces", Filter and "Filter and sort", the sorts (Featured, Newest, Price, low to high, Price, high to low), the filter names (Price with From and To, Colour, Material, Size, Ready to ship), "Show {n} pieces", "Clear filters", "Show more", "{shown} of {total} pieces", the empty messages, the sale price read aloud, the search engine line | Code | In `messages/*.json` (option A, Adel, 16 Dec 2026, https://claude.ai/artifact/Pi3Nrw3kpPbsbJbHeUrVUq#texts). The Sale page is titled Sale. Arabic drafted for his review | 2026-12-16 |
+| Shop pages | Category, sub-category and collection titles; the colour, material and size values in the filters | Admin | The names the owner writes for categories, collections, tags (data-model D10) and sizes; Arabic from the translation editor, the English shown when it is empty | 2026-12-16 |
+| Shop pages | The photo band | Admin | A category's or collection's own photo (the photo panel). All pieces shows the hero's first photo and the Sale the sale banner's first photo, from the homepage content (option A, Adel, 16 Dec 2026); with none, the plain title | 2026-12-16 |
+| Back office | Labels of the Shop order page and the "% off" panel | Code | In their code, like PR 1's panels (`apps/backend/src/admin/README.md`) | 2026-12-16 |

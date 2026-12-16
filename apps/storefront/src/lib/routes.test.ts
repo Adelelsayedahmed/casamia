@@ -2,11 +2,18 @@ import { describe, expect, it } from "vitest";
 import { localHref, paths } from "./routes.ts";
 
 // FR-026, contracts/routes.md: built pages link to themselves; every other page links to the
-// branded "coming soon" page, so no link is dead.
+// branded "coming soon" page, so no link is dead. Feature 002 builds the shop, category,
+// collection and sale pages; `/c/` is retired (FR-040).
 describe("localHref", () => {
   it.each(["en", "ar"] as const)("links built pages to themselves in %s", (locale) => {
     expect(localHref(paths.home, locale)).toBe(`/${locale}`);
     expect(localHref(paths.comingSoon, locale)).toBe(`/${locale}/coming-soon`);
+    expect(localHref(paths.shop, locale)).toBe(`/${locale}/shop`);
+    expect(localHref(paths.sale, locale)).toBe(`/${locale}/sale`);
+    expect(localHref(paths.category("living"), locale)).toBe(`/${locale}/shop/living`);
+    expect(localHref(paths.collection("picked-for-you"), locale)).toBe(
+      `/${locale}/collections/picked-for-you`,
+    );
   });
 
   it("keeps a section anchor on a built page", () => {
@@ -15,7 +22,7 @@ describe("localHref", () => {
   });
 
   it.each([
-    paths.category("living"),
+    paths.product("nile-sofa"),
     paths.search,
     paths.account,
     paths.bag,
@@ -23,9 +30,11 @@ describe("localHref", () => {
     paths.terms,
     "/showroom",
     "/made-to-measure",
-    "/sale",
     "/help/delivery",
     "/showroom#hours",
+    "/shop/living/sofas",
+    "/collections/",
+    "/c/living",
   ])("sends %s, not built yet, to the coming-soon page", (path) => {
     expect(localHref(path, "en")).toBe("/en/coming-soon");
     expect(localHref(path, "ar")).toBe("/ar/coming-soon");
@@ -42,7 +51,9 @@ describe("localHref", () => {
     },
   );
 
-  it("builds category paths from handles", () => {
-    expect(paths.category("living")).toBe("/c/living");
+  it("builds shop paths from handles, never under /c/", () => {
+    expect(paths.category("living")).toBe("/shop/living");
+    expect(paths.collection("picked-for-you")).toBe("/collections/picked-for-you");
+    expect(paths.product("nile-sofa")).toBe("/products/nile-sofa");
   });
 });

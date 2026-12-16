@@ -1,0 +1,108 @@
+import { cleanup, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  alternatesOf,
+  drawPage,
+  isNotFound,
+  pageProps,
+  pieceNames,
+  rowLinks,
+  startAgain,
+  useTestShop,
+} from "@/test/shop-page";
+import CategoryPage, { generateMetadata } from "./page";
+
+// T040, FR-025, FR-049, FR-050: a category's page.
+useTestShop();
+
+describe("a category's page", () => {
+  it.each([
+    ["en", "Living", "In Living", "A living room in soft daylight", "Bookcases"],
+    ["ar", "المعيشة", "في المعيشة", "غرفة معيشة في ضوء النهار الهادئ", "المكتبات"],
+  ] as const)(
+    "shows its pieces and its sub-categories', its photo and the row of sub-categories (%s)",
+    async (locale, name, row, alt, sub) => {
+      await drawPage(locale, CategoryPage(pageProps(locale, "living")));
+      expect(screen.getByRole("heading", { level: 1, name })).toBeTruthy();
+      expect(pieceNames(name)).toHaveLength(3);
+      expect(screen.getByRole("img", { name: alt })).toBeTruthy();
+      expect(rowLinks(row).slice(1)).toEqual([[sub, `/${locale}/shop/bookcases`]]);
+    },
+  );
+
+  it("keeps its filters and its way to clear them on its own address", async () => {
+    await drawPage(
+      "en",
+      CategoryPage(pageProps("en", "living", { colour: "ptag_green", price: "-1000" })),
+    );
+    expect(
+      screen.getAllByRole("link", { name: "Clear filters" }).map((a) => a.getAttribute("href")),
+    ).toEqual(["/en/shop/living", "/en/shop/living"]);
+  });
+
+  it("has the plain title for a group without a photo, and only rooms with pieces", async () => {
+    await drawPage("en", CategoryPage(pageProps("en", "furniture")));
+    expect(screen.queryByRole("img", { name: "Furniture" })).toBeNull();
+    expect(rowLinks("In Furniture")).toEqual([
+      ["All", "/en/shop/furniture"],
+      ["Living", "/en/shop/living"],
+    ]);
+  });
+
+  it("says so when it has no pieces, with a way to all of them", async () => {
+    await drawPage("en", CategoryPage(pageProps("en", "bedroom")));
+    expect(screen.getByText("Nothing here yet.")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Shop all pieces" }).getAttribute("href")).toBe(
+      "/en/shop",
+    );
+    expect(screen.queryByRole("navigation")).toBeNull();
+  });
+
+  it("has its own title, its caption or a line of its own, and links in both languages", async () => {
+    expect(await generateMetadata(pageProps("en", "living"))).toEqual({
+      title: "Living",
+      description: "Sofas, armchairs, TV units, bookcases",
+      alternates: alternatesOf("en", "/shop/living"),
+    });
+    expect(await generateMetadata(pageProps("ar", "furniture"))).toEqual({
+      title: "الأثاث",
+      description: "الأثاث من كازاميا، مصنوعة في ورشتنا ونوصّلها إلى أي مكان في مصر.",
+      alternates: alternatesOf("ar", "/shop/furniture"),
+    });
+  });
+
+  it("is a 404 for a category the backend does not show: unknown or inactive", async () => {
+    await expect(CategoryPage(pageProps("en", "garage"))).rejects.toSatisfy(isNotFound);
+    expect(await generateMetadata(pageProps("en", "garage"))).toEqual({});
+  });
+});
+
+describe("a category's page while the backend is down (FR-050)", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+  const down = () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    vi.stubGlobal("fetch", () => Promise.reject(new TypeError("fetch failed")));
+  };
+
+  it("shows its last saved copy", async () => {
+    await drawPage("en", CategoryPage(pageProps("en", "living")));
+    const before = pieceNames("Living");
+    cleanup();
+    down();
+    // An hour later the copy is old, so the backend is asked, and does not answer.
+    vi.useFakeTimers({ now: Date.now() + 3_600_000, toFake: ["Date"] });
+    await drawPage("en", CategoryPage(pageProps("en", "living")));
+    expect(console.error).toHaveBeenCalled();
+    expect(pieceNames("Living")).toEqual(before);
+  });
+
+  it("is the error page, not a 404 or an empty shop, with no copy at all", async () => {
+    await startAgain();
+    down();
+    const { default: Page } = await import("./page");
+    await expect(Page(pageProps("en", "living"))).rejects.toThrow(/never been read/);
+  });
+});

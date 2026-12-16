@@ -18,6 +18,9 @@ address and `hreflang` links (FR-049).
 | `/{locale}/recent?ids=` | route handler, JSON cards for recently viewed (research R14); not a page, `noindex`, ids not in the snapshot dropped | – |
 | `/sitemap.xml`, `/en/sitemap.xml`, `/ar/sitemap.xml` | sitemap index and one sitemap per language (research R13) | – |
 
+An address that cannot be read (a garbled `%` in a link) goes to the same address without its `%`,
+which is the 404 (`src/proxy.ts`); Next.js itself answers such a page with a bare server error.
+
 `/c/{handle}` is retired: category links become `/{locale}/shop/{handle}` (FR-040). Nothing has
 launched, so there are no redirects. `paths.category` in `src/lib/routes.ts` changes, and the new
 pages join its built list, so the header's Search and Sale and the homepage's "Shop all" stop
@@ -34,7 +37,9 @@ leading to "coming soon".
 | `ready` | `1` = ready to ship only | none |
 | `shown` | how many products are shown: 24, 48, 72… ("Show more" adds 24) | 24 |
 
-Unknown or malformed values are ignored, never an error. Filters combine with AND across kinds and
+Unknown or malformed values are ignored, never an error. Only size values that hold a number are
+offered ("One size" is not a size to filter by). The price sorted, filtered and shown on a card is
+the product's cheapest choice. Filters combine with AND across kinds and
 OR within a kind. A filter value no listed product has is not offered (FR-029). The address keeps
 all of them, so Back and shared links give the same list.
 
