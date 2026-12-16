@@ -93,16 +93,6 @@ export const homeContentSchema = z.object({
       endDate: day.nullable(),
     })
     .nullable(),
-  pickedForYou: z.array(
-    z.object({
-      name: localizedSchema,
-      material: localizedSchema,
-      /** Whole Egyptian pounds; formatted only by lib/format/price.ts (FR-019). */
-      priceEgp: z.number().int().min(0),
-      image: imageSchema,
-      href,
-    }),
-  ),
   /** The made-to-measure banner (FR-032): one photo, one line ("\n" splits it in two). */
   madeToMeasure: z.object({ image: imageSchema, line: localizedSchema }),
   /** The designer spread (FR-032): photo, quote, who says it, and a short text. */

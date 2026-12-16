@@ -67,8 +67,8 @@ export const PLACEHOLDER_CATEGORIES: readonly PlaceholderCategory[] = [
     photo: {
       file: "r-living.jpg",
       alt: {
-        en: "A cream sofa against a wood wall in evening sun",
-        ar: "كنبة كريمي أمام حائط خشبي في شمس العصر",
+        en: "A grey velvet sofa and ochre armchairs in a warm wood-lined room",
+        ar: "كنبة قطيفة رمادية وفوتيهات بلون المغرة في غرفة دافئة مكسوة بالخشب",
       },
     },
     homeSection: "rooms",
@@ -83,8 +83,8 @@ export const PLACEHOLDER_CATEGORIES: readonly PlaceholderCategory[] = [
       photo: {
         file: "r-storage.jpg",
         alt: {
-          en: "A pale oak sideboard with dried flowers",
-          ar: "بوفيه من البلوط الفاتح عليه زهور مجففة",
+          en: "Dark glass-front cabinets lit from inside, by a tall window",
+          ar: "دواليب داكنة بأبواب زجاجية مضاءة من الداخل بجوار نافذة عالية",
         },
       },
       // Not one of the homepage's Rooms; its own categories are in the homepage's Storage.
@@ -112,7 +112,10 @@ export const PLACEHOLDER_CATEGORIES: readonly PlaceholderCategory[] = [
     caption: { en: "Beds, wardrobes, side tables", ar: "سراير، دواليب، كومودينو" },
     photo: {
       file: "r-bedroom.jpg",
-      alt: { en: "A calm bedroom with an upholstered bed", ar: "غرفة نوم هادئة بسرير منجّد" },
+      alt: {
+        en: "A wide upholstered bed between two glowing lamps",
+        ar: "سرير منجّد عريض بين أباجورتين مضاءتين",
+      },
     },
     homeSection: "rooms",
   }),
@@ -121,8 +124,8 @@ export const PLACEHOLDER_CATEGORIES: readonly PlaceholderCategory[] = [
     photo: {
       file: "r-dining.jpg",
       alt: {
-        en: "A wooden dining table by tall windows",
-        ar: "ترابيزة سفرة خشبية بجوار نوافذ عالية",
+        en: "A pale stone dining table with brown leather chairs",
+        ar: "ترابيزة سفرة من الحجر الفاتح وكراسي من الجلد البني",
       },
     },
     homeSection: "rooms",
@@ -132,8 +135,8 @@ export const PLACEHOLDER_CATEGORIES: readonly PlaceholderCategory[] = [
     photo: {
       file: "c-entrance.jpg",
       alt: {
-        en: "A bright entrance with a round mirror over a slim console",
-        ar: "مدخل مضيء بمرآة دائرية فوق كونسول رفيع",
+        en: "A dark console with a lamp against a wood wall",
+        ar: "كونسول داكن عليه أباجورة أمام حائط خشبي",
       },
     },
     homeSection: "rooms",
@@ -159,7 +162,10 @@ export const PLACEHOLDER_CATEGORIES: readonly PlaceholderCategory[] = [
     caption: { en: "Lounge and dining", ar: "جلسات وسفرة خارجية" },
     photo: {
       file: "room-outdoor.jpg",
-      alt: { en: "An outdoor sofa behind wooden slats", ar: "كنبة خارجية خلف ألواح خشبية" },
+      alt: {
+        en: "Teak sofas and armchairs on a terrace above the sea",
+        ar: "كنب وفوتيهات من التيك على تراس يطل على البحر",
+      },
     },
     homeSection: "rooms",
   }),
@@ -168,8 +174,8 @@ export const PLACEHOLDER_CATEGORIES: readonly PlaceholderCategory[] = [
     photo: {
       file: "mattress.jpg",
       alt: {
-        en: "Grey linen bedding against a dark green wall",
-        ar: "مفارش سرير من الكتان الرمادي أمام حائط أخضر داكن",
+        en: "A bed made with a sand quilt and two pillows in soft light",
+        ar: "سرير مفروش بلحاف رملي ومخدتين في ضوء هادئ",
       },
     },
     homeSection: "mattress_banner",

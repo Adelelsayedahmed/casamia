@@ -53,9 +53,7 @@ function documentedOrder(): string[] {
     "sale banner": "sale",
     Rooms: "rooms",
     "Mattresses banner": "mattress_banner",
-    Storage: "storage",
-    "For the table": "table",
-    "Textiles & Decor": "textiles_decor",
+    "For every corner of the home": "corners",
     "Picked for you": "picked",
     "Made to measure": "made_to_measure",
     "designer spread": "designer",
@@ -65,6 +63,9 @@ function documentedOrder(): string[] {
   return line.split(", ").flatMap((name) => (name in keys ? [keys[name] as string] : []));
 }
 
+/** One section's part of the page. */
+const section = (html: string, key: string) =>
+  new RegExp(`data-section="${key}"[\\s\\S]*?</section>`).exec(html)?.[0] ?? "";
 const sections = (html: string) => [...html.matchAll(/data-section="([^"]+)"/g)].map((m) => m[1]);
 
 describe("homepage", () => {
@@ -75,9 +76,7 @@ describe("homepage", () => {
       "sale",
       "rooms",
       "mattress_banner",
-      "storage",
-      "table",
-      "textiles_decor",
+      "corners",
       "picked",
       "made_to_measure",
       "designer",
@@ -91,17 +90,25 @@ describe("homepage", () => {
   it.each(["en", "ar"] as const)("describes every photo (alt text) in %s", async (locale) => {
     const html = await home(locale);
     const images = html.match(/<img [^>]*>/g) ?? [];
-    expect(images.length).toBeGreaterThanOrEqual(4 + 3 + 4 + 1 + 2 + 3 + 2 + 4);
+    // Hero, sale, Rooms, Mattresses, the band (two test categories have pieces with photos), picked,
+    // made to measure, the designer and the showroom.
+    expect(images.length).toBeGreaterThanOrEqual(4 + 3 + 5 + 1 + 1 + 1 + 3);
+    const band = section(html, "corners");
     for (const img of images) {
       const alt = /alt="([^"]*)"/.exec(img)?.[1] ?? "";
+      // In the band the category's name is written right under its piece.
+      if (band.includes(img)) {
+        expect(alt, img).toBe("");
+        continue;
+      }
       expect(alt.trim(), img).not.toBe("");
       if (locale === "ar") expect(alt, img).toMatch(/[؀-ۿ]/);
     }
   });
 
   it.each([
-    ["en", "Made by hand,", "Rooms", "All Furniture", "EGP 48,000", "Shop Mattresses"],
-    ["ar", "مصنوع يدويًا،", "الغرف", "كل الأثاث", "48,000 ج.م", "تسوّق المراتب"],
+    ["en", "Made by hand,", "Rooms", "All Furniture", "EGP 68,000", "Shop Mattresses"],
+    ["ar", "مصنوع يدويًا،", "الغرف", "كل الأثاث", "68,000 ج.م", "تسوّق المراتب"],
   ] as const)(
     "has its headings, links and prices in %s",
     async (locale, line, rooms, all, price, mattresses) => {
@@ -133,11 +140,33 @@ describe("homepage", () => {
     expect(html).toContain("The Winter Sale: up to 20% off"); // the top bar's sale line
   });
 
-  it("links the Textiles & Decor head row to the whole shop (its cards share no category)", async () => {
-    const html = await home("en");
-    const section = /data-section="textiles_decor"[\s\S]*?<\/section>/.exec(html)?.[0] ?? "";
-    expect(section).toContain(">Shop all</a>");
+  it("gathers the Storage, table, textiles and decor categories in one band, in that order", async () => {
+    const band = section(await home("en"), "corners");
+    const links = [...band.matchAll(/href="\/en\/shop\/([^"]+)"/g)].map((m) => m[1]);
+    expect(links).toEqual([
+      "bookcases",
+      "shoe-cabinets",
+      "dinnerware",
+      "serveware",
+      "glassware",
+      "textiles",
+      "decor",
+    ]);
+    expect(band).toContain("siwa-bookcase.jpg"); // its first piece
   });
+
+  it.each([
+    ["en", "View all"],
+    ["ar", "عرض الكل"],
+  ] as const)(
+    "shows the marked collection's pieces, with a link to it, in Picked for you (FR-031, %s)",
+    async (locale, viewAll) => {
+      const picked = section(await home(locale), "picked");
+      // The test shop's collection holds one piece, the Nile sofa.
+      expect(picked).toContain(locale === "en" ? ">Nile sofa<" : ">كنبة النيل<");
+      expect(picked).toContain(`href="/${locale}/collections/picked-for-you">${viewAll}</a>`);
+    },
+  );
 
   it("is drawn for each visit, so no copy drawn before the sale ended is shown after (FR-029)", async () => {
     connection.mockClear();

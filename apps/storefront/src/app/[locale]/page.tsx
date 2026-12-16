@@ -1,23 +1,26 @@
-// The homepage (FR-027 to FR-036): hero, sale banner, Rooms, the Mattresses banner, Storage, For
-// the table, Textiles & Decor and Picked for you (docs/homepage-design.md "Homepage part 1"), then
-// Made to measure, the designer, the showroom and reviews, just before the footer ("Homepage
+// The homepage (FR-027 to FR-036): hero, sale banner, Rooms, the Mattresses banner, every corner of
+// the home (the Storage, table, textiles and decor categories) and Picked for you
+// (docs/homepage-design.md "Homepage part 1"), then Made to measure, the designer, the showroom and reviews, just before the footer ("Homepage
 // part 2"), in Adel's order.
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { connection } from "next/server";
-import { CardSection } from "@/components/home/CardSection";
+import { toCard } from "@/components/catalogue/ProductCard";
 import { DesignerSpread } from "@/components/home/DesignerSpread";
 import { FeatureBanner } from "@/components/home/FeatureBanner";
 import { Hero } from "@/components/home/Hero";
 import { MadeToMeasure } from "@/components/home/MadeToMeasure";
 import { PickedForYou } from "@/components/home/PickedForYou";
+import { PieceBand } from "@/components/home/PieceBand";
 import { Reviews } from "@/components/home/Reviews";
+import { RoomRail } from "@/components/home/RoomRail";
 import { SaleBanner } from "@/components/home/SaleBanner";
 import { Showroom } from "@/components/home/Showroom";
 import { contentSource, currentSale, pick, pickPhoto } from "@/content/source";
-import type { HomeSection } from "@/content/sections";
 import { pageLocale } from "@/i18n/segment";
-import { getNavCategories, sectionCards } from "@/lib/catalog/navigation";
+import { firstPieces, pickedForYou } from "@/lib/catalog/listing";
+import { getNavCategories, getNavCollections, sectionCards } from "@/lib/catalog/navigation";
+import { getCatalogue } from "@/lib/catalog/snapshot";
 import { formatDay } from "@/lib/dates";
 import { paths } from "@/lib/routes";
 import { alternates } from "@/lib/seo";
@@ -37,27 +40,22 @@ export default async function HomePage({ params }: Props) {
   // an ended sale is gone from 00:00 the next day, Egypt time (FR-029), never served from a copy
   // drawn before.
   await connection();
-  const [home, site, tree, t, header] = await Promise.all([
+  const [home, site, tree, collections, catalogue, t, header] = await Promise.all([
     contentSource.getHomeContent(),
     contentSource.getSiteContent(),
     getNavCategories(locale),
+    getNavCollections(locale),
+    getCatalogue(locale),
     getTranslations({ locale, namespace: "home" }),
     getTranslations({ locale, namespace: "header" }),
   ]);
   const sale = currentSale(home, new Date());
 
-  /** A card section's cards, and its head link: their shared category, or the whole shop. */
-  const cardsFor = (section: HomeSection, title: string) => {
-    const { cards, parent } = sectionCards(tree, section);
-    const link =
-      parent === null
-        ? { label: t("shopAll"), href: paths.shop }
-        : {
-            label: section === "rooms" ? header("all", { group: parent.name }) : t("shopAll"),
-            href: paths.category(parent.handle),
-          };
-    return { section, title, cards, link };
-  };
+  const rooms = sectionCards(tree, "rooms");
+  const corners = (["storage", "table", "textiles_decor"] as const).flatMap(
+    (section) => sectionCards(tree, section).cards,
+  );
+  const picked = pickedForYou(collections, catalogue);
 
   return (
     <>
@@ -78,23 +76,30 @@ export default async function HomePage({ params }: Props) {
           until={sale.endDate && t("until", { date: formatDay(sale.endDate, locale) })}
         />
       )}
-      <CardSection layout="rooms" {...cardsFor("rooms", t("rooms"))} />
+      <RoomRail
+        title={t("rooms")}
+        // The group the rooms share, or the whole shop.
+        link={
+          rooms.parent === null
+            ? { label: t("shopAll"), href: paths.shop }
+            : {
+                label: header("all", { group: rooms.parent.name }),
+                href: paths.category(rooms.parent.handle),
+              }
+        }
+        rooms={rooms.cards}
+      />
       {/* One banner for each category the admin marks for it (the Mattresses banner). */}
       {sectionCards(tree, "mattress_banner").cards.map((category) => (
         <FeatureBanner key={category.id} category={category} />
       ))}
-      <CardSection layout="large" {...cardsFor("storage", t("storage"))} />
-      <CardSection layout="mosaic" {...cardsFor("table", t("table"))} />
-      <CardSection layout="large" {...cardsFor("textiles_decor", t("textilesDecor"))} />
-      <PickedForYou
-        products={home.pickedForYou.map((product) => ({
-          name: pick(product.name, locale),
-          material: pick(product.material, locale),
-          priceEgp: product.priceEgp,
-          image: pickPhoto(product.image, locale),
-          href: product.href,
-        }))}
-      />
+      <PieceBand categories={corners} pieces={firstPieces(corners, catalogue)} />
+      {picked !== null && (
+        <PickedForYou
+          products={picked.pieces.map(toCard)}
+          href={paths.collection(picked.collection.handle)}
+        />
+      )}
       <MadeToMeasure
         image={pickPhoto(home.madeToMeasure.image, locale)}
         line={pick(home.madeToMeasure.line, locale)}

@@ -14,9 +14,9 @@ All are placeholders, replaced by Casamia's own photoshoot before launch.
 | Photo | Used in | Source |
 |---|---|---|
 | `v4-living.jpg` | mockup only; was Living until 16 Dec 2026 (`r-living.jpg` now) | mockup, source not recorded |
-| `r-bedroom.jpg` | backend `seed-data/photos/`: Bedroom (Rooms, menus) | mockup, source not recorded |
-| `r-dining.jpg` | backend `seed-data/photos/`: Dining (Rooms, menus) | mockup, source not recorded |
-| `room-outdoor.jpg` | backend `seed-data/photos/`: Outdoor (Rooms, menus) | mockup, source not recorded |
+| `r-bedroom.jpg` | mockup only; was Bedroom until 16 Dec 2026 | mockup, source not recorded |
+| `r-dining.jpg` | mockup only; was Dining until 16 Dec 2026 | mockup, source not recorded |
+| `room-outdoor.jpg` | mockup only; was Outdoor until 16 Dec 2026 | mockup, source not recorded |
 | `pk-3.jpg` | backend `seed-data/photos/`: Bookcases (Storage, menus) | mockup, source not recorded |
 | `v5-living.jpg` | storefront `public/img/`: Hero slide 1, booking drawer: In your home | mockup, source not recorded |
 | `v4-hero1.jpg` | storefront `public/img/`: Hero slide 2 | mockup, source not recorded |
@@ -28,10 +28,6 @@ All are placeholders, replaced by Casamia's own photoshoot before launch.
 | `st-shoe.jpg` | backend `seed-data/photos/`: Shoe cabinets (Storage, menus) | mockup, source not recorded |
 | `pr-throw.jpg` | backend `seed-data/photos/`: Textiles (Textiles & Decor, menus) | mockup, source not recorded |
 | `t-decor.jpg` | backend `seed-data/photos/`: Decor (Textiles & Decor, menus) | mockup, source not recorded |
-| `sig-sofa.jpg` | storefront `public/img/`: Picked for you: Nile sofa | mockup, source not recorded |
-| `pr-armchair.jpg` | storefront `public/img/`: Picked for you: Zamalek lounge chair | mockup, source not recorded |
-| `p-bed.jpg` | storefront `public/img/`: Picked for you: Maadi bed | mockup, source not recorded |
-| `pr-chair.jpg` | storefront `public/img/`: Picked for you: Heliopolis chair | mockup, source not recorded |
 | `workshop.jpg` | storefront `public/img/`: Made to measure (only 1000 px wide: soft on big screens) | mockup, source not recorded |
 | `s-studio.jpg` | storefront `public/img/`: Designer spread | mockup, source not recorded |
 | `so-editorial.jpg` | storefront `public/img/`: Showroom | mockup, source not recorded |
@@ -44,7 +40,6 @@ Real photographs from Unsplash, free under the Unsplash License, downloaded at 1
 
 | Photo | Used in | Source |
 |---|---|---|
-| `mattress.jpg` | backend `seed-data/photos/`: Mattresses (its page, Mattresses banner); changed on 16 Dec 2026 | https://unsplash.com/photos/a-black-and-white-photo-of-a-bed-in-a-dark-room-Qt_nsjkcmxc |
 | `t-dinner.jpg` | backend `seed-data/photos/`: Dinnerware (For the table) | https://unsplash.com/photos/plates-and-bowls-on-rack-LGCCSuoB8yM |
 | `t-serve.jpg` | backend `seed-data/photos/`: Serveware (For the table) | https://unsplash.com/photos/five-round-white-ceramic-bowls-on-white-surface-SITGdvztUdg |
 | `t-glass.jpg` | backend `seed-data/photos/`: Glassware (For the table) | https://unsplash.com/photos/a-table-set-with-plates-silverware-and-candles-bAhTdDUd3Nc |
@@ -58,8 +53,6 @@ the Furniture and Living ones in the samples he picked from
 | Photo | Used in | Source |
 |---|---|---|
 | `r-furniture.jpg` | backend `seed-data/photos/`: Furniture (its page) | https://unsplash.com/photos/modern-living-room-with-leather-sofa-and-chairs-9-eNCZymvQk |
-| `r-living.jpg` | backend `seed-data/photos/`: Living (its page, Rooms, menus) | https://unsplash.com/photos/modern-sofa-in-sunlit-living-room-kQ43MaTVUBU |
-| `r-storage.jpg` | backend `seed-data/photos/`: Storage (its page, menus) | https://unsplash.com/photos/modern-wooden-sideboard-with-shelves-and-decor-OufPLukHBoE |
 | `r-picked.jpg` | backend `seed-data/photos/`: the Picked for you collection (its page) | https://unsplash.com/photos/7mmmEkyk0aQ |
 
 ## Shop structure A placeholders (Adel picked them on 11 Dec 2026)
@@ -69,7 +62,6 @@ Options shown: https://claude.ai/artifact/UqrCztrzkpptpqHS2v7WwZ.
 
 | Photo | Used in | Source |
 |---|---|---|
-| `c-entrance.jpg` | backend `seed-data/photos/`: Entrance (Rooms, menus) | https://unsplash.com/photos/7K4LiMm0u14 |
 | `c-cushions.jpg` | backend `seed-data/photos/`: Cushions (Textiles menu) | https://unsplash.com/photos/8sClZFNfmqo |
 | `c-throws.jpg` | backend `seed-data/photos/`: Throws (Textiles menu) | https://unsplash.com/photos/PIO092tQcZE |
 | `c-bed-linen.jpg` | backend `seed-data/photos/`: Bed linen (Textiles menu) | https://unsplash.com/photos/b3BUmhOSn5U |
@@ -129,3 +121,19 @@ maker's small label on the two mattresses is covered, so the shop shows no other
 | `p-agami-table-lamp.jpg` | backend `seed-data/photos/`: Agami table lamp | https://fermliving.com/products/ripple-table-lamp-white |
 | `p-qena-vases.jpg` | backend `seed-data/photos/`: Qena vases | https://fermliving.com/products/dedali-vase-h18-dark-brown |
 | `p-fabric-swatches.jpg` | backend `seed-data/photos/`: Fabric swatches | https://fermliving.com/collections/fabric-samples |
+
+## Room photos (16 Dec 2026, homepage version B)
+
+One matching set, all in the same warm, low light, picked by Adel from
+https://claude.ai/artifact/4kRiCPfyJb5iYRxiNzX5Fp. Placeholders until Casamia's own photoshoot.
+Each opens its category's page too. The Dining and Storage ones may be partly computer-made.
+
+| Photo | Used in | Source |
+|---|---|---|
+| `r-living.jpg` | backend `seed-data/photos/`: Living (its page, Rooms) | https://www.poliform.it/en/products/orbis-sofa/ |
+| `r-bedroom.jpg` | backend `seed-data/photos/`: Bedroom (its page, Rooms) | https://www.poliform.it/en/products/brera-beds/ |
+| `r-dining.jpg` | backend `seed-data/photos/`: Dining (its page, Rooms) | https://www.poliform.it/en/products/monolith-tables/ |
+| `c-entrance.jpg` | backend `seed-data/photos/`: Entrance (its page, Rooms) | https://www.poliform.it/en/products/nara-console/ |
+| `room-outdoor.jpg` | backend `seed-data/photos/`: Outdoor (its page, Rooms) | https://www.poliform.it/en/products/ponte-sofas-outdoor/ |
+| `r-storage.jpg` | backend `seed-data/photos/`: Storage (its page) | https://www.poliform.it/en/products/aiko/ |
+| `mattress.jpg` | backend `seed-data/photos/`: Mattresses (its page, Mattresses banner) | https://fermliving.com/collections/textiles |

@@ -19,11 +19,7 @@ export function FeatureBanner({ category }: Props) {
   const photo = category.imageUrl !== null;
   const titleId = `banner-${category.handle}`;
   return (
-    <section
-      data-section="mattress_banner"
-      aria-labelledby={titleId}
-      className="pb-[90px] desktop:pb-[150px]"
-    >
+    <section data-section="mattress_banner" aria-labelledby={titleId}>
       <div
         className={`relative h-[78svh] min-h-[520px] overflow-hidden desktop:h-[88svh] desktop:min-h-[560px] ${
           photo ? "bg-ink text-white" : "bg-paper2 text-ink"

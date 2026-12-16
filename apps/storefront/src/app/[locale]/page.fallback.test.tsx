@@ -70,17 +70,19 @@ afterAll(() => {
 });
 
 describe("the homepage with the backend down", () => {
-  it.each(["en", "ar"] as const)("leaves out only the category sections (%s)", (locale) => {
-    expect(sections(pages[locale])).toEqual([
-      "hero",
-      "sale",
-      "picked",
-      "made_to_measure",
-      "designer",
-      "showroom",
-      "reviews",
-    ]);
-  });
+  it.each(["en", "ar"] as const)(
+    "leaves out only the sections the backend fills (%s)",
+    (locale) => {
+      expect(sections(pages[locale])).toEqual([
+        "hero",
+        "sale",
+        "made_to_measure",
+        "designer",
+        "showroom",
+        "reviews",
+      ]);
+    },
+  );
 
   it.each(["en", "ar"] as const)(
     "names no category anywhere: cards, header, menus or footer (%s)",
@@ -93,10 +95,11 @@ describe("the homepage with the backend down", () => {
     },
   );
 
-  // The header's menu reads the pieces too (menu A, 16 Dec 2026), so there are two lists to fail.
+  // The categories, the pieces (menus, the homepage) and the collections (Picked for you).
   it("logs each list's failure once for the whole outage, however many pages are drawn", () => {
-    expect(logged).toHaveLength(2);
+    expect(logged).toHaveLength(3);
     expect(logged).toContainEqual(expect.stringMatching(/^The categories could not be read/));
     expect(logged).toContainEqual(expect.stringMatching(/^The catalogue could not be read/));
+    expect(logged).toContainEqual(expect.stringMatching(/^The collections could not be read/));
   });
 });

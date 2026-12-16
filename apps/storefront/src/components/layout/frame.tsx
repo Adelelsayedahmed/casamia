@@ -8,7 +8,7 @@ import type { ReactElement, ReactNode } from "react";
 import { fontVariables } from "@/app/fonts";
 import { contentSource, currentSiteContent } from "@/content/source";
 import type { Locale } from "@/i18n/locales";
-import { roomPieces } from "@/lib/catalog/listing";
+import { firstPieces } from "@/lib/catalog/listing";
 import { getNavCategories } from "@/lib/catalog/navigation";
 import { getCatalogue } from "@/lib/catalog/snapshot";
 import { readEnv } from "@/lib/env";
@@ -46,7 +46,10 @@ export async function localeFrame(locale: Locale, children: ReactNode): Promise<
       messages={messages}
       site={currentSiteContent(site, home, now)}
       categories={categories}
-      pieces={roomPieces(categories, catalogue)}
+      pieces={firstPieces(
+        categories.flatMap((group) => group.children),
+        catalogue,
+      )}
       fontClasses={fontVariables}
       skipLabel={t("skipToContent")}
       year={now.getFullYear()}

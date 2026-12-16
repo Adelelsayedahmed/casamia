@@ -12,7 +12,7 @@ are admin-editable; section order and layout stay in code.
 | Hero | Slides (photo, caption) | Admin | | 2026-12-05 |
 | Top bar | Sale line and rotating lines | Admin | | 2026-12-05 |
 | Sale banner | Photos, title, text, link, end date | Admin | End date optional; when set and passed (Egypt time) the banner and the top bar's sale line are removed | 2026-12-05 |
-| Picked for you | Which products | Admin | | 2026-12-05 |
+| Picked for you | Which products | Admin | The collection marked for it (`metadata.home_section` = `picked_for_you`); its first four pieces in the Shop order | 2026-12-05 |
 | Category sections (Rooms, Storage, Textiles & Decor; Mattresses banner and For the table if kept) | Which categories (groups and rooms) and collections exist, their order, photo, EN/AR name, visibility | Admin | Adel can add new groups, rooms and collections; nothing hard-coded. Starting structure in `docs/decisions.md`, final pick from design samples | 2026-12-05 |
 | Navigation and footer | Category (group and room) and collection links, including the header's group words | Admin | Follow the admin's categories | 2026-12-05 |
 | Reviews | Which approved reviews show on the homepage | Admin | Placeholders until the reviews module exists | 2026-12-05 |
@@ -28,7 +28,7 @@ are admin-editable; section order and layout stay in code.
 | Footer | "© <year> Casamia" (year updates itself), Privacy · Terms | Code | | 2026-12-05 |
 | Layout | Section order and design | Code | | 2026-12-05 |
 | Hero | Two-line serif line ("Made by hand, / for the way you live.") | Admin | EN/AR, with the slides | 2026-12-06 |
-| Homepage sections | Headings (Rooms, Storage, For the table, Textiles & Decor, Picked for you) and head-row links ("All {group}", Shop all, View all) | Code | In `messages/*.json`. The group's name in "All {group}" is the admin's, as written: "All Furniture" (Adel, 11 Dec 2026) | 2026-12-06 |
+| Homepage sections | Headings (Rooms, For every corner of the home, Picked for you) and their links ("All {group}", Shop all, Shop all pieces, View all) | Code | In `messages/*.json`. The group's name in "All {group}" is the admin's, as written: "All Furniture" (Adel, 11 Dec 2026) | 2026-12-06 |
 | Mattresses banner | Photo, line, link | Admin, from the category | The category marked `mattress_banner` (data-model D3) gives its photo, its caption as the line, and the link; "Shop {name}" is in code, with the name as the admin writes it ("Shop Mattresses"). The photo is cropped at its centre, so a new photo needs no setting (Adel, 11 Dec 2026) | 2026-12-06 |
 | Homepage sections | Slide counters (01 / 04), "Until {date}" wording, "{n} pieces" | Code | Formats in `messages/*.json`; the values come from the content | 2026-12-06 |
 | Hero and sale banner | The pause button's names for screen readers ("Pause slideshow", "Play slideshow") | Code | In `messages/*.json`, like the Search and Account buttons | 2026-12-11 |

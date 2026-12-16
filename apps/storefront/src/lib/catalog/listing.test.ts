@@ -10,8 +10,9 @@ import {
   listing,
   type ListingQuery,
   onSale,
+  pickedForYou,
   readQuery,
-  roomPieces,
+  firstPieces,
   sortProducts,
   withFilters,
   withoutFilters,
@@ -216,11 +217,10 @@ describe("sortProducts", () => {
   });
 });
 
-describe("roomPieces", () => {
-  // Menu A (Adel, 16 Dec 2026): each room in the menu is shown by its first piece.
+describe("firstPieces", () => {
+  // Adel, 16 Dec 2026: each category in the menus and on the homepage is shown by its first piece.
   const photo = (id: string) => `https://files.example.test/${id}.jpg`;
-  const sub = nav("c_bookcases");
-  const tree = [nav("c_furniture", [nav("c_living", [sub]), nav("c_dining")]), nav("c_mattresses")];
+  const rooms = [nav("c_living", [nav("c_bookcases")]), nav("c_dining")];
 
   it("takes each room's first piece in the owner's order, sub-categories included", () => {
     const pieces = [
@@ -229,7 +229,7 @@ describe("roomPieces", () => {
       product("chair", { categoryIds: ["c_dining"] }),
       product("table", { categoryIds: ["c_dining"], rank: 7 }),
     ];
-    expect(roomPieces(tree, pieces)).toEqual({
+    expect(firstPieces(rooms, pieces)).toEqual({
       c_living: photo("bookcase"),
       c_dining: photo("table"),
     });
@@ -241,11 +241,38 @@ describe("roomPieces", () => {
       product("sofa", { categoryIds: ["c_living"], rank: 1 }),
       product("plain", { categoryIds: ["c_dining"], photos: [] }),
     ];
-    expect(roomPieces(tree, pieces)).toEqual({ c_living: photo("sofa") });
+    expect(firstPieces(rooms, pieces)).toEqual({ c_living: photo("sofa") });
   });
 
   it("has none without a catalogue to read", () => {
-    expect(roomPieces(tree, "unavailable")).toEqual({});
+    expect(firstPieces(rooms, "unavailable")).toEqual({});
+  });
+});
+
+describe("pickedForYou", () => {
+  const collection = (id: string, pickedForYou: boolean) => ({
+    id,
+    handle: id,
+    name: id,
+    imageUrl: null,
+    imageAlt: id,
+    pickedForYou,
+  });
+  const marked = collection("picked", true);
+
+  it("takes the marked collection's first four pieces in the owner's order (FR-031)", () => {
+    const pieces = [5, 1, 4, 2, 3].map((rank) =>
+      product(`piece-${String(rank)}`, { rank, collectionId: "picked" }),
+    );
+    const other = product("other", { rank: 0, collectionId: "summer" });
+    const found = pickedForYou([collection("summer", false), marked], [...pieces, other]);
+    expect(found?.collection).toBe(marked);
+    expect(ids(found?.pieces ?? [])).toEqual(["piece-1", "piece-2", "piece-3", "piece-4"]);
+  });
+
+  it("has no pieces without a catalogue, and nothing when no collection is marked", () => {
+    expect(pickedForYou([marked], "unavailable")).toEqual({ collection: marked, pieces: [] });
+    expect(pickedForYou([collection("summer", false)], [product("a")])).toBeNull();
   });
 });
 

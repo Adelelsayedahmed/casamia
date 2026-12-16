@@ -190,30 +190,29 @@ options, in the mockup's look). Adel picked:
 
 Samples: https://claude.ai/artifact/6XYFzkGMUUpUQG48h7XdDu (task T092). Adel picked:
 
-- **Order**: top bar, header, hero, sale banner, Rooms, Mattresses banner, Storage, For the table,
-  Textiles & Decor, Picked for you; then (phase 5) Made to measure, the showroom, reviews.
-- **Rooms grid, balanced rows (C)**: up to 4 cards in a row; more than 4 split into two even rows
-  (5 = 3 + 2, 6 = 3 + 3, 7 = 4 + 3, 8 = 4 + 4). Phones: 2 per row. Each card: photo, name,
-  caption ("Sofas, armchairs, TV units"); the piece count shows only when above zero.
-- **Mattresses banner: kept**, right after Rooms, full width: one photo, "Mattresses, for every
-  kind of sleep." and "Shop Mattresses" (the name as the admin writes it; the photo cropped at
-  its centre: Adel, 11 Dec 2026).
-- **For the table: kept**, after Storage: head row with "Shop all", then one photo card per
-  tableware category with a caption, as **one mosaic (C)** (Adel, 6 Dec 2026, after seeing the
-  built page; samples https://claude.ai/artifact/WshdM7mdePewdUnAvf1w6e): the first category
-  large (3/5 of the width), the next two stacked beside it (three with exactly 4 categories:
-  Adel, 11 Dec 2026, option B); from 5, the others follow in full rows below, by the large-card
-  rule. One category alone is one wide photo; two sit side by side. Phones: the first full width,
-  the others two to a row, and a card left alone in a row full width.
-- **Large cards (Storage, Textiles & Decor)** (Adel, 11 Dec 2026, option A): rows of 3 ending in
-  rows of 2, every row full (2 = 2, 3 = 3, 4 = 2 + 2, 5 = 3 + 2, 7 = 3 + 2 + 2, 8 = 3 + 3 + 2).
-  One card alone is one wide photo. Phones: a sideways scroller from 3 cards.
-- **Storage only as a section**: the Rooms section shows the rooms (since shop structure A on
-  11 Dec 2026: Living, Bedroom, Dining, Entrance, Outdoor); the Storage section shows the storage
-  categories from their rooms (Bookcases from Living, Shoe cabinets from Entrance). Which
-  category appears in which section is an admin setting (data-model D3).
-- **Photos**: the four new placeholders (Mattresses; Dinnerware, Serveware, Glassware) listed in
-  `design/PHOTO-SOURCES.md`.
+- **From Rooms to Picked for you: room photos, then whole pieces (version B, Adel, 16 Dec 2026,
+  after he found the homepage poor; https://claude.ai/artifact/4kRiCPfyJb5iYRxiNzX5Fp)**. It
+  replaced the picks of 6 and 11 Dec 2026 for these sections (the Rooms grid in balanced rows, the
+  large Storage and Textiles & Decor cards, the For the table mosaic, Picked for you with room
+  photos), whose mixed photos and repeated grids looked poor.
+  - **Rooms**: the head row ("All Furniture"), then one tall photo for each room in a single row
+    that slides sideways and runs off the window's end, so any number of rooms fits and no place
+    stays empty. The name in the serif and the caption under each; the piece count only above
+    zero. Phones swipe; computers also get "Previous" and "Next" under the row, when some room is
+    out of sight.
+  - **Mattresses banner**: full width, right after Rooms: one photo, "Mattresses, for every kind
+    of sleep." and "Shop Mattresses" (the name as the admin writes it; the photo cropped at its
+    centre: Adel, 11 Dec 2026).
+  - **For every corner of the home**: one band in the shop's solid tone (`tile`). Every category the
+    admin places under Storage, For the table or Textiles & Decor (data-model D3) stands as one
+    whole piece, its first in the Shop order, with its name and caption, as in the menus; up to 4 in
+    a row, in balanced rows (7 = 4 + 3), each in the middle, two to a row on phones. "Shop all
+    pieces" below.
+  - **Picked for you**: the first four pieces of the collection marked for it, in the Shop order, as
+    the shop's own cards on the solid tone; "View all" opens the collection.
+  - **Photos**: one matching set in the same warm, low light (`design/PHOTO-SOURCES.md` "Room
+    photos"). This is the brief for Casamia's own photoshoot: one wide photo (16:9) for each room,
+    the main piece in the middle, so it works as a tall card and as its page's opening.
 - **The header over the hero: soft shade (A)**: the header stays transparent with white words
   over the hero, on a soft dark shade that fades into the photo, so the words reach 4.5:1 on
   bright photos too (the mockup's plain white words measured 2–3.5:1). Turns solid paper on scroll
@@ -225,9 +224,9 @@ Samples: https://claude.ai/artifact/6XYFzkGMUUpUQG48h7XdDu (task T092). Adel pic
 
 Samples: https://claude.ai/artifact/Ly6wo42MuQBn63Hs3fhMGQ (task T119). Adel picked:
 
-- **The whole page, in order**: hero, sale banner, Rooms, Mattresses banner, Storage, For the
-  table, Textiles & Decor, Picked for you, Made to measure, designer spread, showroom, reviews;
-  then the footer (part 1's order, then part 2's, as Adel set them on 5 and 6 Dec 2026).
+- **The whole page, in order**: hero, sale banner, Rooms, Mattresses banner, For every corner of the
+  home, Picked for you, Made to measure, designer spread, showroom, reviews; then the footer
+  (part 1's order as of 16 Dec 2026, then part 2's, as Adel set them on 5 and 6 Dec 2026).
 
 - **Made to measure, the designer spread, the booking drawer and the showroom: as in the mockup**
   (A), with small fixes that keep the look: the designer's text says "made-to-measure piece"
