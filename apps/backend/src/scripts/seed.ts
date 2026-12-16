@@ -2,17 +2,20 @@
 // Safe to run any number of times: each step finds its records by a stable key (handle, name,
 // ISO code) and adds only what is missing. The starting categories, delivery zones and Arabic
 // names are set up on a new database only (T216, `seed-note.ts`); every run makes sure the
-// store, its channel and key, the Egypt region, the Workshop and the owner's login exist.
+// store, its channel and key, the Egypt region, the Workshop and the owner's login exist. VAT and
+// the shared option "Fabric" are added when the store has none (feature 002, research R6, D9).
 import type { ExecArgs, Logger, MedusaContainer } from "@medusajs/framework/types";
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils";
 import { ensureCategories } from "../workflows/seed/ensure-categories";
 import { ensureDeliveryZones } from "../workflows/seed/ensure-delivery-zones";
+import { ensureFabricOption } from "../workflows/seed/ensure-fabric-option";
 import { ensureOwner, type OwnerCredentials } from "../workflows/seed/ensure-owner";
 import { ensurePublishableKey } from "../workflows/seed/ensure-publishable-key";
 import { ensureRegion } from "../workflows/seed/ensure-region";
 import { ensureSalesChannel } from "../workflows/seed/ensure-sales-channel";
 import { ensureStockLocation } from "../workflows/seed/ensure-stock-location";
 import { ensureStore } from "../workflows/seed/ensure-store";
+import { ensureTaxRegion } from "../workflows/seed/ensure-tax-region";
 import { ensureCategoryTranslations } from "../workflows/seed/ensure-translations";
 import { SeedReport } from "../workflows/seed/report";
 import { ensureSeedNote, isNewDatabase } from "../workflows/seed/seed-note";
@@ -66,7 +69,11 @@ export async function runSeed(
   await ensureSeedNote(container, report, storeId);
   // After the note: a first run that stopped early has no Egypt region, so the next run finishes
   // it (isNewDatabase).
-  await ensureRegion(container, report, storeId);
+  const regionId = await ensureRegion(container, report, storeId);
+  // VAT is added once, also to a store seeded before feature 002 (ensure-tax-region.ts).
+  await ensureTaxRegion(container, report, regionId);
+  // The fabric library, also for a store seeded before feature 002 (ensure-fabric-option.ts).
+  await ensureFabricOption(container, report);
   await ensureOwner(container, report, owner);
 
   if (report.created.length === 0) {

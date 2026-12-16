@@ -14,11 +14,19 @@ import type CategoryMediaModuleService from "../../src/modules/category-media/se
 import placeholderCatalogue, {
   runPlaceholderCatalogue,
 } from "../../src/scripts/placeholder-catalogue";
+import { percentOff } from "../../src/lib/money";
 import { PLACEHOLDER_CATEGORIES } from "../../src/scripts/seed-data/placeholder-catalogue";
+import {
+  PLACEHOLDER_FABRICS,
+  PLACEHOLDER_PRODUCTS,
+  PLACEHOLDER_SALE,
+} from "../../src/scripts/seed-data/placeholder-products";
 import { runSeed } from "../../src/scripts/seed";
 import { ARABIC, countAll, defined, type HttpClient, OWNER_ENV, single } from "../helpers";
 
 // T158: the placeholder catalogue, loaded the way the owner sets it up in the admin (D2, D3, D6).
+// T021: with the test catalogue of feature 002 (research R16): products, fabrics, tags, a sale
+// and the Casamia details.
 jest.setTimeout(240_000);
 
 interface StoreCategory {
@@ -38,6 +46,40 @@ const FIELDS = [
 ].join(",");
 const PHOTOS = join(__dirname, "..", "..", "src", "scripts", "seed-data", "photos");
 
+/** The storefront's snapshot fields (contracts/store-api.md); the custom size fields come with US4. */
+const PRODUCT_FIELDS = [
+  "id,handle,title,material,description,metadata",
+  "*images,*categories,*tags,*options,*options.values",
+  "*variants,*variants.options,+variants.inventory_quantity,*variants.calculated_price",
+  "product_detail.lead_time_weeks,product_detail.delivery_class,product_detail.care_notes",
+].join(",");
+
+interface StoreProduct {
+  handle: string;
+  title: string;
+  material: string;
+  description: string;
+  images: { url: string; metadata: Record<string, unknown> | null }[];
+  categories: { handle: string }[];
+  tags: { value: string; metadata: { kind?: string } | null }[];
+  options: { title: string; values: { value: string }[] }[];
+  variants: {
+    title: string;
+    length: number;
+    width: number;
+    height: number;
+    inventory_quantity: number;
+    allow_backorder: boolean;
+    options: { value: string }[];
+    calculated_price: {
+      calculated_amount: number;
+      original_amount: number;
+      calculated_price: { price_list_type: string | null };
+    };
+  }[];
+  product_detail: { lead_time_weeks: number; delivery_class: string; care_notes: string };
+}
+
 medusaIntegrationTestRunner({
   testSuite: ({ api, getContainer }) => {
     const client = api as HttpClient;
@@ -53,11 +95,29 @@ medusaIntegrationTestRunner({
       return new Map(data.product_categories.map((c) => [c.handle, c]));
     }
 
+    /** The Store API read of the storefront's snapshot, by handle. */
+    async function storeProducts(key: string, locale: string) {
+      const { data: regions } = await client.get<{ regions: { id: string }[] }>("/store/regions", {
+        headers: { "x-publishable-api-key": key },
+      });
+      const { data } = await client.get<{ products: StoreProduct[]; count: number }>(
+        `/store/products?region_id=${single(regions.regions).id}&limit=50&fields=${PRODUCT_FIELDS}`,
+        { headers: { "x-publishable-api-key": key, "x-medusa-locale": locale } },
+      );
+      return { count: data.count, byHandle: new Map(data.products.map((p) => [p.handle, p])) };
+    }
+
     // The uploads are real files in ./static; remove them after each test.
     afterEach(async () => {
       const container = getContainer();
       const photos = await media(container).listCategoryImages({}, { withDeleted: true });
-      await container.resolve(Modules.FILE).deleteFiles(photos.map((p) => p.file_id));
+      const { data: products } = await container
+        .resolve(ContainerRegistrationKeys.QUERY)
+        .graph({ entity: "product", fields: ["images.url"] });
+      const images = (products as { images: { url: string }[] }[]).flatMap((p) => p.images);
+      await container
+        .resolve(Modules.FILE)
+        .deleteFiles([...photos.map((p) => p.file_id), ...images.map((i) => basename(i.url))]);
     });
 
     describe("before the seed", () => {
@@ -65,8 +125,9 @@ medusaIntegrationTestRunner({
         const container = getContainer();
         await expect(runPlaceholderCatalogue(container)).rejects.toThrow(
           "The placeholder catalogue builds on the seed's categories; missing: living, bedroom, " +
-            "dining, entrance, outdoor, mattresses, tableware, textiles, decor. Run the seed " +
-            "first (pnpm --filter @casamia/backend seed). Nothing was changed.",
+            "dining, entrance, outdoor, mattresses, tableware, textiles, decor, the shared option " +
+            '"Fabric". Run the seed first (pnpm --filter @casamia/backend seed). Nothing was ' +
+            "changed.",
         );
         expect(await countAll(container)).toMatchObject({ categories: 0, translations: 0 });
       });
@@ -81,7 +142,11 @@ medusaIntegrationTestRunner({
         expect(created).toEqual(
           expect.arrayContaining(['category "bookcases"', 'photo of "living"'] as string[]),
         );
-        expect(await countAll(container)).toMatchObject({ categories: 21, translations: 21 });
+        expect(await countAll(container)).toMatchObject({ categories: 21 });
+        const categoryTranslations = await container
+          .resolve(Modules.TRANSLATION)
+          .listTranslations({ reference: "product_category", locale_code: ARABIC });
+        expect(categoryTranslations).toHaveLength(21);
         const en = await storeCategories(publishableKey, "en-US");
         const ar = await storeCategories(publishableKey, ARABIC);
         expect(en.size).toBe(21);
@@ -106,6 +171,124 @@ medusaIntegrationTestRunner({
             expect(inEnglish.parent_category_id).toBe(parent.id);
             expect(inEnglish.rank).toBe(p.newChild.rank);
           }
+        }
+      });
+
+      it("adds the test products with their choices, prices, photos, tags and details", async () => {
+        const container = getContainer();
+        const { publishableKey } = await runSeed(container, OWNER_ENV);
+        const created = await runPlaceholderCatalogue(container);
+        expect(created).toEqual(
+          expect.arrayContaining([
+            'fabric "Velvet"',
+            'photo of fabric "Bouclé"',
+            'tag "Green"',
+            'product "nile-sofa"',
+            'product "fabric-swatches"',
+            `sale "${PLACEHOLDER_SALE.title}"`,
+          ]),
+        );
+
+        const en = await storeProducts(publishableKey, "en-US");
+        const ar = await storeProducts(publishableKey, ARABIC);
+        expect(en.count).toBe(PLACEHOLDER_PRODUCTS.length);
+        for (const p of PLACEHOLDER_PRODUCTS) {
+          const inEnglish = defined(en.byHandle.get(p.handle), `product "${p.handle}"`);
+          const inArabic = defined(ar.byHandle.get(p.handle), `product "${p.handle}" in Arabic`);
+          expect([inEnglish.title, inEnglish.material, inEnglish.description]).toEqual([
+            p.name.en,
+            p.material.en,
+            p.description.en,
+          ]);
+          expect([inArabic.title, inArabic.material, inArabic.description]).toEqual([
+            p.name.ar,
+            p.material.ar,
+            p.description.ar,
+          ]);
+          expect(inEnglish.product_detail).toMatchObject({
+            lead_time_weeks: p.leadTimeWeeks,
+            delivery_class: p.delivery,
+            care_notes: p.care.en,
+          });
+          expect(inArabic.product_detail.care_notes).toBe(p.care.ar);
+          expect(inEnglish.categories.map((c) => c.handle)).toEqual(
+            p.category === null ? [] : [p.category],
+          );
+          expect(inEnglish.tags.map((t) => t.value).sort()).toEqual([...p.tags].sort());
+          const image = single(inEnglish.images);
+          expect(image.metadata).toEqual({ alt_en: p.photo.alt.en, alt_ar: p.photo.alt.ar });
+          const saved = readFileSync(join(process.cwd(), "static", basename(image.url)));
+          expect(saved.equals(readFileSync(join(PHOTOS, p.photo.file)))).toBe(true);
+
+          expect(inEnglish.variants).toHaveLength(p.variants.length);
+          for (const v of p.variants) {
+            const variant = defined(
+              inEnglish.variants.find(
+                (found) =>
+                  found.options
+                    .map((o) => o.value)
+                    .sort()
+                    .join("|") ===
+                  [v.size?.en, v.fabric]
+                    .filter((part) => part !== null && part !== undefined)
+                    .sort()
+                    .join("|"),
+              ),
+              `a choice of "${p.handle}"`,
+            );
+            expect([variant.length, variant.width, variant.height]).toEqual([
+              v.dimensions.lengthCm,
+              v.dimensions.widthCm,
+              v.dimensions.heightCm,
+            ]);
+            expect(variant.calculated_price.original_amount).toBe(v.priceEgp);
+            expect(variant.inventory_quantity).toBe(v.stock);
+            expect(variant.allow_backorder).toBe(true);
+          }
+        }
+
+        // Tags carry their kind; sizes and their option are in Arabic too.
+        const nile = defined(en.byHandle.get("nile-sofa"), "the Nile sofa");
+        expect(nile.tags.find((t) => t.value === "Green")?.metadata?.kind).toBe("colour");
+        expect(nile.tags.find((t) => t.value === "Oak")?.metadata?.kind).toBe("material");
+        const nileAr = defined(ar.byHandle.get("nile-sofa"), "the Nile sofa in Arabic");
+        expect(nileAr.options.map((o) => o.title).sort()).toEqual(["المقاس", "Fabric"].sort());
+        const sizeAr = defined(
+          nileAr.options.find((o) => o.title === "المقاس"),
+          "the size option in Arabic",
+        );
+        expect(sizeAr.values.map((v) => v.value).sort()).toEqual(["220 سم", "260 سم"]);
+        expect(nileAr.tags.map((t) => t.value)).toContain("أخضر");
+
+        // The sale: its pieces at 15% off, the regular price beside it; the rest unchanged.
+        for (const handle of PLACEHOLDER_SALE.handles) {
+          for (const variant of defined(en.byHandle.get(handle), handle).variants) {
+            const regular = variant.calculated_price.original_amount;
+            expect(variant.calculated_price).toMatchObject({
+              calculated_amount: percentOff(regular, PLACEHOLDER_SALE.percentOff),
+              calculated_price: { price_list_type: "sale" },
+            });
+          }
+        }
+        const sofa = single(nile.variants.filter((v) => v.title === "220 cm / Velvet"));
+        expect(sofa.calculated_price.calculated_amount).toBe(75_000);
+
+        // The fabrics, with their photos and Arabic names, as the storefront reads them.
+        const fabrics = async (locale: string) =>
+          (
+            await client.get<{ fabrics: { name: string; photoUrl: string; photoAlt: string }[] }>(
+              "/store/fabrics",
+              { headers: { "x-publishable-api-key": publishableKey, "x-medusa-locale": locale } },
+            )
+          ).data.fabrics;
+        expect((await fabrics("en-US")).map((f) => [f.name, f.photoAlt])).toEqual(
+          PLACEHOLDER_FABRICS.map((f) => [f.name.en, f.photo.alt.en]),
+        );
+        expect((await fabrics(ARABIC)).map((f) => f.name)).toEqual(
+          PLACEHOLDER_FABRICS.map((f) => f.name.ar),
+        );
+        for (const fabric of await fabrics("en-US")) {
+          expect(fabric.photoUrl).toMatch(/^http:\/\/localhost:9000\/static\/\d+-f-/);
         }
       });
 

@@ -3,12 +3,33 @@ import { join } from "node:path";
 import { describe, expect, it } from "@jest/globals";
 import { STARTING_CATEGORIES } from "../categories";
 import { PLACEHOLDER_CATEGORIES, starting } from "../placeholder-catalogue";
+import {
+  PLACEHOLDER_FABRICS,
+  PLACEHOLDER_PRODUCTS,
+  PLACEHOLDER_SALE,
+  PLACEHOLDER_TAGS,
+  SIZE_OPTION,
+} from "../placeholder-products";
 
-// T158, D6 (shop structure A), data-model.md D2 and D3.
+// T158, D6 (shop structure A), data-model.md D2 and D3; T020, the test catalogue of feature 002
+// (research R16).
 const startingHandles = new Set(STARTING_CATEGORIES.map((c) => c.handle));
 const filled = PLACEHOLDER_CATEGORIES.filter((p) => p.newChild === null);
 const children = PLACEHOLDER_CATEGORIES.filter((p) => p.newChild !== null);
-const texts = PLACEHOLDER_CATEGORIES.flatMap((p) => [p.name, p.caption, p.photo.alt]);
+const texts = [
+  ...PLACEHOLDER_CATEGORIES.flatMap((p) => [p.name, p.caption, p.photo.alt]),
+  ...PLACEHOLDER_PRODUCTS.flatMap((p) => [
+    p.name,
+    p.material,
+    p.description,
+    p.care,
+    p.photo.alt,
+    ...p.variants.flatMap((v) => (v.size ? [v.size] : [])),
+  ]),
+  ...PLACEHOLDER_FABRICS.flatMap((f) => [f.name, f.photo.alt]),
+  ...PLACEHOLDER_TAGS.map((t) => t.name),
+  SIZE_OPTION,
+];
 const photos = join(__dirname, "..", "photos");
 
 describe("placeholder catalogue", () => {
@@ -72,8 +93,12 @@ describe("placeholder catalogue", () => {
     }
   });
 
-  it("gives each a photo from the photos folder, and uses every photo there once", () => {
-    const files = PLACEHOLDER_CATEGORIES.map((p) => p.photo.file);
+  it("gives each category, product and fabric a photo from the folder, using each photo once", () => {
+    const files = [
+      ...PLACEHOLDER_CATEGORIES.map((p) => p.photo.file),
+      ...PLACEHOLDER_PRODUCTS.map((p) => p.photo.file),
+      ...PLACEHOLDER_FABRICS.map((f) => f.photo.file),
+    ];
     expect(files.sort()).toEqual(readdirSync(photos).sort());
   });
 
@@ -100,5 +125,112 @@ describe("placeholder catalogue", () => {
       expect(text.en).not.toMatch(/cairo/i);
       expect(text.ar).not.toMatch(/القاهرة/);
     }
+  });
+});
+
+describe("test catalogue", () => {
+  const categoryHandles = new Set([
+    ...STARTING_CATEGORIES.map((c) => c.handle),
+    ...PLACEHOLDER_CATEGORIES.map((p) => p.handle),
+  ]);
+  const tagNames = new Set(PLACEHOLDER_TAGS.map((t) => t.name.en));
+  const fabricNames = PLACEHOLDER_FABRICS.map((f) => f.name.en);
+  const product = (handle: string) => {
+    const found = PLACEHOLDER_PRODUCTS.find((p) => p.handle === handle);
+    if (found === undefined) throw new Error(`No product "${handle}"`);
+    return found;
+  };
+
+  it("has about 30 products, each with a unique handle of a-z, 0-9 and dashes", () => {
+    const handles = PLACEHOLDER_PRODUCTS.map((p) => p.handle);
+    expect(handles.length).toBeGreaterThanOrEqual(30);
+    expect(new Set(handles).size).toBe(handles.length);
+    for (const handle of handles) expect(handle).toMatch(/^[a-z0-9-]+$/);
+  });
+
+  it("puts every product in a category of the catalogue, but the fabric swatches in none", () => {
+    for (const p of PLACEHOLDER_PRODUCTS) {
+      if (p.handle === "fabric-swatches") expect(p.category).toBeNull();
+      else expect(categoryHandles.has(p.category ?? "")).toBe(true);
+    }
+    const rooms = new Set(PLACEHOLDER_PRODUCTS.map((p) => p.category));
+    for (const handle of ["living", "bedroom", "dining", "entrance", "outdoor", "mattresses"]) {
+      expect(rooms.has(handle)).toBe(true);
+    }
+  });
+
+  it("gives every choice a whole-pound price and its sizes in cm", () => {
+    for (const p of PLACEHOLDER_PRODUCTS) {
+      expect(p.variants.length).toBeGreaterThan(0);
+      for (const v of p.variants) {
+        expect(Number.isInteger(v.priceEgp) && v.priceEgp > 0).toBe(true);
+        for (const side of Object.values(v.dimensions)) expect(side).toBeGreaterThan(0);
+        expect(Number.isInteger(v.stock) && v.stock >= 0).toBe(true);
+      }
+    }
+  });
+
+  it("gives every product a lead time of 0–52 weeks and a delivery class (D7)", () => {
+    for (const p of PLACEHOLDER_PRODUCTS) {
+      expect(Number.isInteger(p.leadTimeWeeks)).toBe(true);
+      expect(p.leadTimeWeeks).toBeGreaterThanOrEqual(0);
+      expect(p.leadTimeWeeks).toBeLessThanOrEqual(52);
+      expect(["parcel", "team"]).toContain(p.delivery);
+    }
+  });
+
+  it("names each choice once in a product, by size and fabric", () => {
+    for (const p of PLACEHOLDER_PRODUCTS) {
+      const keys = p.variants.map((v) => `${v.size?.en ?? ""}|${v.fabric ?? ""}`);
+      expect(new Set(keys).size).toBe(keys.length);
+      for (const v of p.variants) expect(v.size !== null || v.fabric !== null).toBe(true);
+    }
+  });
+
+  it("offers the sofas in 2 sizes × 3 fabrics, each with its own price", () => {
+    for (const handle of ["nile-sofa", "zamalek-sofa", "siwa-sofa"]) {
+      const sofa = product(handle);
+      expect(new Set(sofa.variants.map((v) => v.size?.en)).size).toBe(2);
+      expect([...new Set(sofa.variants.map((v) => v.fabric))]).toEqual(fabricNames);
+      expect(new Set(sofa.variants.map((v) => v.priceEgp)).size).toBe(6);
+    }
+  });
+
+  it("gives the Nuweiba mattress the four standard sizes of contracts/pricing.md", () => {
+    expect(
+      product("nuweiba-mattress").variants.map((v) => [
+        v.dimensions.widthCm,
+        v.dimensions.lengthCm,
+        v.priceEgp,
+      ]),
+    ).toEqual([
+      [120, 200, 15_000],
+      [150, 190, 17_500],
+      [160, 200, 20_000],
+      [180, 200, 24_000],
+    ]);
+  });
+
+  it("offers every fabric as a swatch (D16)", () => {
+    expect(product("fabric-swatches").variants.map((v) => v.fabric)).toEqual(fabricNames);
+  });
+
+  it("has some pieces ready to ship and the rest made to order", () => {
+    const stocked = PLACEHOLDER_PRODUCTS.filter((p) => p.variants.some((v) => v.stock > 0));
+    expect(stocked.length).toBeGreaterThan(0);
+    expect(stocked.length).toBeLessThan(PLACEHOLDER_PRODUCTS.length);
+  });
+
+  it("tags products only with the colour and material tags (D10)", () => {
+    expect(new Set(PLACEHOLDER_TAGS.map((t) => t.kind))).toEqual(new Set(["colour", "material"]));
+    expect(tagNames.size).toBe(PLACEHOLDER_TAGS.length);
+    for (const p of PLACEHOLDER_PRODUCTS)
+      for (const tag of p.tags) expect(tagNames.has(tag)).toBe(true);
+  });
+
+  it("puts products of the catalogue on sale", () => {
+    for (const handle of PLACEHOLDER_SALE.handles) expect(product(handle).handle).toBe(handle);
+    expect(PLACEHOLDER_SALE.percentOff).toBeGreaterThan(0);
+    expect(PLACEHOLDER_SALE.percentOff).toBeLessThan(100);
   });
 });

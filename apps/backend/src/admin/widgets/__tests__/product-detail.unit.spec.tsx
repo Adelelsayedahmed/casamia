@@ -1,0 +1,158 @@
+/**
+ * @jest-environment jsdom
+ */
+import { afterEach, beforeAll, describe, expect, it } from "@jest/globals";
+import type { HttpTypes } from "@medusajs/framework/types";
+import { Toaster } from "@medusajs/ui";
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import ProductDetailWidget, { config, DELIVERIES } from "../product-detail";
+import { browserShims, dismissMessages, fakeBackend } from "./jsdom";
+
+// T018, data-model D7: the Casamia details panel on a product's page. The backend's detail route
+// is played by a stand-in that keeps what was saved.
+const ID = "prod_nile";
+const nile = { id: ID } as HttpTypes.AdminProduct;
+const PATH = `/admin/products/${ID}/detail`;
+
+interface Detail {
+  lead_time_weeks: number;
+  delivery_class: string;
+  care_notes: string;
+}
+
+function backend(start: Detail | null) {
+  const state = { detail: start };
+  const server = fakeBackend(({ method, path, body }) => {
+    if (path !== PATH) return undefined;
+    if (method === "GET") return { status: 200, body: { product_detail: state.detail } };
+    const sent = body as Partial<Detail>;
+    if (sent.lead_time_weeks === undefined) {
+      return {
+        status: 400,
+        body: { message: "Invalid request: Field 'lead_time_weeks' is required" },
+      };
+    }
+    state.detail = { delivery_class: "team", care_notes: "", ...sent } as Detail;
+    return { status: 200, body: { product_detail: state.detail } };
+  });
+  return { ...server, state };
+}
+
+async function open(server: ReturnType<typeof backend>) {
+  globalThis.fetch = server.fetch;
+  const user = userEvent.setup();
+  render(
+    <>
+      <Toaster />
+      <ProductDetailWidget data={nile} />
+    </>,
+  );
+  await screen.findByText("Casamia details");
+  return user;
+}
+
+const leadTime = () => screen.getByLabelText<HTMLInputElement>("Lead time, weeks");
+const delivery = () => screen.getByRole("combobox", { name: "Delivery" });
+const care = () => screen.getByLabelText<HTMLTextAreaElement>("Care notes, English");
+const saveButton = () => screen.getByRole("button", { name: "Save" });
+
+describe("the Casamia details panel", () => {
+  beforeAll(() => {
+    browserShims({ create: () => "blob:none", revoke: () => undefined });
+  });
+  afterEach(dismissMessages);
+
+  it("sits in the right column of a product's page (option A)", () => {
+    expect(config.zone).toBe("product.details.side.after");
+  });
+
+  it("says it is loading, then shows the saved details", async () => {
+    globalThis.fetch = backend({
+      lead_time_weeks: 6,
+      delivery_class: "parcel",
+      care_notes: "Wipe with a dry cloth.",
+    }).fetch;
+    render(<ProductDetailWidget data={nile} />);
+    expect(screen.getByText("Loading the details…")).toBeTruthy();
+
+    await screen.findByText("Casamia details");
+    expect(leadTime().value).toBe("6");
+    expect([leadTime().min, leadTime().max, leadTime().step]).toEqual(["0", "52", "1"]);
+    expect(delivery().textContent).toBe(DELIVERIES[1].label);
+    expect(care().value).toBe("Wipe with a dry cloth.");
+    expect(screen.getByText("Arabic: in Translations, like the name.")).toBeTruthy();
+  });
+
+  it("starts a product without details empty, delivered by Casamia's team", async () => {
+    await open(backend(null));
+    expect(leadTime().value).toBe("");
+    expect(delivery().textContent).toBe(DELIVERIES[0].label);
+    expect(care().value).toBe("");
+  });
+
+  it("lists the two deliveries of data-model D7", async () => {
+    const user = await open(backend(null));
+    await user.click(delivery());
+    const options = await screen.findAllByRole("option");
+    expect(options.map((o) => o.textContent)).toEqual([
+      "Furniture: delivered and installed by Casamia's team",
+      "Parcel: delivered by courier",
+    ]);
+  });
+
+  it("saves the details through the detail route", async () => {
+    const server = backend(null);
+    const user = await open(server);
+    await user.type(leadTime(), "4");
+    await user.click(delivery());
+    await user.click(await screen.findByRole("option", { name: DELIVERIES[1].label }));
+    await user.type(care(), "Keep out of direct sun.");
+    expect(server.changes()).toEqual([]);
+
+    await user.click(saveButton());
+    await screen.findByText("Casamia details saved");
+    expect(server.changes()).toEqual([
+      {
+        method: "POST",
+        path: PATH,
+        search: "",
+        body: {
+          lead_time_weeks: 4,
+          delivery_class: "parcel",
+          care_notes: "Keep out of direct sun.",
+        },
+      },
+    ]);
+    expect(leadTime().value).toBe("4");
+  });
+
+  it("shows the server's message when it refuses, and keeps what was typed", async () => {
+    const server = backend({ lead_time_weeks: 6, delivery_class: "team", care_notes: "" });
+    const user = await open(server);
+    await user.clear(leadTime());
+    await user.type(care(), "Vacuum gently.");
+    await user.click(saveButton());
+
+    expect(
+      await screen.findByText("Invalid request: Field 'lead_time_weeks' is required"),
+    ).toBeTruthy();
+    expect(server.changes()[0]?.body).toEqual({
+      delivery_class: "team",
+      care_notes: "Vacuum gently.",
+    });
+    expect(care().value).toBe("Vacuum gently.");
+    expect(server.state.detail?.lead_time_weeks).toBe(6);
+    expect(saveButton().hasAttribute("disabled")).toBe(false);
+  });
+
+  it("says so when the details cannot be loaded", async () => {
+    const server = backend(null);
+    server.failing.push(`GET ${PATH}`);
+    globalThis.fetch = server.fetch;
+    render(<ProductDetailWidget data={nile} />);
+    expect(
+      await screen.findByText("The details could not be loaded. Reload the page to try again."),
+    ).toBeTruthy();
+  });
+});

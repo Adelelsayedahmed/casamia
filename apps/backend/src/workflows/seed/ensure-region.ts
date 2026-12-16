@@ -27,7 +27,12 @@ export async function ensureRegion(
   let region = await findEgyptRegion(container);
   if (!region) {
     await createRegionsWorkflow(container).run({
-      input: { regions: [{ name: REGION_NAME, currency_code: "egp", countries: ["eg"] }] },
+      input: {
+        // Prices include VAT (research R6), also in a region made again after a deletion.
+        regions: [
+          { name: REGION_NAME, currency_code: "egp", countries: ["eg"], is_tax_inclusive: true },
+        ],
+      },
     });
     report.add(`region "${REGION_NAME}"`);
     region = await findEgyptRegion(container);

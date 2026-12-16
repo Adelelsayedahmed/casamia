@@ -10,6 +10,7 @@ import { cache } from "react";
 import { homeSections, type HomeSection } from "@/content/sections";
 import type { Locale } from "@/i18n/locales";
 import { type Env, readEnv } from "@/lib/env";
+import { createSavedCopy } from "./saved-copy";
 import { storeCategoriesPageSchema, storeCategorySchema, type StoreCategory } from "./schema";
 
 /** A category for navigation and the homepage, in one language. */
@@ -33,15 +34,12 @@ export const CATEGORY_FIELDS =
   "id,name,handle,description,rank,parent_category_id,metadata," +
   "category_image.url,category_image.alt_en,category_image.alt_ar";
 
-/** A slower backend counts as down: the time for every page of the list together. */
-const TIMEOUT_MS = 2_500;
-
 /** The most categories one answer holds; the site asks for the next page until it has them all. */
 const LIMIT = 100;
 
-const medusaLocales: Record<Locale, string> = { en: "en-US", ar: "ar-EG" };
+export const medusaLocales: Record<Locale, string> = { en: "en-US", ar: "ar-EG" };
 
-type CatalogSettings = Pick<
+export type CatalogSettings = Pick<
   Env,
   "medusaBackendUrl" | "medusaPublishableKey" | "catalogCacheSeconds"
 >;
@@ -56,17 +54,13 @@ export function createCatalog(settings: CatalogSettings): Catalog {
     baseUrl: settings.medusaBackendUrl,
     publishableKey: settings.medusaPublishableKey,
   });
-  const copies = new Map<Locale, { categories: NavCategory[]; fetchedAt: number }>();
-  /** The request under way for each language; visits at the same time share it. */
-  const checks = new Map<Locale, Promise<NavCategory[]>>();
-  let failing = false;
-
-  const read = async (locale: Locale): Promise<NavCategory[]> => {
-    const controller = new AbortController();
-    const timer = setTimeout(() => {
-      controller.abort();
-    }, TIMEOUT_MS);
-    try {
+  const copy = createSavedCopy<NavCategory[]>({
+    none: [],
+    freshSeconds: settings.catalogCacheSeconds,
+    failure:
+      "The categories could not be read from the backend: the last good copy is served, " +
+      "or the category cards and links are left out until it answers.",
+    read: async (locale, signal) => {
       const list: StoreCategory[] = [];
       let offset = 0;
       for (;;) {
@@ -74,7 +68,7 @@ export function createCatalog(settings: CatalogSettings): Catalog {
           // In id order, so the pages neither repeat nor skip a category.
           query: { fields: CATEGORY_FIELDS, limit: LIMIT, offset, order: "id" },
           headers: { "x-medusa-locale": medusaLocales[locale] },
-          signal: controller.signal,
+          signal,
         });
         const page = storeCategoriesPageSchema.parse(answer);
         for (const item of page.product_categories) {
@@ -94,54 +88,10 @@ export function createCatalog(settings: CatalogSettings): Catalog {
         if (offset >= page.count || page.product_categories.length === 0) break;
       }
       return toNavCategories(list, locale);
-    } finally {
-      clearTimeout(timer);
-    }
-  };
-
-  /** Asks the backend, once at a time per language; on failure, the last good copy or none. */
-  const check = (locale: Locale): Promise<NavCategory[]> => {
-    const running = checks.get(locale);
-    if (running) return running;
-    const next = read(locale)
-      .then(
-        (categories) => {
-          copies.set(locale, { categories, fetchedAt: Date.now() });
-          failing = false;
-          return categories;
-        },
-        (error: unknown) => {
-          // Once per outage: the next failure is logged only after a success.
-          if (!failing) {
-            failing = true;
-            console.error(
-              "The categories could not be read from the backend: the last good copy is served, " +
-                "or the category cards and links are left out until it answers.",
-              error,
-            );
-          }
-          return copies.get(locale)?.categories ?? [];
-        },
-      )
-      .finally(() => checks.delete(locale));
-    checks.set(locale, next);
-    return next;
-  };
-
-  return {
-    async getNavCategories(locale) {
-      const saved = copies.get(locale);
-      const fresh = saved && Date.now() - saved.fetchedAt < settings.catalogCacheSeconds * 1000;
-      if (fresh) return saved.categories;
-      // A hung backend must not slow every visit by the timeout: once it has failed, a visit
-      // gets what the site has at once, and the check goes on without it.
-      if (failing) {
-        void check(locale);
-        return saved?.categories ?? [];
-      }
-      return check(locale);
     },
-  };
+  });
+
+  return { getNavCategories: copy.get };
 }
 
 /**

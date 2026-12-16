@@ -30,3 +30,74 @@ export const storeCategoriesPageSchema = z.object({
   /** How many categories the Store API shows in all, on every page. */
   count: z.number().int().nonnegative(),
 });
+
+const httpUrl = z.url({ protocol: /^https?$/ });
+const metadata = z.record(z.string(), z.unknown()).nullish();
+/** A size in cm, fractions kept as the owner typed them (data-model.md validation rules). */
+const size = z.number().positive().nullish();
+
+/** One product, as GET /store/products returns it with PRODUCT_FIELDS (contracts/store-api.md). */
+export const storeProductSchema = z.object({
+  id: z.string().min(1),
+  handle: z.string().min(1),
+  /** In the requested language, falling back to English (research R2). */
+  title: z.string().min(1),
+  material: z.string().nullish(),
+  description: z.string().nullish(),
+  created_at: z.string().min(1),
+  metadata,
+  collection_id: z.string().nullish(),
+  images: z.array(z.object({ id: z.string().min(1), url: httpUrl, rank: z.number(), metadata })),
+  categories: z.array(z.object({ id: z.string().min(1) })),
+  tags: z.array(z.object({ id: z.string().min(1), value: z.string().min(1), metadata })),
+  options: z.array(
+    z.object({
+      id: z.string().min(1),
+      title: z.string().min(1),
+      values: z.array(
+        z.object({ id: z.string().min(1), value: z.string().min(1), rank: z.number().nullish() }),
+      ),
+    }),
+  ),
+  variants: z.array(
+    z.object({
+      id: z.string().min(1),
+      title: z.string(),
+      length: size,
+      width: size,
+      height: size,
+      manage_inventory: z.boolean(),
+      inventory_quantity: z.number().nullish(),
+      options: z.array(z.object({ id: z.string().min(1) })),
+      images: z.array(z.object({ id: z.string().min(1) })).nullish(),
+      /** Missing when the variant has no EGP price. Prices include VAT (research R6). */
+      calculated_price: z
+        .object({
+          calculated_amount: z.number().nonnegative(),
+          original_amount: z.number().nonnegative(),
+          calculated_price: z.object({ price_list_type: z.string().nullish() }).nullish(),
+        })
+        .nullish(),
+    }),
+  ),
+  /** The Casamia details (D7); missing on a product the owner has not filled them in for. */
+  product_detail: z
+    .object({
+      lead_time_weeks: z.number().int().min(0).max(52),
+      delivery_class: z.enum(["parcel", "team"]),
+      care_notes: z.string(),
+    })
+    .nullish(),
+});
+export type StoreProduct = z.infer<typeof storeProductSchema>;
+
+/** One page of the product list; each product is checked on its own (`storeProductSchema`). */
+export const storeProductsPageSchema = z.object({
+  products: z.array(z.unknown()),
+  count: z.number().int().nonnegative(),
+});
+
+/** The regions, to find the Egypt region the prices are read in. */
+export const storeRegionsSchema = z.object({
+  regions: z.array(z.object({ id: z.string().min(1), currency_code: z.string() })),
+});
