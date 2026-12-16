@@ -457,3 +457,9 @@ any payment, and a 30% deposit paid online or after a review call.
   now and the methods above switched on (live keys before launch); a verified Meta business
   account and the shop's WhatsApp number on Meta's WhatsApp Business Platform. No SMS provider.
 - Logo (later, with Claude). Real product photoshoot replaces all mockup photos before launch.
+- Back office fields: Medusa's product form shows many fields Casamia doesn't use (Adel, after
+  adding a sofa in under 5 minutes, 16 Dec 2026). Medusa can hide whole cards on a page
+  ("Customize page": Attributes, Shipping configuration, Sales channels) but not single fields
+  in its forms. Options shown: hide those cards, a "Product guide" page in the back office, or
+  changing Medusa's own forms (https://claude.ai/artifact/GVsC23Mbqo1grNW38HUGSx). Adel decides
+  at stabilization.
