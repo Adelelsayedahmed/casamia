@@ -167,7 +167,7 @@ the shop order and "% off" (FR-010, FR-025 to FR-032, FR-040).
 - [X] T053 [P] [US2] Add the messages of these pages to `apps/storefront/src/messages/en.json` and `ar.json` (Arabic drafted for Adel's review)
 - [X] T054 [P] [US2] Add `apps/backend/src/api/admin/shop-order/route.ts` and `validators.ts`, and the admin page `apps/backend/src/admin/routes/shop-order/page.tsx`, writing data-model.md `Product.metadata.rank` (D11, research R12)
 - [X] T055 [P] [US2] Add `apps/backend/src/workflows/percent-off/` (uses `percentOff` from `src/lib/money.ts`), `apps/backend/src/api/admin/price-lists/[id]/percent-off/route.ts` with `validators.ts`, and the widget `apps/backend/src/admin/widgets/percent-off.tsx` (`price_list.details.after`), only for data-model.md `PriceList.type` `sale` (D13); add its 100% threshold `./src/workflows/percent-off/` to `apps/backend/jest.config.mjs` (T001)
-- [ ] T056 [US2] ⏸ Adel: review the pages on the review site (:3200) at phone and 2560 px in both languages; apply his changes and list them in `docs/homepage-design.md`
+- [X] T056 [US2] ⏸ Adel: review the pages on the review site (:3200) at phone and 2560 px in both languages; apply his changes and list them in `docs/homepage-design.md` — Done (16 Dec 2026): pages open with a full photo, Storage beside the rooms, pieces like a magazine on one solid background, menus with whole pieces; PR merged with his OK
 
 **Checkpoint**: PR 2 complete. Shoppers browse every category, collection and the sale.
 
