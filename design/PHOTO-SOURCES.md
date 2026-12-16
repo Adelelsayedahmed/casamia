@@ -63,3 +63,46 @@ Options shown: https://claude.ai/artifact/UqrCztrzkpptpqHS2v7WwZ.
 | `c-mirrors.jpg` | backend `seed-data/photos/`: Mirrors (Decor menu) | https://unsplash.com/photos/HxUemC8YhKQ |
 | `c-lighting.jpg` | backend `seed-data/photos/`: Lighting (Decor menu) | https://unsplash.com/photos/0Hs-Jz3xJos |
 | `c-vases.jpg` | backend `seed-data/photos/`: Vases & objects (Decor menu) | https://unsplash.com/photos/e3kbIGL6U70 |
+
+## Feature 002 test catalogue (`apps/backend/src/scripts/seed-data/photos/`)
+
+Product photos for the placeholder catalogue script (development and browser tests only; staging
+gets only what the owner adds). Real photographs, picked by Adel on 16 Dec 2026 from 2–5 options per kind.
+
+| Photo | Used in | Source |
+|---|---|---|
+| `p-nile-sofa.jpg` | backend `seed-data/photos/`: Nile sofa | https://unsplash.com/photos/Fvyc8R47ti8 |
+| `p-zamalek-sofa.jpg` | backend `seed-data/photos/`: Zamalek sofa | https://unsplash.com/photos/AWLzw2ZsOGw |
+| `p-siwa-sofa.jpg` | backend `seed-data/photos/`: Siwa sofa | https://unsplash.com/photos/RuCVvjuyNeQ |
+| `p-aswan-armchair.jpg` | backend `seed-data/photos/`: Aswan armchair | https://unsplash.com/photos/7mmmEkyk0aQ |
+| `p-garden-city-armchair.jpg` | backend `seed-data/photos/`: Garden City armchair | https://unsplash.com/photos/P-4lOEc1PXU |
+| `p-dokki-coffee-table.jpg` | backend `seed-data/photos/`: Dokki coffee table | https://unsplash.com/photos/8NxTrV6i4WQ |
+| `p-luxor-coffee-table.jpg` | backend `seed-data/photos/`: Luxor coffee table | https://unsplash.com/photos/djJoOgDRvzU |
+| `p-fayoum-bookcase.jpg` | backend `seed-data/photos/`: Fayoum bookcase | https://unsplash.com/photos/JzrpTIuooFc |
+| `p-maadi-bed.jpg` | backend `seed-data/photos/`: Maadi bed | https://unsplash.com/photos/Uh-Qv2P9-sg |
+| `p-dahab-bed.jpg` | backend `seed-data/photos/`: Dahab bed | https://unsplash.com/photos/TKDF5G6ua1w |
+| `p-edfu-nightstand.jpg` | backend `seed-data/photos/`: Edfu nightstand | https://unsplash.com/photos/r_QmGmu_w18 |
+| `p-heliopolis-dining-table.jpg` | backend `seed-data/photos/`: Heliopolis dining table | https://unsplash.com/photos/zGKRmwzplVc |
+| `p-sinai-dining-table.jpg` | backend `seed-data/photos/`: Sinai dining table | https://unsplash.com/photos/EbhP_1yWIgk |
+| `p-menya-dining-chair.jpg` | backend `seed-data/photos/`: Menya dining chair | https://unsplash.com/photos/kvmdsTrGOBM |
+| `p-delta-dining-chair.jpg` | backend `seed-data/photos/`: Delta dining chair | https://unsplash.com/photos/9v7UJS92HYc |
+| `p-karnak-sideboard.jpg` | backend `seed-data/photos/`: Karnak sideboard | https://unsplash.com/photos/ynaMTwl3R1A |
+| `p-alexandria-console.jpg` | backend `seed-data/photos/`: Alexandria console | https://unsplash.com/photos/5CnQ4cPCQps |
+| `p-port-said-shoe-cabinet.jpg` | backend `seed-data/photos/`: Port Said shoe cabinet | https://unsplash.com/photos/Na9u8_g9OKg |
+| `p-sahel-outdoor-sofa.jpg` | backend `seed-data/photos/`: Sahel outdoor sofa | https://unsplash.com/photos/CrMr84Mb9Y4 |
+| `p-gouna-outdoor-chair.jpg` | backend `seed-data/photos/`: Gouna outdoor chair | https://unsplash.com/photos/vQTR3v7zOqs |
+| `p-nuweiba-mattress.jpg` | backend `seed-data/photos/`: Nuweiba mattress | https://unsplash.com/photos/6abl43xbcx8 |
+| `p-marsa-mattress.jpg` | backend `seed-data/photos/`: Marsa mattress | https://unsplash.com/photos/NCareSEj4JE |
+| `p-nubia-dinner-plates.jpg` | backend `seed-data/photos/`: Nubia dinner plates | https://unsplash.com/photos/Pu0sndkokuA |
+| `p-fustat-serving-bowls.jpg` | backend `seed-data/photos/`: Fustat serving bowls | https://unsplash.com/photos/YA2E3d7a9Wo |
+| `p-rosetta-glasses.jpg` | backend `seed-data/photos/`: Rosetta glasses | https://unsplash.com/photos/KHhhpr8_GAs |
+| `p-damietta-cushion.jpg` | backend `seed-data/photos/`: Damietta cushion | https://unsplash.com/photos/3M87xUEEdfE |
+| `p-akhmim-throw.jpg` | backend `seed-data/photos/`: Akhmim throw | https://unsplash.com/photos/53BjYSxca5g |
+| `p-mahalla-bed-linen.jpg` | backend `seed-data/photos/`: Mahalla bed linen | https://unsplash.com/photos/gVKmonDbotU |
+| `p-manial-mirror.jpg` | backend `seed-data/photos/`: Manial mirror | https://unsplash.com/photos/CgXnJ4Z5KFI |
+| `p-agami-table-lamp.jpg` | backend `seed-data/photos/`: Agami table lamp | https://unsplash.com/photos/L3dZoRESfmM |
+| `p-qena-vases.jpg` | backend `seed-data/photos/`: Qena vases | https://unsplash.com/photos/zeGT9j4ltRA |
+| `f-velvet.jpg` | backend `seed-data/photos/`: Fabric: Velvet | https://unsplash.com/photos/eh5U19w7tg4 |
+| `f-linen.jpg` | backend `seed-data/photos/`: Fabric: Linen | https://unsplash.com/photos/2NDtPNiLcD0 |
+| `f-boucle.jpg` | backend `seed-data/photos/`: Fabric: Bouclé | https://unsplash.com/photos/NWHf40nJ1J4 |
+| `p-fabric-swatches.jpg` | backend `seed-data/photos/`: Fabric swatches | https://unsplash.com/photos/kpipTG3gIk8 |

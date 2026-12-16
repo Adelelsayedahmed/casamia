@@ -55,3 +55,13 @@ are admin-editable; section order and layout stay in code.
 | Footer | Column headings (More, Help, Contact) and the Contact words (WhatsApp, Instagram, Showroom) | Code | In `messages/*.json`; the links and the group columns follow the rows above (option A, Adel, 15 Dec 2026) | 2026-12-15 |
 | Whole site | "Skip to content" and the names screen readers hear (main and footer menus, announcements, "We accept {methods}", the email field's label) | Code | In `messages/*.json` (option A, Adel, 15 Dec 2026) | 2026-12-15 |
 | Custom sizes | Size rules (name, sides the customer sets, price method, smallest and biggest per side; to start Sofa and Mattress, mattress sides 70–300 cm) and, on each product, which rule it takes or none | Admin | Built in features 002/003; data model approved (Adel, 15 Dec 2026, `docs/decisions.md`, Products) | 2026-12-15 |
+
+## Feature 002: catalogue
+
+Answers for the shop pages, product page, search and the back office panels of feature 002
+(`specs/002-catalogue/`), recorded as each phase asks them. PR 1 adds no text to the shop: its
+only new texts are the labels of the four back office panels, which live in their code
+(`apps/backend/src/admin/README.md`).
+
+| Section | Item | Admin or code | Notes | Decided |
+|---|---|---|---|---|

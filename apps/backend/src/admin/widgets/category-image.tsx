@@ -1,13 +1,14 @@
 // The category photo panel (data-model D2, D3), at the top of the right column of a category's
 // page in the admin, beside its details (option A, Adel, 12 Dec 2026). It sets the category's
 // photo with its English and Arabic alt text, and the homepage section the category appears in.
-// Nothing changes until Save. The admin is served by the backend, so the calls go to its own
-// /admin routes with the owner's session.
+// Nothing changes until Save.
 import { defineWidgetConfig } from "@medusajs/admin-sdk";
 import type { DetailWidgetProps, HttpTypes } from "@medusajs/framework/types";
 import { Button, Container, Heading, Input, Label, Select, Text, toast } from "@medusajs/ui";
 import { useQueryClient } from "@tanstack/react-query";
 import { type ChangeEvent, useEffect, useMemo, useState } from "react";
+import { type Photo, savePhoto } from "../lib/photo";
+import { call, send } from "../lib/request";
 
 /** data-model D3, with the words the owner sees. "none" is stored as "" (not on the homepage). */
 export const SECTIONS = [
@@ -25,14 +26,6 @@ export const ALT_MAX = 300;
 /** Where Medusa's own category pages keep the categories they read (its dashboard's query key). */
 const MEDUSA_CATEGORIES = ["categories"];
 
-interface Photo {
-  id: string;
-  url: string;
-  file_id: string;
-  alt_en: string;
-  alt_ar: string;
-}
-
 interface Saved {
   photo: Photo | null;
   metadata: Record<string, unknown>;
@@ -43,18 +36,6 @@ const FIELDS = [
   "category_image.alt_en,category_image.alt_ar",
 ].join(",");
 
-async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const response = await fetch(path, { credentials: "include", ...init });
-  if (!response.ok) throw new Error(`${init.method ?? "GET"} ${path}: ${String(response.status)}`);
-  return (await response.json()) as T;
-}
-
-const send = (body: unknown): RequestInit => ({
-  method: "POST",
-  headers: { "content-type": "application/json" },
-  body: JSON.stringify(body),
-});
-
 async function load(categoryId: string): Promise<Saved> {
   const { product_category: category } = await call<{
     product_category: { metadata: Record<string, unknown> | null; category_image?: Photo | null };
@@ -64,52 +45,6 @@ async function load(categoryId: string): Promise<Saved> {
 
 const sectionOf = (metadata: Record<string, unknown>): string =>
   SECTIONS.find((s) => s.value === metadata.home_section)?.value ?? "none";
-
-interface Change {
-  file: File | null;
-  removed: boolean;
-  altEn: string;
-  altAr: string;
-}
-
-/**
- * A new file replaces the photo (the route deletes the old file); Remove deletes it. A new file
- * whose photo cannot be saved is deleted again, so no file stays in storage without its photo.
- */
-async function savePhoto(categoryId: string, current: Photo | null, change: Change) {
-  const alt = { alt_en: change.altEn, alt_ar: change.altAr };
-  if (change.file) {
-    const form = new FormData();
-    form.append("files", change.file);
-    const { files } = await call<{ files: { id: string; url: string }[] }>("/admin/uploads", {
-      method: "POST",
-      body: form,
-    });
-    const [file] = files as [{ id: string; url: string }];
-    try {
-      await call(
-        "/admin/category-images",
-        send({ category_id: categoryId, url: file.url, file_id: file.id, ...alt }),
-      );
-    } catch (error) {
-      // Settled, not awaited as is: a failed clean-up must not hide why the save failed.
-      await Promise.allSettled([call(`/admin/uploads/${file.id}`, { method: "DELETE" })]);
-      throw error;
-    }
-    return;
-  }
-  if (current === null) return;
-  if (change.removed) {
-    await call(`/admin/category-images/${current.id}`, { method: "DELETE" });
-    return;
-  }
-  if (change.altEn !== current.alt_en || change.altAr !== current.alt_ar) {
-    await call(
-      "/admin/category-images",
-      send({ category_id: categoryId, url: current.url, file_id: current.file_id, ...alt }),
-    );
-  }
-}
 
 const CategoryImageWidget = ({ data }: DetailWidgetProps<HttpTypes.AdminProductCategory>) => {
   const queryClient = useQueryClient();
@@ -176,7 +111,7 @@ const CategoryImageWidget = ({ data }: DetailWidgetProps<HttpTypes.AdminProductC
   const save = async () => {
     setSaving(true);
     try {
-      await savePhoto(data.id, saved.photo, { file, removed, altEn, altAr });
+      await savePhoto({ category_id: data.id }, saved.photo, { file, removed, altEn, altAr });
       if (section !== sectionOf(saved.metadata)) {
         // Medusa replaces a category's whole metadata on save, so the section goes onto the
         // metadata stored now: it may have changed in Medusa's own Metadata form since the panel

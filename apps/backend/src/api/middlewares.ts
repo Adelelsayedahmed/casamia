@@ -1,7 +1,11 @@
-// Extra fields Medusa's Store API may return, and the checks on our admin routes
-// (contracts/store-api.md, data-model.md D2).
+// Extra fields Medusa's Store API may return, and the checks on admin routes
+// (contracts/store-api.md, contracts/admin-api.md, data-model.md D2, D7, D8, D9).
 import { allowFields, defineMiddlewares, validateAndTransformBody } from "@medusajs/framework/http";
 import { SetCategoryImage } from "./admin/category-images/validators";
+import { SetProductDetail } from "./admin/products/[id]/detail/validators";
+import { SetImageTexts } from "./admin/products/[id]/image-texts/validators";
+import { publishExisting, publishNew } from "./checks/publish";
+import { wholePounds } from "./checks/whole-pounds";
 
 export default defineMiddlewares({
   routes: [
@@ -15,9 +19,54 @@ export default defineMiddlewares({
       ],
     },
     {
+      // A product's Casamia details (D7), read by the catalogue snapshot.
+      matcher: "/store/products",
+      middlewares: [
+        allowFields(
+          "product_detail.lead_time_weeks",
+          "product_detail.delivery_class",
+          "product_detail.care_notes",
+        ),
+      ],
+    },
+    {
       matcher: "/admin/category-images",
       methods: ["POST"],
       middlewares: [validateAndTransformBody(SetCategoryImage)],
+    },
+    {
+      matcher: "/admin/products/:id/detail",
+      methods: ["POST"],
+      middlewares: [validateAndTransformBody(SetProductDetail)],
+    },
+    {
+      matcher: "/admin/products/:id/image-texts",
+      methods: ["POST"],
+      middlewares: [validateAndTransformBody(SetImageTexts)],
+    },
+    {
+      // Whole pounds on every admin write of a price (FR-003, research R5): products, their
+      // variants and batches, and price lists with their prices.
+      matcher: "/admin/products*",
+      methods: ["POST"],
+      middlewares: [wholePounds],
+    },
+    {
+      matcher: "/admin/price-lists*",
+      methods: ["POST"],
+      middlewares: [wholePounds],
+    },
+    {
+      // A product is shown only with a photo, an English name and a price on every choice
+      // (FR-005).
+      matcher: "/admin/products",
+      methods: ["POST"],
+      middlewares: [publishNew],
+    },
+    {
+      matcher: "/admin/products/:id",
+      methods: ["POST"],
+      middlewares: [publishExisting],
     },
   ],
 });

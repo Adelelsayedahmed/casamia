@@ -50,9 +50,12 @@ seeing design samples (header and menus in feature 001 phase 3, homepage in phas
   Storage. Adel picks whether and where from the samples.
 - Card captions say what a category holds (e.g. "Sofas, armchairs, TV units"), so the homepage
   shows the full range.
-- Product types inside a category (sofas, TV units, plates) come with feature 002; whether they
-  are sub-categories or filters is a data model decision for Adel then. Research advises few,
-  well-filled categories for about 100 products.
+- Product types inside a category (sofas, TV units, plates) come with feature 002 as
+  sub-categories (Adel, 15 Dec 2026, option A, https://claude.ai/artifact/SJvHw2Sws7y6JBSnedNw3F#q1):
+  the owner adds them under a room or group in the admin, as Bookcases and Cushions are added
+  today, each with its own page, count and place in menus; products have no separate type field.
+  Research advises few, well-filled categories for about 100 products, so the owner adds a
+  sub-category only where there are enough pieces.
 
 ## Homepage look after the phase 4 code review (Adel, 11 Dec 2026)
 
@@ -250,7 +253,10 @@ any payment, and a 30% deposit paid online or after a review call.
   price, never the browser. Different sofa limits (a two-seater, a corner sofa) are separate
   rules: a rule holds the smallest and biggest size, so a new piece reuses the rule of another
   piece of its kind, or gets a new rule with its own limits (Adel, 15 Dec 2026: "I may reuse this
-  rule for another Sofa"; no data change).
+  rule for another Sofa"; no data change). Standard sizes may have fractions (220.5 cm), kept as
+  typed and never rounded; custom sizes stay whole cm. Every new product choice can be ordered
+  with no stock ("Allow backorder" ticked automatically); the owner unticks it for a one-off
+  piece (Adel, 16 Dec 2026, https://claude.ai/artifact/ABMusNweBoWPKKoGwSh2BD).
   Sofa rule: "size" is the volume, length × width × height (option C,
   https://claude.ai/artifact/Jn99LU4xkwUw29D7FYhtw8; research found makers pricing by one main
   measurement, and Adel chose volume; the examples above change only the length), priced on the
@@ -278,11 +284,17 @@ any payment, and a 30% deposit paid online or after a review call.
   https://claude.ai/artifact/AUef5qPdfCX9RN2J1VbtLU; ticks were tried and dropped); the price
   updates as they move. Every standard size has its length, width and height (Medusa variant
   fields).
-- One shared fabric/finish library (photo, name, price difference); each product selects which
-  library fabrics it offers.
+- One shared fabric/finish library (photo, name); each product selects which library fabrics it
+  offers. Each size in each fabric is a variant with its own price, typed by the owner; the
+  library holds no price difference (Adel, 15 Dec 2026, his own answer to
+  https://claude.ai/artifact/SAMma4D7mH2epqNdpsZyQt, closest to option C: "Each variant by
+  fabric has its own price"). A custom size in a fabric is worked out from that fabric's standard
+  sizes (Sofa rule: 220 cm velvet EGP 75,000 and 260 cm velvet EGP 87,500 → 240 cm velvet
+  EGP 81,250).
 - Lead time per product (weeks), shown on the product page.
-- Each product has a delivery class: parcel (courier, e.g. Bosta) or furniture (own truck /
-  freight, with assembly).
+- Each product has a delivery class: parcel (courier, e.g. Bosta) or team (own truck /
+  freight, with assembly). Stored as `team`, not `furniture`, so it never reads as the Furniture
+  category (Adel, 16 Dec 2026).
 
 ## Customers
 
@@ -333,6 +345,11 @@ any payment, and a 30% deposit paid online or after a review call.
 - The sale's end date is optional (Adel, 5 Dec 2026). When it is set and that day has ended
   (Egypt time), the sale banner and the top bar's sale line are removed; with no date both stay
   until changed, with no date text.
+- Product sales (Adel, 15 Dec 2026, https://claude.ai/artifact/SJvHw2Sws7y6JBSnedNw3F#q2, "don't
+  complicate things"): each product has its own sale amount (a sale price or a percentage off),
+  and the Sale page lists the pieces on sale. The top bar's sale line and the homepage's sale
+  section stay advertising the owner writes on the content page, as above; nothing on them is
+  worked out from product prices.
 - Categories (groups and rooms) and collections are added, edited, reordered and hidden from the
   admin (Adel, 5 Dec 2026). The storefront MUST NOT hard-code them: homepage sections, navigation,
   footer and category pages show whatever the admin defines, in its order, with photo and
@@ -364,6 +381,13 @@ any payment, and a 30% deposit paid online or after a review call.
 - Staging matches production (Adel, 13 Dec 2026): it gets only the seed, not the placeholder
   catalogue, and the owner creates the categories in its admin. The placeholder catalogue stays
   a development tool, so its photos are not copied into the backend image (T210).
+- Catalogue data model (feature 002) approved (Adel, 15 Dec 2026, https://claude.ai/artifact/KaApEdyFWoonwW7WFyY1VM): the recommended
+  option in each of D7–D16 (`specs/002-catalogue/data-model.md`): a `product_detail` module (lead
+  time, delivery class, care notes); photo alt text in image metadata; the fabric library as
+  Medusa's shared "Fabric" option; colour and material filters as product tags; one shop order for
+  every page; Medusa's collections as they are (one per product; "Picked for you" is a marked
+  collection); a "% off" helper on price lists; `look` and `review` modules; the swatch product at
+  the web address `fabric-swatches`.
 - Data structures review before phase 5 (Adel, 11 Dec 2026, https://claude.ai/artifact/AyqcFJemL9RoiCJDSEkM4M):
   the data model stays as approved on 5 Dec, with the photo's alt text as two fields (English,
   Arabic). Collections (reading them, their photo link, order and visibility) and the "N pieces"
@@ -433,3 +457,9 @@ any payment, and a 30% deposit paid online or after a review call.
   now and the methods above switched on (live keys before launch); a verified Meta business
   account and the shop's WhatsApp number on Meta's WhatsApp Business Platform. No SMS provider.
 - Logo (later, with Claude). Real product photoshoot replaces all mockup photos before launch.
+- Back office fields: Medusa's product form shows many fields Casamia doesn't use (Adel, after
+  adding a sofa in under 5 minutes, 16 Dec 2026). Medusa can hide whole cards on a page
+  ("Customize page": Attributes, Shipping configuration, Sales channels) but not single fields
+  in its forms. Options shown: hide those cards, a "Product guide" page in the back office, or
+  changing Medusa's own forms (https://claude.ai/artifact/GVsC23Mbqo1grNW38HUGSx). Adel decides
+  at stabilization.

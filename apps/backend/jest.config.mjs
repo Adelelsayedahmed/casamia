@@ -34,7 +34,12 @@ export default {
   collectCoverageFrom: ["src/**/*.{ts,tsx,js}", "!src/**/__tests__/**", "!src/**/*.d.ts"],
   coverageProvider: "v8",
   coverageReporters: ["text", "json-summary", "html"],
+  // Money code is held to 100% (constitution V). A file listed here leaves the global group and is
+  // checked on its own. Jest fails a run when a listed path does not exist, so each money file is
+  // added by the PR that creates it: `src/modules/custom-size/pricing.ts` (custom sizes) and
+  // `src/workflows/percent-off/`, `src/workflows/custom-size-price/` (feature 002 tasks.md, T001).
   coverageThreshold: {
     global: { lines: 99, branches: 99, functions: 99, statements: 99 },
+    "./src/lib/money.ts": { lines: 100, branches: 100, functions: 100, statements: 100 },
   },
 };

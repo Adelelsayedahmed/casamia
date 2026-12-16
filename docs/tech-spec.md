@@ -108,7 +108,7 @@ The Medusa admin dashboard covers products, prices, customers, orders, discounts
 | Schedule delivery and assembly | Delivery date and team fields on the order |
 | Consultation bookings (showroom, home, video) | Small Medusa module with a list and calendar view |
 | Homepage content: hero slides, sale banner, top-bar line, picked for you | Content settings page in the admin (see Requirement decisions) |
-| Fabric and finish library | Admin page for swatches with photo, name, price difference |
+| Fabric and finish library | Admin page for swatches with photo and name; each size in each fabric has its own price on the product (Adel, 15 Dec 2026) |
 | Staff roles | Owner, sales, workshop, each seeing only what they need |
 | Reports | Orders, payments collected (online and cash on delivery), amounts still due on cash-on-delivery orders, best sellers |
 

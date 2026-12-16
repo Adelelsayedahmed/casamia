@@ -175,8 +175,10 @@ export function buildMedusaConfig(env: Env) {
     modules: [
       ...redisModules(redisUrl),
       ...fileModules(env),
-      // Category photos (data-model.md D2).
+      // Category photos (data-model.md D2), also fabric photos (feature 002 D9).
       { resolve: "./src/modules/category-media" },
+      // A product's lead time, delivery class and care notes (feature 002 D7).
+      { resolve: "./src/modules/product-detail" },
     ],
   } satisfies InputConfig;
 }

@@ -14,6 +14,9 @@ const required: Env = {
 const resolves = (env: Env) => buildMedusaConfig(env).modules.map((m) => m.resolve);
 
 const CATEGORY_MEDIA = "./src/modules/category-media";
+const PRODUCT_DETAIL = "./src/modules/product-detail";
+/** The custom modules, registered after Medusa's own. */
+const CUSTOM = [CATEGORY_MEDIA, PRODUCT_DETAIL];
 
 // Cloudflare R2 through Medusa's S3 file provider (D2, contracts/environment.md).
 const s3: Env = {
@@ -88,7 +91,7 @@ describe("buildMedusaConfig", () => {
         "@medusajs/medusa/event-bus-redis",
         "@medusajs/medusa/workflow-engine-redis",
         "@medusajs/medusa/locking",
-        CATEGORY_MEDIA,
+        ...CUSTOM,
       ]);
     });
 
@@ -112,8 +115,8 @@ describe("buildMedusaConfig", () => {
   });
 
   it("registers none of them without REDIS_URL, so Medusa uses its in-memory modules", () => {
-    expect(resolves(required)).toEqual([CATEGORY_MEDIA]);
-    expect(resolves({ ...required, REDIS_URL: "" })).toEqual([CATEGORY_MEDIA]);
+    expect(resolves(required)).toEqual(CUSTOM);
+    expect(resolves({ ...required, REDIS_URL: "" })).toEqual(CUSTOM);
     expect(buildMedusaConfig(required).projectConfig.redisUrl).toBeUndefined();
   });
 
@@ -158,9 +161,9 @@ describe("buildMedusaConfig", () => {
     );
   });
 
-  it("registers the category photo module (D2)", () => {
-    expect(resolves(required)).toContain(CATEGORY_MEDIA);
-    expect(resolves({ ...required, ...s3 })).toContain(CATEGORY_MEDIA);
+  it("registers the category photo module (D2) and the product detail module (002 D7)", () => {
+    expect(resolves(required)).toEqual(expect.arrayContaining(CUSTOM));
+    expect(resolves({ ...required, ...s3 })).toEqual(expect.arrayContaining(CUSTOM));
   });
 
   describe("file storage", () => {
