@@ -8,6 +8,7 @@ import { homeContent, siteContent } from "./home";
 import {
   homeContentSchema,
   type HomeContent,
+  type Image,
   type Link,
   type Localized,
   siteContentSchema,
@@ -28,6 +29,24 @@ export function pickLinks(links: Link[], locale: Locale): SiteLink[] {
 /** The text in one language. */
 export function pick(value: Localized, locale: Locale): string {
   return value[locale];
+}
+
+/** A photo as the sections get it, its alt text in one language. */
+export interface SitePhoto {
+  src: string;
+  alt: string;
+  focus: string | undefined;
+}
+
+/** A photo with its alt text in one language. */
+export function pickPhoto(image: Image, locale: Locale): SitePhoto {
+  return { src: image.src, alt: pick(image.alt, locale), focus: image.focus };
+}
+
+/** The hero's first photo, for a shop page with no photo of its own. */
+export function heroPhoto(home: HomeContent, locale: Locale): SitePhoto {
+  const [first] = home.hero.slides as [HomeContent["hero"]["slides"][number]]; // at least one
+  return pickPhoto(first.image, locale);
 }
 
 /** The sale while it shows (FR-029): null without one, or once its end date has passed in Egypt. */

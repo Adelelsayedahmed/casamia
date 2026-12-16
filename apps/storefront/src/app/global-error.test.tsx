@@ -16,7 +16,7 @@ const draw = (pathname: string) => {
 
 describe("the quiet error page", () => {
   it("is in Arabic, right to left, at an Arabic address", () => {
-    const page = draw("/ar/c/living");
+    const page = draw("/ar/shop/living");
     expect(page.documentElement.lang).toBe("ar");
     expect(page.documentElement.dir).toBe("rtl");
     expect(page.querySelector("h1")?.textContent).toBe("حدث خطأ ما");

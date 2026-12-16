@@ -41,6 +41,7 @@ export function Hero({ slides, line }: Props) {
   return (
     <section
       data-section="hero"
+      data-photo-top={0.7} // the header over it turns solid after this share of the window
       data-paused={frozen}
       aria-labelledby="hero-title"
       className="relative h-[calc(92svh-36px)] min-h-[540px] overflow-hidden bg-ink text-white desktop:h-[calc(100svh-36px)] desktop:min-h-[620px]"

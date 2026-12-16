@@ -6,6 +6,7 @@ import type { HomeSection } from "@/content/sections";
 import type { Locale } from "@/i18n/locales";
 import { type NavCategory, toNavCategories } from "@/lib/catalog/navigation";
 import type { StoreCategory } from "@/lib/catalog/schema";
+import { storeCollections, storeProducts, type TestProduct, testProducts } from "./products";
 
 interface Text {
   en: string;
@@ -249,17 +250,47 @@ export function navCategories(locale: Locale): NavCategory[] {
   return toNavCategories(storeCategories(locale), locale);
 }
 
+/** A piece for every room of every group, as the menus get them. */
+export const navPieces: Record<string, string> = Object.fromEntries(
+  navCategories("en").flatMap((group) =>
+    group.children.map((room) => [room.id, photoUrl(`p-${room.handle}`)]),
+  ),
+);
+
+/** Medusa's list answers carry the total and the page they show. */
+const page = (name: string, list: object[]) => ({
+  [name]: list,
+  count: list.length,
+  offset: 0,
+  limit: 100,
+});
+
+/** The backend's Store API with these products: what it answers for each list, in one language. */
+const storeLists = (products: TestProduct[]) => ({
+  "/store/product-categories": (locale: Locale) =>
+    page("product_categories", storeCategories(locale)),
+  "/store/collections": (locale: Locale) => page("collections", storeCollections(locale)),
+  "/store/products": (locale: Locale) => page("products", storeProducts(locale, products)),
+  "/store/regions": () => page("regions", [{ id: "reg_egypt", currency_code: "egp" }]),
+});
+
 /** A stand-in for the backend's Store API: it answers in the language the storefront asks for. */
-export const storeApi: typeof fetch = (_input, init) => {
-  const asked = new Headers((init as RequestInit).headers).get("x-medusa-locale");
-  const locale: Locale = asked === "ar-EG" ? "ar" : "en";
-  const list = storeCategories(locale);
-  // Medusa's list answers carry the total and the page they show.
-  const body = { product_categories: list, count: list.length, offset: 0, limit: 100 };
-  return Promise.resolve(
-    new Response(JSON.stringify(body), { headers: { "content-type": "application/json" } }),
-  );
+export const storeApiWith = (products: TestProduct[]): typeof fetch => {
+  const lists = storeLists(products);
+  return (input, init) => {
+    const { pathname } = new URL(input as string);
+    const asked = new Headers((init as RequestInit).headers).get("x-medusa-locale");
+    const answer = lists[pathname as keyof typeof lists];
+    return Promise.resolve(
+      new Response(JSON.stringify(answer(asked === "ar-EG" ? "ar" : "en")), {
+        headers: { "content-type": "application/json" },
+      }),
+    );
+  };
 };
+
+/** The same, with the test shop's products. */
+export const storeApi = storeApiWith(testProducts);
 
 /** The backend settings the storefront needs (contracts/environment.md). */
 export const backendEnv = {

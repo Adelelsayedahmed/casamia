@@ -108,7 +108,7 @@ describe("SaleBanner", () => {
       "selected pieces.",
     ]);
     expect(screen.getByRole("link", { name: "Shop the sale" }).getAttribute("href")).toBe(
-      "/en/coming-soon",
+      "/en/sale",
     );
     expect(screen.getByRole("region", { name: "The Winter Sale" })).toBeTruthy();
     expect(screen.getByText("01 / 03")).toBeTruthy();

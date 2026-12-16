@@ -1,4 +1,4 @@
-import { expect, other, test } from "./fixtures";
+import { expect, other, seriousA11yIssues, test } from "./fixtures";
 
 // T066, contracts/routes.md, FR-012 to FR-014, FR-026.
 test.describe("addresses and languages", () => {
@@ -187,36 +187,67 @@ test.describe("header", () => {
     });
   }
 
-  // Code review of 15 Dec 2026 (Adel's pick A): every group's room cards are Furniture's size, from
-  // the start edge, so no panel is taller than Furniture's.
+  // Menu A (Adel, 16 Dec 2026): one whole piece for each room on the shop's one solid tone, every
+  // group in the middle of the window.
   for (const [width, height] of [
-    [1280, 720],
+    [1001, 700],
     [1366, 768],
+    [2560, 1300],
   ] as const) {
-    test(`every group's room cards fit in a ${String(width)}×${String(height)} window`, async ({
+    test(`every group's menu shows its pieces in the middle of a ${String(width)}×${String(height)} window`, async ({
       page,
       siteLocale,
     }) => {
       await page.setViewportSize({ width, height });
       await page.goto(`/${siteLocale}`);
       const groups = page.locator("header nav > ul > li > a[aria-expanded]");
-      const widths: number[] = [];
-      for (let i = 0; i < (await groups.count()); i++) {
-        await groups.nth(i).hover();
+      await expect(groups).toHaveCount(4);
+      for (const group of await groups.all()) {
+        const name = (await group.textContent()) ?? "";
+        await group.hover();
         const panel = page.locator("header nav").getByRole("region");
-        await expect(panel).toBeVisible();
-        const bottom = await panel.evaluate((el) => el.getBoundingClientRect().bottom);
-        expect(bottom, (await groups.nth(i).textContent()) ?? "").toBeLessThanOrEqual(height);
-        widths.push(
-          await panel
-            .getByRole("listitem")
-            .first()
-            .evaluate((li) => Math.round(li.getBoundingClientRect().width)),
-        );
+        await expect(panel).toHaveAccessibleName(new RegExp(`^${name}`));
+        await panel.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
+        const menu = await panel.evaluate((el) => ({
+          bottom: el.getBoundingClientRect().bottom,
+          sideways: el.scrollWidth - el.clientWidth,
+          rooms: [...el.querySelectorAll("li")].map((li) => li.getBoundingClientRect()),
+          tile: getComputedStyle(el).backgroundColor,
+          // How much of the panel, up to its padding, the text of a room sticks out by.
+          spill: Math.max(
+            ...[...el.querySelectorAll("li")].map((li) => li.scrollWidth - li.clientWidth),
+          ),
+        }));
+        expect(menu.bottom, name).toBeLessThanOrEqual(height);
+        expect(menu.sideways, name).toBe(0);
+        expect(menu.spill, name).toBeLessThanOrEqual(0);
+        expect(menu.tile, name).toBe("rgb(233, 225, 213)");
+        expect(new Set(menu.rooms.map((r) => Math.round(r.width))).size, name).toBe(1);
+        expect(new Set(menu.rooms.map((r) => Math.round(r.top))).size, name).toBe(1);
+        const start = Math.min(...menu.rooms.map((r) => r.left));
+        const end = width - Math.max(...menu.rooms.map((r) => r.right));
+        expect(Math.abs(start - end), name).toBeLessThanOrEqual(1);
+        // Every room has its piece, and its photo has loaded.
+        const photos = panel.getByRole("listitem").locator("img");
+        await expect(photos, name).toHaveCount(menu.rooms.length);
+        for (const photo of await photos.all()) {
+          await expect
+            .poll(() => photo.evaluate((img: HTMLImageElement) => img.naturalWidth), name)
+            .toBeGreaterThan(0);
+        }
       }
-      expect(new Set(widths).size).toBe(1);
     });
   }
+
+  test("an open menu has no serious accessibility issue", async ({ page, siteLocale }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`/${siteLocale}`);
+    await page.locator("header nav > ul > li > a[aria-expanded]").first().hover();
+    const panel = page.locator("header nav").getByRole("region");
+    await expect(panel).toBeVisible();
+    await panel.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
+    expect(await seriousA11yIssues(page)).toEqual([]);
+  });
 
   test("the shop words wrap onto a second line, never off the window, with many groups", async ({
     page,
@@ -247,7 +278,7 @@ test.describe("header", () => {
       name: siteLocale === "en" ? "Furniture: rooms" : "الأثاث: الغرف",
     });
     await expect(panel).toBeVisible();
-    await expect(panel.getByRole("listitem")).toHaveCount(5);
+    await expect(panel.getByRole("listitem")).toHaveCount(6);
   });
 
   test("the phone menu opens full screen and shows the rooms", async ({ page, siteLocale }) => {
@@ -260,7 +291,8 @@ test.describe("header", () => {
     await dialog
       .getByRole("button", { name: siteLocale === "en" ? "Furniture" : "الأثاث" })
       .click();
-    await expect(dialog.getByRole("listitem")).toHaveCount(5);
+    await expect(dialog.getByRole("listitem")).toHaveCount(6);
+    await expect(dialog.locator("li .bg-tile img")).toHaveCount(6); // a whole piece for each room
     // Clicks reach Back and Close: nothing (top bar, header) covers the menu.
     await dialog.getByRole("button", { name: siteLocale === "en" ? "Back" : "رجوع" }).click();
     await expect(
@@ -308,6 +340,6 @@ test.describe("header on a touch screen held sideways", () => {
     await expect(panel).toBeVisible();
     expect(new URL(page.url()).pathname).toBe(`/${siteLocale}`);
     await furniture.tap();
-    await expect(page).toHaveURL(new RegExp(`/${siteLocale}/coming-soon$`));
+    await expect(page).toHaveURL(new RegExp(`/${siteLocale}/shop/furniture$`));
   });
 });

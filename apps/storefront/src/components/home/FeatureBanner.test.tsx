@@ -29,7 +29,7 @@ describe("FeatureBanner", () => {
       screen.getByRole("heading", { level: 2, name: "Mattresses, for every kind of sleep." }),
     ).toBeTruthy();
     expect(screen.getByRole("link", { name: "Shop Mattresses" }).getAttribute("href")).toBe(
-      "/en/coming-soon",
+      "/en/shop/mattresses",
     );
     expect(screen.getByRole("region").dataset.section).toBe("mattress_banner");
   });
@@ -40,7 +40,7 @@ describe("FeatureBanner", () => {
       <FeatureBanner category={{ ...mattresses, handle: "zamalek", name: "Zamalek" }} />,
     );
     expect(screen.getByRole("link", { name: "Shop Zamalek" }).getAttribute("href")).toBe(
-      "/en/coming-soon",
+      "/en/shop/zamalek",
     );
     expect(screen.queryByRole("link", { name: "Shop zamalek" })).toBeNull();
   });

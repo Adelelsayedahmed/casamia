@@ -1,6 +1,6 @@
 // A category has at most one photo (data-model.md D2). `deleteCascade` sits on the photo: when
 // the category is deleted, its link goes and the photo record goes with it (a deleted photo
-// never takes its category along). The collection link comes with collections in feature 002.
+// never takes its category along). Collections have the same link (collection-image.ts).
 import { defineLink } from "@medusajs/framework/utils";
 import ProductModule from "@medusajs/medusa/product";
 import CategoryMediaModule from "../modules/category-media";

@@ -1,12 +1,13 @@
 "use client";
 // Header A (homepage-design.md): the wordmark centred on top with the language switch and Search
-// before it, Account and Bag after it; the shop words in one centred row below. On the homepage
-// it sits over the hero, transparent with white text, and turns solid paper on scroll (moving up
-// to the top of the window as the top bar scrolls away); on other pages it is solid. Over the hero
-// a soft dark shade keeps the white words readable on bright photos (Adel, 6 Dec 2026).
-// Phones get "Menu", the wordmark and Bag.
+// before it, Account and Bag after it; the shop words in one centred row below. On a page that
+// opens with a photo (the homepage's hero; a shop page, Adel, 16 Dec 2026) it sits over the photo,
+// transparent with white text, and turns solid paper on scroll (moving up to the top of the window
+// as the top bar scrolls away); on other pages it is solid. The `over-photo:` styles
+// (globals.css) tell the two apart. Over a photo a soft dark shade keeps the white words readable
+// (Adel, 6 Dec 2026). Phones get "Menu", the wordmark and Bag.
 import { usePathname } from "next/navigation";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { Link } from "@/components/ui/Link";
 import type { SiteLink } from "@/content/source";
@@ -19,47 +20,50 @@ import { Wordmark } from "./Wordmark";
 
 interface Props {
   categories: NavCategory[];
+  /** The piece photo that stands for each room in the menus, by category id. */
+  pieces: Record<string, string>;
   links: SiteLink[];
   /** Whether the top bar is drawn above the header (it has no lines when no sale runs). */
   topBar?: boolean;
 }
 
-/** How far the visitor scrolls (share of the window's height) before the header turns solid. */
-export const SOLID_AFTER = 0.7;
-
-export function Header({ categories, links, topBar = true }: Props) {
+export function Header({ categories, pieces, links, topBar = true }: Props) {
   const t = useTranslations("header");
-  // The homepage starts with the hero's full-screen photos.
-  const overHero = usePathname() === `/${useLocale()}`;
+  const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
 
+  // Solid once the photo has nearly gone: it says after how much scrolling, as a share of the
+  // window's height (data-photo-top).
   useEffect(() => {
-    if (!overHero) return;
     const update = () => {
-      setScrolled(window.scrollY > window.innerHeight * SOLID_AFTER);
+      const photo = document.querySelector<HTMLElement>("[data-photo-top]");
+      const after = Number(photo?.dataset.photoTop) * window.innerHeight;
+      setScrolled(window.scrollY > after); // never without a photo: more than NaN
     };
     update();
     window.addEventListener("scroll", update, { passive: true });
     return () => {
       window.removeEventListener("scroll", update);
     };
-  }, [overHero]);
+  }, [pathname]);
 
-  const solid = !overHero || scrolled || menuOpen;
+  const solid = scrolled || menuOpen;
   const bag = t("bag", { count: 0 });
 
   return (
     <header
       data-solid={solid}
-      className={`${overHero ? `fixed inset-x-0 ${scrolled || !topBar ? "top-0" : "top-9"}` : "sticky top-0"} z-20 px-gutter-mobile py-3.5 transition-[background-color,color,border-color] duration-900 ease-casamia desktop:px-gutter desktop:py-[18px] ${
+      className={`sticky top-0 z-20 border-b border-line bg-paper px-gutter-mobile py-3.5 text-ink transition-[background-color,color,border-color] duration-900 ease-casamia desktop:px-gutter desktop:py-[18px] over-photo:fixed over-photo:inset-x-0 ${
+        scrolled || !topBar ? "" : "over-photo:top-9"
+      } ${
         solid
-          ? "border-b border-line bg-paper text-ink"
-          : "header-shade border-b border-transparent text-white"
+          ? ""
+          : "over-photo:header-shade over-photo:border-transparent over-photo:bg-transparent over-photo:text-white"
       }`}
     >
       <div className="mx-auto grid max-w-content grid-cols-[1fr_auto_1fr] items-center text-[13.5px] desktop:hidden">
-        <PhoneMenu categories={categories} links={links} />
+        <PhoneMenu categories={categories} pieces={pieces} links={links} />
         <Wordmark />
         <Link href={paths.bag} className="justify-self-end">
           {bag}
@@ -77,7 +81,7 @@ export function Header({ categories, links, topBar = true }: Props) {
             <Link href={paths.bag}>{bag}</Link>
           </div>
         </div>
-        <NavMenu categories={categories} links={links} onOpenChange={setMenuOpen} />
+        <NavMenu categories={categories} pieces={pieces} links={links} onOpenChange={setMenuOpen} />
       </div>
     </header>
   );

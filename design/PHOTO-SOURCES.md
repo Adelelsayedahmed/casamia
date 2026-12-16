@@ -13,7 +13,7 @@ All are placeholders, replaced by Casamia's own photoshoot before launch.
 
 | Photo | Used in | Source |
 |---|---|---|
-| `v4-living.jpg` | backend `seed-data/photos/`: Living (Rooms, menus) | mockup, source not recorded |
+| `v4-living.jpg` | mockup only; was Living until 16 Dec 2026 (`r-living.jpg` now) | mockup, source not recorded |
 | `r-bedroom.jpg` | backend `seed-data/photos/`: Bedroom (Rooms, menus) | mockup, source not recorded |
 | `r-dining.jpg` | backend `seed-data/photos/`: Dining (Rooms, menus) | mockup, source not recorded |
 | `room-outdoor.jpg` | backend `seed-data/photos/`: Outdoor (Rooms, menus) | mockup, source not recorded |
@@ -44,10 +44,23 @@ Real photographs from Unsplash, free under the Unsplash License, downloaded at 1
 
 | Photo | Used in | Source |
 |---|---|---|
-| `mattress.jpg` | backend `seed-data/photos/`: Mattresses (Mattresses banner) | https://unsplash.com/photos/a-neatly-made-bed-with-white-linens-and-pillows-ooDvIpnXkwo |
+| `mattress.jpg` | backend `seed-data/photos/`: Mattresses (its page, Mattresses banner); changed on 16 Dec 2026 | https://unsplash.com/photos/a-black-and-white-photo-of-a-bed-in-a-dark-room-Qt_nsjkcmxc |
 | `t-dinner.jpg` | backend `seed-data/photos/`: Dinnerware (For the table) | https://unsplash.com/photos/plates-and-bowls-on-rack-LGCCSuoB8yM |
 | `t-serve.jpg` | backend `seed-data/photos/`: Serveware (For the table) | https://unsplash.com/photos/five-round-white-ceramic-bowls-on-white-surface-SITGdvztUdg |
 | `t-glass.jpg` | backend `seed-data/photos/`: Glassware (For the table) | https://unsplash.com/photos/a-table-set-with-plates-silverware-and-candles-bAhTdDUd3Nc |
+
+## Shop page openings (16 Dec 2026)
+
+Real photographs from Unsplash, free under the Unsplash License, 1800 to 2400 px wide. Adel saw
+the Furniture and Living ones in the samples he picked from
+(https://claude.ai/artifact/RmTSUEibKvE9DUFq8pf6Z3); the Storage one is shown to him in PR 2.
+
+| Photo | Used in | Source |
+|---|---|---|
+| `r-furniture.jpg` | backend `seed-data/photos/`: Furniture (its page) | https://unsplash.com/photos/modern-living-room-with-leather-sofa-and-chairs-9-eNCZymvQk |
+| `r-living.jpg` | backend `seed-data/photos/`: Living (its page, Rooms, menus) | https://unsplash.com/photos/modern-sofa-in-sunlit-living-room-kQ43MaTVUBU |
+| `r-storage.jpg` | backend `seed-data/photos/`: Storage (its page, menus) | https://unsplash.com/photos/modern-wooden-sideboard-with-shelves-and-decor-OufPLukHBoE |
+| `r-picked.jpg` | backend `seed-data/photos/`: the Picked for you collection (its page) | https://unsplash.com/photos/7mmmEkyk0aQ |
 
 ## Shop structure A placeholders (Adel picked them on 11 Dec 2026)
 
@@ -71,38 +84,48 @@ gets only what the owner adds). Real photographs, picked by Adel on 16 Dec 2026 
 
 | Photo | Used in | Source |
 |---|---|---|
-| `p-nile-sofa.jpg` | backend `seed-data/photos/`: Nile sofa | https://unsplash.com/photos/Fvyc8R47ti8 |
-| `p-zamalek-sofa.jpg` | backend `seed-data/photos/`: Zamalek sofa | https://unsplash.com/photos/AWLzw2ZsOGw |
-| `p-siwa-sofa.jpg` | backend `seed-data/photos/`: Siwa sofa | https://unsplash.com/photos/RuCVvjuyNeQ |
-| `p-aswan-armchair.jpg` | backend `seed-data/photos/`: Aswan armchair | https://unsplash.com/photos/7mmmEkyk0aQ |
-| `p-garden-city-armchair.jpg` | backend `seed-data/photos/`: Garden City armchair | https://unsplash.com/photos/P-4lOEc1PXU |
-| `p-dokki-coffee-table.jpg` | backend `seed-data/photos/`: Dokki coffee table | https://unsplash.com/photos/8NxTrV6i4WQ |
-| `p-luxor-coffee-table.jpg` | backend `seed-data/photos/`: Luxor coffee table | https://unsplash.com/photos/djJoOgDRvzU |
-| `p-fayoum-bookcase.jpg` | backend `seed-data/photos/`: Fayoum bookcase | https://unsplash.com/photos/JzrpTIuooFc |
-| `p-maadi-bed.jpg` | backend `seed-data/photos/`: Maadi bed | https://unsplash.com/photos/Uh-Qv2P9-sg |
-| `p-dahab-bed.jpg` | backend `seed-data/photos/`: Dahab bed | https://unsplash.com/photos/TKDF5G6ua1w |
-| `p-edfu-nightstand.jpg` | backend `seed-data/photos/`: Edfu nightstand | https://unsplash.com/photos/r_QmGmu_w18 |
-| `p-heliopolis-dining-table.jpg` | backend `seed-data/photos/`: Heliopolis dining table | https://unsplash.com/photos/zGKRmwzplVc |
-| `p-sinai-dining-table.jpg` | backend `seed-data/photos/`: Sinai dining table | https://unsplash.com/photos/EbhP_1yWIgk |
-| `p-menya-dining-chair.jpg` | backend `seed-data/photos/`: Menya dining chair | https://unsplash.com/photos/kvmdsTrGOBM |
-| `p-delta-dining-chair.jpg` | backend `seed-data/photos/`: Delta dining chair | https://unsplash.com/photos/9v7UJS92HYc |
-| `p-karnak-sideboard.jpg` | backend `seed-data/photos/`: Karnak sideboard | https://unsplash.com/photos/ynaMTwl3R1A |
-| `p-alexandria-console.jpg` | backend `seed-data/photos/`: Alexandria console | https://unsplash.com/photos/5CnQ4cPCQps |
-| `p-port-said-shoe-cabinet.jpg` | backend `seed-data/photos/`: Port Said shoe cabinet | https://unsplash.com/photos/Na9u8_g9OKg |
-| `p-sahel-outdoor-sofa.jpg` | backend `seed-data/photos/`: Sahel outdoor sofa | https://unsplash.com/photos/CrMr84Mb9Y4 |
-| `p-gouna-outdoor-chair.jpg` | backend `seed-data/photos/`: Gouna outdoor chair | https://unsplash.com/photos/vQTR3v7zOqs |
-| `p-nuweiba-mattress.jpg` | backend `seed-data/photos/`: Nuweiba mattress | https://unsplash.com/photos/6abl43xbcx8 |
-| `p-marsa-mattress.jpg` | backend `seed-data/photos/`: Marsa mattress | https://unsplash.com/photos/NCareSEj4JE |
-| `p-nubia-dinner-plates.jpg` | backend `seed-data/photos/`: Nubia dinner plates | https://unsplash.com/photos/Pu0sndkokuA |
-| `p-fustat-serving-bowls.jpg` | backend `seed-data/photos/`: Fustat serving bowls | https://unsplash.com/photos/YA2E3d7a9Wo |
-| `p-rosetta-glasses.jpg` | backend `seed-data/photos/`: Rosetta glasses | https://unsplash.com/photos/KHhhpr8_GAs |
-| `p-damietta-cushion.jpg` | backend `seed-data/photos/`: Damietta cushion | https://unsplash.com/photos/3M87xUEEdfE |
-| `p-akhmim-throw.jpg` | backend `seed-data/photos/`: Akhmim throw | https://unsplash.com/photos/53BjYSxca5g |
-| `p-mahalla-bed-linen.jpg` | backend `seed-data/photos/`: Mahalla bed linen | https://unsplash.com/photos/gVKmonDbotU |
-| `p-manial-mirror.jpg` | backend `seed-data/photos/`: Manial mirror | https://unsplash.com/photos/CgXnJ4Z5KFI |
-| `p-agami-table-lamp.jpg` | backend `seed-data/photos/`: Agami table lamp | https://unsplash.com/photos/L3dZoRESfmM |
-| `p-qena-vases.jpg` | backend `seed-data/photos/`: Qena vases | https://unsplash.com/photos/zeGT9j4ltRA |
 | `f-velvet.jpg` | backend `seed-data/photos/`: Fabric: Velvet | https://unsplash.com/photos/eh5U19w7tg4 |
 | `f-linen.jpg` | backend `seed-data/photos/`: Fabric: Linen | https://unsplash.com/photos/2NDtPNiLcD0 |
 | `f-boucle.jpg` | backend `seed-data/photos/`: Fabric: Bouclé | https://unsplash.com/photos/NWHf40nJ1J4 |
-| `p-fabric-swatches.jpg` | backend `seed-data/photos/`: Fabric swatches | https://unsplash.com/photos/kpipTG3gIk8 |
+
+### The pieces (Adel, 16 Dec 2026: whole, on one solid background)
+
+Product photos from the brands' own sites, used as placeholders until Casamia's own photoshoot and
+kept in this repository at Adel's request (16 Dec 2026, knowing it is public). Each was set whole
+and centred on pure white at 1800 × 1200 px; the shop tints the white to its own warm tone. The
+maker's small label on the two mattresses is covered, so the shop shows no other brand's name.
+
+| Photo | Used in | Source |
+|---|---|---|
+| `p-nile-sofa.jpg` | backend `seed-data/photos/`: Nile sofa | https://www.poliform.it/en/products/orbis-sofa/ |
+| `p-zamalek-sofa.jpg` | backend `seed-data/photos/`: Zamalek sofa | https://www.poliform.it/en/products/owen-sofas/ |
+| `p-siwa-sofa.jpg` | backend `seed-data/photos/`: Siwa loveseat | https://www.poliform.it/en/products/sunday-sofas/ |
+| `p-aswan-armchair.jpg` | backend `seed-data/photos/`: Aswan armchair | https://www.poliform.it/en/products/owen-armchairs/ |
+| `p-garden-city-armchair.jpg` | backend `seed-data/photos/`: Garden City armchair | https://www.poliform.it/en/products/leopold-armchairs/ |
+| `p-dokki-coffee-table.jpg` | backend `seed-data/photos/`: Dokki coffee table | https://www.poliform.it/en/products/strata/ |
+| `p-luxor-coffee-table.jpg` | backend `seed-data/photos/`: Luxor coffee table | https://www.poliform.it/en/products/westside-coffee-table/ |
+| `p-fayoum-bookcase.jpg` | backend `seed-data/photos/`: Fayoum bookcase | https://www.poliform.it/en/products/aiko/ |
+| `p-maadi-bed.jpg` | backend `seed-data/photos/`: Maadi bed | https://www.poliform.it/en/products/brera-beds/ |
+| `p-dahab-bed.jpg` | backend `seed-data/photos/`: Dahab bed | https://www.poliform.it/en/products/jacqueline/ |
+| `p-edfu-nightstand.jpg` | backend `seed-data/photos/`: Edfu nightstand | https://www.poliform.it/en/products/code-storage-units/ |
+| `p-heliopolis-dining-table.jpg` | backend `seed-data/photos/`: Heliopolis dining table | https://www.poliform.it/en/products/henry-tables/ |
+| `p-sinai-dining-table.jpg` | backend `seed-data/photos/`: Sinai dining table | https://www.poliform.it/en/products/monolith-tables/ |
+| `p-menya-dining-chair.jpg` | backend `seed-data/photos/`: Menya dining chair | https://www.poliform.it/en/products/grace/ |
+| `p-delta-dining-chair.jpg` | backend `seed-data/photos/`: Delta dining chair | https://www.poliform.it/en/products/curve-chairs/ |
+| `p-karnak-sideboard.jpg` | backend `seed-data/photos/`: Karnak sideboard | https://www.poliform.it/en/products/symphony/ |
+| `p-alexandria-console.jpg` | backend `seed-data/photos/`: Alexandria console | https://www.poliform.it/en/products/nara-console/ |
+| `p-port-said-shoe-cabinet.jpg` | backend `seed-data/photos/`: Port Said shoe cabinet | https://www.poliform.it/en/products/free/ |
+| `p-sahel-outdoor-sofa.jpg` | backend `seed-data/photos/`: Sahel outdoor sofa | https://www.poliform.it/en/products/ponte-sofas-outdoor/ |
+| `p-gouna-outdoor-chair.jpg` | backend `seed-data/photos/`: Gouna outdoor chair | https://www.poliform.it/en/products/soori-day-outdoor/ |
+| `p-nuweiba-mattress.jpg` | backend `seed-data/photos/`: Nuweiba mattress | https://www.ikea.com/gb/en/p/vatnestroem-pocket-sprung-mattress-firm-natural-90476437/ |
+| `p-marsa-mattress.jpg` | backend `seed-data/photos/`: Marsa mattress | https://www.ikea.com/gb/en/p/vagstranda-pocket-sprung-mattress-firm-light-blue-10450785/ |
+| `p-nubia-dinner-plates.jpg` | backend `seed-data/photos/`: Nubia dinner plates | https://fermliving.com/products/sekki-plate-small-cream |
+| `p-fustat-serving-bowls.jpg` | backend `seed-data/photos/`: Fustat serving bowls | https://fermliving.com/products/koyo-bowls-o8-5-set-of-2-dark-brown-buff |
+| `p-rosetta-glasses.jpg` | backend `seed-data/photos/`: Rosetta glasses | https://fermliving.com/products/ripple-long-drink-glasses-set-of-4-blush |
+| `p-damietta-cushion.jpg` | backend `seed-data/photos/`: Damietta cushion | https://fermliving.com/products/rime-tufted-cushion-tan |
+| `p-akhmim-throw.jpg` | backend `seed-data/photos/`: Akhmim throw | https://fermliving.com/products/dela-throw-natural-off-white |
+| `p-mahalla-bed-linen.jpg` | backend `seed-data/photos/`: Mahalla bed linen | https://www.ikea.com/gb/en/p/aengslilja-duvet-cover-and-2-pillowcases-white-30608902/ |
+| `p-manial-mirror.jpg` | backend `seed-data/photos/`: Manial mirror | https://www.poliform.it/en/products/circle/ |
+| `p-agami-table-lamp.jpg` | backend `seed-data/photos/`: Agami table lamp | https://fermliving.com/products/ripple-table-lamp-white |
+| `p-qena-vases.jpg` | backend `seed-data/photos/`: Qena vases | https://fermliving.com/products/dedali-vase-h18-dark-brown |
+| `p-fabric-swatches.jpg` | backend `seed-data/photos/`: Fabric swatches | https://fermliving.com/collections/fabric-samples |

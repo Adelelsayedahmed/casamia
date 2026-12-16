@@ -29,7 +29,7 @@ Variant sizes are kept as typed, fractions included (no check). A subscriber on
 | `GET/POST /admin/products/:id/detail` | `lead_time_weeks`, `delivery_class`, `care_notes` | D7 panel "Casamia details" |
 | `POST /admin/products/:id/image-texts` | `[{ image_id, alt_en, alt_ar }]` | D8 panel "Photo descriptions" |
 | `GET/POST /admin/shop-order` | `{ product_ids: string[] }` → writes `metadata.rank` 0…n | D11 page "Shop order" |
-| `POST /admin/price-lists/:id/percent-off` | `{ percent: 1–90, variant_ids: string[] }` → sale prices rounded to the pound | D13 panel; money code, 100% coverage |
+| `POST /admin/price-lists/:id/percent-off` | `{ percent: 1–90, variant_ids: string[] }` → sale prices rounded to the pound, added to the list or replacing its own | D13 panel; variants of any product (the panel lists every product, Adel 16 Dec 2026); unknown ids 400; the list must be a sale; money code, 100% coverage |
 | `GET/POST /admin/looks`, `GET/POST/DELETE /admin/looks/:id`, `POST /admin/looks/:id/pins` | name, room, hidden, rank; pins `[{ x, y, product_id }]` | D14 page "Looks" |
 | `GET /admin/reviews?status=` , `POST /admin/reviews/:id` | `{ status?, on_homepage? }` | D15 page "Reviews"; `on_homepage` only when approved |
 | `POST /admin/category-images` (001) | also accepts an option value (fabric) or a look as owner | D9, D14 photo panel |

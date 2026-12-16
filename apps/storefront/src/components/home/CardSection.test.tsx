@@ -22,7 +22,7 @@ const card = (n: number, patch: Partial<NavCategory> = {}): NavCategory => ({
   ...patch,
 });
 const cards = (count: number) => Array.from({ length: count }, (_, i) => card(i + 1));
-const link = { label: "All Furniture", href: "/c/furniture" };
+const link = { label: "All Furniture", href: "/shop/furniture" };
 
 function show(count: number, layout: CardLayout = "rooms", list = cards(count)) {
   return renderIn(
@@ -43,7 +43,9 @@ describe("CardSection", () => {
     (n) => {
       show(n);
       expect(screen.getByRole("heading", { level: 2, name: "Rooms" })).toBeTruthy();
-      expect(screen.getByRole("link", { name: "All Furniture" })).toBeTruthy();
+      expect(screen.getByRole("link", { name: "All Furniture" }).getAttribute("href")).toBe(
+        "/en/shop/furniture",
+      );
       const items = within(grid()).getAllByRole("listitem");
       expect(items).toHaveLength(n);
       items.forEach((item, i) => {
@@ -52,7 +54,9 @@ describe("CardSection", () => {
           `Photo of room ${String(i + 1)}`,
         );
         expect(item.textContent).toBe(`${room}Things for room ${String(i + 1)}`);
-        expect(within(item).getByRole("link").getAttribute("href")).toBe("/en/coming-soon");
+        expect(within(item).getByRole("link").getAttribute("href")).toBe(
+          `/en/shop/room-${String(i + 1)}`,
+        );
       });
       expect(screen.getByRole("region", { name: "Rooms" }).dataset.section).toBe("rooms");
     },

@@ -26,3 +26,52 @@ export async function seriousA11yIssues(page: Page) {
     .filter((v) => v.impact === "serious" || v.impact === "critical")
     .map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`);
 }
+
+/** A place on the page: x, y, width and height. */
+export type Box = [number, number, number, number];
+
+/**
+ * The contrast of words over a photo, which axe cannot check: `png` is a screenshot (base64) with
+ * the words hidden, and each ratio is the word's colour against the 90th-percentile pixel behind
+ * it.
+ */
+export function contrastBehind(
+  page: Page,
+  png: string,
+  words: { box: Box; text: [number, number, number] }[],
+) {
+  return page.evaluate(
+    async ({ png, words }) => {
+      const img = new Image();
+      img.src = `data:image/png;base64,${png}`;
+      await img.decode();
+      const canvas = document.createElement("canvas");
+      canvas.width = img.width;
+      canvas.height = img.height;
+      const ctx = canvas.getContext("2d") as CanvasRenderingContext2D;
+      ctx.drawImage(img, 0, 0);
+      const linear = (v: number) => {
+        const c = v / 255;
+        return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+      };
+      const luminance = (r: number, g: number, b: number) =>
+        0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
+      return words.map(({ box: [x, y, w, h], text }) => {
+        const d = ctx.getImageData(
+          Math.round(x),
+          Math.round(y),
+          Math.max(1, Math.round(w)),
+          Math.max(1, Math.round(h)),
+        ).data;
+        const lums: number[] = [];
+        for (let k = 0; k < d.length; k += 4) {
+          lums.push(luminance(d[k] as number, d[k + 1] as number, d[k + 2] as number));
+        }
+        lums.sort((a, b) => a - b);
+        const light = lums[Math.floor(lums.length * 0.9)] as number;
+        return (luminance(...text) + 0.05) / (light + 0.05);
+      });
+    },
+    { png, words },
+  );
+}

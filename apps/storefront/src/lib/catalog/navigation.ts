@@ -4,14 +4,21 @@
 // more than 2.5 s, and leaves the categories out when it has none. While the backend is failing,
 // visits do not wait for it: one request at a time checks whether it is back. It reads every page
 // of the list, and leaves out (and logs) a single category that does not match, not the whole
-// list. Collections join in feature 002.
+// list. Collections (feature 002, D12) are read the same way, with their own copy.
 import Medusa from "@medusajs/js-sdk";
 import { cache } from "react";
 import { homeSections, type HomeSection } from "@/content/sections";
 import type { Locale } from "@/i18n/locales";
 import { type Env, readEnv } from "@/lib/env";
 import { createSavedCopy } from "./saved-copy";
-import { storeCategoriesPageSchema, storeCategorySchema, type StoreCategory } from "./schema";
+import {
+  storeCategoriesPageSchema,
+  storeCategorySchema,
+  type StoreCategory,
+  type StoreCollection,
+  storeCollectionSchema,
+  storeCollectionsPageSchema,
+} from "./schema";
 
 /** A category for navigation and the homepage, in one language. */
 export interface NavCategory {
@@ -29,12 +36,28 @@ export interface NavCategory {
   children: NavCategory[];
 }
 
+/** A collection (D12) for its page and the homepage, in one language. */
+export interface NavCollection {
+  id: string;
+  handle: string;
+  name: string;
+  imageUrl: string | null;
+  /** The photo's alt text: its own, or the collection's name. */
+  imageAlt: string;
+  /** Marked for the homepage's "Picked for you" (`metadata.home_section`). */
+  pickedForYou: boolean;
+}
+
 /** Every category in one flat list, with its photo (the backend allows the photo fields). */
 export const CATEGORY_FIELDS =
   "id,name,handle,description,rank,parent_category_id,metadata," +
   "category_image.url,category_image.alt_en,category_image.alt_ar";
 
-/** The most categories one answer holds; the site asks for the next page until it has them all. */
+/** Every collection, with its photo (contracts/store-api.md "Collections"). */
+export const COLLECTION_FIELDS =
+  "id,title,handle,metadata,category_image.url,category_image.alt_en,category_image.alt_ar";
+
+/** The most records one answer holds; the site asks for the next page until it has them all. */
 const LIMIT = 100;
 
 export const medusaLocales: Record<Locale, string> = { en: "en-US", ar: "ar-EG" };
@@ -47,6 +70,8 @@ export type CatalogSettings = Pick<
 export interface Catalog {
   /** The groups in rank order, each with its own categories in rank order, at any depth. */
   getNavCategories(locale: Locale): Promise<NavCategory[]>;
+  /** The shown collections in the owner's order. */
+  getNavCollections(locale: Locale): Promise<NavCollection[]>;
 }
 
 export function createCatalog(settings: CatalogSettings): Catalog {
@@ -91,7 +116,74 @@ export function createCatalog(settings: CatalogSettings): Catalog {
     },
   });
 
-  return { getNavCategories: copy.get };
+  const collections = createSavedCopy<NavCollection[]>({
+    none: [],
+    freshSeconds: settings.catalogCacheSeconds,
+    failure:
+      "The collections could not be read from the backend: the last good copy is served, " +
+      "or the collection pages and links are left out until it answers.",
+    read: async (locale, signal) => {
+      const list: StoreCollection[] = [];
+      let offset = 0;
+      for (;;) {
+        const answer = await sdk.client.fetch<unknown>("/store/collections", {
+          query: { fields: COLLECTION_FIELDS, limit: LIMIT, offset, order: "id" },
+          headers: { "x-medusa-locale": medusaLocales[locale] },
+          signal,
+        });
+        const page = storeCollectionsPageSchema.parse(answer);
+        for (const item of page.collections) {
+          const collection = storeCollectionSchema.safeParse(item);
+          if (collection.success) list.push(collection.data);
+          else {
+            console.error(
+              "A collection from the backend does not match what the site reads, so it is left out:",
+              item,
+              collection.error.issues,
+            );
+          }
+        }
+        offset += page.collections.length;
+        if (offset >= page.count || page.collections.length === 0) break;
+      }
+      return toNavCollections(list, locale);
+    },
+  });
+
+  return { getNavCategories: copy.get, getNavCollections: collections.get };
+}
+
+/** The owner's place for a collection (D12): a whole number, or null for "at the end". */
+const rankOf = (collection: StoreCollection): number | null => {
+  const rank = collection.metadata?.rank;
+  return Number.isSafeInteger(rank) && (rank as number) >= 0 ? (rank as number) : null;
+};
+
+/**
+ * The shown collections in one language: hidden ones (`metadata.hidden`) left out, the rest by
+ * `metadata.rank`, those without one at the end, then by name.
+ */
+export function toNavCollections(list: StoreCollection[], locale: Locale): NavCollection[] {
+  return list
+    .filter((collection) => collection.metadata?.hidden !== true)
+    .map((collection) => ({ collection, rank: rankOf(collection) }))
+    .sort(
+      (a, b) =>
+        (a.rank ?? Infinity) - (b.rank ?? Infinity) ||
+        a.collection.title.localeCompare(b.collection.title, locale),
+    )
+    .map(({ collection }) => {
+      const image = collection.category_image;
+      const alt = image ? (locale === "ar" ? image.alt_ar : image.alt_en) : "";
+      return {
+        id: collection.id,
+        handle: collection.handle,
+        name: collection.title,
+        imageUrl: image?.url ?? null,
+        imageAlt: alt === "" ? collection.title : alt,
+        pickedForYou: collection.metadata?.home_section === "picked_for_you",
+      };
+    });
 }
 
 /**
@@ -141,6 +233,34 @@ export const getNavCategories = cache((locale: Locale): Promise<NavCategory[]> =
   shared ??= createCatalog(readEnv(process.env));
   return shared.getNavCategories(locale);
 });
+
+/** The shown collections in one language, from the same catalogue as the categories. */
+export const getNavCollections = cache((locale: Locale): Promise<NavCollection[]> => {
+  shared ??= createCatalog(readEnv(process.env));
+  return shared.getNavCollections(locale);
+});
+
+/** The category with this handle, at any depth; null when none is shown (unknown or inactive). */
+export function findCategory(tree: NavCategory[], handle: string): NavCategory | null {
+  for (const category of tree) {
+    const found = category.handle === handle ? category : findCategory(category.children, handle);
+    if (found !== null) return found;
+  }
+  return null;
+}
+
+/**
+ * The photo a category's page opens with: its own, or the first one found among its
+ * sub-categories (a group often has none); null when none of them has one.
+ */
+export function categoryPhoto(category: NavCategory): { src: string; alt: string } | null {
+  if (category.imageUrl !== null) return { src: category.imageUrl, alt: category.imageAlt };
+  for (const child of category.children) {
+    const found = categoryPhoto(child);
+    if (found !== null) return found;
+  }
+  return null;
+}
 
 /** The cards of one homepage section, and the category they all belong to, if they share one. */
 export interface SectionCards {

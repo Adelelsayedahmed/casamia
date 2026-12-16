@@ -8,7 +8,7 @@
 // The codes of the countries outside the short list come from libphonenumber-js, loaded on demand,
 // when the visitor picks "Other countries".
 
-const ARABIC_ZERO = 0x0660; // "٠"; the Arabic digits run ٠ to ٩
+import { western } from "./digits";
 
 /** A country in the list: its ISO region ("EG") and its country code ("20"). */
 export interface DialCountry {
@@ -46,11 +46,6 @@ export async function otherDialCountries(): Promise<DialCountry[]> {
   return getCountries()
     .filter((region) => !listed.has(region))
     .map((region) => ({ region, code: getCountryCallingCode(region) }));
-}
-
-/** The text with its Arabic digits (٠ to ٩) as Western ones. */
-function western(text: string): string {
-  return text.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - ARABIC_ZERO));
 }
 
 /** The typed text with Western digits, without spaces and dashes. */

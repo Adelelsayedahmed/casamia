@@ -17,6 +17,7 @@ import placeholderCatalogue, {
 import { percentOff } from "../../src/lib/money";
 import { PLACEHOLDER_CATEGORIES } from "../../src/scripts/seed-data/placeholder-catalogue";
 import {
+  PLACEHOLDER_COLLECTION,
   PLACEHOLDER_FABRICS,
   PLACEHOLDER_PRODUCTS,
   PLACEHOLDER_SALE,
@@ -48,14 +49,27 @@ const PHOTOS = join(__dirname, "..", "..", "src", "scripts", "seed-data", "photo
 
 /** The storefront's snapshot fields (contracts/store-api.md); the custom size fields come with US4. */
 const PRODUCT_FIELDS = [
-  "id,handle,title,material,description,metadata",
+  "id,handle,title,material,description,metadata,collection_id",
   "*images,*categories,*tags,*options,*options.values",
   "*variants,*variants.options,+variants.inventory_quantity,*variants.calculated_price",
   "product_detail.lead_time_weeks,product_detail.delivery_class,product_detail.care_notes",
 ].join(",");
 
+interface StoreCollection {
+  id: string;
+  handle: string;
+  title: string;
+  metadata: Record<string, unknown> | null;
+  category_image: { url: string; alt_en: string; alt_ar: string } | null;
+}
+
+const COLLECTION_FIELDS =
+  "id,handle,title,metadata,category_image.url,category_image.alt_en,category_image.alt_ar";
+
 interface StoreProduct {
   handle: string;
+  collection_id: string | null;
+  metadata: Record<string, unknown> | null;
   title: string;
   material: string;
   description: string;
@@ -124,9 +138,9 @@ medusaIntegrationTestRunner({
       it("stops without a change and says to run the seed first", async () => {
         const container = getContainer();
         await expect(runPlaceholderCatalogue(container)).rejects.toThrow(
-          "The placeholder catalogue builds on the seed's categories; missing: living, bedroom, " +
-            "dining, entrance, outdoor, mattresses, tableware, textiles, decor, the shared option " +
-            '"Fabric". Run the seed first (pnpm --filter @casamia/backend seed). Nothing was ' +
+          "The placeholder catalogue builds on the seed's categories; missing: furniture, living, " +
+            "bedroom, dining, entrance, outdoor, mattresses, tableware, textiles, decor, the " +
+            'shared option "Fabric". Run the seed first (pnpm --filter @casamia/backend seed). Nothing was ' +
             "changed.",
         );
         expect(await countAll(container)).toMatchObject({ categories: 0, translations: 0 });
@@ -142,14 +156,14 @@ medusaIntegrationTestRunner({
         expect(created).toEqual(
           expect.arrayContaining(['category "bookcases"', 'photo of "living"'] as string[]),
         );
-        expect(await countAll(container)).toMatchObject({ categories: 21 });
+        expect(await countAll(container)).toMatchObject({ categories: 22 });
         const categoryTranslations = await container
           .resolve(Modules.TRANSLATION)
           .listTranslations({ reference: "product_category", locale_code: ARABIC });
-        expect(categoryTranslations).toHaveLength(21);
+        expect(categoryTranslations).toHaveLength(22);
         const en = await storeCategories(publishableKey, "en-US");
         const ar = await storeCategories(publishableKey, ARABIC);
-        expect(en.size).toBe(21);
+        expect(en.size).toBe(22);
 
         for (const p of PLACEHOLDER_CATEGORIES) {
           const inEnglish = defined(en.get(p.handle), `category "${p.handle}"`);
@@ -186,14 +200,16 @@ medusaIntegrationTestRunner({
             'product "nile-sofa"',
             'product "fabric-swatches"',
             `sale "${PLACEHOLDER_SALE.title}"`,
+            `collection "${PLACEHOLDER_COLLECTION.handle}"`,
           ]),
         );
 
         const en = await storeProducts(publishableKey, "en-US");
         const ar = await storeProducts(publishableKey, ARABIC);
         expect(en.count).toBe(PLACEHOLDER_PRODUCTS.length);
-        for (const p of PLACEHOLDER_PRODUCTS) {
+        for (const [rank, p] of PLACEHOLDER_PRODUCTS.entries()) {
           const inEnglish = defined(en.byHandle.get(p.handle), `product "${p.handle}"`);
+          expect(inEnglish.metadata).toEqual({ rank }); // its place in the Shop order
           const inArabic = defined(ar.byHandle.get(p.handle), `product "${p.handle}" in Arabic`);
           expect([inEnglish.title, inEnglish.material, inEnglish.description]).toEqual([
             p.name.en,
@@ -249,8 +265,8 @@ medusaIntegrationTestRunner({
 
         // Tags carry their kind; sizes and their option are in Arabic too.
         const nile = defined(en.byHandle.get("nile-sofa"), "the Nile sofa");
-        expect(nile.tags.find((t) => t.value === "Green")?.metadata?.kind).toBe("colour");
-        expect(nile.tags.find((t) => t.value === "Oak")?.metadata?.kind).toBe("material");
+        expect(nile.tags.find((t) => t.value === "Black")?.metadata?.kind).toBe("colour");
+        expect(nile.tags.find((t) => t.value === "Velvet")?.metadata?.kind).toBe("material");
         const nileAr = defined(ar.byHandle.get("nile-sofa"), "the Nile sofa in Arabic");
         expect(nileAr.options.map((o) => o.title).sort()).toEqual(["المقاس", "Fabric"].sort());
         const sizeAr = defined(
@@ -258,7 +274,7 @@ medusaIntegrationTestRunner({
           "the size option in Arabic",
         );
         expect(sizeAr.values.map((v) => v.value).sort()).toEqual(["220 سم", "260 سم"]);
-        expect(nileAr.tags.map((t) => t.value)).toContain("أخضر");
+        expect(nileAr.tags.map((t) => t.value)).toContain("أسود");
 
         // The sale: its pieces at 15% off, the regular price beside it; the rest unchanged.
         for (const handle of PLACEHOLDER_SALE.handles) {
@@ -272,6 +288,33 @@ medusaIntegrationTestRunner({
         }
         const sofa = single(nile.variants.filter((v) => v.title === "220 cm / Velvet"));
         expect(sofa.calculated_price.calculated_amount).toBe(75_000);
+
+        // "Picked for you" (D12): its photo, Arabic title and pieces, as the storefront reads them.
+        const collections = async (locale: string) =>
+          (
+            await client.get<{ collections: StoreCollection[] }>(
+              `/store/collections?fields=${COLLECTION_FIELDS}&limit=100`,
+              { headers: { "x-publishable-api-key": publishableKey, "x-medusa-locale": locale } },
+            )
+          ).data.collections;
+        const picked = single(await collections("en-US"));
+        expect(picked).toMatchObject({
+          handle: PLACEHOLDER_COLLECTION.handle,
+          title: PLACEHOLDER_COLLECTION.title.en,
+          metadata: PLACEHOLDER_COLLECTION.metadata,
+          category_image: {
+            alt_en: PLACEHOLDER_COLLECTION.photo.alt.en,
+            alt_ar: PLACEHOLDER_COLLECTION.photo.alt.ar,
+          },
+        });
+        expect(picked.category_image?.url).toMatch(
+          /^http:\/\/localhost:9000\/static\/\d+-r-picked\.jpg$/,
+        );
+        expect(single(await collections(ARABIC)).title).toBe(PLACEHOLDER_COLLECTION.title.ar);
+        const inCollection = [...en.byHandle.values()]
+          .filter((p) => p.collection_id === picked.id)
+          .map((p) => p.handle);
+        expect(inCollection.sort()).toEqual([...PLACEHOLDER_COLLECTION.handles].sort());
 
         // The fabrics, with their photos and Arabic names, as the storefront reads them.
         const fabrics = async (locale: string) =>
@@ -357,7 +400,7 @@ medusaIntegrationTestRunner({
         expect(en.get("bedroom")?.category_image?.url).toBe(
           "http://localhost:9000/static/owner-bedroom.jpg",
         );
-        expect(en.get("bookcases")?.parent_category_id).toBe(living.id);
+        expect(en.get("bookcases")?.parent_category_id).toBe(before.get("storage")?.id);
       });
     });
 
@@ -366,7 +409,7 @@ medusaIntegrationTestRunner({
         const container = getContainer();
         await runSeed(container, OWNER_ENV);
         await placeholderCatalogue({ container, args: [] });
-        expect(await countAll(container)).toMatchObject({ categories: 21 });
+        expect(await countAll(container)).toMatchObject({ categories: 22 });
       });
     });
   },

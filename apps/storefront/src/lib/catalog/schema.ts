@@ -31,6 +31,27 @@ export const storeCategoriesPageSchema = z.object({
   count: z.number().int().nonnegative(),
 });
 
+/** One collection, as GET /store/collections returns it with COLLECTION_FIELDS (D12). */
+export const storeCollectionSchema = z.object({
+  id: z.string().min(1),
+  handle: z.string().min(1),
+  /** In the requested language, falling back to English. */
+  title: z.string().min(1),
+  /** `hidden`, `rank` and `home_section` (D12). */
+  metadata: z.record(z.string(), z.unknown()).nullish(),
+  /** The photo from the category_media module, as a category's (D2). */
+  category_image: z
+    .object({ url: z.url({ protocol: /^https?$/ }), alt_en: z.string(), alt_ar: z.string() })
+    .nullish(),
+});
+export type StoreCollection = z.infer<typeof storeCollectionSchema>;
+
+/** One page of the collections; each is checked on its own (`storeCollectionSchema`). */
+export const storeCollectionsPageSchema = z.object({
+  collections: z.array(z.unknown()),
+  count: z.number().int().nonnegative(),
+});
+
 const httpUrl = z.url({ protocol: /^https?$/ });
 const metadata = z.record(z.string(), z.unknown()).nullish();
 /** A size in cm, fractions kept as the owner typed them (data-model.md validation rules). */
@@ -54,6 +75,8 @@ export const storeProductSchema = z.object({
     z.object({
       id: z.string().min(1),
       title: z.string().min(1),
+      /** False for a shared option (Fabric, D9); a product's own options (its sizes) are true. */
+      is_exclusive: z.boolean().nullish(),
       values: z.array(
         z.object({ id: z.string().min(1), value: z.string().min(1), rank: z.number().nullish() }),
       ),

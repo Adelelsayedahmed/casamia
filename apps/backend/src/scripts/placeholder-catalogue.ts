@@ -3,8 +3,8 @@
 // them up in the admin. Run it after the seed with
 // `pnpm --filter @casamia/backend placeholder-catalogue`. Safe to run any number of times: it
 // creates a missing child category and fills in an empty caption, homepage section, Arabic text
-// or photo; it adds a fabric, tag, product or the sale only when none of that name (or handle)
-// exists. Whatever is already there, made by the owner or an earlier run, is kept.
+// or photo; it adds a fabric, tag, product, the sale or the collection only when none of that
+// name (or handle) exists. Whatever is already there, made by the owner or an earlier run, is kept.
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import type {
@@ -16,6 +16,8 @@ import type {
 } from "@medusajs/framework/types";
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils";
 import {
+  batchLinkProductsToCollectionWorkflow,
+  createCollectionsWorkflow,
   createInventoryLevelsWorkflow,
   createPriceListsWorkflow,
   createProductCategoriesWorkflow,
@@ -40,6 +42,7 @@ import {
   type PlaceholderCategory,
 } from "./seed-data/placeholder-catalogue";
 import {
+  PLACEHOLDER_COLLECTION,
   PLACEHOLDER_FABRICS,
   PLACEHOLDER_PRODUCTS,
   PLACEHOLDER_SALE,
@@ -69,21 +72,26 @@ async function readCategories(container: MedusaContainer): Promise<Map<string, C
   return new Map((records as CategoryRow[]).map((c) => [c.handle, c]));
 }
 
-/** The seed's categories the catalogue builds on (each starting one and each parent) that are gone. */
+/**
+ * The seed's categories the catalogue builds on (each starting one and each parent) that are gone.
+ * A parent this script makes itself (Storage) is not the seed's.
+ */
 function missingFromSeed(categories: ReadonlyMap<string, CategoryRow>): string[] {
+  const made = new Set(PLACEHOLDER_CATEGORIES.flatMap((p) => (p.newChild ? [p.handle] : [])));
   const needed = PLACEHOLDER_CATEGORIES.map((p) => p.newChild?.parentHandle ?? p.handle);
-  return [...new Set(needed)].filter((handle) => !categories.has(handle));
+  return [...new Set(needed)].filter((handle) => !made.has(handle) && !categories.has(handle));
 }
 
+/** Creates the child categories that are missing, each parent before its children. */
 async function createChildren(
   container: MedusaContainer,
   report: SeedReport,
   categories: ReadonlyMap<string, CategoryRow>,
 ): Promise<void> {
+  const ids = new Map([...categories.values()].map((c) => [c.handle, c.id]));
   for (const p of PLACEHOLDER_CATEGORIES) {
-    if (p.newChild === null || categories.has(p.handle)) continue;
-    const parent = categories.get(p.newChild.parentHandle) as CategoryRow;
-    await createProductCategoriesWorkflow(container).run({
+    if (p.newChild === null || ids.has(p.handle)) continue;
+    const { result } = await createProductCategoriesWorkflow(container).run({
       input: {
         product_categories: [
           {
@@ -92,11 +100,12 @@ async function createChildren(
             rank: p.newChild.rank,
             is_active: true,
             is_internal: false,
-            parent_category_id: parent.id,
+            parent_category_id: ids.get(p.newChild.parentHandle),
           },
         ],
       },
     });
+    ids.set(p.handle, (result[0] as { id: string }).id);
     report.add(`category "${p.handle}"`);
   }
 }
@@ -340,8 +349,14 @@ interface Shop {
 const variantTitle = (v: PlaceholderProduct["variants"][number]): string =>
   [v.size?.en, v.fabric].filter((part) => part !== null && part !== undefined).join(" / ");
 
-/** One product as the owner adds it: photo, choices, prices, tags, details and Arabic text. */
-async function addProduct(container: MedusaContainer, shop: Shop, p: PlaceholderProduct) {
+/** One product as the owner adds it: photo, choices, prices, tags, place in the Shop order (D11),
+ *  details and Arabic text. */
+async function addProduct(
+  container: MedusaContainer,
+  shop: Shop,
+  p: PlaceholderProduct,
+  rank: number,
+) {
   const file = await upload(container, p.photo.file);
   const sizeValues = [...new Set(p.variants.flatMap((v) => (v.size ? [v.size.en] : [])))];
   const fabrics = [...new Set(p.variants.flatMap((v) => (v.fabric ? [v.fabric] : [])))];
@@ -355,6 +370,7 @@ async function addProduct(container: MedusaContainer, shop: Shop, p: Placeholder
           material: p.material.en,
           description: p.description.en,
           thumbnail: file.url,
+          metadata: { rank },
           images: [{ url: file.url, metadata: { alt_en: p.photo.alt.en, alt_ar: p.photo.alt.ar } }],
           category_ids:
             p.category === null ? [] : [(shop.categories.get(p.category) as CategoryRow).id],
@@ -449,9 +465,9 @@ async function fillProducts(container: MedusaContainer, report: SeedReport, shop
   const handles = PLACEHOLDER_PRODUCTS.map((p) => p.handle);
   const existing = await container.resolve(Modules.PRODUCT).listProducts({ handle: handles });
   const have = new Set(existing.map((p) => p.handle));
-  for (const p of PLACEHOLDER_PRODUCTS) {
+  for (const [rank, p] of PLACEHOLDER_PRODUCTS.entries()) {
     if (have.has(p.handle)) continue;
-    await addProduct(container, shop, p);
+    await addProduct(container, shop, p, rank);
     report.add(`product "${p.handle}"`);
   }
 }
@@ -490,6 +506,36 @@ async function fillSale(container: MedusaContainer, report: SeedReport) {
   };
   await createPriceListsWorkflow(container).run({ input: { price_lists_data: [sale] } });
   report.add(`sale "${PLACEHOLDER_SALE.title}"`);
+}
+
+/** "Picked for you" (D12) with its photo and pieces, unless a collection has its handle. */
+async function fillCollection(container: MedusaContainer, report: SeedReport) {
+  const c = PLACEHOLDER_COLLECTION;
+  const products = container.resolve(Modules.PRODUCT);
+  if ((await products.listProductCollections({ handle: c.handle })).length > 0) return;
+  const { result } = await createCollectionsWorkflow(container).run({
+    input: { collections: [{ title: c.title.en, handle: c.handle, metadata: { ...c.metadata } }] },
+  });
+  const collection = result[0] as { id: string };
+  await translate(container, "product_collection", collection.id, { title: c.title.ar });
+  const pieces = await products.listProducts({ handle: [...c.handles] });
+  await batchLinkProductsToCollectionWorkflow(container).run({
+    input: { id: collection.id, add: pieces.map((piece) => piece.id), remove: [] },
+  });
+  const file = await upload(container, c.photo.file);
+  const photo = await container
+    .resolve<CategoryMediaModuleService>(CATEGORY_MEDIA_MODULE)
+    .createCategoryImages({
+      url: file.url,
+      file_id: file.id,
+      alt_en: c.photo.alt.en,
+      alt_ar: c.photo.alt.ar,
+    });
+  await container.resolve(ContainerRegistrationKeys.LINK).create({
+    [Modules.PRODUCT]: { product_collection_id: collection.id },
+    [CATEGORY_MEDIA_MODULE]: { category_image_id: photo.id },
+  });
+  report.add(`collection "${c.handle}"`);
 }
 
 /** The store's channel and Workshop location, as the seed set them. */
@@ -544,6 +590,7 @@ export async function runPlaceholderCatalogue(container: MedusaContainer): Promi
     tags,
   });
   await fillSale(container, report);
+  await fillCollection(container, report);
 
   const logger = container.resolve<Logger>(ContainerRegistrationKeys.LOGGER);
   if (report.created.length === 0) {

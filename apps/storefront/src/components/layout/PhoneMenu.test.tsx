@@ -2,7 +2,7 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import type { NavCategory } from "@/lib/catalog/navigation";
-import { navCategories } from "@/test/categories";
+import { navCategories, navPieces } from "@/test/categories";
 import { renderIn } from "@/test/intl";
 import { PhoneMenu } from "./PhoneMenu";
 
@@ -15,13 +15,47 @@ const links = [
 
 async function openMenu(locale: "en" | "ar" = "en") {
   const user = userEvent.setup();
-  renderIn(locale, <PhoneMenu categories={navCategories(locale)} links={links} />);
+  renderIn(
+    locale,
+    <PhoneMenu pieces={navPieces} categories={navCategories(locale)} links={links} />,
+  );
   const button = screen.getByRole("button", { name: locale === "en" ? "Menu" : "القائمة" });
   await user.click(button);
   return { user, button, dialog: screen.getByRole("dialog") };
 }
 
 describe("PhoneMenu", () => {
+  it("shows each room by one whole piece on the solid tone (Adel, 16 Dec 2026)", async () => {
+    const { user, dialog } = await openMenu();
+    await user.click(within(dialog).getByRole("button", { name: "Furniture" }));
+    const photos = [...dialog.querySelectorAll("img")];
+    expect(photos.map((img) => /p-[a-z]+/.exec(decodeURIComponent(img.src))?.[0])).toEqual([
+      "p-living",
+      "p-bedroom",
+      "p-dining",
+      "p-entrance",
+      "p-outdoor",
+    ]);
+    for (const img of photos) {
+      expect(img.className).toContain("object-contain mix-blend-multiply");
+      expect(img.parentElement?.className).toContain("bg-tile aspect-square");
+    }
+  });
+
+  it.each([
+    ["keeps the place of a room without one", { pcat_dining: "http://localhost:9000/x.jpg" }, 1, 5],
+    ["shows the names alone when no room has one", {}, 0, 0],
+  ])("%s", async (_, pieces: Record<string, string>, photos, tiles) => {
+    const user = userEvent.setup();
+    renderIn("en", <PhoneMenu pieces={pieces} categories={navCategories("en")} links={[]} />);
+    await user.click(screen.getByRole("button", { name: "Menu" }));
+    const dialog = screen.getByRole("dialog");
+    await user.click(within(dialog).getByRole("button", { name: "Furniture" }));
+    expect(within(dialog).getAllByRole("listitem")).toHaveLength(5);
+    expect(dialog.querySelectorAll("img")).toHaveLength(photos);
+    expect(dialog.querySelectorAll(".bg-tile")).toHaveLength(tiles);
+  });
+
   it("opens full screen with the groups, the extra links, the language switch, Search and Account", async () => {
     const { button, dialog } = await openMenu();
     expect(button.getAttribute("aria-expanded")).toBe("true");
@@ -44,7 +78,7 @@ describe("PhoneMenu", () => {
     ]);
     expect(within(dialog).getByRole("button", { name: "Furniture" })).toBeTruthy();
     expect(within(dialog).getByRole("link", { name: "Mattresses" }).getAttribute("href")).toBe(
-      "/en/coming-soon",
+      "/en/shop/mattresses",
     );
     for (const name of ["اقرأ الموقع بالعربية", "Search", "Account"]) {
       expect(within(dialog).getByRole("link", { name })).toBeTruthy();
@@ -122,7 +156,11 @@ describe("PhoneMenu", () => {
     const user = userEvent.setup();
     renderIn(
       "en",
-      <PhoneMenu categories={[{ ...furniture, handle: 'sofa"s\\x' }, ...others]} links={links} />,
+      <PhoneMenu
+        pieces={navPieces}
+        categories={[{ ...furniture, handle: 'sofa"s\\x' }, ...others]}
+        links={links}
+      />,
     );
     await user.click(screen.getByRole("button", { name: "Menu" }));
     const dialog = screen.getByRole("dialog");

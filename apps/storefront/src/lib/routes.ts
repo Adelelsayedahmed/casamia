@@ -14,13 +14,25 @@ export const paths = {
   sale: "/sale",
   /** The homepage's showroom section, until the showroom has a page (Adel, 11 Dec 2026). */
   showroom: "/#showroom",
-  /** Every piece (the shop page arrives with products, feature 002). */
+  /** Every piece (feature 002). */
   shop: "/shop",
-  category: (handle: string) => `/c/${handle}`,
+  /** A category and its sub-categories' pieces (feature 002, FR-040; `/c/` is retired). */
+  category: (handle: string) => `/shop/${handle}`,
+  collection: (handle: string) => `/collections/${handle}`,
+  /** A product's own page (feature 002, built with its product page). */
+  product: (handle: string) => `/products/${handle}`,
 } as const;
 
 /** The pages built so far. Later phases add theirs. */
-const BUILT: ReadonlySet<string> = new Set([paths.home, paths.comingSoon]);
+const BUILT: ReadonlySet<string> = new Set([paths.home, paths.comingSoon, paths.shop, paths.sale]);
+
+/** Pages built for any handle: a category's or a collection's. */
+const BUILT_UNDER = [paths.category(""), paths.collection("")];
+
+/** A built page, or a handle's page under one: one more part, not empty. */
+const isBuilt = (path: string) =>
+  BUILT.has(path) ||
+  BUILT_UNDER.some((start) => path.startsWith(start) && /^[^/]+$/.test(path.slice(start.length)));
 
 /** The address of a site path (e.g. "/showroom", "/#rooms") or https link for a language. */
 export function localHref(href: string, locale: Locale): string {
@@ -31,6 +43,6 @@ export function localHref(href: string, locale: Locale): string {
   const hashAt = href.indexOf("#");
   const path = hashAt === -1 ? href : href.slice(0, hashAt);
   const hash = hashAt === -1 ? "" : href.slice(hashAt);
-  if (!BUILT.has(path)) return `/${locale}${paths.comingSoon}`;
+  if (!isBuilt(path)) return `/${locale}${paths.comingSoon}`;
   return `/${locale}${path === "/" ? "" : path}${hash}`;
 }

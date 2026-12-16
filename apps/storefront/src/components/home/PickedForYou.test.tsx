@@ -41,9 +41,7 @@ describe("PickedForYou", () => {
   it("shows each product's photo, name, material and price in pounds", () => {
     renderIn("en", <PickedForYou products={products} />);
     expect(screen.getByRole("heading", { level: 2, name: "Picked for you" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "View all" }).getAttribute("href")).toBe(
-      "/en/coming-soon",
-    );
+    expect(screen.getByRole("link", { name: "View all" }).getAttribute("href")).toBe("/en/shop");
     const [sofa, chair] = within(screen.getByRole("list")).getAllByRole("listitem");
     expect(sofa?.textContent).toBe("Nile sofaWashed linen, oakEGP 48,000");
     expect(chair?.textContent).toBe("Heliopolis chairSolid oak, linen seatEGP 6,800");

@@ -8,7 +8,9 @@ import type { ReactElement, ReactNode } from "react";
 import { fontVariables } from "@/app/fonts";
 import { contentSource, currentSiteContent } from "@/content/source";
 import type { Locale } from "@/i18n/locales";
+import { roomPieces } from "@/lib/catalog/listing";
 import { getNavCategories } from "@/lib/catalog/navigation";
+import { getCatalogue } from "@/lib/catalog/snapshot";
 import { readEnv } from "@/lib/env";
 import { SiteShell } from "./SiteShell";
 
@@ -29,12 +31,13 @@ export async function localeFrame(locale: Locale, children: ReactNode): Promise<
   // Drawn for each visit, like the homepage: the top bar's sale line goes once the sale has ended
   // (FR-029), checked as the page is shown.
   await connection();
-  const [messages, t, site, home, categories] = await Promise.all([
+  const [messages, t, site, home, categories, catalogue] = await Promise.all([
     getMessages({ locale }),
     getTranslations({ locale, namespace: "a11y" }),
     contentSource.getSiteContent(),
     contentSource.getHomeContent(),
     getNavCategories(locale),
+    getCatalogue(locale),
   ]);
   const now = new Date();
   return (
@@ -43,6 +46,7 @@ export async function localeFrame(locale: Locale, children: ReactNode): Promise<
       messages={messages}
       site={currentSiteContent(site, home, now)}
       categories={categories}
+      pieces={roomPieces(categories, catalogue)}
       fontClasses={fontVariables}
       skipLabel={t("skipToContent")}
       year={now.getFullYear()}

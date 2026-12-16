@@ -14,10 +14,8 @@ import { PickedForYou } from "@/components/home/PickedForYou";
 import { Reviews } from "@/components/home/Reviews";
 import { SaleBanner } from "@/components/home/SaleBanner";
 import { Showroom } from "@/components/home/Showroom";
-import { contentSource, currentSale, pick } from "@/content/source";
-import type { Image } from "@/content/schema";
+import { contentSource, currentSale, pick, pickPhoto } from "@/content/source";
 import type { HomeSection } from "@/content/sections";
-import type { Locale } from "@/i18n/locales";
 import { pageLocale } from "@/i18n/segment";
 import { getNavCategories, sectionCards } from "@/lib/catalog/navigation";
 import { formatDay } from "@/lib/dates";
@@ -32,13 +30,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const locale = pageLocale((await params).locale);
   return { alternates: alternates("/", locale) };
 }
-
-/** A photo with its alt text in one language. */
-const photo = (image: Image, locale: Locale) => ({
-  src: image.src,
-  alt: pick(image.alt, locale),
-  focus: image.focus,
-});
 
 export default async function HomePage({ params }: Props) {
   const locale = pageLocale((await params).locale);
@@ -72,7 +63,7 @@ export default async function HomePage({ params }: Props) {
     <>
       <Hero
         slides={home.hero.slides.map((slide) => ({
-          ...photo(slide.image, locale),
+          ...pickPhoto(slide.image, locale),
           caption: pick(slide.caption, locale),
         }))}
         line={pick(home.hero.line, locale)}
@@ -83,7 +74,7 @@ export default async function HomePage({ params }: Props) {
           title={pick(sale.title, locale)}
           linkText={pick(sale.linkText, locale)}
           href={sale.href}
-          photos={sale.photos.map((p) => photo(p, locale))}
+          photos={sale.photos.map((p) => pickPhoto(p, locale))}
           until={sale.endDate && t("until", { date: formatDay(sale.endDate, locale) })}
         />
       )}
@@ -100,23 +91,23 @@ export default async function HomePage({ params }: Props) {
           name: pick(product.name, locale),
           material: pick(product.material, locale),
           priceEgp: product.priceEgp,
-          image: photo(product.image, locale),
+          image: pickPhoto(product.image, locale),
           href: product.href,
         }))}
       />
       <MadeToMeasure
-        image={photo(home.madeToMeasure.image, locale)}
+        image={pickPhoto(home.madeToMeasure.image, locale)}
         line={pick(home.madeToMeasure.line, locale)}
       />
       <DesignerSpread
-        image={photo(home.designer.image, locale)}
+        image={pickPhoto(home.designer.image, locale)}
         quote={pick(home.designer.quote, locale)}
         by={pick(home.designer.by, locale)}
         text={pick(home.designer.text, locale)}
       />
       <Showroom
         line={pick(home.showroom.line, locale)}
-        image={photo(home.showroom.image, locale)}
+        image={pickPhoto(home.showroom.image, locale)}
         address={site.showroom.address && pick(site.showroom.address, locale)}
         hours={site.showroom.hours && pick(site.showroom.hours, locale)}
       />

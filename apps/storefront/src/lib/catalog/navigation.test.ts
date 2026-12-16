@@ -2,8 +2,10 @@
 import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from "vitest";
 import {
   CATEGORY_FIELDS,
+  COLLECTION_FIELDS,
   createCatalog,
   getNavCategories,
+  getNavCollections,
   type NavCategory,
   sectionCards,
 } from "./navigation.ts";
@@ -398,5 +400,117 @@ describe("sectionCards", () => {
       { ...mattresses, homeSection: "rooms" as const },
     ];
     expect(sectionCards(mixed, "rooms").parent).toBeNull();
+  });
+});
+
+// T041, contracts/store-api.md "Collections", data-model.md D12: hidden ones dropped, the rest by
+// `metadata.rank` (missing → end, then the name), the photo from the category_media link.
+describe("collections", () => {
+  const picture = {
+    url: "https://files.example.test/picked.jpg",
+    alt_en: "An oak armchair",
+    alt_ar: "فوتيه من البلوط",
+  };
+  // Shuffled on purpose, as the categories.
+  const collections = [
+    { id: "pcol_b", handle: "b-summer", title: "Summer", metadata: null },
+    { id: "pcol_hidden", handle: "old", title: "Old", metadata: { hidden: true, rank: 0 } },
+    {
+      id: "pcol_picked",
+      handle: "picked-for-you",
+      title: "Picked for you",
+      metadata: { home_section: "picked_for_you", rank: 0 },
+      category_image: picture,
+    },
+    { id: "pcol_a", handle: "a-autumn", title: "Autumn", metadata: { rank: "first" } },
+    { id: "pcol_2", handle: "linen", title: "Linen", metadata: { rank: 2, hidden: false } },
+    { id: "pcol_bad", handle: "", title: "No handle", metadata: null },
+  ];
+  const collectionsAnswer = (list: unknown[], count = list.length) =>
+    json({ collections: list, count, offset: 0, limit: 100 });
+
+  beforeEach(() => {
+    fetchMock.mockImplementation(() => Promise.resolve(collectionsAnswer(collections)));
+  });
+
+  it("asks the Store API for every collection with its photo, in the visitor's language", async () => {
+    await createCatalog(settings).getNavCollections("ar");
+    const { url, headers } = request();
+    expect(url.origin + url.pathname).toBe("http://backend.test:9000/store/collections");
+    expect(url.searchParams.get("fields")).toBe(COLLECTION_FIELDS);
+    expect(url.searchParams.get("limit")).toBe("100");
+    expect(url.searchParams.get("order")).toBe("id");
+    expect(headers.get("x-medusa-locale")).toBe("ar-EG");
+  });
+
+  it("drops hidden ones and orders the rest by place, then name; logs one that does not match", async () => {
+    const list = await createCatalog(settings).getNavCollections("en");
+    expect(list.map((c) => c.handle)).toEqual(["picked-for-you", "linen", "a-autumn", "b-summer"]);
+    expect(errorLog).toHaveBeenCalledWith(
+      expect.stringContaining("A collection from the backend does not match"),
+      collections[5],
+      expect.any(Array),
+    );
+  });
+
+  it("gives each its photo and alt text in the visitor's language, and marks Picked for you", async () => {
+    const [picked, linen] = await createCatalog(settings).getNavCollections("ar");
+    expect(picked).toEqual({
+      id: "pcol_picked",
+      handle: "picked-for-you",
+      name: "Picked for you",
+      imageUrl: picture.url,
+      imageAlt: "فوتيه من البلوط",
+      pickedForYou: true,
+    });
+    expect(linen).toMatchObject({ imageUrl: null, imageAlt: "Linen", pickedForYou: false });
+    const [english] = await createCatalog(settings).getNavCollections("en");
+    expect(english?.imageAlt).toBe("An oak armchair");
+  });
+
+  it("uses the name when the photo has no alt text", async () => {
+    fetchMock.mockImplementation(() =>
+      Promise.resolve(
+        collectionsAnswer([{ ...collections[2], category_image: { ...picture, alt_en: "" } }]),
+      ),
+    );
+    const [picked] = await createCatalog(settings).getNavCollections("en");
+    expect(picked?.imageAlt).toBe("Picked for you");
+  });
+
+  it("reads the next pages until it has every collection", async () => {
+    fetchMock
+      .mockImplementationOnce(() => Promise.resolve(collectionsAnswer([collections[0]], 2)))
+      .mockImplementationOnce(() => Promise.resolve(collectionsAnswer([collections[3]], 2)));
+    const list = await createCatalog(settings).getNavCollections("en");
+    expect(list.map((c) => c.handle)).toEqual(["a-autumn", "b-summer"]);
+    expect(request(1).url.searchParams.get("offset")).toBe("1");
+  });
+
+  it("stops at an empty page, should the backend's count promise more", async () => {
+    fetchMock.mockImplementation(() => Promise.resolve(collectionsAnswer([], 5)));
+    expect(await createCatalog(settings).getNavCollections("en")).toEqual([]);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("leaves the collections out when the backend fails before any good copy, and logs it", async () => {
+    fetchMock.mockImplementation(() => Promise.resolve(json({ message: "down" }, 500)));
+    expect(await createCatalog(settings).getNavCollections("en")).toEqual([]);
+    expect(errorLog).toHaveBeenCalledWith(
+      expect.stringContaining("The collections could not be read"),
+      expect.anything(),
+    );
+  });
+
+  it("is read once for the whole server, with the same settings as the categories", async () => {
+    vi.stubEnv("SITE_URL", "http://localhost:3000");
+    vi.stubEnv("MEDUSA_BACKEND_URL", "http://backend.test:9000/");
+    vi.stubEnv("MEDUSA_PUBLISHABLE_KEY", "pk_test");
+    vi.stubEnv("CATALOG_CACHE_SECONDS", "");
+    const list = await getNavCollections("ar");
+    expect(list.map((c) => c.handle)[0]).toBe("picked-for-you");
+    await getNavCollections("ar");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    vi.unstubAllEnvs();
   });
 });

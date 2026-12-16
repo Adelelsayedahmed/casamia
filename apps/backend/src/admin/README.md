@@ -51,3 +51,36 @@ linen gets Green, Beige, Velvet and Linen. Arabic tag names come from the transl
 Swatches are a normal product with the web address (handle) `fabric-swatches` and the Fabric
 option. Its price is the swatch price; 0 makes swatches free. Product pages with fabrics link to
 it while it is published. Keep that exact handle: another one breaks the link.
+
+Designs Adel picked from samples on 16 Dec 2026 (task T035,
+https://claude.ai/artifact/Pi3Nrw3kpPbsbJbHeUrVUq):
+
+- "Shop order" (D11): option A, a list.
+- "% off" (D13): option A, the pieces are chosen in the panel. Medusa adds a piece to a price list
+  only when a price is typed for it, so the panel lists every product instead of only the list's.
+
+### Shop order (D11)
+
+A page of its own in the back office menu, "Shop order". It lists every product, one row each:
+its place, photo, name, category and status. Drag a row, or use Move up and Move down (the
+keyboard works too), then Save. Every shop page (All pieces, categories, collections, the sale,
+and ties in search) lists its pieces in this order. A new product goes to the end until it is
+placed. The shop follows within 5 minutes.
+
+### Sales (D13)
+
+A sale is a Medusa price list of type Sale (Pricing), with an optional start and end date. On
+its page, the "% off" panel lists every product, with a search: tick the pieces on sale, type the
+percentage (1 to 90) and Apply. Every size and fabric of each ticked piece gets its sale price in
+this list: the regular price less the percentage, rounded to the nearest pound (15% off 47,990 is
+40,792). Pieces left unticked keep their prices. Any price can still be changed by hand under the
+list's products. While the list is active, the shop shows the sale price with the regular price
+struck through, and the piece is on the Sale page.
+
+## Photos of the pieces
+
+The shop shows a product's **first** photo on one solid warm background (`docs/homepage-design.md`
+"Shop pages"). It works when that photo shows the whole piece alone on a white background, in
+landscape 3:2; photos in a room can follow as the second and later ones. On the shop's pages the
+1st, 6th, 11th… piece of the Shop order is shown wide, so a sofa, bed or table suits those places.
+The first piece of each category in the Shop order also stands for that category in the header's menu.

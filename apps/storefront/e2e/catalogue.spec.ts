@@ -7,7 +7,8 @@ import { type APIRequestContext, expect, type Page, test } from "@playwright/tes
 // the homepage, the menu and the footer once the saved copy is older than CATALOG_CACHE_SECONDS
 // (2 s here); with the backend stopped the site shows its saved copy and logs the outage once;
 // a storefront started while the backend is down leaves the category cards and links out and
-// shows every other section. Runs against the seeded backend with the placeholder catalogue
+// shows every other section. The shop pages (feature 002, FR-050) keep showing their pieces from
+// the saved copy, and without one show the quiet error page, not an empty shop. Runs against the seeded backend with the placeholder catalogue
 // (MEDUSA_BACKEND_URL, MEDUSA_PUBLISHABLE_KEY) and signs in as the owner (ADMIN_EMAIL,
 // ADMIN_PASSWORD), as CI does. It starts two storefronts of its own, on ports 3201 and 3202.
 test.describe.configure({ mode: "serial" });
@@ -109,6 +110,9 @@ let storefront: Storefront;
 let restarted: Storefront | undefined;
 let made: { category: string; photo: string } | undefined;
 let fullPage: (string | null)[] = [];
+/** The pieces of the Living page in each language, as the running backend gives them. */
+const livingPieces: Partial<Record<"en" | "ar", string[]>> = {};
+const pieces = (page: Page) => page.locator("main ul[aria-label] > li a[href]:has(.reveal)");
 
 test.beforeAll(async ({ playwright }) => {
   api = await playwright.request.newContext({ baseURL: setting("MEDUSA_BACKEND_URL") });
@@ -220,6 +224,14 @@ test("a room made in the admin appears on the homepage, in the menu and the foot
   fullPage = await sectionsOf(page);
 });
 
+test("a category's page lists its pieces", async ({ page }) => {
+  for (const locale of ["en", "ar"] as const) {
+    await page.goto(`${storefront.url}/${locale}/shop/living`);
+    livingPieces[locale] = await pieces(page).allTextContents();
+    expect(livingPieces[locale].length).toBeGreaterThan(0);
+  }
+});
+
 test("with the backend stopped, the site shows its saved copy and logs the outage once", async ({
   page,
 }) => {
@@ -232,8 +244,23 @@ test("with the backend stopped, the site shows its saved copy and logs the outag
     await expect(rooms.getByText(study[locale].name, { exact: true })).toBeVisible();
     expect(await sectionsOf(page)).toEqual(fullPage);
   }
-  const logged = storefront.errors().split("could not be read from the backend").length - 1;
-  expect(logged).toBe(1);
+  // The page reads two lists, the categories and (for the menus) the pieces: one line for each,
+  // however many visits.
+  for (const list of ["categories", "catalogue"]) {
+    const line = `The ${list} could not be read from the backend`;
+    expect(storefront.errors().split(line).length - 1, list).toBe(1);
+  }
+});
+
+test("with the backend stopped, a category's page shows its saved pieces (FR-050)", async ({
+  page,
+}) => {
+  for (const locale of ["en", "ar"] as const) {
+    await page.waitForTimeout(2_500);
+    const response = await page.goto(`${storefront.url}/${locale}/shop/living`);
+    expect(response?.status()).toBe(200);
+    expect(await pieces(page).allTextContents()).toEqual(livingPieces[locale]);
+  }
 });
 
 test("a storefront started while the backend is down leaves out the category cards and links", async ({
@@ -253,5 +280,19 @@ test("a storefront started while the backend is down leaves out the category car
     );
     await expect(page.getByRole("link", { name: living[locale], exact: true })).toHaveCount(0);
     await expect(page.getByRole("link", { name: study[locale].name, exact: true })).toHaveCount(0);
+  }
+});
+
+test("without a saved copy, a shop page is the quiet error page, not an empty shop (FR-050)", async ({
+  page,
+}) => {
+  const sorry = { en: "Something went wrong", ar: "حدث خطأ ما" };
+  for (const locale of ["en", "ar"] as const) {
+    for (const path of ["/shop", "/shop/living", "/collections/picked-for-you", "/sale"]) {
+      const response = await page.goto(`${restarted?.url ?? ""}/${locale}${path}`);
+      expect(response?.status(), path).toBe(500);
+      await expect(page.getByRole("heading", { level: 1, name: sorry[locale] })).toBeVisible();
+      await expect(page.locator("footer")).toBeVisible();
+    }
   }
 });

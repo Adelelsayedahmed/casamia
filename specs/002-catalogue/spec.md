@@ -121,7 +121,7 @@ card opens the product page.
    picks one or more, **Then** only products matching all of them show, the page address keeps
    them (a shared link or the Back button gives the same list), and clearing them shows the full
    list.
-5. **Given** a category with sub-categories (Living with Sofas, Armchairs, Bookcases), **Then** its
+5. **Given** a category with sub-categories (Storage with Bookcases, Shoe cabinets), **Then** its
    page links to each sub-category that has published products (their counts come with story 6),
    and each opens
    its own page at `/{language}/shop/<handle>`.

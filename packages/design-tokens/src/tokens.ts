@@ -6,6 +6,8 @@ export const tokens = {
   color: {
     paper: "#f3efe9",
     paper2: "#ebe6de",
+    /** The solid background every piece stands on in the shop (Adel, 16 Dec 2026). */
+    tile: "#e9e1d5",
     ink: "#1d1b18",
     mute: "#716b64",
     line: "#d9d2c7",
@@ -33,6 +35,7 @@ export function cssVariables(): Record<string, string> {
   return {
     "--color-paper": tokens.color.paper,
     "--color-paper2": tokens.color.paper2,
+    "--color-tile": tokens.color.tile,
     "--color-ink": tokens.color.ink,
     "--color-mute": tokens.color.mute,
     "--color-line": tokens.color.line,

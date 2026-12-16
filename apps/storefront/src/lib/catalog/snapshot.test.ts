@@ -97,10 +97,17 @@ const nile = storeProduct("prod_nile", {
     {
       id: "opt_size",
       title: "Size",
+      is_exclusive: true,
       values: [
         { id: "optval_220", value: "220 cm", rank: 0 },
         { id: "optval_250", value: "250 cm" },
       ],
+    },
+    {
+      id: "opt_fabric",
+      title: "Fabric",
+      is_exclusive: false,
+      values: [{ id: "optval_velvet", value: "Velvet", rank: 0 }],
     },
   ],
   variants: [
@@ -256,10 +263,18 @@ describe("createCatalogueReader", () => {
         {
           id: "opt_size",
           title: "Size",
+          shared: false,
           values: [
             { id: "optval_220", value: "220 cm", rank: 0 },
             { id: "optval_250", value: "250 cm", rank: null },
           ],
+        },
+        // The shared Fabric option (D9).
+        {
+          id: "opt_fabric",
+          title: "Fabric",
+          shared: true,
+          values: [{ id: "optval_velvet", value: "Velvet", rank: 0 }],
         },
       ],
       // The choice without a price is left out.

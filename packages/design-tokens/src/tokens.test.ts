@@ -41,6 +41,7 @@ describe("design tokens", () => {
   it.each([
     ["paper (background)", "paper"],
     ["paper2 (alt background)", "paper2"],
+    ["tile (the solid background every piece stands on)", "tile"],
     ["ink (text)", "ink"],
     ["mute (secondary text)", "mute"],
     ["line (hairlines)", "line"],

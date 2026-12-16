@@ -1,9 +1,11 @@
 // Extra fields Medusa's Store API may return, and the checks on admin routes
-// (contracts/store-api.md, contracts/admin-api.md, data-model.md D2, D7, D8, D9).
+// (contracts/store-api.md, contracts/admin-api.md, data-model.md D2, D7, D8, D9, D11, D12, D13).
 import { allowFields, defineMiddlewares, validateAndTransformBody } from "@medusajs/framework/http";
 import { SetCategoryImage } from "./admin/category-images/validators";
+import { SetPercentOff } from "./admin/price-lists/[id]/percent-off/validators";
 import { SetProductDetail } from "./admin/products/[id]/detail/validators";
 import { SetImageTexts } from "./admin/products/[id]/image-texts/validators";
+import { SetShopOrder } from "./admin/shop-order/validators";
 import { publishExisting, publishNew } from "./checks/publish";
 import { wholePounds } from "./checks/whole-pounds";
 
@@ -14,6 +16,13 @@ export default defineMiddlewares({
       // module link. No `methods`: Medusa then mounts it before its own route middlewares,
       // which check the fields.
       matcher: "/store/product-categories",
+      middlewares: [
+        allowFields("category_image.url", "category_image.alt_en", "category_image.alt_ar"),
+      ],
+    },
+    {
+      // A collection's photo (feature 002 D12, contracts/store-api.md "Collections").
+      matcher: "/store/collections",
       middlewares: [
         allowFields("category_image.url", "category_image.alt_en", "category_image.alt_ar"),
       ],
@@ -43,6 +52,16 @@ export default defineMiddlewares({
       matcher: "/admin/products/:id/image-texts",
       methods: ["POST"],
       middlewares: [validateAndTransformBody(SetImageTexts)],
+    },
+    {
+      matcher: "/admin/shop-order",
+      methods: ["POST"],
+      middlewares: [validateAndTransformBody(SetShopOrder)],
+    },
+    {
+      matcher: "/admin/price-lists/:id/percent-off",
+      methods: ["POST"],
+      middlewares: [validateAndTransformBody(SetPercentOff)],
     },
     {
       // Whole pounds on every admin write of a price (FR-003, research R5): products, their

@@ -1,25 +1,29 @@
 "use client";
 // Phone menu B (homepage-design.md): a full-screen menu. The first screen lists the groups, the
 // extra links, then the language switch, Search and Account; a group with rooms slides in a second
-// screen of room photo tiles. Focus stays inside while open; Escape or any link closes it.
+// screen of its rooms, each shown by one whole piece on the shop's solid tone, as in the desktop
+// menu (Adel, 16 Dec 2026). Focus stays inside while open; Escape or any link closes it.
 import { useTranslations } from "next-intl";
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { PieceTile } from "@/components/catalogue/PieceTile";
 import { Link } from "@/components/ui/Link";
 import { useFocusTrap } from "@/components/ui/useFocusTrap";
+import { useStillPage } from "@/components/ui/useStillPage";
 import type { SiteLink } from "@/content/source";
 import type { NavCategory } from "@/lib/catalog/navigation";
 import { paths } from "@/lib/routes";
 import { LanguageSwitch } from "./LanguageSwitch";
-import { RoomPhoto } from "./NavMenu";
 import { Wordmark } from "./Wordmark";
 
 interface Props {
   categories: NavCategory[];
+  /** The piece photo that stands for each room, by category id. */
+  pieces: Record<string, string>;
   links: SiteLink[];
 }
 
-export function PhoneMenu({ categories, links }: Props) {
+export function PhoneMenu({ categories, pieces, links }: Props) {
   const t = useTranslations("header");
   const dialogId = useId();
   const dialog = useRef<HTMLDivElement>(null);
@@ -27,17 +31,10 @@ export function PhoneMenu({ categories, links }: Props) {
   const [groupHandle, setGroupHandle] = useState<string | null>(null);
   const lastGroup = useRef("");
   const group = categories.find((c) => c.handle === groupHandle);
+  const pictured = group?.children.some((room) => room.id in pieces);
 
   useFocusTrap(dialog, open);
-
-  // Keep the page behind still while the menu covers it.
-  useEffect(() => {
-    if (!open) return;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = "";
-    };
-  }, [open]);
+  useStillPage(open);
 
   // Moving between the two screens puts focus on the new screen's first control, or back on
   // the group that was opened.
@@ -130,9 +127,16 @@ export function PhoneMenu({ categories, links }: Props) {
                     <li key={room.id}>
                       <Link
                         href={paths.category(room.handle)}
-                        className="group flex flex-col gap-2 text-sm"
+                        className="group flex flex-col gap-2 font-serif text-[20px] leading-[1.2]"
                       >
-                        <RoomPhoto src={room.imageUrl} sizes="50vw" ratio="aspect-square" />
+                        {pictured && (
+                          <PieceTile
+                            src={pieces[room.id] ?? null}
+                            alt="" // the name below says it
+                            sizes="50vw"
+                            className="aspect-square"
+                          />
+                        )}
                         {room.name}
                       </Link>
                     </li>

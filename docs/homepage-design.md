@@ -48,6 +48,7 @@ kept as it is for now (T136).
 |---|---|
 | paper (background) | `#f3efe9` |
 | paper2 (alt background) | `#ebe6de` |
+| tile (the solid background every piece stands on) | `#e9e1d5` |
 | ink (text) | `#1d1b18` |
 | mute (secondary text) | `#716b64` |
 | line (hairlines) | `#d9d2c7` |
@@ -162,12 +163,21 @@ options, in the mockup's look). Adel picked:
 - **"Made to measure"** is the header word (not "Bespoke" or "Custom"). Header words: Furniture,
   Mattresses, Tableware, Textiles, Decor (from the admin's categories), then Made to measure,
   Showroom, Sale.
-- **Desktop menu B**: pointing at a group that has rooms (Furniture) opens a full-width panel:
-  the group's name and "All Furniture" in a head row, then one photo card per room with its name
-  and a short caption (the Rooms section's grammar). A group without rooms opens no panel.
+- **Desktop menu: pieces on one solid colour (A, Adel, 16 Dec 2026, after his review;
+  https://claude.ai/artifact/9t6Fx5RFGyQtMF9wEHeZNn)**. It replaced menu B, one room photo per card,
+  whose photos had different light and colours side by side and left half the panel empty for the
+  groups with three. Pointing at a group that has rooms (Furniture) opens a full-width panel in the
+  shop's warm tone (`tile`): one whole piece for each room, its name in the serif and a short caption
+  under it, in the middle of the window, and "All Furniture" in the middle below. A group without
+  rooms opens no panel. The piece is the first one of that room in the owner's Shop order, so it
+  needs no photos of its own. A room without a piece keeps its place; with no pieces at all (the
+  backend is down) the panel shows the names alone.
 - **Phone menu B**: full screen. The first screen lists the groups (serif), then Made to
   measure, Showroom, Sale, and العربية, Search, Account at the bottom. Tapping a group with rooms
-  slides in a second screen of room photo tiles with "← Back" and "All Furniture". Names in
+  slides in a second screen of its rooms with "← Back" and "All Furniture": two tiles to a row, each
+  with the same whole piece on the same solid colour as the desktop menu, the name in the serif
+  below (Adel, 16 Dec 2026, https://claude.ai/artifact/9t6Fx5RFGyQtMF9wEHeZNn#phone; it was room
+  photos). Names in
   links stay as the admin writes them (Adel, 11 Dec 2026).
 - **Footer B**: Newsletter; one column per group that has sub-categories (Furniture, Tableware,
   Textiles, Decor); a More column with the other groups (Mattresses), Made to measure and Sale
@@ -263,10 +273,56 @@ Samples: https://claude.ai/artifact/Ly6wo42MuQBn63Hs3fhMGQ (task T119). Adel pic
   - On a tablet, the first tap on Furniture or another group opens its room cards; a second tap,
     or the panel's "All" link, follows the link (the mockup's menu opened only on mouse hover).
   - Escape still closes the phone menu and the booking drawer after a click on their text.
-  - The room photos in the menu do not grow on hover when the visitor asks for reduced motion.
+  - The photos in the menu do not grow on hover when the visitor asks for reduced motion.
   - A page that fails shows a quiet error page like the 404, with "Try again" and a link home,
     in the visitor's language (2A); the mockup had none.
   - The browser tab and a phone's home screen show a serif "C" until the logo arrives (3A).
+
+## Shop pages (Adel, 16 Dec 2026, from design samples)
+
+Samples: https://claude.ai/artifact/Pi3Nrw3kpPbsbJbHeUrVUq (feature 002, task T034). Adel picked:
+
+- **How a page opens: the photo fills the top (A, Adel, 16 Dec 2026, after his review;
+  https://claude.ai/artifact/RmTSUEibKvE9DUFq8pf6Z3)**. It replaced the photo band of the first
+  samples, whose plain title on a page without a photo he found poor. Every shop page opens with a
+  large photo (about 72% of the window's height, 68% on phones) that starts under the top bar, with
+  the header over it in white, as on the homepage. Over the photo's foot, centred: the large serif
+  title, one line, and the sub-categories that hold published pieces as a row of words, "All" first
+  and underlined. The header turns solid as the photo leaves.
+  - The photo: a category's or collection's own; a category without one borrows the first one among
+    its sub-categories; the Sale uses the sale banner's first photo; All pieces, and any page still
+    without a photo, uses the homepage hero's first photo. So no page opens with a bare title.
+  - The line: a category's caption; the sale banner's title on the Sale; "Every piece, for every
+    room of the home." on All pieces; none on a collection.
+- **Filters and sort: one Filter button and a panel (A)**. A quiet row: Filter, underlined, at the
+  start, how many pieces are left in the middle, "Sort: Featured", underlined, at the end. Filter opens a panel from the start side with Price
+  (from, to), Colour, Material, Size and Ready to ship, and "Clear filters" and "Show {n} pieces"
+  at its foot. The chosen filters show under the row, each with its own ×, then "Clear filters".
+  On phones, "Filter and sort (n)" opens one full-screen panel with the sorts first. Only values
+  some piece on the page has are offered.
+- **The pieces: like a magazine, on one solid background (B, Adel, 16 Dec 2026, after his review;
+  https://claude.ai/artifact/Ayect3NBQgTkV4Q3BELH6M)**. It replaced the first pick, four to a row
+  as in Picked for you, whose mixed photos and small plain text he found poor; he asked to "keep
+  the background solid". Every piece stands whole, never cut off, on one warm tone (`tile`). Pieces
+  come in groups of five: on computers a wide piece leads with one beside it, then a row of three;
+  on phones the lead takes the whole width, then pairs. The owner's Shop order says which pieces
+  lead. Under each: the name in the serif, the material line in grey, the price; during a sale, the
+  sale price with the regular price struck through beside it. No badge on the photo.
+  - The photo: the piece alone on a white background. The shop turns the white into the tone, so
+    any photo taken on white matches the rest. This is the brief for Casamia's own photoshoot: the
+    whole piece, white background, the same soft light, landscape 3:2.
+- **Show more: an outlined button (B)**. A thin line that fills as the list grows, "24 of 31
+  pieces", and an outlined "Show more" button like "Book a free consultation".
+- **Empty pages (as shown)**: a centred serif line and an underlined way back: "No pieces match
+  these filters." with "Clear filters"; "Nothing here yet." or "No pieces are on sale right now."
+  with "Shop all pieces".
+
+Where the built pages go beyond the samples:
+
+- Soft shades behind the white words keep them readable over any photo, a white one included
+  (measured in `e2e/listing.spec.ts`).
+- A photo without a focus of its own is cut low (70% down), where the furniture stands.
+- A price is applied on Enter or on leaving the field, with no extra button; Arabic digits work.
 
 ## Booking drawer
 
@@ -284,5 +340,5 @@ the admin.
 ## Open design items
 
 - Eastern/Arab models in designer and showroom photos: revisit with the real photoshoot.
-- Product page, category page, cart and checkout are not designed yet; they must follow these
-  rules.
+- Product page, cart and checkout are not designed yet; they must follow these rules. The shop
+  pages are designed (above).
