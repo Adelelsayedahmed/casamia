@@ -17,6 +17,7 @@ interface Props {
 export function PickedForYou({ products, href }: Props) {
   const t = useTranslations("home");
   if (products.length === 0) return null;
+  const cols = columns(products.length);
   return (
     <section
       data-section="picked"
@@ -25,12 +26,15 @@ export function PickedForYou({ products, href }: Props) {
     >
       <SectionHead id="picked-title" title={t("picked")} link={{ label: t("viewAll"), href }} />
       <ul
-        style={{ "--cols": columns(products.length) } as CSSProperties}
+        style={{ "--cols": cols } as CSSProperties}
         className="mx-auto grid max-w-content grid-cols-2 gap-x-3 gap-y-[26px] px-gutter-mobile desktop:grid-cols-[repeat(var(--cols),minmax(0,1fr))] desktop:gap-[18px] desktop:px-gutter"
       >
         {products.map((product) => (
           <li key={product.handle}>
-            <ProductCard product={product} />
+            <ProductCard
+              product={product}
+              sizes={`(min-width: 1800px) ${String(Math.round(1800 / cols))}px, (min-width: 1001px) ${String(Math.round(100 / cols))}vw, 50vw`}
+            />
           </li>
         ))}
       </ul>

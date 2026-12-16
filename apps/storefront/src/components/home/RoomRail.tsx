@@ -31,7 +31,10 @@ export function RoomRail({ title, link, rooms }: Props) {
     const measure = () => {
       const from = Math.abs(row.scrollLeft); // below zero when the page reads from the right
       // Within a pixel: reading from the right, the browser stops a pixel short of the end.
-      setSeen({ first: from < 2, last: row.scrollWidth - row.clientWidth - from < 2 });
+      const first = from < 2;
+      const last = row.scrollWidth - row.clientWidth - from < 2;
+      // Drawn again only when an end comes into or out of sight, not on every scroll event.
+      setSeen((was) => (was.first === first && was.last === last ? was : { first, last }));
     };
     measure();
     const resized = new ResizeObserver(measure);
@@ -75,7 +78,7 @@ export function RoomRail({ title, link, rooms }: Props) {
                 <Photo
                   src={room.imageUrl}
                   alt={room.imageAlt}
-                  sizes="(min-width: 1001px) 520px, 74vw"
+                  sizes="(min-width: 1905px) 520px, (min-width: 1246px) 27.3vw, (min-width: 1001px) 340px, 74vw"
                   className="aspect-[13/17]"
                 />
                 <span className="mt-2.5 flex items-baseline justify-between gap-3 font-serif text-[22px] leading-[1.2] desktop:mt-4 desktop:text-[27px]">

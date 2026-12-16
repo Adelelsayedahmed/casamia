@@ -8,13 +8,14 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
-import PhotoDescriptionsWidget, { ALT_MAX, config } from "../photo-descriptions";
+import { ALT_MAX } from "../../../lib/alt-text";
+import PhotoDescriptionsWidget, { config } from "../photo-descriptions";
 import { browserShims, dismissMessages, fakeBackend } from "./jsdom";
 
-// T018, data-model D8: the photo descriptions panel on a product's page. The backend's product
-// and image-texts routes are played by a stand-in that keeps what was saved.
+// T018, data-model D8: the photo descriptions panel on a product's page. It reads the photos from
+// the page's own product; the backend's image-texts route is played by a stand-in that keeps what
+// was saved.
 const ID = "prod_nile";
-const PRODUCT = `/admin/products/${ID}`;
 const TEXTS = `/admin/products/${ID}/image-texts`;
 const SAVED = "Photo descriptions saved";
 
@@ -41,9 +42,6 @@ const side: Image = {
 function backend(start: Image[] | undefined) {
   const state = { images: start };
   const server = fakeBackend(({ method, path, body }) => {
-    if (method === "GET" && path === PRODUCT) {
-      return { status: 200, body: { product: { id: ID, images: state.images } } };
-    }
     if (method === "POST" && path === TEXTS) {
       const texts = body as { image_id: string; alt_en: string; alt_ar: string }[];
       state.images = (state.images ?? []).map((image) => {
@@ -99,14 +97,10 @@ describe("the photo descriptions panel", () => {
     expect(config.zone).toBe("product.details.after");
   });
 
-  it("says it is loading, then shows one row per photo in the Media order", async () => {
+  it("shows one row per photo in the Media order at once, asking the backend for nothing", async () => {
     const server = backend([side, front]);
-    globalThis.fetch = server.fetch;
-    render(page(<PhotoDescriptionsWidget data={product([side, front])} />));
-    expect(screen.getByText("Loading the photos…")).toBeTruthy();
-
-    await screen.findByText("Photo descriptions");
-    expect(server.calls[0]?.search).toBe("?fields=id,*images");
+    await open(server, [side, front]);
+    expect(server.calls).toEqual([]);
     expect(screen.getAllByRole<HTMLImageElement>("img").map((i) => [i.alt, i.src])).toEqual([
       ["Photo 1", front.url],
       ["Photo 2", side.url],
@@ -158,12 +152,13 @@ describe("the photo descriptions panel", () => {
     expect(medusaQueries.getQueryState(medusaProduct)?.isInvalidated).toBe(true);
   });
 
-  it("reads the photos again when one is added in Media", async () => {
-    const server = backend([front]);
-    const { view } = await open(server, [front]);
-    server.state.images = [front, side];
-    view.rerender(page(<PhotoDescriptionsWidget data={product([front, side])} />));
+  it("starts again from the product when Medusa reads it again, after a save or a change in Media", async () => {
+    const { user, view } = await open(backend([front]), [front]);
+    await user.type(input(1, "English"), " by a window");
+    const described = { ...front, metadata: { alt_en: "Saved elsewhere" } };
+    view.rerender(page(<PhotoDescriptionsWidget data={product([described, side])} />));
     expect(await screen.findByLabelText("Photo 2, English")).toBeTruthy();
+    expect(input(1, "English").value).toBe("Saved elsewhere");
   });
 
   it("shows the server's message when it refuses, and keeps what was typed", async () => {
@@ -176,15 +171,5 @@ describe("the photo descriptions panel", () => {
     expect(await screen.findByText(server.refusal.message)).toBeTruthy();
     expect(input(1, "English").value).toBe("A sage green sofa by a window");
     expect(saveButton().hasAttribute("disabled")).toBe(false);
-  });
-
-  it("says so when the photos cannot be loaded", async () => {
-    const server = backend([front]);
-    server.failing.push(`GET ${PRODUCT}`);
-    globalThis.fetch = server.fetch;
-    render(page(<PhotoDescriptionsWidget data={product([front])} />));
-    expect(
-      await screen.findByText("The photos could not be loaded. Reload the page to try again."),
-    ).toBeTruthy();
   });
 });

@@ -4,7 +4,6 @@ import {
   cardPrice,
   DEFAULT_QUERY,
   facetsOf,
-  hasFilters,
   inCategory,
   inCollection,
   listing,
@@ -433,15 +432,6 @@ describe("changing the query", () => {
       query({ sort: "newest", colours: ["a"], ready: true }),
     );
     expect(withoutFilters(now)).toEqual(query({ sort: "newest" }));
-  });
-
-  it("knows whether any filter is chosen", () => {
-    expect(hasFilters(query({ sort: "newest", shown: 48 }))).toBe(false);
-    expect(hasFilters(query({ price: { min: 1, max: null } }))).toBe(true);
-    expect(hasFilters(query({ colours: ["a"] }))).toBe(true);
-    expect(hasFilters(query({ materials: ["a"] }))).toBe(true);
-    expect(hasFilters(query({ sizes: ["a"] }))).toBe(true);
-    expect(hasFilters(query({ ready: true }))).toBe(true);
   });
 });
 

@@ -198,7 +198,10 @@ Phase 5 reads categories only; collections join this reader in feature 002 (Adel
   category that does not match is left out and logged instead of failing the whole read (review
   C5, 12 Dec 2026). A visit after the 5 minutes still waits for the new read while the backend
   is up: serving the old copy while reading in the background would let an owner who renames a
-  category on a quiet day see the old name long after the 5 minutes of SC-005.
+  category on a quiet day see the old name long after the 5 minutes of SC-005. Changed by the code
+  review of 16 Dec 2026 (Adel's pick, once the layout also read the whole catalogue for the
+  menus): after a language's first good copy, a timer reads it again every 4/5 of the TTL, so the
+  copy is never older than the 5 minutes and no visit waits; the 2.5 s limit is per request.
 - **Rendering**: pages that show this data render per request (`await connection()`), so a build
   never needs the backend and a restart starts with no saved copy, as the spec expects.
 - **Rationale**: Next.js `"use cache"` serves stale data only within its own cache lifetime and

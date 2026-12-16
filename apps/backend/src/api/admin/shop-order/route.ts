@@ -70,8 +70,11 @@ export async function POST(
     );
   }
   const sent = new Set(ids);
+  const placeOf = new Map(current.map((product) => [product.id, product.rank]));
+  // Only the places that change are written: moving one piece up writes two products, not all
+  // of them (code review of 16 Dec 2026).
   const products = [
-    ...ids.map((id, rank) => ({ id, metadata: { rank } })),
+    ...ids.flatMap((id, rank) => (placeOf.get(id) === rank ? [] : [{ id, metadata: { rank } }])),
     ...current
       .filter((product) => !sent.has(product.id) && product.rank !== null)
       .map((product) => ({ id: product.id, metadata: { rank: "" } })),

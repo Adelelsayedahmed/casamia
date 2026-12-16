@@ -20,6 +20,14 @@ const FIELDS = [
   "product_detail.care_notes",
 ];
 
+/** The details as the panel shows them: the record the save wrote, without its dates. */
+const shown = ({ id, lead_time_weeks, delivery_class, care_notes }: Detail): Detail => ({
+  id,
+  lead_time_weeks,
+  delivery_class,
+  care_notes,
+});
+
 /** The product's details, or null when it has none yet; a missing product answers 404. */
 async function detailOf(scope: MedusaContainer, productId: string): Promise<Detail | null> {
   const { data } = await scope.resolve(ContainerRegistrationKeys.QUERY).graph({
@@ -39,16 +47,11 @@ async function detailOf(scope: MedusaContainer, productId: string): Promise<Deta
   return product.product_detail ?? null;
 }
 
-/** The "Casamia details" panel reads them (data-model.md D7). */
-export async function GET(req: AuthenticatedMedusaRequest, res: MedusaResponse): Promise<void> {
-  const { id } = req.params as { id: string };
-  res.json({ product_detail: await detailOf(req.scope, id) });
-}
-
 /**
- * Saves the details: the first save creates them and links them to the product; later saves
- * update them. If the link cannot be made (another save linked its details first), the new
- * record is removed again.
+ * Saves the details (data-model D7; the panel reads them through Medusa's own product route): the
+ * first save creates them and links them to the product; later saves update them. If the link
+ * cannot be made (another save linked its details first), the new record is removed again. The
+ * answer is the record the save wrote.
  */
 export async function POST(
   req: AuthenticatedMedusaRequest<SetProductDetailBody>,
@@ -58,18 +61,19 @@ export async function POST(
   const current = await detailOf(req.scope, id);
   const details = req.scope.resolve<ProductDetailModuleService>(PRODUCT_DETAIL_MODULE);
   if (current !== null) {
-    await details.updateProductDetails({ id: current.id, ...req.validatedBody });
-  } else {
-    const created = await details.createProductDetails(req.validatedBody);
-    try {
-      await req.scope.resolve(ContainerRegistrationKeys.LINK).create({
-        [Modules.PRODUCT]: { product_id: id },
-        [PRODUCT_DETAIL_MODULE]: { product_detail_id: created.id },
-      });
-    } catch (error) {
-      await details.deleteProductDetails(created.id);
-      throw error;
-    }
+    const updated = await details.updateProductDetails({ id: current.id, ...req.validatedBody });
+    res.json({ product_detail: shown(updated) });
+    return;
   }
-  res.json({ product_detail: await detailOf(req.scope, id) });
+  const created = await details.createProductDetails(req.validatedBody);
+  try {
+    await req.scope.resolve(ContainerRegistrationKeys.LINK).create({
+      [Modules.PRODUCT]: { product_id: id },
+      [PRODUCT_DETAIL_MODULE]: { product_detail_id: created.id },
+    });
+  } catch (error) {
+    await details.deleteProductDetails(created.id);
+    throw error;
+  }
+  res.json({ product_detail: shown(created) });
 }

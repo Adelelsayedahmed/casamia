@@ -405,15 +405,38 @@ describe("createCatalogueReader", () => {
     expect(productRequests()).toHaveLength(2);
   });
 
-  it("serves its copy for 5 minutes, then asks again", async () => {
+  it("reads again in the background every 4 minutes, asking for the region only once", async () => {
     const reader = createCatalogueReader(settings);
     await reader.getCatalogue("en");
-    vi.advanceTimersByTime(299_000);
-    await reader.getCatalogue("en");
+    await vi.advanceTimersByTimeAsync(239_000);
     expect(productRequests()).toHaveLength(1);
-    vi.advanceTimersByTime(1_000);
-    await reader.getCatalogue("en");
+    await vi.advanceTimersByTimeAsync(1_000);
+    await settle();
     expect(productRequests()).toHaveLength(2);
+    expect(fetchMock.mock.calls.length - productRequests().length).toBe(1);
+  });
+
+  it("gives each request 2.5 s, so a read of several slow pages still arrives", async () => {
+    const backend = backendWith(
+      Array.from({ length: 60 }, (_, i) => ({
+        ...nile,
+        id: `prod_${String(i)}`,
+        handle: `piece-${String(i)}`,
+      })),
+    );
+    fetchMock.mockImplementation(
+      (input) =>
+        new Promise((resolve) => {
+          setTimeout(() => {
+            resolve(backend(input));
+          }, 2_000);
+        }),
+    );
+    const read = createCatalogueReader(settings).getCatalogue("en");
+    await vi.advanceTimersByTimeAsync(6_000); // the region, then two pages of 50
+    const catalogue = await read;
+    expect(catalogue === "unavailable" ? 0 : catalogue.length).toBe(60);
+    expect(errorLog).not.toHaveBeenCalled();
   });
 
   it("keeps one copy for each language", async () => {
@@ -430,8 +453,8 @@ describe("createCatalogueReader", () => {
   it("serves the last good copy when the backend fails, and logs the outage once", async () => {
     const reader = createCatalogueReader(settings);
     const good = await reader.getCatalogue("en");
-    vi.advanceTimersByTime(300_000);
     fetchMock.mockRejectedValue(new TypeError("fetch failed"));
+    await vi.advanceTimersByTimeAsync(480_000); // two background reads fail
     expect(await reader.getCatalogue("en")).toBe(good);
     expect(await reader.getCatalogue("en")).toBe(good);
     expect(errorLog).toHaveBeenCalledTimes(1);
@@ -465,20 +488,16 @@ describe("createCatalogueReader", () => {
   it("while the backend hangs, visits get the last good copy at once and one request checks it", async () => {
     const reader = createCatalogueReader(settings);
     const good = await reader.getCatalogue("en");
-    vi.advanceTimersByTime(300_000);
     fetchMock.mockImplementation(silence);
 
-    // The visit that finds the backend hung waits for the timeout, once.
-    const first = reader.getCatalogue("en");
-    await vi.advanceTimersByTimeAsync(2_500);
-    expect(await first).toBe(good);
+    // The background read hangs; a visit meanwhile gets the copy at once.
+    await vi.advanceTimersByTimeAsync(240_000);
     const before = fetchMock.mock.calls.length;
-
-    // Later visits do not wait, and only one request at a time asks the backend.
     expect(await reader.getCatalogue("en")).toBe(good);
     expect(await reader.getCatalogue("en")).toBe(good);
     await settle();
-    expect(fetchMock.mock.calls.length).toBe(before + 1);
+    expect(fetchMock.mock.calls.length).toBe(before);
+    await vi.advanceTimersByTimeAsync(2_500);
     expect(errorLog).toHaveBeenCalledTimes(1);
   });
 

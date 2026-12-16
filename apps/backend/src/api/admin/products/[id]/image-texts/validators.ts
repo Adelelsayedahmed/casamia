@@ -1,7 +1,5 @@
 import { z } from "@medusajs/framework/zod";
-
-/** The longest description of a photo, as for category photos. */
-export const ALT_MAX = 300;
+import { ALT_MAX } from "../../../../../lib/alt-text";
 
 /**
  * The "Photo descriptions" panel (data-model.md D8): each photo's English and Arabic description

@@ -304,6 +304,12 @@ any payment, and a 30% deposit paid online or after a review call.
 - Each product has a delivery class: parcel (courier, e.g. Bosta) or team (own truck /
   freight, with assembly). Stored as `team`, not `furniture`, so it never reads as the Furniture
   category (Adel, 16 Dec 2026).
+- Code review of the catalogue (Adel, 16 Dec 2026, "A + B now, before Phase 3";
+  https://claude.ai/artifact/BJ6N4fvnYLUyxHoV3RjwGc): the shop reads its copies of the catalogue
+  again in the background, so no visit waits for a read; it asks only for the fields it uses; a
+  product in the shop is checked on every change (FR-005), not only when it is published; new
+  choices get "order while out of stock" in one update, not one background job each. The four
+  questions that change the data model wait for him, one at a time.
 
 ## Customers
 

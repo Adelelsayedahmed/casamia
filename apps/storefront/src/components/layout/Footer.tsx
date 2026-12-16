@@ -10,14 +10,14 @@ import type { CSSProperties } from "react";
 import { Link } from "@/components/ui/Link";
 import type { PaymentBadge } from "@/content/schema";
 import type { SiteLink } from "@/content/source";
-import type { NavCategory } from "@/lib/catalog/navigation";
+import type { MenuCategory } from "@/lib/catalog/navigation";
 import { paths } from "@/lib/routes";
 import { LanguageSwitch } from "./LanguageSwitch";
 import { Newsletter } from "./Newsletter";
 import { badgeNames, PaymentBadgeIcon } from "./PaymentBadges";
 
 export interface FooterProps {
-  categories: NavCategory[];
+  categories: MenuCategory[];
   shopLinks: SiteLink[];
   helpLinks: SiteLink[];
   contact: { whatsapp: string; instagram: string };

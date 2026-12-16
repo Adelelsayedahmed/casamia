@@ -7,10 +7,8 @@ import type { DetailWidgetProps, HttpTypes } from "@medusajs/framework/types";
 import { Button, Container, Heading, Input, Label, Text, toast } from "@medusajs/ui";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
+import { ALT_MAX } from "../../lib/alt-text";
 import { call, send } from "../lib/request";
-
-/** The longest description the route takes (api/admin/products/[id]/image-texts/validators.ts). */
-export const ALT_MAX = 300;
 
 /** Where Medusa's own product pages keep the products they read (its dashboard's query key). */
 const MEDUSA_PRODUCTS = ["products"];
@@ -27,11 +25,9 @@ const text = (metadata: Record<string, unknown> | null | undefined, key: string)
   return typeof value === "string" ? value : "";
 };
 
-async function load(productId: string): Promise<Row[]> {
-  const { product } = await call<{ product: { images?: HttpTypes.AdminProductImage[] | null } }>(
-    `/admin/products/${productId}?fields=id,*images`,
-  );
-  return [...(product.images ?? [])]
+/** The rows of the product's photos, in the Media order. */
+const rowsOf = (images: HttpTypes.AdminProductImage[] | null | undefined): Row[] =>
+  [...(images ?? [])]
     .sort((a, b) => a.rank - b.rank)
     .map((image) => ({
       id: image.id,
@@ -39,33 +35,18 @@ async function load(productId: string): Promise<Row[]> {
       altEn: text(image.metadata, "alt_en"),
       altAr: text(image.metadata, "alt_ar"),
     }));
-}
 
 const PhotoDescriptionsWidget = ({ data }: DetailWidgetProps<HttpTypes.AdminProduct>) => {
   const queryClient = useQueryClient();
-  const [rows, setRows] = useState<Row[] | null>(null);
-  const [failed, setFailed] = useState(false);
+  // The page's own product holds the photos with their descriptions (Medusa reads `*images`), so
+  // the panel asks for nothing (code review of 16 Dec 2026). When the product is read again,
+  // after a save or a change in Media, the rows start again from it.
+  const [rows, setRows] = useState<Row[]>(() => rowsOf(data.images));
   const [saving, setSaving] = useState(false);
-  // Photos added or removed in Medusa's Media card are read again when the product changes.
-  const photos = (data.images ?? []).map((image) => image.id).join(",");
-
+  const saved = JSON.stringify(rowsOf(data.images));
   useEffect(() => {
-    void load(data.id).then(setRows, () => {
-      setFailed(true);
-    });
-  }, [data.id, photos]);
-
-  if (rows === null) {
-    return (
-      <Container>
-        <Text size="small" className="text-ui-fg-subtle">
-          {failed
-            ? "The photos could not be loaded. Reload the page to try again."
-            : "Loading the photos…"}
-        </Text>
-      </Container>
-    );
-  }
+    setRows(JSON.parse(saved) as Row[]);
+  }, [saved]);
 
   const edit = (id: string, change: Partial<Row>) => {
     setRows(rows.map((row) => (row.id === id ? { ...row, ...change } : row)));
@@ -78,12 +59,12 @@ const PhotoDescriptionsWidget = ({ data }: DetailWidgetProps<HttpTypes.AdminProd
         `/admin/products/${data.id}/image-texts`,
         send(rows.map((row) => ({ image_id: row.id, alt_en: row.altEn, alt_ar: row.altAr }))),
       );
-      setRows(await load(data.id));
       toast.success("Photo descriptions saved");
     } catch (error) {
       toast.error((error as Error).message);
     } finally {
       setSaving(false);
+      // Medusa reads the product again, and the rows with it.
       void queryClient.invalidateQueries({ queryKey: MEDUSA_PRODUCTS });
     }
   };

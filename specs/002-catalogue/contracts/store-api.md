@@ -1,20 +1,25 @@
 # Contract: what the storefront reads from the backend (feature 002)
 
 Extends `specs/001-store-foundation/contracts/store-api.md`: same base URL, publishable key,
-`x-medusa-locale` header (`en-US` / `ar-EG`), 2.5 s timeout, zod validation, and "while the
-backend is down, visits do not wait for it". Linked fields (`product_detail`, `custom_size_rule`,
+`x-medusa-locale` header (`en-US` / `ar-EG`), 2.5 s timeout for each request, zod validation, and
+"while the backend is down, visits do not wait for it". Since the code review of 16 Dec 2026 the
+copies are read again in the background, every 4/5 of `CATALOG_CACHE_SECONDS`, so no visit waits
+for a read once a language has its first copy. Linked fields (`product_detail`, `custom_size_rule`,
 `category_image`) are allowed with Medusa's `allowFields` in `apps/backend/src/api/middlewares.ts`,
 as 001 did for category photos.
 
 ## Catalogue snapshot (research R3)
 
 `GET /store/products`, pages of 50 (`limit=50`, `offset`, `order=id`) until `count`, with
-`region_id` (Egypt) for prices and these fields:
+`region_id` (Egypt, looked up once) for prices and these fields. The choices (variants) are most
+of the answer, so they come with only the fields the pages use; the smaller parts come whole,
+because the Store API leaves out some fields named one by one (code review of 16 Dec 2026):
 
 ```
-id,handle,title,material,description,created_at,thumbnail,metadata,collection_id,
+id,handle,title,material,description,created_at,metadata,collection_id,
 *images,*categories,*tags,*options,*options.values,
-*variants,*variants.options,*variants.images,+variants.inventory_quantity,
+variants.id,variants.title,variants.length,variants.width,variants.height,
+variants.manage_inventory,+variants.inventory_quantity,variants.options.id,*variants.images,
 *variants.calculated_price,
 product_detail.lead_time_weeks,product_detail.delivery_class,product_detail.care_notes,
 custom_size_rule.id,custom_size_rule.measure,custom_size_rule.price_method,

@@ -11,7 +11,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { Link } from "@/components/ui/Link";
 import type { SiteLink } from "@/content/source";
-import type { NavCategory } from "@/lib/catalog/navigation";
+import type { MenuCategory } from "@/lib/catalog/navigation";
 import { paths } from "@/lib/routes";
 import { LanguageSwitch } from "./LanguageSwitch";
 import { NavMenu } from "./NavMenu";
@@ -19,7 +19,7 @@ import { PhoneMenu } from "./PhoneMenu";
 import { Wordmark } from "./Wordmark";
 
 interface Props {
-  categories: NavCategory[];
+  categories: MenuCategory[];
   /** The piece photo that stands for each room in the menus, by category id. */
   pieces: Record<string, string>;
   links: SiteLink[];

@@ -114,13 +114,6 @@ export const withoutFilters = (query: ListingQuery): ListingQuery => ({
   sort: query.sort,
 });
 
-export const hasFilters = (query: ListingQuery): boolean =>
-  query.price !== null ||
-  query.colours.length > 0 ||
-  query.materials.length > 0 ||
-  query.sizes.length > 0 ||
-  query.ready;
-
 /** The price a card shows: the cheapest choice, with its regular price when it is on sale. */
 export interface CardPrice {
   priceEgp: number;

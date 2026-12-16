@@ -99,6 +99,22 @@ medusaIntegrationTestRunner({
         expect(await metadataOf("Aswan armchair")).toEqual({ rank: 0 });
       });
 
+      it("writes only the products whose place changes (code review of 16 Dec 2026)", async () => {
+        await save([ids["Nile sofa"], ids["Aswan armchair"], ids["Maadi bed"]]);
+        const updatedAt = async (title: string) =>
+          (
+            await getContainer()
+              .resolve(Modules.PRODUCT)
+              .retrieveProduct(ids[title] as string)
+          ).updated_at;
+        const before = await updatedAt("Nile sofa");
+        // The bed moves up one place: only it and the armchair change.
+        await save([ids["Nile sofa"], ids["Maadi bed"], ids["Aswan armchair"]]);
+        expect(await updatedAt("Nile sofa")).toEqual(before);
+        expect(await metadataOf("Maadi bed")).toEqual({ rank: 1 });
+        expect(await metadataOf("Aswan armchair")).toEqual({ rank: 2 });
+      });
+
       it("clears every place when sent an empty list", async () => {
         await save([ids["Nile sofa"]]);
         const { data } = await save([]);

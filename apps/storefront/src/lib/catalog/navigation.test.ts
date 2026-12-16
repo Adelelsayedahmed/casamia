@@ -178,16 +178,22 @@ describe("createCatalog", () => {
     expect(tree.find((c) => c.handle === "decor")?.homeSection).toBe("textiles_decor");
   });
 
-  it("serves its copy for 5 minutes, then asks again", async () => {
+  it("reads the copy again in the background every 4 minutes, and no visit waits for it", async () => {
     const catalog = createCatalog(settings);
     await catalog.getNavCategories("en");
-    vi.advanceTimersByTime(299_999);
-    await catalog.getNavCategories("en");
+    await vi.advanceTimersByTimeAsync(239_999);
     expect(fetchMock).toHaveBeenCalledTimes(1);
 
-    vi.advanceTimersByTime(1);
-    await catalog.getNavCategories("en");
+    const renamed = flatList.map((c) => (c.id === "living" ? { ...c, name: "Lounge" } : c));
+    fetchMock.mockResolvedValue(answer(renamed));
+    await vi.advanceTimersByTimeAsync(1);
+    await settle();
     expect(fetchMock).toHaveBeenCalledTimes(2);
+    // The next visit gets the new copy without asking the backend itself.
+    expect((await catalog.getNavCategories("en"))[0]?.children[0]?.name).toBe("Lounge");
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(240_000);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
   });
 
   it("keeps one copy for each language", async () => {
@@ -198,11 +204,21 @@ describe("createCatalog", () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
-  it("keeps a copy for as long as CATALOG_CACHE_SECONDS says", async () => {
+  it("reads again every 4/5 of CATALOG_CACHE_SECONDS", async () => {
     const catalog = createCatalog({ ...settings, catalogCacheSeconds: 2 });
     await catalog.getNavCategories("en");
-    vi.advanceTimersByTime(2_000);
+    await vi.advanceTimersByTimeAsync(1_599);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("reads again at most once a second in the background, however short the setting", async () => {
+    const catalog = createCatalog({ ...settings, catalogCacheSeconds: 0 });
     await catalog.getNavCategories("en");
+    await vi.advanceTimersByTimeAsync(999);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(1);
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
@@ -253,57 +269,55 @@ describe("createCatalog", () => {
     await catalog.getNavCategories("en");
     await catalog.getNavCategories("ar");
     await catalog.getNavCategories("en");
+    await settle();
     expect(errorLog).toHaveBeenCalledTimes(1);
     expect(String(errorLog.mock.calls[0]?.[0])).toContain("categories");
 
-    // The backend answers again: the check made during a visit brings a good copy.
+    // The backend answers again: the read a visit starts brings a good copy.
     fetchMock.mockResolvedValue(answer(flatList));
     await catalog.getNavCategories("en");
     await settle();
-    vi.advanceTimersByTime(300_000);
+    expect(await catalog.getNavCategories("en")).not.toEqual([]);
+    // A new outage, found by a background read, is logged again.
     fetchMock.mockRejectedValue(new TypeError("fetch failed"));
-    await catalog.getNavCategories("en");
+    await vi.advanceTimersByTimeAsync(240_000);
     expect(errorLog).toHaveBeenCalledTimes(2);
   });
 
-  it("while the backend hangs, a visit gets the last good copy at once and one request checks it", async () => {
+  it("while the backend hangs, visits get the copy at once and one request at a time checks it", async () => {
     const catalog = createCatalog(settings);
     const fresh = await catalog.getNavCategories("en");
-    vi.advanceTimersByTime(300_000);
     fetchMock.mockImplementation(silence);
 
-    // The visit that finds the backend hung waits for the timeout, once.
-    const first = catalog.getNavCategories("en");
+    // The background read starts and hangs; visits do not wait for it.
+    await vi.advanceTimersByTimeAsync(240_000);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(await catalog.getNavCategories("en")).toBe(fresh);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    // It gives up after 2.5 s, and the outage is logged once.
     await vi.advanceTimersByTimeAsync(2_500);
-    expect(await first).toEqual(fresh);
+    expect(errorLog).toHaveBeenCalledTimes(1);
 
-    // Later visits do not wait, and only one request at a time asks the backend.
-    expect(await catalog.getNavCategories("en")).toEqual(fresh);
-    expect(await catalog.getNavCategories("en")).toEqual(fresh);
+    // Past 5 minutes the copy is late: visits still get it at once, and one read checks.
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(await catalog.getNavCategories("en")).toBe(fresh);
+    expect(await catalog.getNavCategories("en")).toBe(fresh);
     await settle();
     expect(fetchMock).toHaveBeenCalledTimes(3);
-    // When that check gives up, the next visit starts another.
-    await vi.advanceTimersByTimeAsync(2_500);
-    expect(await catalog.getNavCategories("en")).toEqual(fresh);
-    await settle();
-    expect(fetchMock).toHaveBeenCalledTimes(4);
     expect(errorLog).toHaveBeenCalledTimes(1);
   });
 
-  it("once the backend answers again, the visits after that check get the new copy", async () => {
+  it("once the backend answers again, the next background read brings the new copy", async () => {
     const catalog = createCatalog(settings);
     await catalog.getNavCategories("en");
-    vi.advanceTimersByTime(300_000);
     fetchMock.mockRejectedValueOnce(new TypeError("fetch failed"));
-    await catalog.getNavCategories("en");
+    await vi.advanceTimersByTimeAsync(240_000);
 
     const renamed = flatList.map((c) => (c.id === "living" ? { ...c, name: "Lounge" } : c));
     fetchMock.mockResolvedValue(answer(renamed));
-    const during = await catalog.getNavCategories("en");
-    expect(during[0]?.children[0]?.name).toBe("Living");
-    await settle();
-    const after = await catalog.getNavCategories("en");
-    expect(after[0]?.children[0]?.name).toBe("Lounge");
+    expect((await catalog.getNavCategories("en"))[0]?.children[0]?.name).toBe("Living");
+    await vi.advanceTimersByTimeAsync(240_000);
+    expect((await catalog.getNavCategories("en"))[0]?.children[0]?.name).toBe("Lounge");
   });
 
   it("started while the backend fails, it leaves the categories out at once after the first try", async () => {

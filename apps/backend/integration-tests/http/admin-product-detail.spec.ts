@@ -30,6 +30,15 @@ medusaIntegrationTestRunner({
     let productId = "";
     const path = () => `/admin/products/${productId}/detail`;
     const save = (body: unknown) => api.post<{ product_detail: Detail }>(path(), body, shop.admin);
+    /** The details as the panel reads them: through Medusa's own product route. */
+    const read = async () => {
+      const { data } = await api.get<{ product: { product_detail?: Detail | null } }>(
+        `/admin/products/${productId}?fields=id,product_detail.id,product_detail.lead_time_weeks,` +
+          "product_detail.delivery_class,product_detail.care_notes",
+        shop.admin,
+      );
+      return data.product.product_detail ?? null;
+    };
 
     beforeEach(async () => {
       shop = await openShop(getContainer(), api);
@@ -42,8 +51,7 @@ medusaIntegrationTestRunner({
     });
 
     it("has no details until the owner saves them", async () => {
-      const { data } = await api.get<{ product_detail: Detail | null }>(path(), shop.admin);
-      expect(data.product_detail).toBeNull();
+      expect(await read()).toBeNull();
     });
 
     it("saves the details, then updates the same record", async () => {
@@ -65,8 +73,8 @@ medusaIntegrationTestRunner({
         delivery_class: "team",
         care_notes: "",
       });
-      const { data } = await api.get<{ product_detail: Detail }>(path(), shop.admin);
-      expect(data.product_detail).toEqual(second.data.product_detail);
+      // The answer is the record as written, and Medusa's product route reads the same.
+      expect(await read()).toEqual(second.data.product_detail);
     });
 
     it("is delivered by the team with no care notes unless told otherwise", async () => {
@@ -99,17 +107,15 @@ medusaIntegrationTestRunner({
         status: 400,
         message: `Invalid request: ${message}`,
       });
-      const { data } = await api.get<{ product_detail: Detail | null }>(path(), shop.admin);
-      expect(data.product_detail).toBeNull();
+      expect(await read()).toBeNull();
     });
 
     it("answers 404 for a product that does not exist", async () => {
       productId = "prod_missing";
-      expect(await refusal(api.get(path(), shop.admin))).toEqual({
+      expect(await refusal(save({ lead_time_weeks: 6 }))).toEqual({
         status: 404,
         message: "Product with id: prod_missing was not found",
       });
-      expect((await refusal(save({ lead_time_weeks: 6 }))).status).toBe(404);
     });
 
     it("leaves no details behind when their link to the product cannot be made", async () => {
@@ -139,7 +145,6 @@ medusaIntegrationTestRunner({
     });
 
     it("refuses a request without the owner's session", async () => {
-      expect(await statusOf(api.get(path()))).toBe(401);
       expect(await statusOf(api.post(path(), { lead_time_weeks: 6 }))).toBe(401);
     });
 
