@@ -3,13 +3,13 @@ import { describe, expect, it } from "vitest";
 import { renderIn } from "@/test/intl";
 import { type HeadLinks, ListingHead } from "./ListingHead";
 
-// T039, T034: the top of a shop page (B, photo band).
+// T039: how a shop page opens (A, Adel, 16 Dec 2026).
 const photo = { src: "http://localhost:9000/static/living.jpg", alt: "A living room" };
 const links: HeadLinks = {
   label: "In Living",
   items: [
     { name: "Sofas", path: "/shop/sofas" },
-    { name: "Bookcases", path: "/shop/bookcases" },
+    { name: "Armchairs", path: "/shop/armchairs" },
   ],
 };
 const head = (changes: Partial<Parameters<typeof ListingHead>[0]> = {}) =>
@@ -17,8 +17,8 @@ const head = (changes: Partial<Parameters<typeof ListingHead>[0]> = {}) =>
     "en",
     <ListingHead
       title="Living"
+      line="Sofas, armchairs, TV units"
       path="/shop/living"
-      count={8}
       photo={photo}
       links={links}
       {...changes}
@@ -26,28 +26,28 @@ const head = (changes: Partial<Parameters<typeof ListingHead>[0]> = {}) =>
   );
 
 describe("ListingHead", () => {
-  it("shows the page's photo, loaded up front, with the title and count over it", () => {
+  it("opens with the photo, loaded up front, and the title and line over it", () => {
     head();
-    const img = screen.getByRole("img", { name: "A living room" });
+    const opening = screen.getByRole("region", { name: "Living" });
+    expect(opening.dataset.photoTop).toBe("0.5"); // the header sits over it until then
+    const img = within(opening).getByRole("img", { name: "A living room" });
     expect(img.getAttribute("loading")).not.toBe("lazy");
     expect(img.getAttribute("fetchpriority")).toBe("high");
-    expect(screen.getByRole("heading", { level: 1, name: "Living" })).toBeTruthy();
-    expect(screen.getByText("8 pieces")).toBeTruthy();
+    expect(within(opening).getByRole("heading", { level: 1, name: "Living" })).toBeTruthy();
+    expect(within(opening).getByText("Sofas, armchairs, TV units")).toBeTruthy();
   });
 
-  it("cuts the band low in the photo, where the furniture is, unless the photo has a focus", () => {
+  it("cuts a tall photo low, where the furniture is, unless the photo has a focus", () => {
     const { unmount } = head();
-    expect(screen.getByRole("img").style.objectPosition).toBe("50% 80%");
+    expect(screen.getByRole("img").style.objectPosition).toBe("50% 70%");
     unmount();
     head({ photo: { ...photo, focus: "50% 60%" } });
     expect(screen.getByRole("img").style.objectPosition).toBe("50% 60%");
   });
 
-  it("shows the plain title and count without a photo", () => {
-    head({ photo: null, count: 1 });
-    expect(screen.queryByRole("img")).toBeNull();
-    expect(screen.getByRole("heading", { level: 1, name: "Living" })).toBeTruthy();
-    expect(screen.getByText("1 piece")).toBeTruthy();
+  it("leaves the line out when the page has none", () => {
+    const { container } = head({ line: null });
+    expect(container.querySelector("p")).toBeNull();
   });
 
   it("lists the sub-categories, 'All' first as the page itself", () => {
@@ -60,7 +60,7 @@ describe("ListingHead", () => {
     ).toEqual([
       ["All", "/en/shop/living", "page"],
       ["Sofas", "/en/shop/sofas", null],
-      ["Bookcases", "/en/shop/bookcases", null],
+      ["Armchairs", "/en/shop/armchairs", null],
     ]);
   });
 

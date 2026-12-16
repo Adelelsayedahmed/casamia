@@ -385,10 +385,9 @@ describe("changing the query", () => {
 });
 
 describe("listing", () => {
-  it("filters, sorts and cuts the page's products, with the counts", () => {
+  it("filters, sorts and cuts the page's products, with how many are left", () => {
     const list = listing(shop, { sort: "price-asc", material: "ptag_linen,ptag_oak" }, "en");
     expect(ids(list.products)).toEqual(["fayoum", "zamalek", "maadi", "nile"]);
-    expect(list.count).toBe(5);
     expect(list.total).toBe(4);
     expect(list.facets).toEqual(facetsOf(shop, "en"));
   });
@@ -403,7 +402,6 @@ describe("listing", () => {
     expect(listing([], { sort: "newest", colour: "ptag_green" }, "ar")).toEqual({
       query: { ...DEFAULT_QUERY, sort: "newest", colours: ["ptag_green"] },
       facets: null,
-      count: 0,
       total: 0,
       products: [],
     });

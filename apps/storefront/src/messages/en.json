@@ -125,6 +125,7 @@
   },
   "shop": {
     "allPieces": "All pieces",
+    "allPiecesLine": "Every piece, for every room of the home.",
     "sale": "Sale",
     "shopDescription": "Every Casamia piece, made in our own workshop and delivered anywhere in Egypt.",
     "categoryDescription": "{name} by Casamia, made in our own workshop and delivered anywhere in Egypt.",

@@ -38,9 +38,16 @@ seeing design samples (header and menus in feature 001 phase 3, homepage in phas
   sub-categories (Mattresses) and the extra links (Made to measure, Sale). Header words
   unchanged. Research and options: https://claude.ai/artifact/L7zYxSehJ9frwvnRJFfszP; on the
   site: https://claude.ai/artifact/UqrCztrzkpptpqHS2v7WwZ.
+- Storage beside the rooms (Adel, 16 Dec 2026, https://claude.ai/artifact/RmTSUEibKvE9DUFq8pf6Z3#bookcases;
+  changes shop structure A): Living has no Bookcases section. Furniture has a Storage category after
+  the rooms, holding Bookcases and Shoe cabinets, which left Living and Entrance with their pieces.
+  Storage is in the menus and the footer; the homepage's Rooms still shows the five rooms, and its
+  Storage section still shows the two. Like Bookcases before, Storage is made in the admin (the
+  placeholder catalogue adds it for development); the seed's 10 starting categories are unchanged.
 - Desktop menu with any number of groups and rooms (Adel, 15 Dec 2026, after the code review,
   "anything is fine for now", so the recommended A for both): every group's room cards are
-  Furniture's size, 5 to a line from the start edge (up to 8 on one line with narrower cards;
+  Furniture's size, 5 to a line from the start edge (as many as the largest group has, up to 8 on
+  one line with narrower cards;
   more wrap and the panel scrolls inside), and the header words wrap onto a second line when they
   do not fit. Samples: https://claude.ai/artifact/6QHX6VtmRQKrbwN6VycHVj.
 - Tables and TV units are furniture, inside their rooms: coffee and side tables and TV units in
@@ -362,17 +369,17 @@ any payment, and a 30% deposit paid online or after a review call.
   - The homepage section is stored in `metadata.home_section`, picked from a list in the photo
     panel (Adel, 11 Dec 2026). Collection order and visibility are stored in `metadata.rank` and
     `metadata.hidden` (from feature 002, below).
-  - The rooms are child categories of Furniture. The Storage section's cards are child
-    categories of the rooms they belong to: Bookcases in Living, Shoe cabinets in Entrance
-    (shop structure A, 11 Dec 2026; was children of Storage).
+  - The rooms are child categories of Furniture, and so is Storage. The homepage Storage section's
+    cards, Bookcases and Shoe cabinets, are child categories of Storage (Adel, 16 Dec 2026; they
+    were in Living and Entrance from 11 Dec).
   - Governorate Arabic names and ISO codes are stored in the service zones' metadata.
   - The photo panel sits on the category's page in the admin, at the top of the right column,
     beside the category's details (Adel, 12 Dec 2026, option A of
     https://claude.ai/artifact/LHgBPijZvqVxhfo24uF6pE).
 - Placeholder categories (Adel, 12 Dec 2026): the categories keep the placeholder photos,
   captions, Arabic names and homepage sections that the placeholder catalogue script loads
-  (`pnpm --filter backend placeholder-catalogue`), with the 11 child categories of shop structure
-  A, until Casamia's own photoshoot; the owner changes any of them in the admin.
+  (`pnpm --filter backend placeholder-catalogue`), with its 12 child categories (Storage added on
+  16 Dec 2026), until Casamia's own photoshoot; the owner changes any of them in the admin.
 - The seed sets up the starting categories, delivery zones and Arabic names only once per
   database (Adel, 13 Dec 2026, option B; data model review #5, code review C11): its first run
   saves `seeded_at` (the date) in the store's metadata, and later runs only make sure the owner's

@@ -22,13 +22,14 @@ afterEach(() => {
 
 describe("the sale page", () => {
   it.each([
-    ["en", "Sale", "Zamalek sofa", "Sale price EGP 44,200"],
-    ["ar", "التخفيضات", "كنبة الزمالك", "سعر التخفيض 44,200 ج.م"],
+    ["en", "Sale", "Up to 20% off selected pieces.", "Zamalek sofa", "Sale price EGP 44,200"],
+    ["ar", "التخفيضات", "خصم حتى 20% على قطع مختارة.", "كنبة الزمالك", "سعر التخفيض 44,200 ج.م"],
   ] as const)(
-    "shows the pieces with an active sale price, under the sale banner's first photo (%s)",
-    async (locale, title, piece, price) => {
+    "shows the pieces with an active sale price, under the sale banner's photo and title (%s)",
+    async (locale, title, line, piece, price) => {
       await drawPage(locale, SalePage(pageProps(locale)));
       expect(screen.getByRole("heading", { level: 1, name: title })).toBeTruthy();
+      expect(screen.getByText(line)).toBeTruthy();
       expect(pieceNames(title)).toEqual([piece]);
       expect(screen.getByText(price)).toBeTruthy();
       const photo = (await contentSource.getHomeContent()).sale?.photos[0];
@@ -36,7 +37,7 @@ describe("the sale page", () => {
     },
   );
 
-  it("has the plain title once the banner's sale has ended, and still the pieces on sale", async () => {
+  it("opens with the hero's photo once the banner's sale has ended, the pieces still on sale", async () => {
     const home = await contentSource.getHomeContent();
     vi.spyOn(contentSource, "getHomeContent").mockResolvedValue({
       ...home,
@@ -45,6 +46,8 @@ describe("the sale page", () => {
     vi.useFakeTimers({ now: new Date("2027-01-31T22:00:00Z"), toFake: ["Date"] }); // 1 Feb, Egypt
     await drawPage("en", SalePage(pageProps("en")));
     expect(screen.queryByRole("img", { name: home.sale?.photos[0]?.alt.en })).toBeNull();
+    expect(screen.queryByText("Up to 20% off selected pieces.")).toBeNull();
+    expect(screen.getByRole("img", { name: home.hero.slides[0]?.image.alt.en })).toBeTruthy();
     expect(pieceNames("Sale")).toEqual(["Zamalek sofa"]);
   });
 

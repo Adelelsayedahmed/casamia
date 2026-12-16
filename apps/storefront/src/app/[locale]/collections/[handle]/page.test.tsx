@@ -1,5 +1,6 @@
 import { screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { contentSource } from "@/content/source";
 import {
   alternatesOf,
   drawPage,
@@ -25,10 +26,11 @@ describe("a collection's page", () => {
     expect(screen.queryByRole("navigation")).toBeNull();
   });
 
-  it("has the plain title without a photo, and says so without pieces", async () => {
+  it("opens with the hero's photo without one of its own, and says so without pieces", async () => {
     await drawPage("en", CollectionPage(pageProps("en", "new-in")));
     expect(screen.getByRole("heading", { level: 1, name: "New in" })).toBeTruthy();
-    expect(screen.queryByRole("img")).toBeNull();
+    const [hero] = (await contentSource.getHomeContent()).hero.slides;
+    expect(screen.getByRole("img", { name: hero?.image.alt.en })).toBeTruthy();
     expect(screen.getByText("Nothing here yet.")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Shop all pieces" })).toBeTruthy();
   });

@@ -1,6 +1,7 @@
 // The placeholder catalogue (T158): a photo, caption and homepage section for the starting
-// categories, and the example child categories of shop structure A (D6), set up the way the owner
-// does it in the admin. Kept out of the seed, which writes exactly 10 categories (SC-008). Used
+// categories, and the example child categories (D6), set up the way the owner does it in the
+// admin: Storage beside the rooms, with Bookcases and Shoe cabinets in it (Adel, 16 Dec 2026), and
+// the families of Tableware, Textiles and Decor. Kept out of the seed, which writes exactly 10 categories (SC-008). Used
 // for development and CI, and on staging only if Adel approves. Every photo in ./photos is a
 // placeholder listed in design/PHOTO-SOURCES.md and replaced by Casamia's own photoshoot before
 // launch. The Arabic texts are drafts for Adel's review.
@@ -47,19 +48,51 @@ const child = (
 
 /** Parents come before their children. */
 export const PLACEHOLDER_CATEGORIES: readonly PlaceholderCategory[] = [
-  starting("living", {
+  starting("furniture", {
     caption: {
-      en: "Sofas, armchairs, TV units, bookcases",
-      ar: "كنب، فوتيهات، وحدات تلفزيون، مكتبات",
+      en: "Made by hand in our own workshop, for every room of the home.",
+      ar: "مصنوع يدويًا في ورشتنا، لكل غرفة في البيت.",
     },
     photo: {
-      file: "v4-living.jpg",
-      alt: { en: "A living room in soft daylight", ar: "غرفة معيشة في ضوء النهار الهادئ" },
+      file: "r-furniture.jpg",
+      alt: {
+        en: "A tan leather sofa and two linen armchairs in window light",
+        ar: "كنبة جلد بنية وفوتيهان من الكتان في ضوء النافذة",
+      },
+    },
+    homeSection: null,
+  }),
+  starting("living", {
+    caption: { en: "Sofas, armchairs, TV units", ar: "كنب، فوتيهات، وحدات تلفزيون" },
+    photo: {
+      file: "r-living.jpg",
+      alt: {
+        en: "A cream sofa against a wood wall in evening sun",
+        ar: "كنبة كريمي أمام حائط خشبي في شمس العصر",
+      },
     },
     homeSection: "rooms",
   }),
   child(
-    "living",
+    "furniture",
+    5,
+    "storage",
+    { en: "Storage", ar: "التخزين" },
+    {
+      caption: { en: "Bookcases, shoe cabinets", ar: "مكتبات، جزامات" },
+      photo: {
+        file: "r-storage.jpg",
+        alt: {
+          en: "A pale oak sideboard with dried flowers",
+          ar: "بوفيه من البلوط الفاتح عليه زهور مجففة",
+        },
+      },
+      // Not one of the homepage's Rooms; its own categories are in the homepage's Storage.
+      homeSection: null,
+    },
+  ),
+  child(
+    "storage",
     0,
     "bookcases",
     { en: "Bookcases", ar: "المكتبات" },
@@ -95,7 +128,7 @@ export const PLACEHOLDER_CATEGORIES: readonly PlaceholderCategory[] = [
     homeSection: "rooms",
   }),
   starting("entrance", {
-    caption: { en: "Shoe cabinets, consoles, benches", ar: "جزامات، كونسول، بنشات" },
+    caption: { en: "Consoles, benches", ar: "كونسول، بنشات" },
     photo: {
       file: "c-entrance.jpg",
       alt: {
@@ -106,8 +139,8 @@ export const PLACEHOLDER_CATEGORIES: readonly PlaceholderCategory[] = [
     homeSection: "rooms",
   }),
   child(
-    "entrance",
-    0,
+    "storage",
+    1,
     "shoe-cabinets",
     { en: "Shoe cabinets", ar: "الجزامات" },
     {

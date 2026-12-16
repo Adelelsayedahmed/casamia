@@ -1,10 +1,10 @@
-// Every published piece (contracts/routes.md): the homepage hero's first photo as the band, and
-// the groups with pieces as the row under it.
+// Every published piece (contracts/routes.md): it opens with the homepage hero's first photo, and
+// the groups with pieces as the row of words.
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { ListingPage } from "@/components/catalogue/ListingPage";
 import { subCategoryLinks } from "@/components/catalogue/subCategoryLinks";
-import { contentSource, pickPhoto } from "@/content/source";
+import { contentSource, heroPhoto } from "@/content/source";
 import { pageLocale } from "@/i18n/segment";
 import type { SearchParams } from "@/lib/catalog/listing";
 import { getNavCategories } from "@/lib/catalog/navigation";
@@ -38,8 +38,9 @@ export default async function ShopPage({ params, searchParams }: Props) {
   return (
     <ListingPage
       title={t("allPieces")}
+      line={t("allPiecesLine")}
       path={paths.shop}
-      photo={pickPhoto(home.hero.slides[0]?.image, locale)}
+      photo={heroPhoto(home, locale)}
       links={{ label: t("groups"), items: subCategoryLinks(pieces, categories) }}
       pieces={pieces}
       searchParams={await searchParams}

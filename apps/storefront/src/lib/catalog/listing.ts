@@ -262,8 +262,6 @@ export interface Listing {
   query: ListingQuery;
   /** Null when the page has no products at all: there is nothing to filter. */
   facets: Facets | null;
-  /** The page's products before any filter (the head's count). */
-  count: number;
   /** How many products the filters leave. */
   total: number;
   /** The first `query.shown` of them, in order. */
@@ -273,7 +271,7 @@ export interface Listing {
 /** One page's list: its products (`base`), filtered, sorted and cut to `shown`. */
 export function listing(base: CatalogueProduct[], params: SearchParams, locale: string): Listing {
   if (base.length === 0) {
-    return { query: readQuery(params), facets: null, count: 0, total: 0, products: [] };
+    return { query: readQuery(params), facets: null, total: 0, products: [] };
   }
   const facets = facetsOf(base, locale);
   const query = offered(readQuery(params), facets);
@@ -281,7 +279,6 @@ export function listing(base: CatalogueProduct[], params: SearchParams, locale: 
   return {
     query,
     facets,
-    count: base.length,
     total: matching.length,
     products: matching.slice(0, query.shown),
   };

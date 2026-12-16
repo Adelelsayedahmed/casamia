@@ -247,7 +247,7 @@ test.describe("header", () => {
       name: siteLocale === "en" ? "Furniture: rooms" : "الأثاث: الغرف",
     });
     await expect(panel).toBeVisible();
-    await expect(panel.getByRole("listitem")).toHaveCount(5);
+    await expect(panel.getByRole("listitem")).toHaveCount(6);
   });
 
   test("the phone menu opens full screen and shows the rooms", async ({ page, siteLocale }) => {
@@ -260,7 +260,7 @@ test.describe("header", () => {
     await dialog
       .getByRole("button", { name: siteLocale === "en" ? "Furniture" : "الأثاث" })
       .click();
-    await expect(dialog.getByRole("listitem")).toHaveCount(5);
+    await expect(dialog.getByRole("listitem")).toHaveCount(6);
     // Clicks reach Back and Close: nothing (top bar, header) covers the menu.
     await dialog.getByRole("button", { name: siteLocale === "en" ? "Back" : "رجوع" }).click();
     await expect(

@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import type { NavCategory } from "@/lib/catalog/navigation";
 import { navCategories } from "@/test/categories";
 import { renderIn } from "@/test/intl";
-import { Header, SOLID_AFTER } from "./Header";
+import { Header } from "./Header";
 
 // T059, Header A and menu B (homepage-design.md): the shop words follow the admin's categories.
 const links = [
@@ -27,38 +27,51 @@ function scrollTo(y: number) {
 }
 
 describe("Header", () => {
-  it.each(["/en/coming-soon", "/en/shop/living", "/en/"])(
-    "is solid on a page without a hero (%s)",
-    (pathname) => {
-      renderIn("en", <Header categories={navCategories("en")} links={links} />, pathname);
-      expect(header().dataset.solid).toBe("true");
-      expect(header().className).toContain("sticky");
-    },
-  );
+  // Whether a page opens with a photo is read in the styles (globals.css `over-photo`), so the
+  // browser tests check how it looks (e2e/listing.spec.ts); here, what the header asks for.
+  it("is solid where nothing opens the page, and over a photo asks to be see-through", () => {
+    renderIn("en", <Header categories={navCategories("en")} links={links} />, "/en/coming-soon");
+    const classes = header().className.split(" ");
+    expect(classes).toEqual(expect.arrayContaining(["sticky", "top-0", "bg-paper", "text-ink"]));
+    expect(classes).toEqual(
+      expect.arrayContaining([
+        "over-photo:fixed",
+        "over-photo:top-9", // under the top bar
+        "over-photo:bg-transparent",
+        "over-photo:text-white",
+        "over-photo:header-shade", // readable over bright photos
+      ]),
+    );
+    scrollTo(window.innerHeight * 5);
+    expect(header().dataset.solid).toBe("false"); // no photo to leave behind
+  });
 
-  it("sits at the top of the window over the hero when there is no top bar", () => {
+  it("sits at the top of the window over the photo when there is no top bar", () => {
     window.scrollTo(0, 0);
     renderIn("en", <Header categories={navCategories("en")} links={links} topBar={false} />, "/en");
     expect(header().className).toContain("top-0");
     expect(header().className).not.toContain("top-9");
   });
 
-  it.each(["en", "ar"] as const)(
-    "is transparent over the homepage's hero and turns solid after scrolling past most of it (%s)",
-    (locale) => {
+  it.each([
+    ["en", 0.7], // the homepage's hero
+    ["ar", 0.5], // a shop page's photo
+  ] as const)(
+    "turns solid after the share of the window the photo gives (%s, %d)",
+    (locale, share) => {
       window.scrollTo(0, 0);
       const { unmount } = renderIn(
         locale,
-        <Header categories={navCategories(locale)} links={links} />,
-        `/${locale}`,
+        <>
+          <Header categories={navCategories(locale)} links={links} />
+          <section data-photo-top={share} />
+        </>,
       );
+      scrollTo(window.innerHeight * share - 1);
       expect(header().dataset.solid).toBe("false");
-      expect(header().className).toContain("text-white");
-      expect(header().className).toContain("top-9"); // under the top bar
-      expect(header().className).toContain("header-shade"); // readable over bright photos
-      scrollTo(window.innerHeight * SOLID_AFTER + 1);
+      scrollTo(window.innerHeight * share + 1);
       expect(header().dataset.solid).toBe("true");
-      expect(header().className).toContain("top-0"); // the top bar has scrolled away
+      expect(header().className).not.toContain("top-9"); // the top bar has scrolled away
       expect(header().className).not.toContain("header-shade");
       scrollTo(0);
       expect(header().dataset.solid).toBe("false");
@@ -236,6 +249,18 @@ describe("Header", () => {
       expect(grid.className).toContain("grid-cols-[repeat(var(--cols),minmax(0,1fr))]");
     },
   );
+
+  it("gives a small group's cards the size of the largest group's", () => {
+    const [furniture, ...rest] = navCategories("en") as [NavCategory, ...NavCategory[]];
+    const room = furniture.children[0] as NavCategory;
+    const children = [...furniture.children, { ...room, id: "sixth", handle: "sixth" }];
+    renderIn("en", <Header categories={[{ ...furniture, children }, ...rest]} links={[]} />);
+    for (const group of ["Furniture", "Decor"]) {
+      fireEvent.mouseEnter(within(mainNav()).getByText(group).closest("li") as Element);
+      const grid = within(screen.getByRole("region")).getByRole("list");
+      expect(grid.style.getPropertyValue("--cols"), group).toBe("6");
+    }
+  });
 
   it("shows a quiet tile for a room without a photo and no caption line without a caption", () => {
     const [furniture] = navCategories("en") as [NavCategory];

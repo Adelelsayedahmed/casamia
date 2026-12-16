@@ -137,9 +137,9 @@ medusaIntegrationTestRunner({
       it("stops without a change and says to run the seed first", async () => {
         const container = getContainer();
         await expect(runPlaceholderCatalogue(container)).rejects.toThrow(
-          "The placeholder catalogue builds on the seed's categories; missing: living, bedroom, " +
-            "dining, entrance, outdoor, mattresses, tableware, textiles, decor, the shared option " +
-            '"Fabric". Run the seed first (pnpm --filter @casamia/backend seed). Nothing was ' +
+          "The placeholder catalogue builds on the seed's categories; missing: furniture, living, " +
+            "bedroom, dining, entrance, outdoor, mattresses, tableware, textiles, decor, the " +
+            'shared option "Fabric". Run the seed first (pnpm --filter @casamia/backend seed). Nothing was ' +
             "changed.",
         );
         expect(await countAll(container)).toMatchObject({ categories: 0, translations: 0 });
@@ -155,14 +155,14 @@ medusaIntegrationTestRunner({
         expect(created).toEqual(
           expect.arrayContaining(['category "bookcases"', 'photo of "living"'] as string[]),
         );
-        expect(await countAll(container)).toMatchObject({ categories: 21 });
+        expect(await countAll(container)).toMatchObject({ categories: 22 });
         const categoryTranslations = await container
           .resolve(Modules.TRANSLATION)
           .listTranslations({ reference: "product_category", locale_code: ARABIC });
-        expect(categoryTranslations).toHaveLength(21);
+        expect(categoryTranslations).toHaveLength(22);
         const en = await storeCategories(publishableKey, "en-US");
         const ar = await storeCategories(publishableKey, ARABIC);
-        expect(en.size).toBe(21);
+        expect(en.size).toBe(22);
 
         for (const p of PLACEHOLDER_CATEGORIES) {
           const inEnglish = defined(en.get(p.handle), `category "${p.handle}"`);
@@ -396,7 +396,7 @@ medusaIntegrationTestRunner({
         expect(en.get("bedroom")?.category_image?.url).toBe(
           "http://localhost:9000/static/owner-bedroom.jpg",
         );
-        expect(en.get("bookcases")?.parent_category_id).toBe(living.id);
+        expect(en.get("bookcases")?.parent_category_id).toBe(before.get("storage")?.id);
       });
     });
 
@@ -405,7 +405,7 @@ medusaIntegrationTestRunner({
         const container = getContainer();
         await runSeed(container, OWNER_ENV);
         await placeholderCatalogue({ container, args: [] });
-        expect(await countAll(container)).toMatchObject({ categories: 21 });
+        expect(await countAll(container)).toMatchObject({ categories: 22 });
       });
     });
   },

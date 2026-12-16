@@ -33,9 +33,9 @@ const texts = [
 const photos = join(__dirname, "..", "photos");
 
 describe("placeholder catalogue", () => {
-  it("fills in every starting category except the Furniture and Tableware groups", () => {
+  it("fills in every starting category except the Tableware group", () => {
     expect(filled.map((p) => p.handle).sort()).toEqual(
-      [...startingHandles].filter((h) => h !== "furniture" && h !== "tableware").sort(),
+      [...startingHandles].filter((h) => h !== "tableware").sort(),
     );
   });
 
@@ -56,10 +56,11 @@ describe("placeholder catalogue", () => {
     expect(study).toThrow('"study" is not a starting category');
   });
 
-  it("adds the child categories of shop structure A under starting categories (D6)", () => {
+  it("adds the child categories, each under a starting one or under Storage (D6)", () => {
     expect(children.map((p) => [p.newChild?.parentHandle, p.handle, p.homeSection])).toEqual([
-      ["living", "bookcases", "storage"],
-      ["entrance", "shoe-cabinets", "storage"],
+      ["furniture", "storage", null],
+      ["storage", "bookcases", "storage"],
+      ["storage", "shoe-cabinets", "storage"],
       ["tableware", "dinnerware", "table"],
       ["tableware", "serveware", "table"],
       ["tableware", "glassware", "table"],
@@ -70,8 +71,12 @@ describe("placeholder catalogue", () => {
       ["decor", "lighting", null],
       ["decor", "vases-objects", null],
     ]);
-    for (const p of children)
-      expect(startingHandles.has(p.newChild?.parentHandle ?? "")).toBe(true);
+    // A parent is the seed's, or made earlier in the list.
+    const known = new Set(startingHandles);
+    for (const p of children) {
+      expect(known.has(p.newChild?.parentHandle ?? "")).toBe(true);
+      known.add(p.handle);
+    }
   });
 
   it("uses new, unique handles of a-z, 0-9 and dashes for the child categories", () => {
@@ -83,13 +88,14 @@ describe("placeholder catalogue", () => {
     }
   });
 
-  it("ranks the children of each parent 0, 1, 2 … with no gaps or repeats", () => {
+  it("ranks the children of each parent 0, 1, 2 … with no gaps or repeats, after the seed's", () => {
     const parents = new Set(children.map((p) => p.newChild?.parentHandle));
     for (const parent of parents) {
+      const seeded = STARTING_CATEGORIES.filter((c) => c.parentHandle === parent).length;
       const ranks = children
         .filter((p) => p.newChild?.parentHandle === parent)
         .map((p) => p.newChild?.rank);
-      expect(ranks).toEqual(ranks.map((_, i) => i));
+      expect(ranks).toEqual(ranks.map((_, i) => seeded + i));
     }
   });
 

@@ -249,6 +249,19 @@ export function findCategory(tree: NavCategory[], handle: string): NavCategory |
   return null;
 }
 
+/**
+ * The photo a category's page opens with: its own, or the first one found among its
+ * sub-categories (a group often has none); null when none of them has one.
+ */
+export function categoryPhoto(category: NavCategory): { src: string; alt: string } | null {
+  if (category.imageUrl !== null) return { src: category.imageUrl, alt: category.imageAlt };
+  for (const child of category.children) {
+    const found = categoryPhoto(child);
+    if (found !== null) return found;
+  }
+  return null;
+}
+
 /** The cards of one homepage section, and the category they all belong to, if they share one. */
 export interface SectionCards {
   cards: NavCategory[];

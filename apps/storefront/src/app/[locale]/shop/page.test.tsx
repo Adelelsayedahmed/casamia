@@ -36,6 +36,7 @@ describe("all pieces", () => {
     ]);
     const [hero] = (await contentSource.getHomeContent()).hero.slides;
     expect(screen.getByRole("img", { name: hero?.image.alt.en })).toBeTruthy();
+    expect(screen.getByText("Every piece, for every room of the home.")).toBeTruthy();
   });
 
   it("is in Arabic on the Arabic site", async () => {
@@ -51,7 +52,6 @@ describe("all pieces", () => {
       ShopPage(pageProps("en", "", { sort: "price-asc", price: "30000-", colour: "unknown" })),
     );
     expect(pieceNames("All pieces")).toEqual(["Siwa bookcase", "Zamalek sofa", "Nile sofa"]);
-    expect(screen.getAllByText("4 pieces")).toHaveLength(1); // the head keeps the page's count
     expect(screen.getByRole("status").textContent).toBe("3 pieces");
   });
 

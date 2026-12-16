@@ -13,16 +13,18 @@ import type { CatalogueProduct } from "@/lib/catalog/snapshot";
 import { localHref, paths } from "@/lib/routes";
 import { EmptyState } from "./EmptyState";
 import { Filters } from "./Filters";
-import { type BandPhoto, type HeadLinks, ListingHead } from "./ListingHead";
+import { type HeadLinks, type HeadPhoto, ListingHead } from "./ListingHead";
 import { toCard } from "./ProductCard";
 import { ProductGrid } from "./ProductGrid";
 import { ShowMore } from "./ShowMore";
 
 interface Props {
   title: string;
+  /** One line under the title, if the page has one. */
+  line: string | null;
   /** The page's site path, e.g. "/shop/living". */
   path: string;
-  photo: BandPhoto | null;
+  photo: HeadPhoto;
   links?: HeadLinks;
   /** The page's pieces, before any filter. */
   pieces: CatalogueProduct[];
@@ -32,15 +34,15 @@ interface Props {
 }
 
 export function ListingPage(props: Props) {
-  const { title, path, photo, links = null, pieces, searchParams, empty } = props;
+  const { title, line, path, photo, links = null, pieces, searchParams, empty } = props;
   const t = useTranslations("shop");
   const locale = useLocale();
-  const { query, facets, count, total, products } = listing(pieces, searchParams, locale);
+  const { query, facets, total, products } = listing(pieces, searchParams, locale);
   const basePath = localHref(path, locale);
   return (
     <>
-      <ListingHead title={title} path={path} count={count} photo={photo} links={links} />
-      <div className="mx-auto max-w-content px-gutter-mobile pt-5 pb-16 desktop:px-gutter desktop:pb-24">
+      <ListingHead title={title} line={line} path={path} photo={photo} links={links} />
+      <div className="mx-auto max-w-content px-gutter-mobile pt-7 pb-16 desktop:px-gutter desktop:pb-24">
         {facets === null ? (
           <EmptyState
             message={empty}

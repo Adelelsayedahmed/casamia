@@ -72,21 +72,26 @@ async function readCategories(container: MedusaContainer): Promise<Map<string, C
   return new Map((records as CategoryRow[]).map((c) => [c.handle, c]));
 }
 
-/** The seed's categories the catalogue builds on (each starting one and each parent) that are gone. */
+/**
+ * The seed's categories the catalogue builds on (each starting one and each parent) that are gone.
+ * A parent this script makes itself (Storage) is not the seed's.
+ */
 function missingFromSeed(categories: ReadonlyMap<string, CategoryRow>): string[] {
+  const made = new Set(PLACEHOLDER_CATEGORIES.flatMap((p) => (p.newChild ? [p.handle] : [])));
   const needed = PLACEHOLDER_CATEGORIES.map((p) => p.newChild?.parentHandle ?? p.handle);
-  return [...new Set(needed)].filter((handle) => !categories.has(handle));
+  return [...new Set(needed)].filter((handle) => !made.has(handle) && !categories.has(handle));
 }
 
+/** Creates the child categories that are missing, each parent before its children. */
 async function createChildren(
   container: MedusaContainer,
   report: SeedReport,
   categories: ReadonlyMap<string, CategoryRow>,
 ): Promise<void> {
+  const ids = new Map([...categories.values()].map((c) => [c.handle, c.id]));
   for (const p of PLACEHOLDER_CATEGORIES) {
-    if (p.newChild === null || categories.has(p.handle)) continue;
-    const parent = categories.get(p.newChild.parentHandle) as CategoryRow;
-    await createProductCategoriesWorkflow(container).run({
+    if (p.newChild === null || ids.has(p.handle)) continue;
+    const { result } = await createProductCategoriesWorkflow(container).run({
       input: {
         product_categories: [
           {
@@ -95,11 +100,12 @@ async function createChildren(
             rank: p.newChild.rank,
             is_active: true,
             is_internal: false,
-            parent_category_id: parent.id,
+            parent_category_id: ids.get(p.newChild.parentHandle),
           },
         ],
       },
     });
+    ids.set(p.handle, (result[0] as { id: string }).id);
     report.add(`category "${p.handle}"`);
   }
 }

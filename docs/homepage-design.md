@@ -272,13 +272,18 @@ Samples: https://claude.ai/artifact/Ly6wo42MuQBn63Hs3fhMGQ (task T119). Adel pic
 
 Samples: https://claude.ai/artifact/Pi3Nrw3kpPbsbJbHeUrVUq (feature 002, task T034). Adel picked:
 
-- **The top of a page: a photo band (B)**. A category, sub-category or collection opens with its
-  own photo (the one its homepage card and menu use) as a wide band, with the serif title and the
-  piece count over it on a soft dark shade. Under it, the sub-categories that hold published pieces
-  as a row of small words, "All" first and underlined, each opening that sub-category's own page.
-  One without a photo gets the plain title and count. All pieces shows the homepage hero's first
-  photo and the Sale the sale banner's first photo (option A); with none set, the plain title. All
-  pieces' row lists the groups.
+- **How a page opens: the photo fills the top (A, Adel, 16 Dec 2026, after his review;
+  https://claude.ai/artifact/RmTSUEibKvE9DUFq8pf6Z3)**. It replaced the photo band of the first
+  samples, whose plain title on a page without a photo he found poor. Every shop page opens with a
+  large photo (about 72% of the window's height, 68% on phones) that starts under the top bar, with
+  the header over it in white, as on the homepage. Over the photo's foot, centred: the large serif
+  title, one line, and the sub-categories that hold published pieces as a row of words, "All" first
+  and underlined. The header turns solid as the photo leaves.
+  - The photo: a category's or collection's own; a category without one borrows the first one among
+    its sub-categories; the Sale uses the sale banner's first photo; All pieces, and any page still
+    without a photo, uses the homepage hero's first photo. So no page opens with a bare title.
+  - The line: a category's caption; the sale banner's title on the Sale; "Every piece, for every
+    room of the home." on All pieces; none on a collection.
 - **Filters and sort: one Filter button and a panel (A)**. A thin row between hairlines: Filter at
   the start, "Sort: Featured" at the end. Filter opens a panel from the start side with Price
   (from, to), Colour, Material, Size and Ready to ship, and "Clear filters" and "Show {n} pieces"
@@ -296,10 +301,9 @@ Samples: https://claude.ai/artifact/Pi3Nrw3kpPbsbJbHeUrVUq (feature 002, task T0
 
 Where the built pages go beyond the samples:
 
-- The band's shade is a little deeper behind the words than in the sample, so the title and the
-  count stay readable over any photo, a white one included (measured in `e2e/listing.spec.ts`).
-- The band cuts a category's or collection's photo low (80% down), where the furniture stands; a
-  tall photo gives only a thin slice. The hero's and the sale banner's photos keep their own focus.
+- Soft shades behind the white words keep them readable over any photo, a white one included
+  (measured in `e2e/listing.spec.ts`).
+- A photo without a focus of its own is cut low (70% down), where the furniture stands.
 - A price is applied on Enter or on leaving the field, with no extra button; Arabic digits work.
 
 ## Booking drawer

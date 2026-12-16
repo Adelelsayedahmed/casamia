@@ -265,39 +265,87 @@ test("an empty result says so and clears its filters", async ({ page, siteLocale
   await expect.poll(() => cards(page).count()).toBeGreaterThan(0);
 });
 
-// The band's words over the photo (axe cannot check them): the owner may choose any photo, so they
-// are measured on a plain white one, the hardest there is. WCAG AA: 3:1 for the large title, 4.5:1
-// for the small count.
-for (const width of widths) {
-  test(`the title and count are readable on a white photo at ${String(width)} px`, async ({
-    page,
-    siteLocale,
-  }) => {
-    await page.setViewportSize({ width, height: 900 });
-    await open(page, siteLocale, "/shop/living");
-    const band = page.locator("main div:has(> .band-shade)");
-    await expect(band.getByRole("img")).toBeVisible();
-    const words = await band.evaluate((el) =>
-      [...el.querySelectorAll("h1, h1 + span")].map((word) => {
-        const { x, y, width: w, height } = word.getBoundingClientRect();
-        const text = (getComputedStyle(word).color.match(/\d+/g) ?? []).map(Number);
-        return {
-          box: [x, y, w, height] as Box,
-          text: text as [number, number, number],
-        };
-      }),
-    );
-    expect(words).toHaveLength(2);
-    await page.addStyleTag({
-      content:
-        "main img { filter: brightness(0) invert(1); } main h1, main h1 + span { visibility: hidden; }",
+// The white words over the opening photo, the header's included (axe cannot check them): the owner
+// may choose any photo, so they are measured on a plain white one, the hardest there is. WCAG AA:
+// 3:1 for the large title, 4.5:1 for the rest. Furniture has the longest row of words; Vases &
+// objects takes two lines on a phone.
+for (const path of ["/shop/furniture", "/shop/vases-objects"]) {
+  for (const width of widths) {
+    test(`the words over a white photo are readable on ${path} at ${String(width)} px`, async ({
+      page,
+      siteLocale,
+    }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await open(page, siteLocale, path);
+      await expect(page.locator("header")).toHaveCSS("position", "fixed");
+      const words = await page.evaluate(() =>
+        [
+          ...document.querySelectorAll(
+            "header a, header button, main section[data-photo-top] :is(h1, p, a)",
+          ),
+        ]
+          .map((el) => ({ el, box: el.getBoundingClientRect() }))
+          .filter(({ box }) => box.width > 0 && box.height > 0)
+          .map(({ el, box }) => ({
+            name: el.textContent,
+            least: el.tagName === "H1" ? 3 : 4.5,
+            box: [box.x, box.y, box.width, box.height] as Box,
+            text: (getComputedStyle(el).color.match(/\d+/g) ?? []).map(Number) as [
+              number,
+              number,
+              number,
+            ],
+          })),
+      );
+      expect(words.length).toBeGreaterThan(4);
+      for (const { name, text } of words) expect(text, name).toEqual([255, 255, 255]);
+      await page.addStyleTag({
+        content: `main section[data-photo-top] img { filter: brightness(0) invert(1); }
+          header *, main section[data-photo-top] :is(h1, p, a) {
+            color: transparent !important; border-color: transparent !important; }`,
+      });
+      const png = (await page.screenshot({ animations: "disabled" })).toString("base64");
+      const ratios = await contrastBehind(page, png, words);
+      const low = words
+        .map(({ name, least }, k) => ({ name, least, ratio: ratios[k] as number }))
+        .filter(({ least, ratio }) => ratio < least)
+        .map(({ name, least, ratio }) => `"${name}": ${ratio.toFixed(2)}, needs ${String(least)}`);
+      expect(low).toEqual([]);
     });
-    const png = (await page.screenshot({ animations: "disabled" })).toString("base64");
-    const [title, count] = await contrastBehind(page, png, words);
-    expect(title).toBeGreaterThanOrEqual(3);
-    expect(count).toBeGreaterThanOrEqual(4.5);
-  });
+  }
 }
+
+test("the header sits over the opening photo, then turns solid as the photo leaves", async ({
+  page,
+  siteLocale,
+}) => {
+  await page.setViewportSize(laptop);
+  await open(page, siteLocale, "/shop/furniture");
+  const header = page.locator("header");
+  const paper = "rgb(243, 239, 233)";
+  await expect(header).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  const photo = await page.locator("main section[data-photo-top]").boundingBox();
+  const bar = await header.boundingBox();
+  expect(photo?.y).toBe(bar?.y); // the photo starts behind the header, under the top bar
+  await page.mouse.wheel(0, laptop.height * 0.5 + 10);
+  await expect(header).toHaveCSS("background-color", paper);
+  // Solid before the photo's foot passes under it.
+  const left = await page.locator("main section[data-photo-top]").boundingBox();
+  expect((left?.y ?? 0) + (left?.height ?? 0)).toBeGreaterThan(bar?.height ?? 0);
+  await page.mouse.wheel(0, -laptop.height);
+  await expect(header).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+});
+
+test("a group without a photo of its own opens with one of its sub-categories'", async ({
+  page,
+  siteLocale,
+}) => {
+  await open(page, siteLocale, "/shop/tableware");
+  const image = page.locator("main section[data-photo-top] img");
+  await expect
+    .poll(() => image.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0))
+    .toBe(true);
+});
 
 // A category or collection nobody has, and an address that cannot be read (a garbled link).
 for (const path of ["/shop/nothing-here", "/collections/nothing-here", "/shop/%E0%A4%A"]) {
@@ -307,6 +355,8 @@ for (const path of ["/shop/nothing-here", "/collections/nothing-here", "/shop/%E
     await expect(
       page.getByRole("heading", { level: 1, name: words[siteLocale].notFound }),
     ).toBeVisible();
-    await expect(page.getByRole("banner")).toBeVisible();
+    // No photo opens it, so the header is solid and takes its own room.
+    await expect(page.getByRole("banner")).toHaveCSS("background-color", "rgb(243, 239, 233)");
+    await expect(page.getByRole("banner")).toHaveCSS("position", "sticky");
   });
 }

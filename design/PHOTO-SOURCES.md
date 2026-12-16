@@ -13,7 +13,7 @@ All are placeholders, replaced by Casamia's own photoshoot before launch.
 
 | Photo | Used in | Source |
 |---|---|---|
-| `v4-living.jpg` | backend `seed-data/photos/`: Living (Rooms, menus) | mockup, source not recorded |
+| `v4-living.jpg` | mockup only; was Living until 16 Dec 2026 (`r-living.jpg` now) | mockup, source not recorded |
 | `r-bedroom.jpg` | backend `seed-data/photos/`: Bedroom (Rooms, menus) | mockup, source not recorded |
 | `r-dining.jpg` | backend `seed-data/photos/`: Dining (Rooms, menus) | mockup, source not recorded |
 | `room-outdoor.jpg` | backend `seed-data/photos/`: Outdoor (Rooms, menus) | mockup, source not recorded |
@@ -48,6 +48,18 @@ Real photographs from Unsplash, free under the Unsplash License, downloaded at 1
 | `t-dinner.jpg` | backend `seed-data/photos/`: Dinnerware (For the table) | https://unsplash.com/photos/plates-and-bowls-on-rack-LGCCSuoB8yM |
 | `t-serve.jpg` | backend `seed-data/photos/`: Serveware (For the table) | https://unsplash.com/photos/five-round-white-ceramic-bowls-on-white-surface-SITGdvztUdg |
 | `t-glass.jpg` | backend `seed-data/photos/`: Glassware (For the table) | https://unsplash.com/photos/a-table-set-with-plates-silverware-and-candles-bAhTdDUd3Nc |
+
+## Shop page openings (16 Dec 2026)
+
+Real photographs from Unsplash, free under the Unsplash License, 1800 to 2400 px wide. Adel saw
+the Furniture and Living ones in the samples he picked from
+(https://claude.ai/artifact/RmTSUEibKvE9DUFq8pf6Z3); the Storage one is shown to him in PR 2.
+
+| Photo | Used in | Source |
+|---|---|---|
+| `r-furniture.jpg` | backend `seed-data/photos/`: Furniture (its page) | https://unsplash.com/photos/modern-living-room-with-leather-sofa-and-chairs-9-eNCZymvQk |
+| `r-living.jpg` | backend `seed-data/photos/`: Living (its page, Rooms, menus) | https://unsplash.com/photos/modern-sofa-in-sunlit-living-room-kQ43MaTVUBU |
+| `r-storage.jpg` | backend `seed-data/photos/`: Storage (its page, menus) | https://unsplash.com/photos/modern-wooden-sideboard-with-shelves-and-decor-OufPLukHBoE |
 
 ## Shop structure A placeholders (Adel picked them on 11 Dec 2026)
 

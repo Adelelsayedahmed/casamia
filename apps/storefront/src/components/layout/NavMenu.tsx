@@ -4,9 +4,9 @@
 // screen wide enough for this header (a tablet held sideways) cannot point: there the first tap on
 // such a group opens its panel, and a second tap, or the panel's "All" link, follows the link;
 // a tap elsewhere closes it. Code review of 15 Dec 2026 (Adel's picks A): the words wrap onto a
-// second line when they do not fit, and every group's room cards are Furniture's size (5 to a
-// line, from the start edge), up to 8 on one line with narrower cards; more wrap, and the panel
-// then scrolls inside rather than running past the window.
+// second line when they do not fit, and every group's room cards are one size, from the start
+// edge: 5 to a line, or as many as the largest group has, up to 8 with narrower cards; more wrap,
+// and the panel then scrolls inside rather than running past the window.
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { type CSSProperties, useId, useRef, useState } from "react";
@@ -26,6 +26,7 @@ export function NavMenu({ categories, links, onOpenChange }: Props) {
   const panelId = useId();
   const [openHandle, setOpenHandle] = useState<string | null>(null);
   const open = categories.find((c) => c.handle === openHandle && c.children.length > 0);
+  const largest = Math.max(...categories.map((c) => c.children.length));
   // The group whose panel was closed when a finger (or pen) touched its word: its click opens
   // the panel instead of following the link.
   const tappedClosed = useRef<string | null>(null);
@@ -96,9 +97,7 @@ export function NavMenu({ categories, links, onOpenChange }: Props) {
                     </Link>
                   </div>
                   <ul
-                    style={
-                      { "--cols": Math.min(Math.max(open.children.length, 5), 8) } as CSSProperties
-                    }
+                    style={{ "--cols": Math.min(Math.max(largest, 5), 8) } as CSSProperties}
                     className="mx-auto mt-[22px] grid max-w-content grid-cols-[repeat(var(--cols),minmax(0,1fr))] gap-[18px]"
                   >
                     {open.children.map((room) => (

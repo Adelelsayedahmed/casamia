@@ -133,6 +133,9 @@ A is Medusa's native tree, which the admin shows and reorders by drag and drop.
 
 ### D6. "Shoe cabinets" and "Bookcases" cards in the Storage section (phase 5)
 
+> Changed on 16 Dec 2026 (Adel, feature 002 PR 2): both are child categories of a Storage category
+> beside the rooms, not of Living and Entrance (`docs/decisions.md`, Shop structure).
+
 | Option | How |
 |---|---|
 | **A (approved)** | Child categories created in the admin (not seeded, so the seed keeps exactly 10 categories, SC-008), with `home_section` = `storage`. Since shop structure A (Adel, 11 Dec 2026) they sit in their rooms: `bookcases` in `living`, `shoe-cabinets` in `entrance` (first approved as children of a `storage` room) |

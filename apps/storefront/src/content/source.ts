@@ -38,12 +38,15 @@ export interface SitePhoto {
   focus: string | undefined;
 }
 
-/** A photo with its alt text in one language; null when there is none. */
-export function pickPhoto(image: Image, locale: Locale): SitePhoto;
-export function pickPhoto(image: Image | undefined, locale: Locale): SitePhoto | null;
-export function pickPhoto(image: Image | undefined, locale: Locale): SitePhoto | null {
-  if (image === undefined) return null;
+/** A photo with its alt text in one language. */
+export function pickPhoto(image: Image, locale: Locale): SitePhoto {
   return { src: image.src, alt: pick(image.alt, locale), focus: image.focus };
+}
+
+/** The hero's first photo, for a shop page with no photo of its own. */
+export function heroPhoto(home: HomeContent, locale: Locale): SitePhoto {
+  const [first] = home.hero.slides as [HomeContent["hero"]["slides"][number]]; // at least one
+  return pickPhoto(first.image, locale);
 }
 
 /** The sale while it shows (FR-029): null without one, or once its end date has passed in Egypt. */

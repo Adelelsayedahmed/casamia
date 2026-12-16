@@ -1,9 +1,10 @@
-// A collection's page (FR-026, D12): its pieces, with its own photo as the band. An unknown or
-// hidden collection is the 404.
+// A collection's page (FR-026, D12): its pieces. It opens with its own photo, or else the homepage
+// hero's. An unknown or hidden collection is the 404.
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { ListingPage } from "@/components/catalogue/ListingPage";
+import { contentSource, heroPhoto } from "@/content/source";
 import { pageLocale } from "@/i18n/segment";
 import { inCollection, type SearchParams } from "@/lib/catalog/listing";
 import { getNavCollections } from "@/lib/catalog/navigation";
@@ -38,14 +39,18 @@ export async function generateMetadata({ params }: Omit<Props, "searchParams">):
 
 export default async function CollectionPage({ params, searchParams }: Props) {
   const { locale, t, collection } = await read(params);
-  const catalogue = await pageCatalogue(locale);
+  const [catalogue, home] = await Promise.all([
+    pageCatalogue(locale),
+    contentSource.getHomeContent(),
+  ]);
   if (collection === null) notFound();
   const { id, name, handle, imageUrl, imageAlt } = collection;
   return (
     <ListingPage
       title={name}
+      line={null}
       path={paths.collection(handle)}
-      photo={imageUrl === null ? null : { src: imageUrl, alt: imageAlt }}
+      photo={imageUrl === null ? heroPhoto(home, locale) : { src: imageUrl, alt: imageAlt }}
       pieces={inCollection(catalogue, id)}
       searchParams={await searchParams}
       empty={t("empty")}

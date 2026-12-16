@@ -1,5 +1,6 @@
-import { cleanup, screen } from "@testing-library/react";
+import { cleanup, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { contentSource } from "@/content/source";
 import {
   alternatesOf,
   drawPage,
@@ -40,13 +41,37 @@ describe("a category's page", () => {
     ).toEqual(["/en/shop/living", "/en/shop/living"]);
   });
 
-  it("has the plain title for a group without a photo, and only rooms with pieces", async () => {
+  it("opens a group without a photo with its first room's, and lists only rooms with pieces", async () => {
     await drawPage("en", CategoryPage(pageProps("en", "furniture")));
-    expect(screen.queryByRole("img", { name: "Furniture" })).toBeNull();
+    const opening = screen.getByRole("region", { name: "Furniture" });
+    expect(within(opening).getByRole("img").getAttribute("alt")).toBe(
+      "A living room in soft daylight",
+    );
+    expect(opening.querySelector("p")).toBeNull(); // the test group has no caption
     expect(rowLinks("In Furniture")).toEqual([
       ["All", "/en/shop/furniture"],
       ["Living", "/en/shop/living"],
     ]);
+  });
+
+  it("opens with the hero's photo when neither it nor a sub-category has one", async () => {
+    await startAgain().then(async ({ drawPage: draw }) => {
+      const { storeApi } = await import("@/test/categories");
+      vi.stubGlobal("fetch", (async (input, init) => {
+        const answer = await storeApi(input, init);
+        // The same categories, every photo removed.
+        const text = (await answer.text()).replace(
+          /"category_image":\{[^}]*\}/g,
+          '"category_image":null',
+        );
+        return new Response(text, { headers: answer.headers });
+      }) satisfies typeof fetch);
+      const { default: Page } = await import("./page");
+      await draw("en", Page(pageProps("en", "living")));
+    });
+    const [hero] = (await contentSource.getHomeContent()).hero.slides;
+    const opening = screen.getByRole("region", { name: "Living" });
+    expect(within(opening).getByRole("img", { name: hero?.image.alt.en })).toBeTruthy();
   });
 
   it("says so when it has no pieces, with a way to all of them", async () => {

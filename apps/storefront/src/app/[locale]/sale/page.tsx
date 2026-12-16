@@ -1,9 +1,10 @@
-// The sale (FR-027): every piece with an active sale price, under the sale banner's first photo
-// while that sale shows; with no banner, the plain title.
+// The sale (FR-027): every piece with an active sale price. While the homepage's sale banner shows,
+// the page opens with its first photo and its title as the line; with no banner, with the hero's
+// first photo.
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { ListingPage } from "@/components/catalogue/ListingPage";
-import { contentSource, currentSale, pickPhoto } from "@/content/source";
+import { contentSource, currentSale, heroPhoto, pick, pickPhoto } from "@/content/source";
 import { pageLocale } from "@/i18n/segment";
 import { onSale, type SearchParams } from "@/lib/catalog/listing";
 import { pageCatalogue } from "@/lib/catalog/snapshot";
@@ -34,11 +35,14 @@ export default async function SalePage({ params, searchParams }: Props) {
     pageCatalogue(locale),
     contentSource.getHomeContent(),
   ]);
+  const banner = currentSale(home, new Date());
+  const [photo] = banner?.photos ?? [];
   return (
     <ListingPage
       title={t("sale")}
+      line={banner && pick(banner.title, locale).replace("\n", " ")}
       path={paths.sale}
-      photo={pickPhoto(currentSale(home, new Date())?.photos[0], locale)}
+      photo={photo === undefined ? heroPhoto(home, locale) : pickPhoto(photo, locale)}
       pieces={onSale(catalogue)}
       searchParams={query}
       empty={t("noSale")}
