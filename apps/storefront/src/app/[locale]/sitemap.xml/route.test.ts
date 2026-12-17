@@ -37,6 +37,7 @@ describe("a language's sitemap", () => {
         at("/sale"),
         ...storeCategories(locale).map((c) => at(`/shop/${c.handle}`)),
         at("/collections/picked-for-you"),
+        at("/collections/green-velvet"),
         at("/collections/new-in"),
         ...testProducts.map((p) => at(`/products/${p.handle}`)),
       ]);

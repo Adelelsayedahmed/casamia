@@ -24,7 +24,13 @@ export const paths = {
 } as const;
 
 /** The pages built so far. Later phases add theirs. */
-const BUILT: ReadonlySet<string> = new Set([paths.home, paths.comingSoon, paths.shop, paths.sale]);
+const BUILT: ReadonlySet<string> = new Set([
+  paths.home,
+  paths.comingSoon,
+  paths.search,
+  paths.shop,
+  paths.sale,
+]);
 
 /** Pages built for any handle: a category's, a collection's or a product's. */
 const BUILT_UNDER = [paths.category(""), paths.collection(""), paths.product("")];

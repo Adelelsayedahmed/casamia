@@ -47,11 +47,18 @@ export const pieceNames = (list: string) =>
     .getAllByRole("listitem")
     .map((li) => li.querySelector(".font-serif")?.textContent);
 
-/** The words in the row under the head, each with its address. */
+/** A link's words as they are read aloud: without the parts kept from screen readers. */
+export function heard(link: HTMLElement) {
+  const copy = link.cloneNode(true) as HTMLElement;
+  for (const hidden of copy.querySelectorAll("[aria-hidden='true']")) hidden.remove();
+  return copy.textContent.replace(/\s+/g, " ").trim();
+}
+
+/** The words in the row under the head, as they are read aloud, each with its address. */
 export const rowLinks = (name: string) =>
   within(screen.getByRole("navigation", { name }))
     .getAllByRole("link")
-    .map((a) => [a.textContent, a.getAttribute("href")]);
+    .map((a) => [heard(a), a.getAttribute("href")]);
 
 /** The error Next.js turns into the 404. */
 export const isNotFound = (error: unknown) =>

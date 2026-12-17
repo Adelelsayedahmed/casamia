@@ -7,7 +7,15 @@ import { expect, test } from "./fixtures";
 // 11 Dec 2026; WCAG 2.2.2); with reduced motion nothing moves; each section, and the solid header
 // past the hero, looks as Adel approved it (visual snapshots at 375 and 1440 px in both
 // languages; baselines in e2e/__snapshots__/).
-const sections = ["hero", "sale", "rooms", "mattress_banner", "corners", "picked"] as const;
+const sections = [
+  "hero",
+  "sale",
+  "rooms",
+  "mattress_banner",
+  "corners",
+  "picked",
+  "collections",
+] as const;
 
 /** The stylesheet that leaves the pinned header out of the section pictures. */
 const hideHeader = fileURLToPath(new URL("./hide-header.css", import.meta.url));

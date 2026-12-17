@@ -7,7 +7,7 @@ import CollectionImageLink from "../../src/links/collection-image";
 import { CATEGORY_MEDIA_MODULE } from "../../src/modules/category-media";
 import type CategoryMediaModuleService from "../../src/modules/category-media/service";
 import { runSeed } from "../../src/scripts/seed";
-import { ARABIC, type HttpClient, OWNER_ENV } from "../helpers";
+import { ARABIC, type HttpClient, openShop, OWNER_ENV, refusal, single } from "../helpers";
 
 // T044: a collection's photo comes back on the Store API read the storefront uses
 // (contracts/store-api.md "Collections", feature 002 D12, 001 D2); deleting the collection
@@ -127,6 +127,43 @@ medusaIntegrationTestRunner({
         expect((await collections("en-US")).map((collection) => collection.handle)).toEqual([
           "summer",
         ]);
+      });
+    });
+
+    // T109: the photo panel on a collection's page saves through the same route as a category's.
+    describe("a collection's photo, set from the back office", () => {
+      it("is linked to the collection, replaced by the next one, and refused for an unknown one", async () => {
+        const container = getContainer();
+        const shop = await openShop(container, api);
+        const collection = single(
+          await container
+            .resolve(Modules.PRODUCT)
+            .createProductCollections([{ title: "Outdoor", handle: "outdoor" }]),
+        );
+        const set = (body: Record<string, unknown>) =>
+          api.post("/admin/category-images", { ...photo, ...body }, shop.admin);
+        const shown = async () => {
+          const { data } = await api.get<{ collections: StoreCollection[] }>(path, shop.store());
+          return data.collections.map(({ handle, category_image }) => [
+            handle,
+            category_image?.url,
+            category_image?.alt_en,
+          ]);
+        };
+
+        await set({ collection_id: collection.id });
+        expect(await shown()).toEqual([["outdoor", photo.url, photo.alt_en]]);
+        await set({ collection_id: collection.id, alt_en: "A teak sofa" });
+        expect(await shown()).toEqual([["outdoor", photo.url, "A teak sofa"]]);
+        expect(await media(container).listCategoryImages()).toHaveLength(1);
+
+        expect(await refusal(set({ collection_id: "pcol_gone" }))).toEqual({
+          status: 404,
+          message: "Collection with id: pcol_gone was not found",
+        });
+        for (const owners of [{}, { collection_id: collection.id, category_id: "pcat_1" }]) {
+          expect((await refusal(set(owners))).status).toBe(400);
+        }
       });
     });
   },

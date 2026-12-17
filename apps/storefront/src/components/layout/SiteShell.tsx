@@ -8,6 +8,7 @@ import { BookingProvider } from "@/components/booking/BookingProvider";
 import { direction, type Locale } from "@/i18n/locales";
 import { pick, pickLinks } from "@/content/source";
 import type { MenuCategory } from "@/lib/catalog/navigation";
+import type { SearchRoom } from "@/lib/catalog/search";
 import type { SiteContent } from "@/content/schema";
 import { Footer } from "./Footer";
 import { Header } from "./Header";
@@ -20,6 +21,8 @@ export interface SiteShellProps {
   categories: MenuCategory[];
   /** The piece photo that stands for each room in the menus, by category id. */
   pieces: Record<string, string>;
+  /** The rooms the search offers. */
+  rooms: SearchRoom[];
   fontClasses: string;
   skipLabel: string;
   year: number;
@@ -32,6 +35,7 @@ export function SiteShell({
   site,
   categories,
   pieces,
+  rooms,
   fontClasses,
   skipLabel,
   year,
@@ -55,6 +59,7 @@ export function SiteShell({
               categories={categories}
               pieces={pieces}
               links={pickLinks(site.headerLinks, locale)}
+              rooms={rooms}
               topBar={saleLine !== null || topBarLines.length > 0}
             />
             <main id="main" tabIndex={-1} className="min-h-[50vh] outline-none">

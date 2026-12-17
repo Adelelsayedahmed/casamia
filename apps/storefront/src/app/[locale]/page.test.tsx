@@ -55,6 +55,7 @@ function documentedOrder(): string[] {
     "Mattresses banner": "mattress_banner",
     "For every corner of the home": "corners",
     "Picked for you": "picked",
+    collections: "collections",
     "Made to measure": "made_to_measure",
     "designer spread": "designer",
     showroom: "showroom",
@@ -78,6 +79,7 @@ describe("homepage", () => {
       "mattress_banner",
       "corners",
       "picked",
+      "collections",
       "made_to_measure",
       "designer",
       "showroom",
@@ -167,6 +169,28 @@ describe("homepage", () => {
       expect(picked).toContain(`href="/${locale}/collections/picked-for-you">${viewAll}</a>`);
     },
   );
+
+  it.each([
+    ["en", "3 pieces", "Bookcases", "1 piece"],
+    ["ar", "3 قطع", "المكتبات", "قطعة واحدة"],
+  ] as const)(
+    "says how many pieces a category holds, and nothing for one with none (FR-038, %s)",
+    async (locale, living, bookcases, one) => {
+      const html = await home(locale);
+      const rooms = section(html, "rooms");
+      expect(rooms).toContain(`>${living}</span>`); // Living, with its Bookcases
+      expect(rooms.match(/(piece|قطع)/g)).toHaveLength(1); // the other rooms hold none
+      const band = section(html, "corners");
+      expect(band.slice(band.indexOf(bookcases))).toContain(`>${one}</span>`);
+    },
+  );
+
+  it("shows a marked collection as a large photo that leads to its page (T108)", async () => {
+    const large = section(await home("ar"), "collections");
+    expect(large).toContain("كنبة خضراء تحت نافذة عالية");
+    expect(large).toContain(">قطيفة خضراء</h2>");
+    expect(large).toContain('href="/ar/collections/green-velvet"');
+  });
 
   it("is drawn for each visit, so no copy drawn before the sale ended is shown after (FR-029)", async () => {
     connection.mockClear();

@@ -244,7 +244,7 @@ the shop order and "% off" (FR-010, FR-025 to FR-032, FR-040).
 - [X] T091 [P] [US4] Implement the admin page `apps/backend/src/admin/routes/custom-size-rules/page.tsx` and the widget `apps/backend/src/admin/widgets/custom-size-rule.tsx` (`product.details.side.after`) per Adel's picks — Done: the widget is `product-size-rule.tsx`, so the admin shows it under "Casamia details"
 - [X] T092 [US4] Implement `apps/storefront/src/lib/catalog/custom-size.ts`, `apps/storefront/src/components/product/Sliders.tsx` and `CustomSize.tsx` (research R7, R15), wire them into the product page with `l`, `w`, `h` in the address (contracts/routes.md "Product page query"), and add the messages to `en.json` and `ar.json` — Done: with `SofaDrawing.tsx`, `useCustomPrice.ts` and the route `apps/storefront/src/app/api/custom-size-prices/route.ts`
 - [X] T093 [US4] Give the test catalogue's mattress and sofas (added in T032) the Mattress and Sofa rules in `apps/backend/src/scripts/placeholder-catalogue.ts`, adding only the standard sizes contracts/pricing.md needs that T032 lacks
-- [ ] T094 [US4] ⏸ Adel: try custom sizes on the review site on his phone in both languages; apply his changes and list them in `docs/homepage-design.md`
+- [X] T094 [US4] ⏸ Adel: try custom sizes on the review site on his phone in both languages; apply his changes and list them in `docs/homepage-design.md` — Done: approved, with one change: arrows on the sides of the product's large photo, the next photo inside (B2) (17 Dec 2026)
 
 **Checkpoint**: PR 4 complete. Sofas and mattresses price any size within their limits.
 
@@ -258,18 +258,18 @@ the shop order and "% off" (FR-010, FR-025 to FR-032, FR-040).
 
 ### Gates
 
-- [ ] T095 [US5] ⏸ Adel: samples of the header's search (how it opens on phone and desktop) and the results page; admin-or-code for its texts; record in `docs/homepage-design.md` and `docs/content-model.md`
+- [X] T095 [US5] ⏸ Adel: samples of the header's search (how it opens on phone and desktop) and the results page; admin-or-code for its texts; record in `docs/homepage-design.md` and `docs/content-model.md` — Done 17 Dec 2026: a panel from the header (A), texts in code
 
 ### Tests for User Story 5 ⚠️ write first
 
-- [ ] T096 [P] [US5] Unit test `apps/storefront/src/lib/catalog/search.test.ts`: normalisation (diacritics, tatweel, أ إ آ → ا, ى → ي, ة → ه, Arabic-Indic digits); every word must match name, material line or a category name; English names match on the Arabic site; full-name matches first; spaces or symbols only → empty; every test product found by its full name in both languages (research R4, SC-005)
-- [ ] T097 [P] [US5] Page and component tests `apps/storefront/src/app/[locale]/search/page.test.tsx` and `apps/storefront/src/components/layout/SearchBox.test.tsx`: `q` kept in the address, sort and filters as on a category page, empty and no-match states with the categories, keyboard use
-- [ ] T098 [P] [US5] Playwright `apps/storefront/e2e/search.spec.ts`: "sofa" on `/en`, «كنبة» on `/ar`, a full name first, filter by material, no match; axe; four widths with no sideways scroll (extend `apps/storefront/e2e/responsive.spec.ts` with `/en/search` and `/ar/search`)
+- [X] T096 [P] [US5] Unit test `apps/storefront/src/lib/catalog/search.test.ts`: normalisation (diacritics, tatweel, أ إ آ → ا, ى → ي, ة → ه, Arabic-Indic digits); every word must match name, material line or a category name; English names match on the Arabic site; full-name matches first; spaces or symbols only → empty; every test product found by its full name in both languages (research R4, SC-005)
+- [X] T097 [P] [US5] Page and component tests `apps/storefront/src/app/[locale]/search/page.test.tsx` and `apps/storefront/src/components/layout/SearchBox.test.tsx`: `q` kept in the address, sort and filters as on a category page, empty and no-match states with the categories, keyboard use
+- [X] T098 [P] [US5] Playwright `apps/storefront/e2e/search.spec.ts`: "sofa" on `/en`, «كنبة» on `/ar`, a full name first, filter by material, no match; axe; four widths with no sideways scroll (extend `apps/storefront/e2e/responsive.spec.ts` with `/en/search` and `/ar/search`)
 
 ### Implementation for User Story 5
 
-- [ ] T099 [P] [US5] Implement `apps/storefront/src/lib/catalog/search.ts`
-- [ ] T100 [US5] Create `apps/storefront/src/app/[locale]/search/page.tsx` and `apps/storefront/src/components/layout/SearchBox.tsx` per Adel's pick; mark `/search` built in `apps/storefront/src/lib/routes.ts`; wire the header's Search; add messages to `en.json` and `ar.json`
+- [X] T099 [P] [US5] Implement `apps/storefront/src/lib/catalog/search.ts`
+- [X] T100 [US5] Create `apps/storefront/src/app/[locale]/search/page.tsx` and `apps/storefront/src/components/layout/SearchBox.tsx` per Adel's pick; mark `/search` built in `apps/storefront/src/lib/routes.ts`; wire the header's Search; add messages to `en.json` and `ar.json` — The panel asks the site's own `/api/search` while the shopper types (contracts/routes.md)
 
 **Checkpoint**: search works in both languages.
 
@@ -284,21 +284,21 @@ the shop order and "% off" (FR-010, FR-025 to FR-032, FR-040).
 
 ### Gates
 
-- [ ] T101 [US6] ⏸ Adel: samples of collections in the homepage's card sections (if he wants them there) and of the "Picked for you" with real products; admin-or-code for anything new; record in `docs/homepage-design.md` and `docs/content-model.md`
+- [X] T101 [US6] ⏸ Adel: samples of collections in the homepage's card sections (if he wants them there) and of the "Picked for you" with real products; admin-or-code for anything new; record in `docs/homepage-design.md` and `docs/content-model.md` — Done 17 Dec 2026: collections as large photos after Picked for you (A), texts in code
 
 ### Tests for User Story 6 ⚠️ write first
 
-- [ ] T102 [P] [US6] Unit test `apps/storefront/src/lib/catalog/listing.test.ts` (extend): category counts = published products of a category and its sub-categories, each once, for homepage cards, menus and sub-category links (FR-038)
-- [ ] T103 [P] [US6] Component and page tests: `apps/storefront/src/components/home/PickedForYou.test.tsx` (first four of the collection marked by data-model.md `ProductCollection.metadata.home_section` = `picked_for_you`, in shop order; "View all" → its page; none → section left out), `CardSection.test.tsx` (counts shown when above zero; collections as cards), `apps/storefront/src/app/[locale]/shop/[handle]/page.test.tsx` (extend: sub-category links show their counts), `apps/storefront/src/app/[locale]/page.test.tsx` and `page.fallback.test.tsx` (backend down: saved copy or sections left out)
-- [ ] T104 [P] [US6] Widget test `apps/backend/src/admin/widgets/__tests__/category-image.unit.spec.tsx` (extend): on a collection, the homepage section list includes "Picked for you" and saves `ProductCollection.metadata.home_section`; also edits `ProductCollection.metadata.rank` and `ProductCollection.metadata.hidden` (001 D3)
-- [ ] T105 [P] [US6] Playwright `apps/storefront/e2e/home-part2.spec.ts` and `catalogue.spec.ts` (extend): Picked for you shows real products from the test catalogue; counts on cards and sub-category links match their pages; snapshots updated with Adel's approval
+- [X] T102 [P] [US6] Unit test `apps/storefront/src/lib/catalog/listing.test.ts` (extend): category counts = published products of a category and its sub-categories, each once, for homepage cards, menus and sub-category links (FR-038)
+- [X] T103 [P] [US6] Component and page tests: `apps/storefront/src/components/home/PickedForYou.test.tsx` (first four of the collection marked by data-model.md `ProductCollection.metadata.home_section` = `picked_for_you`, in shop order; "View all" → its page; none → section left out), `CardSection.test.tsx` (counts shown when above zero; collections as cards), `apps/storefront/src/app/[locale]/shop/[handle]/page.test.tsx` (extend: sub-category links show their counts), `apps/storefront/src/app/[locale]/page.test.tsx` and `page.fallback.test.tsx` (backend down: saved copy or sections left out)
+- [X] T104 [P] [US6] Widget test `apps/backend/src/admin/widgets/__tests__/category-image.unit.spec.tsx` (extend): on a collection, the homepage section list includes "Picked for you" and saves `ProductCollection.metadata.home_section`; also edits `ProductCollection.metadata.rank` and `ProductCollection.metadata.hidden` (001 D3)
+- [X] T105 [P] [US6] Playwright `apps/storefront/e2e/home-part2.spec.ts` and `catalogue.spec.ts` (extend): Picked for you shows real products from the test catalogue; counts on cards and sub-category links match their pages; snapshots updated with Adel's approval — Snapshots retaken 17 Dec 2026: Rooms and the band show their numbers, collections are new, and the sections below moved by part of a pixel; waiting for Adel's approval with T110
 
 ### Implementation for User Story 6
 
-- [ ] T106 [US6] Add category counts to `apps/storefront/src/lib/catalog/listing.ts` and fill `productCount` of `NavCategory` in `navigation.ts` from the snapshot; show the counts on the sub-category links of `apps/storefront/src/app/[locale]/shop/[handle]/page.tsx`
+- [X] T106 [US6] Add category counts to `apps/storefront/src/lib/catalog/listing.ts` and fill `productCount` of `NavCategory` in `navigation.ts` from the snapshot; show the counts on the sub-category links of `apps/storefront/src/app/[locale]/shop/[handle]/page.tsx`
 - [X] T107 [US6] Change `apps/storefront/src/components/home/PickedForYou.tsx` and `apps/storefront/src/app/[locale]/page.tsx` to read Picked for you from its collection and the snapshot; remove `pickedForYou` from `apps/storefront/src/content/schema.ts` and `home.ts` (and its tests) — Done early (16 Dec 2026), with the homepage Adel picked after his review (version B, https://claude.ai/artifact/4kRiCPfyJb5iYRxiNzX5Fp): the section shows the collection's first four pieces as the shop's cards. `CardSection` was replaced by `RoomRail` (Rooms) and `PieceBand` (Storage, For the table, Textiles & Decor in one band), so T103 and T108 use those
-- [ ] T108 [US6] Show collections in the card sections their data-model.md `ProductCollection.metadata.home_section` names, in `apps/storefront/src/content/sections.ts` and `apps/storefront/src/components/home/CardSection.tsx`, per Adel's pick
-- [ ] T109 [US6] Extend the photo panel `apps/backend/src/admin/widgets/category-image.tsx` for collections: the `picked_for_you` value of data-model.md `ProductCollection.metadata.home_section`, `ProductCollection.metadata.rank` and `ProductCollection.metadata.hidden`
+- [X] T108 [US6] Show collections in the card sections their data-model.md `ProductCollection.metadata.home_section` names, in `apps/storefront/src/content/sections.ts` and `apps/storefront/src/components/home/CardSection.tsx`, per Adel's pick — As large photos after Picked for you (`components/home/CollectionPhotos.tsx`), not as cards in the sections. The placeholder shop got two example collections
+- [X] T109 [US6] Extend the photo panel `apps/backend/src/admin/widgets/category-image.tsx` for collections: the `picked_for_you` value of data-model.md `ProductCollection.metadata.home_section`, `ProductCollection.metadata.rank` and `ProductCollection.metadata.hidden` — The panel moved to `apps/backend/src/admin/lib/homepage-panel.tsx`, shared by `category-image.tsx` and the new `collection-image.tsx`; POST /admin/category-images takes a `collection_id` too
 - [ ] T110 [US6] ⏸ Adel: review the homepage with real products on the review site; apply his changes and list them in `docs/homepage-design.md`
 
 **Checkpoint**: PR 5 complete. Search works and the homepage shows the real catalogue.

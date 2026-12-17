@@ -225,8 +225,9 @@ Samples: https://claude.ai/artifact/6XYFzkGMUUpUQG48h7XdDu (task T092). Adel pic
 Samples: https://claude.ai/artifact/Ly6wo42MuQBn63Hs3fhMGQ (task T119). Adel picked:
 
 - **The whole page, in order**: hero, sale banner, Rooms, Mattresses banner, For every corner of the
-  home, Picked for you, Made to measure, designer spread, showroom, reviews; then the footer
-  (part 1's order as of 16 Dec 2026, then part 2's, as Adel set them on 5 and 6 Dec 2026).
+  home, Picked for you, collections, Made to measure, designer spread, showroom, reviews; then the
+  footer (part 1's order as of 16 Dec 2026, the collections' large photos as of 17 Dec 2026, then
+  part 2's, as Adel set them on 5 and 6 Dec 2026).
 
 - **Made to measure, the designer spread, the booking drawer and the showroom: as in the mockup**
   (A), with small fixes that keep the look: the designer's text says "made-to-measure piece"
@@ -276,6 +277,18 @@ Samples: https://claude.ai/artifact/Ly6wo42MuQBn63Hs3fhMGQ (task T119). Adel pic
   - A page that fails shows a quiet error page like the 404, with "Try again" and a link home,
     in the visitor's language (2A); the mockup had none.
   - The browser tab and a phone's home screen show a serif "C" until the logo arrives (3A).
+
+**The real catalogue on the homepage (Adel, 17 Dec 2026, feature 002, T101)**, samples:
+https://claude.ai/artifact/TXs2s4sM7QR6GYBDFNsCy1:
+
+- **Collections: large photos (A)**, right after "Picked for you": side by side, the name in large
+  serif letters over the foot of the photo, with "Shop the collection" under it. One collection
+  alone, or the last of an odd number, takes the full width; on phones they stack. The owner marks
+  a collection "Large photo" in the back office; it shows once it has a photo and a published
+  piece. With none marked the section is left out.
+- **The number of pieces**: beside the name on the Rooms cards, under the line in "For every corner
+  of the home", and as a small number beside each sub-category on a shop page. A category with no
+  pieces shows no number.
 
 ## Shop pages (Adel, 16 Dec 2026, from design samples)
 
@@ -372,6 +385,30 @@ https://claude.ai/artifact/J5y1J5i9m2CmDEki8LFW6D (feature 002, task T072). Adel
   ink once it is the price of the size on screen.
 - **In Arabic, sizes read right to left**, as the size names typed in the back office do: 120 × 200
   has 120 first, at the right. This also changed the Dimensions row.
+
+## Search (Adel, 17 Dec 2026, from design samples)
+
+Samples: https://claude.ai/artifact/W5j7euvb8w4Z3fPXvdv9Sc (feature 002, task T095). Adel picked
+**A, a panel from the header**:
+
+- The header's Search opens a paper panel that slides down under the header, over the dimmed page.
+  One large serif line, "What are you looking for?", with a thin line under it.
+- Before typing: the rooms as words (the categories the owner places under Rooms), each leading to
+  its page.
+- While typing: up to five pieces, each whole on the solid tone with its name and price; "{n}
+  pieces" at the start of the foot and "See all {n} pieces" at its end. No match: 'No piece
+  matches "x". Try one of these:' and the rooms.
+- Enter, or "See all", opens the results page. Escape, Close or a click on the dimmed page closes
+  the panel.
+- On phones Search is in the menu. The panel fills the window under the header, the rooms stand one
+  under the other in the serif, and the pieces are rows: a small photo, then name and price.
+- **The results page** (the same in every sample): no opening photo. The words stand in the same
+  large serif line at the top, ready to change, then the shop pages' own Filter, count, Sort and
+  pieces, the best match first. No match: 'No pieces match "x".' and the rooms; nothing typed:
+  "Search the shop by name, material or room." and the rooms.
+
+Where the built search goes beyond the samples: a quiet "Close" at the end of the panel's line (the
+sample had no way to close it on a phone).
 
 ## Booking drawer
 

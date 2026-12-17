@@ -232,7 +232,8 @@ medusaIntegrationTestRunner({
 
       it("refuses a photo with no owner, with two owners, or for a fabric that does not exist", async () => {
         const photo = { url: "http://localhost:9000/static/velvet.jpg", file_id: "velvet.jpg" };
-        const twoOwners = "Give the photo's owner: a category_id or an option_value_id, not both";
+        const twoOwners =
+          "Give the photo's one owner: a category_id, a collection_id or an option_value_id";
         expect(await refusal(setPhoto(photo))).toEqual({
           status: 400,
           message: `Invalid request: ${twoOwners}`,

@@ -1,6 +1,7 @@
 // How a shop page opens (opening A, Adel, 16 Dec 2026, docs/homepage-design.md "Shop pages"): a
 // large photo under the header, as on the homepage, with the serif title, one line and the
-// sub-categories as a row of words over its foot, "All" first and underlined (the page itself).
+// sub-categories as a row of words over its foot, "All" first and underlined (the page itself),
+// each with a small number: how many pieces its page lists (Adel, 17 Dec 2026, FR-038).
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { Link } from "@/components/ui/Link";
@@ -14,7 +15,7 @@ export interface HeadPhoto {
 /** The sub-categories with pieces, as site paths, and what the row is called. */
 export interface HeadLinks {
   label: string;
-  items: { name: string; path: string }[];
+  items: { name: string; path: string; count: number }[];
 }
 
 interface Props {
@@ -25,6 +26,8 @@ interface Props {
   path: string;
   photo: HeadPhoto;
   links: HeadLinks | null;
+  /** How many pieces the page itself lists, for "All". */
+  count: number;
 }
 
 /**
@@ -33,8 +36,9 @@ interface Props {
  */
 const LOW = "50% 70%";
 
-export function ListingHead({ title, line, path, photo, links }: Props) {
+export function ListingHead({ title, line, path, photo, links, count }: Props) {
   const t = useTranslations("shop");
+  const row = links === null ? [] : [{ name: t("all"), path, count }, ...links.items];
   return (
     <section
       aria-labelledby="listing-title"
@@ -65,14 +69,21 @@ export function ListingHead({ title, line, path, photo, links }: Props) {
         {links !== null && links.items.length > 0 && (
           <nav aria-label={links.label} className="mt-[26px]">
             <ul className="flex flex-wrap justify-center gap-x-[26px] gap-y-2.5 text-[14.5px] desktop:gap-x-[34px] large:text-base">
-              <li>
-                <Link href={path} aria-current="page" className="border-b border-current pb-0.5">
-                  {t("all")}
-                </Link>
-              </li>
-              {links.items.map((item) => (
+              {row.map((item) => (
                 <li key={item.path}>
-                  <Link href={item.path}>{item.name}</Link>
+                  <Link
+                    href={item.path}
+                    {...(item.path === path && {
+                      "aria-current": "page",
+                      className: "border-b border-current pb-0.5",
+                    })}
+                  >
+                    {item.name}{" "}
+                    <span aria-hidden="true" className="text-[12px] large:text-[13.5px]">
+                      {item.count}
+                    </span>
+                    <span className="sr-only">{t("pieces", { count: item.count })}</span>
+                  </Link>
                 </li>
               ))}
             </ul>

@@ -34,7 +34,9 @@ export function useFocusTrap(ref: RefObject<HTMLElement | null>, active: boolean
     container.addEventListener("keydown", onKeyDown);
     return () => {
       container.removeEventListener("keydown", onKeyDown);
-      opener?.focus();
+      // Unless focus has already gone on to the page, as a search's does to its results.
+      const now = document.activeElement;
+      if (now === document.body || container.contains(now)) opener?.focus();
     };
   }, [ref, active]);
 }

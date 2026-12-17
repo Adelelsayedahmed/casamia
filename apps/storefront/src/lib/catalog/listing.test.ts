@@ -6,18 +6,21 @@ import {
   facetsOf,
   inCategory,
   inCollection,
+  largePhotos,
   listing,
   type ListingQuery,
   onSale,
   pickedForYou,
   readQuery,
+  readWords,
   firstPieces,
   sortProducts,
+  withCounts,
   withFilters,
   withoutFilters,
   writeQuery,
 } from "./listing.ts";
-import type { NavCategory } from "./navigation.ts";
+import type { NavCategory, NavCollection } from "./navigation.ts";
 import type { CatalogueProduct } from "./snapshot.ts";
 
 // T037, research R3, contracts/routes.md "Listing query", FR-025 to FR-032, SC-004.
@@ -249,30 +252,90 @@ describe("firstPieces", () => {
   });
 });
 
-describe("pickedForYou", () => {
-  const collection = (id: string, pickedForYou: boolean) => ({
-    id,
-    handle: id,
-    name: id,
-    imageUrl: null,
-    imageAlt: id,
-    pickedForYou,
+describe("withCounts", () => {
+  // T102, FR-038: the number on a category's card and links is the number its page lists.
+  it("counts a category's pieces and its sub-categories', each once, at every level", () => {
+    const tree = [
+      nav("furniture", [nav("living", [nav("bookcases")]), nav("bedroom"), nav("outdoor")]),
+      nav("textiles", [nav("throws")]),
+    ];
+    const counts = (list: NavCategory[]): [string, number][] =>
+      list.flatMap((c) => [[c.id, c.productCount] as [string, number], ...counts(c.children)]);
+    expect(counts(withCounts(tree, shop))).toEqual([
+      ["furniture", 4],
+      ["living", 3], // "fayoum" is in Living and in its Bookcases
+      ["bookcases", 1],
+      ["bedroom", 1],
+      ["outdoor", 0],
+      ["textiles", 1],
+      ["throws", 1],
+    ]);
+    expect(tree[0]?.productCount).toBe(0); // the saved copy stays as it was
   });
-  const marked = collection("picked", true);
+
+  it("shows no numbers without a catalogue to read", () => {
+    const tree = [nav("living")];
+    expect(withCounts(tree, "unavailable")).toEqual(tree);
+  });
+});
+
+const collection = (id: string, changes: Partial<NavCollection> = {}): NavCollection => ({
+  id,
+  handle: id,
+  name: id,
+  imageUrl: null,
+  imageAlt: id,
+  homeSection: null,
+  ...changes,
+});
+
+describe("pickedForYou", () => {
+  const marked = collection("picked", { homeSection: "picked_for_you" });
+  const large = collection("summer", { homeSection: "large_photo" });
 
   it("takes the marked collection's first four pieces in the owner's order (FR-031)", () => {
     const pieces = [5, 1, 4, 2, 3].map((rank) =>
       product(`piece-${String(rank)}`, { rank, collectionId: "picked" }),
     );
     const other = product("other", { rank: 0, collectionId: "summer" });
-    const found = pickedForYou([collection("summer", false), marked], [...pieces, other]);
+    const found = pickedForYou([large, marked], [...pieces, other]);
     expect(found?.collection).toBe(marked);
     expect(ids(found?.pieces ?? [])).toEqual(["piece-1", "piece-2", "piece-3", "piece-4"]);
   });
 
   it("has no pieces without a catalogue, and nothing when no collection is marked", () => {
     expect(pickedForYou([marked], "unavailable")).toEqual({ collection: marked, pieces: [] });
-    expect(pickedForYou([collection("summer", false)], [product("a")])).toBeNull();
+    expect(pickedForYou([large], [product("a")])).toBeNull();
+  });
+});
+
+describe("largePhotos", () => {
+  // T108, Adel, 17 Dec 2026: the collections the owner marks for a large photo on the homepage.
+  const large = (id: string, imageUrl: string | null = `/img/${id}.jpg`) =>
+    collection(id, { homeSection: "large_photo", imageUrl });
+  const pieces = ["outdoor", "linen", "bare"].map((id) =>
+    product(`in-${id}`, { collectionId: id }),
+  );
+
+  it("takes the marked ones in the owner's order, each with its photo and a piece to show", () => {
+    const found = largePhotos(
+      [
+        large("linen"),
+        collection("picked", { homeSection: "picked_for_you", imageUrl: "/img/p.jpg" }),
+        large("bare", null), // no photo yet
+        large("outdoor"),
+        large("empty"), // no piece yet
+      ],
+      pieces,
+    );
+    expect(found.map(({ handle, imageUrl }) => [handle, imageUrl])).toEqual([
+      ["linen", "/img/linen.jpg"],
+      ["outdoor", "/img/outdoor.jpg"],
+    ]);
+  });
+
+  it("has none without a catalogue to read", () => {
+    expect(largePhotos([large("linen")], "unavailable")).toEqual([]);
   });
 });
 
@@ -426,6 +489,36 @@ describe("readQuery and writeQuery", () => {
   });
 });
 
+describe("a search's words in the address (US5)", () => {
+  it.each([
+    [{ q: "  velvet sofa " }, "velvet sofa"],
+    [{ q: "sofa, green" }, "sofa, green"], // a comma belongs to the words
+    [{ q: ["sofa", "bed"] }, "sofa"],
+    [{ q: "ك".repeat(150) }, "ك".repeat(100)],
+    [{ q: "a".repeat(99) + "🛋🛋" }, "a".repeat(99) + "🛋"], // never cut inside a character
+    [{ q: "" }, ""],
+    [{}, ""],
+  ])("reads %j", (params, words) => {
+    expect(readWords(params)).toBe(words);
+    expect(writeQuery(query({ words }))).toBe(`?q=${encodeURIComponent(words)}`);
+  });
+
+  it("keeps them first, with the sort and filters, and when the filters are cleared", () => {
+    const search = query({ words: "كنبة & sofa", sort: "newest", ready: true });
+    const written = writeQuery(search);
+    expect(written).toBe(`?q=${encodeURIComponent("كنبة & sofa")}&sort=newest&ready=1`);
+    expect(readWords(Object.fromEntries(new URLSearchParams(written)))).toBe("كنبة & sofa");
+    expect(writeQuery(withoutFilters(search))).toBe(
+      `?q=${encodeURIComponent("كنبة & sofa")}&sort=newest`,
+    );
+    expect(withFilters(search, { ready: false }).words).toBe("كنبة & sofa");
+  });
+
+  it("belongs to the search page: other lists leave it out of their addresses", () => {
+    expect(readQuery({ q: "sofa" })).toEqual(DEFAULT_QUERY);
+  });
+});
+
 describe("changing the query", () => {
   it("goes back to the first page when a filter changes, keeping the sort", () => {
     const now = query({ sort: "newest", shown: 72, colours: ["a"] });
@@ -442,6 +535,16 @@ describe("listing", () => {
     expect(ids(list.products)).toEqual(["fayoum", "zamalek", "maadi", "nile"]);
     expect(list.total).toBe(4);
     expect(list.facets).toEqual(facetsOf(shop, "en"));
+  });
+
+  it("keeps a search's best matches first until the shopper picks another sort (US5)", () => {
+    const matches = [fayoum, nile, zamalek];
+    const featured = listing(matches, { material: "ptag_linen,ptag_oak" }, "en", "sofa");
+    expect(ids(featured.products)).toEqual(["fayoum", "nile", "zamalek"]);
+    expect(featured.query.words).toBe("sofa");
+    const cheapest = listing(matches, { sort: "price-asc" }, "en", "sofa");
+    expect(ids(cheapest.products)).toEqual(["fayoum", "zamalek", "nile"]);
+    expect(listing([], {}, "en", "wardrobe").query.words).toBe("wardrobe");
   });
 
   it("ignores values this page does not offer", () => {

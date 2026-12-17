@@ -7,7 +7,12 @@
 // list. Collections (feature 002, D12) are read the same way, with their own copy.
 import Medusa from "@medusajs/js-sdk";
 import { cache } from "react";
-import { homeSections, type HomeSection } from "@/content/sections";
+import {
+  type CollectionSection,
+  collectionSections,
+  homeSections,
+  type HomeSection,
+} from "@/content/sections";
 import type { Locale } from "@/i18n/locales";
 import { type Env, readEnv } from "@/lib/env";
 import { readAllPages } from "./pages";
@@ -32,7 +37,7 @@ export interface NavCategory {
   imageAlt: string;
   homeSection: HomeSection | null;
   rank: number;
-  /** 0 until feature 002 adds products; a card shows "N pieces" only when above 0. */
+  /** How many pieces its page lists (listing.ts `withCounts`); 0 until then, and no card shows 0. */
   productCount: number;
   children: NavCategory[];
 }
@@ -67,8 +72,8 @@ export interface NavCollection {
   imageUrl: string | null;
   /** The photo's alt text: its own, or the collection's name. */
   imageAlt: string;
-  /** Marked for the homepage's "Picked for you" (`metadata.home_section`). */
-  pickedForYou: boolean;
+  /** Where the homepage shows it (`metadata.home_section`), if it does. */
+  homeSection: CollectionSection | null;
 }
 
 /** Every category in one flat list, with its photo (the backend allows the photo fields). */
@@ -185,7 +190,8 @@ export function toNavCollections(list: StoreCollection[], locale: Locale): NavCo
         name: collection.title,
         imageUrl: image?.url ?? null,
         imageAlt: alt === "" ? collection.title : alt,
-        pickedForYou: collection.metadata?.home_section === "picked_for_you",
+        homeSection:
+          collectionSections.find((key) => key === collection.metadata?.home_section) ?? null,
       };
     });
 }

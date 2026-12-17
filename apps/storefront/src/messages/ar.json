@@ -74,6 +74,7 @@
     "shopAll": "تسوّق الكل",
     "viewAll": "عرض الكل",
     "shopCategory": "تسوّق {name}",
+    "shopCollection": "تسوّق المجموعة",
     "pieces": "{count, plural, zero {لا قطع} one {قطعة واحدة} two {قطعتان} few {# قطع} many {# قطعة} other {# قطعة}}",
     "showroom": "المعرض",
     "address": "العنوان",
@@ -165,6 +166,13 @@
     "shopAllPieces": "تسوّق كل القطع",
     "regularPrice": "السعر الأصلي {price}",
     "salePrice": "سعر التخفيض {price}"
+  },
+  "search": {
+    "field": "ما الذي تبحث عنه؟",
+    "seeAll": "{count, plural, one {عرض النتيجة} other {عرض كل القطع (#)}}",
+    "tryThese": "لا توجد قطعة تطابق «{words}». جرّب واحدة من هذه:",
+    "noMatch": "لا توجد قطع تطابق «{words}».",
+    "start": "ابحث في المتجر بالاسم أو الخامة أو الغرفة."
   },
   "product": {
     "description": "{name} من كازاميا، مصنوعة في ورشتنا وتصل إلى أي مكان في مصر.",

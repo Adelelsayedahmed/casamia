@@ -1,6 +1,7 @@
 import { screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { renderIn } from "@/test/intl";
+import { heard } from "@/test/shop-page";
 import { type HeadLinks, ListingHead } from "./ListingHead";
 
 // T039: how a shop page opens (A, Adel, 16 Dec 2026).
@@ -8,8 +9,8 @@ const photo = { src: "http://localhost:9000/static/living.jpg", alt: "A living r
 const links: HeadLinks = {
   label: "In Living",
   items: [
-    { name: "Sofas", path: "/shop/sofas" },
-    { name: "Armchairs", path: "/shop/armchairs" },
+    { name: "Sofas", path: "/shop/sofas", count: 12 },
+    { name: "Armchairs", path: "/shop/armchairs", count: 1 },
   ],
 };
 const head = (changes: Partial<Parameters<typeof ListingHead>[0]> = {}) =>
@@ -21,6 +22,7 @@ const head = (changes: Partial<Parameters<typeof ListingHead>[0]> = {}) =>
       path="/shop/living"
       photo={photo}
       links={links}
+      count={13}
       {...changes}
     />,
   );
@@ -50,18 +52,22 @@ describe("ListingHead", () => {
     expect(container.querySelector("p")).toBeNull();
   });
 
-  it("lists the sub-categories, 'All' first as the page itself", () => {
+  it("lists the sub-categories and how many pieces each has, 'All' first as the page itself", () => {
     head();
     const row = screen.getByRole("navigation", { name: "In Living" });
-    expect(
-      within(row)
-        .getAllByRole("link")
-        .map((a) => [a.textContent, a.getAttribute("href"), a.getAttribute("aria-current")]),
-    ).toEqual([
-      ["All", "/en/shop/living", "page"],
-      ["Sofas", "/en/shop/sofas", null],
-      ["Armchairs", "/en/shop/armchairs", null],
+    const links = within(row).getAllByRole("link");
+    expect(links.map((a) => [a.getAttribute("href"), a.getAttribute("aria-current")])).toEqual([
+      ["/en/shop/living", "page"],
+      ["/en/shop/sofas", null],
+      ["/en/shop/armchairs", null],
     ]);
+    // Seen as a small number, read aloud as what it is.
+    expect(links.map((a) => a.querySelector("[aria-hidden]")?.textContent)).toEqual([
+      "13",
+      "12",
+      "1",
+    ]);
+    expect(links.map(heard)).toEqual(["All 13 pieces", "Sofas 12 pieces", "Armchairs 1 piece"]);
   });
 
   it.each([

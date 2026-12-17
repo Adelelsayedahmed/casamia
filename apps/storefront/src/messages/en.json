@@ -74,6 +74,7 @@
     "shopAll": "Shop all",
     "viewAll": "View all",
     "shopCategory": "Shop {name}",
+    "shopCollection": "Shop the collection",
     "pieces": "{count, plural, one {# piece} other {# pieces}}",
     "showroom": "The showroom",
     "address": "Address",
@@ -165,6 +166,13 @@
     "shopAllPieces": "Shop all pieces",
     "regularPrice": "Regular price {price}",
     "salePrice": "Sale price {price}"
+  },
+  "search": {
+    "field": "What are you looking for?",
+    "seeAll": "{count, plural, one {See the result} other {See all # pieces}}",
+    "tryThese": "No piece matches “{words}”. Try one of these:",
+    "noMatch": "No pieces match “{words}”.",
+    "start": "Search the shop by name, material or room."
   },
   "product": {
     "description": "{name} by Casamia, made in our own workshop and delivered anywhere in Egypt.",

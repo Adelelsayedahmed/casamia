@@ -8,3 +8,7 @@ export const homeSections = [
   "mattress_banner",
 ] as const;
 export type HomeSection = (typeof homeSections)[number];
+
+/** Where the homepage can show a collection (D12): the Picked for you section, or a large photo. */
+export const collectionSections = ["picked_for_you", "large_photo"] as const;
+export type CollectionSection = (typeof collectionSections)[number];

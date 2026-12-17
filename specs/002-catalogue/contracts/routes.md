@@ -13,7 +13,8 @@ address and `hreflang` links (FR-049).
 | `/{locale}/shop/{handle}` | a category and its sub-categories' products, links to sub-categories with products (FR-025) | unknown, inactive or internal category → 404 |
 | `/{locale}/collections/{handle}` | a shown collection's products | unknown or hidden collection → 404 |
 | `/{locale}/sale` | products with an active sale price; empty state when none | – |
-| `/{locale}/search?q=` | search results (research R4); empty or symbol-only `q` → empty state | – |
+| `/{locale}/search?q=` | search results (research R4), best match first; empty or symbol-only `q` → empty state; `q` is cut at 100 characters; `noindex` | – |
+| `/api/search?locale=&q=` | route handler, JSON for the header's search panel while typing: `{ total, pieces }`, the first five as cards; not a page, `noindex`, never cached | unknown language → 400; no catalogue to read → 503 |
 | `/{locale}/products/{handle}` | the product page | unknown or unpublished → 404 |
 | `/{locale}/recent?ids=` | route handler, JSON cards for recently viewed (research R14); not a page, `noindex`, ids not in the snapshot dropped | – |
 | `/sitemap.xml`, `/en/sitemap.xml`, `/ar/sitemap.xml` | sitemap index and one sitemap per language (research R13) | – |
@@ -30,7 +31,8 @@ leading to "coming soon".
 
 | Parameter | Values | Default |
 |---|---|---|
-| `sort` | `owner`, `newest`, `price-asc`, `price-desc` | `owner` (D11) |
+| `q` | the words, on the search page only; kept by every sort, filter and "Show more" link | none |
+| `sort` | `owner`, `newest`, `price-asc`, `price-desc` | `owner` (D11); on the search page the best match first, then D11 |
 | `price` | `{min}-{max}` in whole pounds, either side may be empty | none |
 | `colour`, `material` | tag ids from the page's own filter list (D10), several separated by `,` | none |
 | `size` | values of the products' Size option, several separated by `,` | none |

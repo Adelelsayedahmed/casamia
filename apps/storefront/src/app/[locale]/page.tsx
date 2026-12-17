@@ -1,11 +1,13 @@
 // The homepage (FR-027 to FR-036): hero, sale banner, Rooms, the Mattresses banner, every corner of
 // the home (the Storage, table, textiles and decor categories) and Picked for you
-// (docs/homepage-design.md "Homepage part 1"), then Made to measure, the designer, the showroom and reviews, just before the footer ("Homepage
-// part 2"), in Adel's order.
+// (docs/homepage-design.md "Homepage part 1"), the collections the owner marks as large photos, then
+// Made to measure, the designer, the showroom and reviews, just before the footer ("Homepage
+// part 2"), in Adel's order. The category cards show how many pieces each holds (FR-038).
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { connection } from "next/server";
 import { toCard } from "@/components/catalogue/ProductCard";
+import { CollectionPhotos } from "@/components/home/CollectionPhotos";
 import { DesignerSpread } from "@/components/home/DesignerSpread";
 import { FeatureBanner } from "@/components/home/FeatureBanner";
 import { Hero } from "@/components/home/Hero";
@@ -18,7 +20,7 @@ import { SaleBanner } from "@/components/home/SaleBanner";
 import { Showroom } from "@/components/home/Showroom";
 import { contentSource, currentSale, pick, pickPhoto } from "@/content/source";
 import { pageLocale } from "@/i18n/segment";
-import { firstPieces, pickedForYou } from "@/lib/catalog/listing";
+import { firstPieces, largePhotos, pickedForYou, withCounts } from "@/lib/catalog/listing";
 import { getNavCategories, getNavCollections, sectionCards } from "@/lib/catalog/navigation";
 import { getCatalogue } from "@/lib/catalog/snapshot";
 import { formatDay } from "@/lib/dates";
@@ -40,7 +42,7 @@ export default async function HomePage({ params }: Props) {
   // an ended sale is gone from 00:00 the next day, Egypt time (FR-029), never served from a copy
   // drawn before.
   await connection();
-  const [home, site, tree, collections, catalogue, t, header] = await Promise.all([
+  const [home, site, categories, collections, catalogue, t, header] = await Promise.all([
     contentSource.getHomeContent(),
     contentSource.getSiteContent(),
     getNavCategories(locale),
@@ -50,6 +52,7 @@ export default async function HomePage({ params }: Props) {
     getTranslations({ locale, namespace: "header" }),
   ]);
   const sale = currentSale(home, new Date());
+  const tree = withCounts(categories, catalogue);
 
   const rooms = sectionCards(tree, "rooms");
   const corners = (["storage", "table", "textiles_decor"] as const).flatMap(
@@ -101,6 +104,7 @@ export default async function HomePage({ params }: Props) {
           href={paths.collection(picked.collection.handle)}
         />
       )}
+      <CollectionPhotos collections={largePhotos(collections, catalogue)} />
       <MadeToMeasure
         image={pickPhoto(home.madeToMeasure.image, locale)}
         line={pick(home.madeToMeasure.line, locale)}

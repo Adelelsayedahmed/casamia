@@ -32,7 +32,7 @@ Variant sizes are kept as typed, fractions included (no check). A subscriber on
 | `POST /admin/price-lists/:id/percent-off` | `{ percent: 1–90, variant_ids: string[] }` → sale prices rounded to the pound, added to the list or replacing its own | D13 panel; variants of any product (the panel lists every product, Adel 16 Dec 2026); unknown ids 400; the list must be a sale; money code, 100% coverage |
 | `GET/POST /admin/looks`, `GET/POST/DELETE /admin/looks/:id`, `POST /admin/looks/:id/pins` | name, room, hidden, rank; pins `[{ x, y, product_id }]` | D14 page "Looks" |
 | `GET /admin/reviews?status=` , `POST /admin/reviews/:id` | `{ status?, on_homepage? }` | D15 page "Reviews"; `on_homepage` only when approved |
-| `POST /admin/category-images` (001) | also accepts an option value (fabric) or a look as owner | D9, D14 photo panel |
+| `POST /admin/category-images` (001) | also accepts an option value (fabric), a collection or a look as owner, one of them | D9, D12, D14 photo panel |
 
 Tag kind (D10) uses Medusa's own `POST /admin/product-tags/:id` with `metadata.kind`, from a panel
 on the tag page. Collection `home_section`, `rank` and `hidden` use the 001 photo panel and
@@ -43,6 +43,8 @@ Medusa's collection routes.
 - Product page: "Casamia details" (D7), "Photo descriptions" (D8), "Custom size rule" (pick one
   or none, with the reason when refused).
 - Option value page (fabrics): photo panel (D9).
+- Collection page: "Photo and homepage", the 001 photo panel with the collection's place and hidden
+  switch (D12).
 - Tag page: kind (D10).
 - Price list page: "% off" (D13).
 - Pages in the admin menu: "Custom size rules", "Shop order", "Looks", "Reviews".

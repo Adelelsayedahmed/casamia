@@ -137,6 +137,8 @@ homepage". Customers write them from a delivered order in feature 003.
 - Pins: `x` and `y` within 0–1000 (D14). One review per product per order (D15).
 - Collections and tags: unknown `home_section` or `kind` values are ignored by the storefront
   (as in 001 D3).
+- A collection's `home_section` is `picked_for_you` (D12) or `large_photo`: a large photo on the
+  homepage (Adel, 17 Dec 2026, `docs/homepage-design.md`, Homepage part 2).
 
 ## State transitions
 

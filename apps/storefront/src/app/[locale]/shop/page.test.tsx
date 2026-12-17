@@ -30,9 +30,9 @@ describe("all pieces", () => {
       "Siwa bookcase",
     ]);
     expect(rowLinks("Shop by category")).toEqual([
-      ["All", "/en/shop"],
-      ["Furniture", "/en/shop/furniture"],
-      ["Tableware", "/en/shop/tableware"],
+      ["All 4 pieces", "/en/shop"],
+      ["Furniture 3 pieces", "/en/shop/furniture"],
+      ["Tableware 1 piece", "/en/shop/tableware"],
     ]);
     const [hero] = (await contentSource.getHomeContent()).hero.slides;
     expect(screen.getByRole("img", { name: hero?.image.alt.en })).toBeTruthy();
@@ -42,7 +42,7 @@ describe("all pieces", () => {
   it("is in Arabic on the Arabic site", async () => {
     await drawPage("ar", ShopPage(pageProps("ar")));
     expect(pieceNames("كل القطع")[0]).toBe("كنبة النيل");
-    expect(rowLinks("تسوّق حسب القسم")[1]).toEqual(["الأثاث", "/ar/shop/furniture"]);
+    expect(rowLinks("تسوّق حسب القسم")[1]).toEqual(["الأثاث 3 قطع", "/ar/shop/furniture"]);
     expect(screen.getByText("68,000 ج.م")).toBeTruthy();
   });
 

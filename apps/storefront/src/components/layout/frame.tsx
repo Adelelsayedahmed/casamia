@@ -10,6 +10,7 @@ import { contentSource, currentSiteContent } from "@/content/source";
 import type { Locale } from "@/i18n/locales";
 import { firstPieces } from "@/lib/catalog/listing";
 import { getNavCategories, toMenu } from "@/lib/catalog/navigation";
+import { searchRooms } from "@/lib/catalog/search";
 import { getCatalogue } from "@/lib/catalog/snapshot";
 import { readEnv } from "@/lib/env";
 import { SiteShell } from "./SiteShell";
@@ -50,6 +51,7 @@ export async function localeFrame(locale: Locale, children: ReactNode): Promise<
         categories.flatMap((group) => group.children),
         catalogue,
       )}
+      rooms={searchRooms(categories)}
       fontClasses={fontVariables}
       skipLabel={t("skipToContent")}
       year={now.getFullYear()}

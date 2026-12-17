@@ -22,9 +22,10 @@ function setting(name: string): string {
 
 /**
  * The homepage sections the backend fills: the categories' (data-model.md D3; Storage, For the table
- * and Textiles & Decor share one band since 16 Dec 2026) and Picked for you, from a collection.
+ * and Textiles & Decor share one band since 16 Dec 2026), and the collections': Picked for you and
+ * the large photos.
  */
-const categorySections = ["rooms", "mattress_banner", "corners", "picked"];
+const categorySections = ["rooms", "mattress_banner", "corners", "picked", "collections"];
 const study = {
   en: { name: "Study", caption: "Desks, shelves and chairs", alt: "A desk by a window" },
   ar: { name: "المكتب", caption: "مكاتب ورفوف وكراسي", alt: "مكتب بجوار نافذة" },
@@ -291,7 +292,13 @@ test("without a saved copy, a shop page is the quiet error page, not an empty sh
 }) => {
   const sorry = { en: "Something went wrong", ar: "حدث خطأ ما" };
   for (const locale of ["en", "ar"] as const) {
-    for (const path of ["/shop", "/shop/living", "/collections/picked-for-you", "/sale"]) {
+    for (const path of [
+      "/shop",
+      "/shop/living",
+      "/collections/picked-for-you",
+      "/sale",
+      "/search?q=sofa",
+    ]) {
       const response = await page.goto(`${restarted?.url ?? ""}/${locale}${path}`);
       expect(response?.status(), path).toBe(500);
       await expect(page.getByRole("heading", { level: 1, name: sorry[locale] })).toBeVisible();

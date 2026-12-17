@@ -36,6 +36,7 @@ export const testProducts: TestProduct[] = [
     alt: { en: "A green velvet sofa", ar: "كنبة قطيفة خضراء" },
     rank: 1,
     category: "living",
+    collection: "green",
     tags: [green, velvet],
     sizes: ["200 cm"],
     price: 52_000,
@@ -257,7 +258,10 @@ export const storeFabrics = (locale: Locale): StoreFabric[] => [
   },
 ];
 
-/** The collections in one language: one shown with a photo, one without, and a hidden one. */
+/**
+ * The collections in one language: Picked for you, one as a large photo on the homepage, one shown
+ * nowhere on it and without a photo, and a hidden one.
+ */
 export const storeCollections = (locale: Locale): StoreCollection[] => [
   {
     id: "pcol_picked-for-you",
@@ -268,6 +272,17 @@ export const storeCollections = (locale: Locale): StoreCollection[] => [
       url: "http://localhost:9000/static/picked.jpg",
       alt_en: "An armchair in soft light",
       alt_ar: "فوتيه في ضوء هادئ",
+    },
+  },
+  {
+    id: "pcol_green",
+    handle: "green-velvet",
+    title: { en: "Green velvet", ar: "قطيفة خضراء" }[locale],
+    metadata: { home_section: "large_photo", rank: 1 },
+    category_image: {
+      url: "http://localhost:9000/static/green.jpg",
+      alt_en: "A green sofa under a tall window",
+      alt_ar: "كنبة خضراء تحت نافذة عالية",
     },
   },
   {

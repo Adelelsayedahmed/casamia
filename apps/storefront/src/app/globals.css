@@ -207,6 +207,21 @@
   --drawer-from: 100%;
 }
 
+/* The search panel comes down under the header like a blind (Adel, 17 Dec 2026, search A). */
+@media (prefers-reduced-motion: no-preference) {
+  .search-in {
+    animation: search-in 0.8s var(--ease-casamia) both;
+  }
+}
+@keyframes search-in {
+  from {
+    clip-path: inset(0 0 100%);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
 /* A quote in the marks of its own language (the designer's quote, reviews). */
 .quoted {
   quotes: "\201C" "\201D";

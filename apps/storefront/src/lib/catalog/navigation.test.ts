@@ -461,7 +461,12 @@ describe("collections", () => {
       category_image: picture,
     },
     { id: "pcol_a", handle: "a-autumn", title: "Autumn", metadata: { rank: "first" } },
-    { id: "pcol_2", handle: "linen", title: "Linen", metadata: { rank: 2, hidden: false } },
+    {
+      id: "pcol_2",
+      handle: "linen",
+      title: "Linen",
+      metadata: { rank: 2, hidden: false, home_section: "large_photo" },
+    },
     { id: "pcol_bad", handle: "", title: "No handle", metadata: null },
   ];
   const collectionsAnswer = (list: unknown[], count = list.length) =>
@@ -491,7 +496,7 @@ describe("collections", () => {
     );
   });
 
-  it("gives each its photo and alt text in the visitor's language, and marks Picked for you", async () => {
+  it("gives each its photo and alt text in the visitor's language, and marks its place on the homepage", async () => {
     const [picked, linen] = await createCatalog(settings).getNavCollections("ar");
     expect(picked).toEqual({
       id: "pcol_picked",
@@ -499,11 +504,27 @@ describe("collections", () => {
       name: "Picked for you",
       imageUrl: picture.url,
       imageAlt: "فوتيه من البلوط",
-      pickedForYou: true,
+      homeSection: "picked_for_you",
     });
-    expect(linen).toMatchObject({ imageUrl: null, imageAlt: "Linen", pickedForYou: false });
+    expect(linen).toMatchObject({ imageUrl: null, imageAlt: "Linen", homeSection: "large_photo" });
     const [english] = await createCatalog(settings).getNavCollections("en");
     expect(english?.imageAlt).toBe("An oak armchair");
+  });
+
+  it("ignores a homepage section it does not know, a category's too (001 D3)", async () => {
+    fetchMock.mockImplementation(() =>
+      Promise.resolve(
+        collectionsAnswer(
+          ["rooms", "carousel", 3].map((home_section, i) => ({
+            ...collections[2],
+            id: `pcol_${String(i)}`,
+            metadata: { home_section },
+          })),
+        ),
+      ),
+    );
+    const list = await createCatalog(settings).getNavCollections("en");
+    expect(list.map((c) => c.homeSection)).toEqual([null, null, null]);
   });
 
   it("uses the name when the photo has no alt text", async () => {
