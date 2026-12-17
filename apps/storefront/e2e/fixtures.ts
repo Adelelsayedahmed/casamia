@@ -19,9 +19,18 @@ export const desktopFrom = 1001;
 
 export const other = (locale: Locale): Locale => (locale === "en" ? "ar" : "en");
 
-/** Serious or critical accessibility problems axe finds on the page. */
+/**
+ * Serious or critical accessibility problems axe finds on the page. The page stands still while axe
+ * looks (the visitor's "less motion" setting), so it measures colours as they stay, not the top
+ * bar's lines half-way through a fade.
+ */
 export async function seriousA11yIssues(page: Page) {
+  const moving = await page.evaluate(
+    () => !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+  );
+  if (moving) await page.emulateMedia({ reducedMotion: "reduce" });
   const { violations } = await new AxeBuilder({ page }).analyze();
+  if (moving) await page.emulateMedia({ reducedMotion: "no-preference" });
   return violations
     .filter((v) => v.impact === "serious" || v.impact === "critical")
     .map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`);

@@ -254,6 +254,18 @@ export function findCategory(tree: NavCategory[], handle: string): NavCategory |
 }
 
 /**
+ * A product's category and those above it, from the top: the first branch that holds one of its
+ * categories, down to the deepest of them; empty when none of the ids is shown.
+ */
+export function categoryPath(tree: NavCategory[], ids: string[]): NavCategory[] {
+  for (const category of tree) {
+    const below = categoryPath(category.children, ids);
+    if (below.length > 0 || ids.includes(category.id)) return [category, ...below];
+  }
+  return [];
+}
+
+/**
  * The photo a category's page opens with: its own, or the first one found among its
  * sub-categories (a group often has none); null when none of them has one.
  */

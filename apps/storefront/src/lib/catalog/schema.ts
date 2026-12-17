@@ -124,3 +124,16 @@ export const storeProductsPageSchema = z.object({
 export const storeRegionsSchema = z.object({
   regions: z.array(z.object({ id: z.string().min(1), currency_code: z.string() })),
 });
+
+/** The fabric library, as GET /store/fabrics returns it (contracts/store-api.md "Fabrics"). */
+export const storeFabricsSchema = z.object({
+  fabrics: z.array(
+    z.object({
+      optionValueId: z.string().min(1),
+      name: z.string().min(1),
+      photoUrl: httpUrl.nullable(),
+      photoAlt: z.string(),
+    }),
+  ),
+});
+export type StoreFabric = z.infer<typeof storeFabricsSchema>["fabrics"][number];

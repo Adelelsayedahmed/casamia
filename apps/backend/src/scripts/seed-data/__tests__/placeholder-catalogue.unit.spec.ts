@@ -25,6 +25,7 @@ const texts = [
     p.description,
     p.care,
     p.photo.alt,
+    ...(p.more ?? []).map((photo) => photo.alt),
     ...p.variants.flatMap((v) => (v.size ? [v.size] : [])),
   ]),
   ...PLACEHOLDER_FABRICS.flatMap((f) => [f.name, f.photo.alt]),
@@ -103,7 +104,9 @@ describe("placeholder catalogue", () => {
   it("gives each category, product, fabric and the collection a photo from the folder, each used once", () => {
     const files = [
       ...PLACEHOLDER_CATEGORIES.map((p) => p.photo.file),
-      ...PLACEHOLDER_PRODUCTS.map((p) => p.photo.file),
+      ...PLACEHOLDER_PRODUCTS.flatMap((p) =>
+        [p.photo, ...(p.more ?? [])].map((photo) => photo.file),
+      ),
       ...PLACEHOLDER_FABRICS.map((f) => f.photo.file),
       PLACEHOLDER_COLLECTION.photo.file,
     ];

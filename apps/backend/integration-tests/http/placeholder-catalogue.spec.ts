@@ -73,7 +73,7 @@ interface StoreProduct {
   title: string;
   material: string;
   description: string;
-  images: { url: string; metadata: Record<string, unknown> | null }[];
+  images: { url: string; rank: number; metadata: Record<string, unknown> | null }[];
   categories: { handle: string }[];
   tags: { value: string; metadata: { kind?: string } | null }[];
   options: { title: string; values: { value: string }[] }[];
@@ -231,10 +231,16 @@ medusaIntegrationTestRunner({
             p.category === null ? [] : [p.category],
           );
           expect(inEnglish.tags.map((t) => t.value).sort()).toEqual([...p.tags].sort());
-          const image = single(inEnglish.images);
-          expect(image.metadata).toEqual({ alt_en: p.photo.alt.en, alt_ar: p.photo.alt.ar });
-          const saved = readFileSync(join(process.cwd(), "static", basename(image.url)));
-          expect(saved.equals(readFileSync(join(PHOTOS, p.photo.file)))).toBe(true);
+          // The first photo, then the rooms and close-ups, in order, each with its description.
+          const photos = [p.photo, ...(p.more ?? [])];
+          const images = [...inEnglish.images].sort((a, b) => a.rank - b.rank);
+          expect(images).toHaveLength(photos.length);
+          photos.forEach((photo, i) => {
+            const image = images[i] as (typeof images)[number];
+            expect(image.metadata).toEqual({ alt_en: photo.alt.en, alt_ar: photo.alt.ar });
+            const saved = readFileSync(join(process.cwd(), "static", basename(image.url)));
+            expect(saved.equals(readFileSync(join(PHOTOS, photo.file)))).toBe(true);
+          });
 
           expect(inEnglish.variants).toHaveLength(p.variants.length);
           for (const v of p.variants) {

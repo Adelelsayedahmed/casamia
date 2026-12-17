@@ -323,6 +323,28 @@ Where the built pages go beyond the samples:
 - A photo without a focus of its own is cut low (70% down), where the furniture stands.
 - A price is applied on Enter or on leaving the field, with no extra button; Arabic digits work.
 
+## Product page (Adel, 17 Dec 2026, from design samples)
+
+Samples: https://claude.ai/artifact/JpacXLCJU4wpnxihAE7Fjx (feature 002, task T057). Adel picked:
+
+- **One large photo, small ones beside (B)**, like Ariika. On computers: a column of small
+  photos, the large photo beside it, and the details on the right; on phones the large photo,
+  then the small photos in a row, then the details. The first photo is the piece alone on the
+  shop's solid tone, as on the shop pages; the photos after it (rooms, close-ups) fill their frame.
+  A tap or click on the large photo opens the larger view.
+- **The details, in this order**: the category path, the name in the serif, the material line,
+  the price with "VAT included" (during a sale, the regular price struck through beside it), the
+  sizes as outlined boxes, the fabrics as round photos with the chosen one's name, "Order fabric
+  samples" under them (only while the fabric swatches product is published), "Add to bag" as a
+  dark full-width button, then Dimensions (length × width × height in cm), Making ("Ready to
+  ship" or "Made to order in {n} weeks") and Delivery, each a row with a thin line under it, and
+  last "About this piece" and "Care".
+- **The larger view**: the photo on a dark background, filling the screen, with "2 / 4", Close,
+  and arrows on computers; on phones a swipe moves between the photos. Escape or Close goes back.
+- **The choice it opens on** is the cheapest, so the price is the one on its card; the page address
+  keeps the size and fabric picked, and a fabric's own photos come first once it is picked.
+- **A product with one choice** shows no size or fabric boxes.
+
 ## Booking drawer
 
 Opens from the right on any "Book a free consultation" link. Title "Book a free consultation",

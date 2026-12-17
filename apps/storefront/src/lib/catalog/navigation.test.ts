@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from "vitest";
 import {
   CATEGORY_FIELDS,
+  categoryPath,
   COLLECTION_FIELDS,
   createCatalog,
   getNavCategories,
@@ -419,6 +420,29 @@ describe("sectionCards", () => {
 
 // T041, contracts/store-api.md "Collections", data-model.md D12: hidden ones dropped, the rest by
 // `metadata.rank` (missing → end, then the name), the photo from the category_media link.
+describe("categoryPath", () => {
+  const at = (id: string, children: NavCategory[] = []) => ({ id, children }) as NavCategory;
+  const tree = [
+    at("furniture", [at("bedroom"), at("living", [at("bookcases")])]),
+    at("tableware", [at("dinnerware")]),
+  ];
+  const path = (...ids: string[]) => categoryPath(tree, ids).map((c) => c.id);
+
+  it("goes from the top group down to the product's category", () => {
+    expect(path("bookcases")).toEqual(["furniture", "living", "bookcases"]);
+    expect(path("tableware")).toEqual(["tableware"]);
+  });
+
+  it("goes to the deepest one when the product is also in a category above it", () => {
+    expect(path("furniture", "living")).toEqual(["furniture", "living"]);
+  });
+
+  it("takes the first branch of a product in several, and is empty for one in none", () => {
+    expect(path("dinnerware", "living")).toEqual(["furniture", "living"]);
+    expect(path("hidden")).toEqual([]);
+  });
+});
+
 describe("collections", () => {
   const picture = {
     url: "https://files.example.test/picked.jpg",

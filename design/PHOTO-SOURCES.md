@@ -137,3 +137,21 @@ Each opens its category's page too. The Dining and Storage ones may be partly co
 | `room-outdoor.jpg` | backend `seed-data/photos/`: Outdoor (its page, Rooms) | https://www.poliform.it/en/products/ponte-sofas-outdoor/ |
 | `r-storage.jpg` | backend `seed-data/photos/`: Storage (its page) | https://www.poliform.it/en/products/aiko/ |
 | `mattress.jpg` | backend `seed-data/photos/`: Mattresses (its page, Mattresses banner) | https://fermliving.com/collections/textiles |
+
+## Product page photos (17 Dec 2026)
+
+The rooms and close-ups after the first photo of four test pieces, so the product page's gallery
+can be tried. From the same Poliform products as each piece's first photo; placeholders until
+Casamia's own photoshoot.
+
+| Photo | Used in | Source |
+|---|---|---|
+| `pg-nile-sofa-1.jpg` | backend `seed-data/photos/`: Nile sofa, photo 2 | https://www.poliform.it/en/products/orbis-sofa/ |
+| `pg-nile-sofa-2.jpg` | backend `seed-data/photos/`: Nile sofa, photo 3 | https://www.poliform.it/en/products/orbis-sofa/ |
+| `pg-nile-sofa-3.jpg` | backend `seed-data/photos/`: Nile sofa, photo 4 | https://www.poliform.it/en/products/orbis-sofa/ |
+| `pg-maadi-bed-1.jpg` | backend `seed-data/photos/`: Maadi bed, photo 2 | https://www.poliform.it/en/products/brera-beds/ |
+| `pg-maadi-bed-2.jpg` | backend `seed-data/photos/`: Maadi bed, photo 3 | https://www.poliform.it/en/products/brera-beds/ |
+| `pg-sahel-outdoor-sofa-1.jpg` | backend `seed-data/photos/`: Sahel outdoor sofa, photo 2 | https://www.poliform.it/en/products/ponte-sofas-outdoor/ |
+| `pg-sahel-outdoor-sofa-2.jpg` | backend `seed-data/photos/`: Sahel outdoor sofa, photo 3 | https://www.poliform.it/en/products/ponte-sofas-outdoor/ |
+| `pg-alexandria-console-1.jpg` | backend `seed-data/photos/`: Alexandria console, photo 2 | https://www.poliform.it/en/products/nara-console/ |
+| `pg-alexandria-console-2.jpg` | backend `seed-data/photos/`: Alexandria console, photo 3 | https://www.poliform.it/en/products/nara-console/ |
