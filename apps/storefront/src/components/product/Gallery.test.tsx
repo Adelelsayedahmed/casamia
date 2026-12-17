@@ -45,6 +45,10 @@ const marked = () =>
     .map((b) => b.getAttribute("aria-label"));
 const larger = () => screen.getByRole("dialog", { name: "Photos of Delta sofa, larger" });
 const count = () => larger().querySelector("[aria-live]")?.textContent;
+/** In the larger view; a real browser keeps the page behind it out of reach. */
+const pressInLarger = (name: string) => {
+  fireEvent.click(within(larger()).getByRole("button", { name }));
+};
 const lastScroll = () => scrolled.mock.calls.at(-1)?.[0].behavior;
 
 describe("the large photo and the small ones", () => {
@@ -120,6 +124,98 @@ describe("the large photo and the small ones", () => {
   });
 });
 
+// Adel, 17 Dec 2026, "the next photo inside": on computers only, which CSS decides.
+describe("the arrows on the sides of the large photo", () => {
+  /** The photo inside an arrow's circle. */
+  const inside = (name: string) =>
+    decodeURIComponent(button(name).querySelector("img")?.src ?? "").match(/img\/(\w+)\.jpg/)?.[1];
+
+  it("go to the next photo and back, each showing the photo it goes to", () => {
+    show();
+    expect([inside("Previous photo"), inside("Next photo")]).toEqual(["room", "linen"]);
+    press("Next photo");
+    expect(marked()).toEqual(["Show photo 2 of 3"]);
+    expect(lastScroll()).toBe("smooth");
+    expect([inside("Previous photo"), inside("Next photo")]).toEqual(["front", "room"]);
+    // The piece alone is shown whole on its tone, the others fill the circle.
+    expect(button("Previous photo").querySelector("img")?.className).toContain("object-contain");
+    expect(button("Next photo").querySelector("img")?.className).toContain("object-cover");
+    press("Previous photo");
+    expect(marked()).toEqual(["Show photo 1 of 3"]);
+  });
+
+  it("go round from the first to the last and back, at once and not past the others", () => {
+    show();
+    press("Previous photo");
+    expect(marked()).toEqual(["Show photo 3 of 3"]);
+    expect(lastScroll()).toBe("instant");
+    press("Next photo");
+    expect(marked()).toEqual(["Show photo 1 of 3"]);
+    expect(lastScroll()).toBe("instant");
+  });
+
+  it("slide both ways between two photos", () => {
+    show(photos.slice(0, 2));
+    press("Next photo");
+    press("Next photo");
+    expect(marked()).toEqual(["Show photo 1 of 2"]);
+    expect(lastScroll()).toBe("smooth");
+  });
+
+  it("count quick clicks while the photo still slides, and mark the photo asked for", () => {
+    show();
+    const row = button("See photo 1 larger").parentElement as HTMLElement;
+    const passing = (photo: number) => {
+      act(() => {
+        row.scrollLeft = photo * WIDTH;
+        fireEvent.scroll(row);
+      });
+    };
+    scrolled.mockImplementation(() => undefined); // it slides: nothing has arrived yet
+    press("Next photo");
+    passing(0.2);
+    expect(marked()).toEqual(["Show photo 2 of 3"]);
+    press("Next photo");
+    passing(0.9);
+    expect(marked()).toEqual(["Show photo 3 of 3"]);
+    passing(2);
+    passing(1); // arrived, and then swiped back
+    expect(marked()).toEqual(["Show photo 2 of 3"]);
+  });
+
+  it.each(["wheel", "pointerDown"] as const)(
+    "give way when the visitor moves the photo themselves (%s)",
+    (by) => {
+      show();
+      const row = button("See photo 1 larger").parentElement as HTMLElement;
+      scrolled.mockImplementation(() => undefined);
+      press("Show photo 3 of 3");
+      fireEvent[by](row);
+      act(() => {
+        row.scrollLeft = WIDTH;
+        fireEvent.scroll(row);
+      });
+      expect(marked()).toEqual(["Show photo 2 of 3"]);
+    },
+  );
+
+  it("stay free to follow a swipe after the photo already shown is asked for", () => {
+    show();
+    press("Show photo 1 of 3");
+    const row = button("See photo 1 larger").parentElement as HTMLElement;
+    act(() => {
+      row.scrollLeft = WIDTH;
+      fireEvent.scroll(row);
+    });
+    expect(marked()).toEqual(["Show photo 2 of 3"]);
+  });
+
+  it("are not there for a single photo", () => {
+    show(photos.slice(0, 1));
+    expect(screen.queryByRole("button", { name: "Next photo" })).toBeNull();
+  });
+});
+
 describe("the larger view", () => {
   it("opens on the photo pressed, at once, and closes with Close", () => {
     show();
@@ -139,11 +235,11 @@ describe("the larger view", () => {
   it("moves with Next and Previous, round from the last to the first", () => {
     show();
     press("See photo 2 larger");
-    press("Next photo");
+    pressInLarger("Next photo");
     expect(count()).toBe("3 / 3");
-    press("Next photo");
+    pressInLarger("Next photo");
     expect(count()).toBe("1 / 3");
-    press("Previous photo");
+    pressInLarger("Previous photo");
     expect(count()).toBe("3 / 3");
   });
 

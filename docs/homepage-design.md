@@ -339,6 +339,13 @@ Samples: https://claude.ai/artifact/JpacXLCJU4wpnxihAE7Fjx (feature 002, task T0
   dark full-width button, then Dimensions (length × width × height in cm), Making ("Ready to
   ship" or "Made to order in {n} weeks") and Delivery, each a row with a thin line under it, and
   last "About this piece" and "Care".
+- **Arrows on the sides of the large photo, with the next photo inside (Adel, 17 Dec 2026, option
+  B2)**: on computers, a frosted circle on each side, halfway up. They slide in while the mouse is
+  on the photo, so at rest the piece has the photo to itself. Under the mouse a circle opens and
+  shows the photo it goes to, with the arrow over it. After the last photo comes the first. None for
+  a piece with one photo, and none on phones, which swipe. Samples:
+  https://claude.ai/artifact/EkhaeSHygwKygYKmnfFpDT (where; he picked B, one on each side) and
+  https://claude.ai/artifact/CarTdH9sxKkgGJnfKvPWWw (finer and livelier; he picked B2).
 - **The larger view**: the photo on a dark background, filling the screen, with "2 / 4", Close,
   and arrows on computers; on phones a swipe moves between the photos. Escape or Close goes back.
 - **The choice it opens on** is the cheapest, so the price is the one on its card; the page address

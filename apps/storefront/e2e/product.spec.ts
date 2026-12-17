@@ -193,6 +193,83 @@ test("the gallery works by mouse and keyboard, and gives the focus back", async 
   await expect(opener).toBeFocused();
 });
 
+test("the arrows on the sides of the large photo show the next one and go to it", async ({
+  page,
+  siteLocale,
+}) => {
+  const t = words[siteLocale];
+  await page.setViewportSize(laptop);
+  await open(page, siteLocale);
+  const stage = page.locator(".photo-stage");
+  const next = stage.getByRole("button", { name: t.next });
+  const previous = stage.getByRole("button", { name: t.previous });
+  // At rest the piece has the photo to itself.
+  await page.mouse.move(0, 0);
+  await expect(next).toHaveCSS("opacity", "0");
+  const photo = await stage.boundingBox();
+  if (photo === null) throw new Error("No large photo");
+  await page.mouse.move(photo.x + photo.width / 2, photo.y + 40);
+  await expect(next).toHaveCSS("opacity", "1");
+  await expect(previous).toHaveCSS("opacity", "1");
+  // One on each side, halfway up, the next one on the side the language reads to.
+  await expect
+    .poll(async () => {
+      const box = await next.boundingBox();
+      if (box === null) return null;
+      const fromEdge =
+        siteLocale === "en" ? photo.x + photo.width - (box.x + box.width) : box.x - photo.x;
+      const middle = box.y + box.height / 2 - (photo.y + photo.height / 2);
+      return [Math.round(fromEdge), Math.abs(Math.round(middle))];
+    })
+    .toEqual([20, 0]);
+
+  // Under the mouse the circle opens on the photo it goes to.
+  await next.hover();
+  await expect(next).toHaveCSS("width", "112px");
+  await expect(next.locator(".photo-arrow-next")).toHaveCSS("opacity", "1");
+  expect(await seriousA11yIssues(page)).toEqual([]);
+
+  // Quick clicks each count, and after the last photo comes the first.
+  await next.click();
+  await next.click();
+  await expect.poll(() => large(page)).toBe(3);
+  await expect(page.getByRole("button", { name: t.showPhoto }).nth(2)).toHaveAttribute(
+    "aria-current",
+    "true",
+  );
+  await next.click();
+  await next.click();
+  await expect.poll(() => large(page)).toBe(1);
+
+  // With the keyboard the arrow shows without the mouse. Reaching the last photo's own button
+  // brings that photo into view, so the one before it is the third.
+  await page.mouse.move(0, 0);
+  await page.getByRole("button", { name: t.open(4) }).focus();
+  await expect(page.getByRole("button", { name: t.showPhoto }).nth(3)).toHaveAttribute(
+    "aria-current",
+    "true",
+  );
+  await page.keyboard.press("Tab");
+  await expect(previous).toBeFocused();
+  await expect(previous).toHaveCSS("opacity", "1");
+  await page.keyboard.press("Enter");
+  await expect.poll(() => large(page)).toBe(3);
+});
+
+test("there are no arrows on phones, which swipe, or on a piece with one photo", async ({
+  page,
+  siteLocale,
+}) => {
+  const t = words[siteLocale];
+  await page.setViewportSize({ width: 375, height: 812 });
+  await open(page, siteLocale);
+  await expect(page.locator(".photo-stage").getByRole("button", { name: t.next })).toBeHidden();
+  await page.setViewportSize(laptop);
+  await page.goto(`/${siteLocale}/products/siwa-sofa`);
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.locator(".photo-arrow")).toHaveCount(0);
+});
+
 test("the gallery works by touch", async ({ browser, siteLocale }) => {
   const t = words[siteLocale];
   const context = await browser.newContext({

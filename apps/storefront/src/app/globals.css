@@ -49,6 +49,76 @@
   }
 }
 
+/* The arrows on the sides of a product's large photo (Adel, 17 Dec 2026, "the next photo inside"):
+   frosted circles that slide in while the mouse is on the photo, and open under it, or with the
+   keyboard on them, to show the photo they go to. Always there on screens without a mouse. Whether
+   they are drawn at all is the component's: rules here outrank Tailwind's. */
+.photo-arrow {
+  --size: 60px;
+  --off: 0px;
+  position: absolute;
+  top: 50%;
+  place-items: center;
+  width: var(--size);
+  height: var(--size);
+  translate: var(--off) -50%;
+  border-radius: 50%;
+  color: var(--color-ink);
+  background: color-mix(in srgb, var(--color-paper) 82%, transparent);
+  backdrop-filter: blur(14px) saturate(1.2);
+  transition:
+    width 0.7s var(--ease-casamia),
+    height 0.7s var(--ease-casamia),
+    translate 0.7s var(--ease-casamia),
+    opacity 0.5s var(--ease-casamia),
+    color 0.4s var(--ease-casamia);
+}
+.photo-arrow > :is(.photo-arrow-next, svg) {
+  grid-area: 1 / 1;
+}
+.photo-arrow svg {
+  position: relative;
+  transition: scale 0.7s var(--ease-casamia);
+}
+.photo-arrow-next {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 50%;
+  opacity: 0;
+  transition: opacity 0.5s var(--ease-casamia);
+}
+/* Darkened, so the arrow is clear on any photo. */
+.photo-arrow-next::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  background: rgb(20 17 15 / 0.5);
+}
+.photo-arrow-next > * {
+  scale: 1.25;
+  transition: scale 1.4s var(--ease-casamia);
+}
+.photo-arrow:is(:hover, :focus-visible) {
+  --size: 112px;
+  color: var(--color-paper);
+}
+.photo-arrow:is(:hover, :focus-visible) svg {
+  scale: 1.5;
+}
+.photo-arrow:is(:hover, :focus-visible) .photo-arrow-next {
+  opacity: 1;
+}
+.photo-arrow:is(:hover, :focus-visible) .photo-arrow-next > * {
+  scale: 1;
+}
+@media (hover: hover) {
+  .photo-stage:not(:hover) .photo-arrow:not(:focus-visible) {
+    --off: var(--away);
+    opacity: 0;
+  }
+}
+
 /* A size slider (the product page's custom sizes): a thin line, ink up to the round handle. The
    part before the handle is drawn from the side the language starts on; --filled is how much. */
 .size-slider {
