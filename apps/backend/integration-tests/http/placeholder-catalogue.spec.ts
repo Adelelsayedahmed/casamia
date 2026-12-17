@@ -17,7 +17,7 @@ import placeholderCatalogue, {
 import { percentOff } from "../../src/lib/money";
 import { PLACEHOLDER_CATEGORIES } from "../../src/scripts/seed-data/placeholder-catalogue";
 import {
-  PLACEHOLDER_COLLECTION,
+  PLACEHOLDER_COLLECTIONS,
   PLACEHOLDER_FABRICS,
   PLACEHOLDER_PRODUCTS,
   PLACEHOLDER_SALE,
@@ -202,7 +202,7 @@ medusaIntegrationTestRunner({
             'product "nile-sofa"',
             'product "fabric-swatches"',
             `sale "${PLACEHOLDER_SALE.title}"`,
-            `collection "${PLACEHOLDER_COLLECTION.handle}"`,
+            ...PLACEHOLDER_COLLECTIONS.map((c) => `collection "${c.handle}"`),
           ]),
         );
 
@@ -299,7 +299,7 @@ medusaIntegrationTestRunner({
         const sofa = single(nile.variants.filter((v) => v.title === "220 cm / Velvet"));
         expect(sofa.calculated_price.calculated_amount).toBe(75_000);
 
-        // "Picked for you" (D12): its photo, Arabic title and pieces, as the storefront reads them.
+        // The collections (D12): photo, Arabic title and pieces, as the storefront reads them.
         const collections = async (locale: string) =>
           (
             await client.get<{ collections: StoreCollection[] }>(
@@ -307,24 +307,28 @@ medusaIntegrationTestRunner({
               { headers: { "x-publishable-api-key": publishableKey, "x-medusa-locale": locale } },
             )
           ).data.collections;
-        const picked = single(await collections("en-US"));
-        expect(picked).toMatchObject({
-          handle: PLACEHOLDER_COLLECTION.handle,
-          title: PLACEHOLDER_COLLECTION.title.en,
-          metadata: PLACEHOLDER_COLLECTION.metadata,
-          category_image: {
-            alt_en: PLACEHOLDER_COLLECTION.photo.alt.en,
-            alt_ar: PLACEHOLDER_COLLECTION.photo.alt.ar,
-          },
-        });
-        expect(picked.category_image?.url).toMatch(
-          /^http:\/\/localhost:9000\/static\/\d+-r-picked\.jpg$/,
-        );
-        expect(single(await collections(ARABIC)).title).toBe(PLACEHOLDER_COLLECTION.title.ar);
-        const inCollection = [...en.byHandle.values()]
-          .filter((p) => p.collection_id === picked.id)
-          .map((p) => p.handle);
-        expect(inCollection.sort()).toEqual([...PLACEHOLDER_COLLECTION.handles].sort());
+        const english = await collections("en-US");
+        const arabic = await collections(ARABIC);
+        expect(english).toHaveLength(PLACEHOLDER_COLLECTIONS.length);
+        for (const c of PLACEHOLDER_COLLECTIONS) {
+          const found = defined(
+            english.find(({ handle }) => handle === c.handle),
+            `collection "${c.handle}"`,
+          );
+          expect(found).toMatchObject({
+            title: c.title.en,
+            metadata: c.metadata,
+            category_image: { alt_en: c.photo.alt.en, alt_ar: c.photo.alt.ar },
+          });
+          const url = found.category_image?.url ?? "";
+          expect(url).toMatch(/^http:\/\/localhost:9000\/static\/\d+-/);
+          expect(url.endsWith(`-${c.photo.file}`)).toBe(true);
+          expect(arabic.find(({ id }) => id === found.id)?.title).toBe(c.title.ar);
+          const inCollection = [...en.byHandle.values()]
+            .filter((p) => p.collection_id === found.id)
+            .map((p) => p.handle);
+          expect(inCollection.sort()).toEqual([...c.handles].sort());
+        }
 
         // The fabrics, with their photos and Arabic names, as the storefront reads them.
         const fabrics = async (locale: string) =>

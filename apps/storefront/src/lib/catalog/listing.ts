@@ -15,6 +15,8 @@ export const PAGE_SIZE = 24;
 export type PriceRange = { min: number; max: number | null } | { min: null; max: number };
 
 export interface ListingQuery {
+  /** What was typed, on the search page only (`q`, contracts/routes.md). */
+  words?: string;
   sort: Sort;
   price: PriceRange | null;
   /** Tag ids (D10). */
@@ -67,6 +69,16 @@ function readShown(text: string | undefined): number {
   return shown >= PAGE_SIZE && shown % PAGE_SIZE === 0 ? shown : PAGE_SIZE;
 }
 
+/** The longest search, in characters: the field takes no more, and an address's rest is cut. */
+export const LONGEST_SEARCH = 100;
+
+/** A search's words (`q`), as typed: a comma in them is a comma. */
+export function readWords(params: SearchParams): string {
+  const [typed = ""] = [params.q ?? ""].flat();
+  // By whole characters: half an emoji could not be written into an address again.
+  return Array.from(typed.trim()).slice(0, LONGEST_SEARCH).join("");
+}
+
 /** The query from the address (contracts/routes.md "Listing query"). */
 export function readQuery(params: SearchParams): ListingQuery {
   const sort = first(params, "sort");
@@ -89,6 +101,7 @@ const list = (values: string[]) => values.map(encodeURIComponent).join(",");
  */
 export function writeQuery(query: ListingQuery): string {
   const parts: string[] = [];
+  if (query.words !== undefined) parts.push(`q=${encodeURIComponent(query.words)}`);
   if (query.sort !== "owner") parts.push(`sort=${query.sort}`);
   if (query.price !== null) {
     parts.push(`price=${String(query.price.min ?? "")}-${String(query.price.max ?? "")}`);
@@ -108,10 +121,11 @@ export const withFilters = (query: ListingQuery, filters: Partial<ListingQuery>)
   shown: PAGE_SIZE,
 });
 
-/** No filter at all, the sort kept. */
-export const withoutFilters = (query: ListingQuery): ListingQuery => ({
+/** No filter at all; the sort, and a search's words, kept. */
+export const withoutFilters = ({ words, sort }: ListingQuery): ListingQuery => ({
   ...DEFAULT_QUERY,
-  sort: query.sort,
+  ...(words === undefined ? {} : { words }),
+  sort,
 });
 
 /** The price a card shows: the cheapest choice, with its regular price when it is on sale. */
@@ -137,6 +151,19 @@ function idsWithin(category: NavCategory): string[] {
 export function inCategory(products: CatalogueProduct[], category: NavCategory) {
   const ids = new Set(idsWithin(category));
   return products.filter((product) => product.categoryIds.some((id) => ids.has(id)));
+}
+
+/**
+ * The categories with how many pieces each one's page lists (FR-038), for cards and links; without
+ * a catalogue to read, the numbers stay at 0 and none shows.
+ */
+export function withCounts(tree: NavCategory[], catalogue: Catalogue): NavCategory[] {
+  if (catalogue === "unavailable") return tree;
+  return tree.map((category) => ({
+    ...category,
+    productCount: inCategory(catalogue, category).length,
+    children: withCounts(category.children, catalogue),
+  }));
 }
 
 export const inCollection = (products: CatalogueProduct[], collectionId: string) =>
@@ -281,13 +308,31 @@ export function pickedForYou(
   collections: NavCollection[],
   catalogue: Catalogue,
 ): { collection: NavCollection; pieces: CatalogueProduct[] } | null {
-  const collection = collections.find((c) => c.pickedForYou);
+  const collection = collections.find((c) => c.homeSection === "picked_for_you");
   if (collection === undefined) return null;
   const pieces =
     catalogue === "unavailable"
       ? []
       : sortProducts(inCollection(catalogue, collection.id), "owner").slice(0, PICKED_COUNT);
   return { collection, pieces };
+}
+
+/** A collection as a large photo on the homepage. */
+export type LargePhoto = NavCollection & { imageUrl: string };
+
+/**
+ * The collections the owner marks for a large photo on the homepage (Adel, 17 Dec 2026), in the
+ * owner's order. One without a photo or a published piece waits until it has both; without a
+ * catalogue to read there are none, as with Picked for you.
+ */
+export function largePhotos(collections: NavCollection[], catalogue: Catalogue): LargePhoto[] {
+  if (catalogue === "unavailable") return [];
+  return collections.filter(
+    (c): c is LargePhoto =>
+      c.homeSection === "large_photo" &&
+      c.imageUrl !== null &&
+      inCollection(catalogue, c.id).length > 0,
+  );
 }
 
 export interface Listing {
@@ -301,14 +346,23 @@ export interface Listing {
   products: CatalogueProduct[];
 }
 
-/** One page's list: its products (`base`), filtered, sorted and cut to `shown`. */
-export function listing(base: CatalogueProduct[], params: SearchParams, locale: string): Listing {
-  if (base.length === 0) {
-    return { query: readQuery(params), facets: null, total: 0, products: [] };
-  }
+/**
+ * One page's list: its products (`base`), filtered, sorted and cut to `shown`. A search gives its
+ * words too: its products come best match first, and "Featured" keeps them so.
+ */
+export function listing(
+  base: CatalogueProduct[],
+  params: SearchParams,
+  locale: string,
+  words?: string,
+): Listing {
+  const asked = { ...(words === undefined ? {} : { words }), ...readQuery(params) };
+  if (base.length === 0) return { query: asked, facets: null, total: 0, products: [] };
   const facets = facetsOf(base, locale);
-  const query = offered(readQuery(params), facets);
-  const matching = sortProducts(applyFilters(base, query), query.sort);
+  const query = offered(asked, facets);
+  const left = applyFilters(base, query);
+  const bestFirst = words !== undefined && query.sort === "owner";
+  const matching = bestFirst ? left : sortProducts(left, query.sort);
   return {
     query,
     facets,

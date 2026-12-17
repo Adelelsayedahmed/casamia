@@ -1006,19 +1006,47 @@ export const PLACEHOLDER_SALE = {
 } as const;
 
 /**
- * A collection (D12): "Picked for you", marked for the homepage section by `home_section`, with a
- * photo for its page's band. The homepage reads it from feature 002's "Picked for you" task on.
+ * The collections (D12), each with a photo for its page and its place on the homepage in
+ * `home_section`: "Picked for you", and two large photos (Adel's pick of 17 Dec 2026).
  */
-export const PLACEHOLDER_COLLECTION = {
-  handle: "picked-for-you",
-  title: { en: "Picked for you", ar: "اخترنا لك" },
-  metadata: { home_section: "picked_for_you", rank: 0 },
-  photo: {
-    file: "r-picked.jpg",
-    alt: {
-      en: "A light oak armchair with a cream seat and cushion",
-      ar: "فوتيه من البلوط الفاتح بمقعد ووسادة كريمية",
+export const PLACEHOLDER_COLLECTIONS = [
+  {
+    handle: "picked-for-you",
+    title: { en: "Picked for you", ar: "اخترنا لك" },
+    metadata: { home_section: "picked_for_you", rank: 0 },
+    photo: {
+      file: "r-picked.jpg",
+      alt: {
+        en: "A light oak armchair with a cream seat and cushion",
+        ar: "فوتيه من البلوط الفاتح بمقعد ووسادة كريمية",
+      },
     },
+    handles: ["nile-sofa", "aswan-armchair", "maadi-bed", "menya-dining-chair"],
   },
-  handles: ["nile-sofa", "aswan-armchair", "maadi-bed", "menya-dining-chair"],
-} as const;
+  {
+    handle: "the-outdoor-edit",
+    title: { en: "The Outdoor Edit", ar: "تشكيلة الهواء الطلق" },
+    metadata: { home_section: "large_photo", rank: 1 },
+    photo: {
+      file: "co-outdoor.jpg",
+      alt: {
+        en: "A grey outdoor sofa in the shade of tall wooden slats",
+        ar: "كنبة خارجية رمادية في ظل ألواح خشبية طويلة",
+      },
+    },
+    handles: ["sahel-outdoor-sofa", "gouna-outdoor-chair"],
+  },
+  {
+    handle: "quiet-linen",
+    title: { en: "Quiet Linen", ar: "هدوء الكتان" },
+    metadata: { home_section: "large_photo", rank: 2 },
+    photo: {
+      file: "co-linen.jpg",
+      alt: {
+        en: "A beige linen sofa by a window, with a small wooden side table",
+        ar: "كنبة من الكتان البيج بجوار نافذة، مع طاولة جانبية خشبية صغيرة",
+      },
+    },
+    handles: ["siwa-sofa", "mahalla-bed-linen", "damietta-cushion", "akhmim-throw"],
+  },
+] as const;

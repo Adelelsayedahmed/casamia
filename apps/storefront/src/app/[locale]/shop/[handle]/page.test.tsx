@@ -18,8 +18,8 @@ useTestShop();
 
 describe("a category's page", () => {
   it.each([
-    ["en", "Living", "In Living", "A living room in soft daylight", "Bookcases"],
-    ["ar", "المعيشة", "في المعيشة", "غرفة معيشة في ضوء النهار الهادئ", "المكتبات"],
+    ["en", "Living", "In Living", "A living room in soft daylight", "Bookcases 1 piece"],
+    ["ar", "المعيشة", "في المعيشة", "غرفة معيشة في ضوء النهار الهادئ", "المكتبات قطعة واحدة"],
   ] as const)(
     "shows its pieces and its sub-categories', its photo and the row of sub-categories (%s)",
     async (locale, name, row, alt, sub) => {
@@ -49,8 +49,8 @@ describe("a category's page", () => {
     );
     expect(opening.querySelector("p")).toBeNull(); // the test group has no caption
     expect(rowLinks("In Furniture")).toEqual([
-      ["All", "/en/shop/furniture"],
-      ["Living", "/en/shop/living"],
+      ["All 3 pieces", "/en/shop/furniture"],
+      ["Living 3 pieces", "/en/shop/living"], // its Bookcases' piece too, once (FR-038)
     ]);
   });
 

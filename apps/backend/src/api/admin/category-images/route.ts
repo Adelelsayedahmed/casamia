@@ -10,9 +10,9 @@ interface OwnerWithPhoto {
 
 /** Where a photo's owner is read and how the link names it. */
 interface Owner {
-  entity: "product_category" | "product_option_value";
-  /** The owner's key in the link (src/links/category-image.ts, src/links/fabric-image.ts). */
-  key: "product_category_id" | "product_option_value_id";
+  entity: "product_category" | "product_collection" | "product_option_value";
+  /** The owner's key in the link (src/links: category-image, collection-image, fabric-image). */
+  key: "product_category_id" | "product_collection_id" | "product_option_value_id";
   id: string;
   /** For the 404 message. */
   name: string;
@@ -27,18 +27,26 @@ function ownerOf(body: SetCategoryImageBody): Owner {
       name: "Category",
     };
   }
+  if (body.collection_id !== undefined) {
+    return {
+      entity: "product_collection",
+      key: "product_collection_id",
+      id: body.collection_id,
+      name: "Collection",
+    };
+  }
   return {
     entity: "product_option_value",
     key: "product_option_value_id",
-    // The validator lets a body through only with one of the two ids.
+    // The validator lets a body through only with one of the three ids.
     id: body.option_value_id as string,
     name: "Option value",
   };
 }
 
 /**
- * Sets the photo of a category (data-model.md D2) or of a fabric (feature 002 D9). The first photo
- * is created and linked to its owner; a later one replaces it, and the old file is deleted from
+ * Sets the photo of a category (data-model.md D2), a collection (feature 002 D12) or a fabric (D9).
+ * The first photo is created and linked to its owner; a later one replaces it, and the old file is deleted from
  * storage. If the link cannot be made (another save for the same owner linked its photo first),
  * the new record is removed again, so no photo is left without its owner.
  */

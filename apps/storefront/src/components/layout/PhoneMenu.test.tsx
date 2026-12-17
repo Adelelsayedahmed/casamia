@@ -1,6 +1,6 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { NavCategory } from "@/lib/catalog/navigation";
 import { navCategories, navPieces } from "@/test/categories";
 import { renderIn } from "@/test/intl";
@@ -13,11 +13,14 @@ const links = [
   { label: "Showroom", href: "/showroom" },
 ];
 
+/** What the header does when the menu opens, and on a tap on Search (Header.test.tsx). */
+const calls = { onOpen: vi.fn(), onSearch: vi.fn() };
+
 async function openMenu(locale: "en" | "ar" = "en") {
   const user = userEvent.setup();
   renderIn(
     locale,
-    <PhoneMenu pieces={navPieces} categories={navCategories(locale)} links={links} />,
+    <PhoneMenu {...calls} pieces={navPieces} categories={navCategories(locale)} links={links} />,
   );
   const button = screen.getByRole("button", { name: locale === "en" ? "Menu" : "القائمة" });
   await user.click(button);
@@ -47,7 +50,10 @@ describe("PhoneMenu", () => {
     ["shows the names alone when no room has one", {}, 0, 0],
   ])("%s", async (_, pieces: Record<string, string>, photos, tiles) => {
     const user = userEvent.setup();
-    renderIn("en", <PhoneMenu pieces={pieces} categories={navCategories("en")} links={[]} />);
+    renderIn(
+      "en",
+      <PhoneMenu {...calls} pieces={pieces} categories={navCategories("en")} links={[]} />,
+    );
     await user.click(screen.getByRole("button", { name: "Menu" }));
     const dialog = screen.getByRole("dialog");
     await user.click(within(dialog).getByRole("button", { name: "Furniture" }));
@@ -157,6 +163,7 @@ describe("PhoneMenu", () => {
     renderIn(
       "en",
       <PhoneMenu
+        {...calls}
         pieces={navPieces}
         categories={[{ ...furniture, handle: 'sofa"s\\x' }, ...others]}
         links={links}

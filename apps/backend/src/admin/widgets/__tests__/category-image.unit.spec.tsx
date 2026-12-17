@@ -9,7 +9,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { ALT_MAX } from "../../../lib/alt-text";
-import CategoryImageWidget, { config, SECTIONS } from "../category-image";
+import CategoryImageWidget, { config } from "../category-image";
 
 // T151, data-model D2 and D3: the category photo panel in the admin. The backend's admin routes
 // it calls (read the category, upload, set or delete the photo, save the metadata) are played by
@@ -184,7 +184,17 @@ describe("the category photo panel", () => {
     expect(section().textContent).toBe("None (not on the homepage)");
     await user.click(section());
     const options = await screen.findAllByRole("option");
-    expect(options.map((o) => o.textContent)).toEqual(SECTIONS.map((s) => s.label));
+    expect(options.map((o) => o.textContent)).toEqual([
+      "None (not on the homepage)",
+      "Rooms",
+      "Storage",
+      "For the table",
+      "Textiles & Decor",
+      "Mattresses banner",
+    ]);
+    // A category's place and whether it shows are set in Medusa's own pages.
+    expect(screen.queryByLabelText("Place in the order")).toBeNull();
+    expect(screen.queryByRole("switch")).toBeNull();
   });
 
   it("shows None for a section it does not know", async () => {

@@ -155,3 +155,14 @@ Casamia's own photoshoot.
 | `pg-sahel-outdoor-sofa-2.jpg` | backend `seed-data/photos/`: Sahel outdoor sofa, photo 3 | https://www.poliform.it/en/products/ponte-sofas-outdoor/ |
 | `pg-alexandria-console-1.jpg` | backend `seed-data/photos/`: Alexandria console, photo 2 | https://www.poliform.it/en/products/nara-console/ |
 | `pg-alexandria-console-2.jpg` | backend `seed-data/photos/`: Alexandria console, photo 3 | https://www.poliform.it/en/products/nara-console/ |
+
+## Collection photos (17 Dec 2026)
+
+The two example collections' large photos on the homepage, and their pages' opening photos: the
+pictures of the sample Adel picked (https://claude.ai/artifact/TXs2s4sM7QR6GYBDFNsCy1), copied from
+the mockup's `design/img/`. Placeholders until Casamia's own photoshoot.
+
+| Photo | Used in | Source |
+|---|---|---|
+| `co-outdoor.jpg` | backend `seed-data/photos/`: The Outdoor Edit | mockup (`room-outdoor.jpg`), source not recorded |
+| `co-linen.jpg` | backend `seed-data/photos/`: Quiet Linen | mockup (`sig-sofa.jpg`), source not recorded |

@@ -7,6 +7,8 @@ for (const width of widths) {
     "/coming-soon",
     "/products/nile-sofa",
     "/products/sahel-outdoor-sofa?l=242&w=100&h=85",
+    "/search?q=oak",
+    "/search",
   ]) {
     test(`${path || "/"} at ${String(width)} px`, async ({ page, siteLocale }) => {
       await page.setViewportSize({ width, height: 900 });

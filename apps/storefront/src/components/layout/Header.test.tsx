@@ -1,9 +1,9 @@
-import { act, fireEvent, screen, within } from "@testing-library/react";
+import { act, createEvent, fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { NavCategory } from "@/lib/catalog/navigation";
 import { navCategories, navPieces as pieces } from "@/test/categories";
-import { renderIn } from "@/test/intl";
+import { renderIn, testRouter } from "@/test/intl";
 import { Header } from "./Header";
 
 // T059, Header A, and menu A of 16 Dec 2026 (homepage-design.md): the shop words follow the
@@ -13,6 +13,8 @@ const links = [
   { label: "Showroom", href: "/showroom" },
   { label: "Sale", href: "/sale" },
 ];
+
+const rooms = [{ id: "pcat_living", handle: "living", name: "Living" }];
 
 function header() {
   return screen.getByRole("banner");
@@ -33,7 +35,7 @@ describe("Header", () => {
   it("is solid where nothing opens the page, and over a photo asks to be see-through", () => {
     renderIn(
       "en",
-      <Header pieces={pieces} categories={navCategories("en")} links={links} />,
+      <Header rooms={rooms} pieces={pieces} categories={navCategories("en")} links={links} />,
       "/en/coming-soon",
     );
     const classes = header().className.split(" ");
@@ -55,7 +57,13 @@ describe("Header", () => {
     window.scrollTo(0, 0);
     renderIn(
       "en",
-      <Header pieces={pieces} categories={navCategories("en")} links={links} topBar={false} />,
+      <Header
+        rooms={rooms}
+        pieces={pieces}
+        categories={navCategories("en")}
+        links={links}
+        topBar={false}
+      />,
       "/en",
     );
     expect(header().className).toContain("top-0");
@@ -72,7 +80,7 @@ describe("Header", () => {
       const { unmount } = renderIn(
         locale,
         <>
-          <Header pieces={pieces} categories={navCategories(locale)} links={links} />
+          <Header rooms={rooms} pieces={pieces} categories={navCategories(locale)} links={links} />
           <section data-photo-top={share} />
         </>,
       );
@@ -90,7 +98,10 @@ describe("Header", () => {
   );
 
   it("shows the group words in rank order, then the extra links", () => {
-    renderIn("en", <Header pieces={pieces} categories={navCategories("en")} links={links} />);
+    renderIn(
+      "en",
+      <Header rooms={rooms} pieces={pieces} categories={navCategories("en")} links={links} />,
+    );
     const words = within(mainNav())
       .getAllByRole("link")
       .map((a) => a.textContent);
@@ -109,7 +120,7 @@ describe("Header", () => {
   it("shows a renamed or reordered category as the admin left it", () => {
     const [furniture, ...rest] = navCategories("en") as [NavCategory, ...NavCategory[]];
     const renamed = [...rest, { ...furniture, name: "Furnishings" }];
-    renderIn("en", <Header pieces={pieces} categories={renamed} links={[]} />);
+    renderIn("en", <Header rooms={rooms} pieces={pieces} categories={renamed} links={[]} />);
     const words = within(mainNav())
       .getAllByRole("link")
       .map((a) => a.textContent);
@@ -117,7 +128,10 @@ describe("Header", () => {
   });
 
   it("has Search, Account, Bag (0) and the language switch, in Arabic too", () => {
-    renderIn("ar", <Header pieces={pieces} categories={navCategories("ar")} links={[]} />);
+    renderIn(
+      "ar",
+      <Header rooms={rooms} pieces={pieces} categories={navCategories("ar")} links={[]} />,
+    );
     for (const name of [
       "بحث",
       "حسابي",
@@ -134,7 +148,7 @@ describe("Header", () => {
     window.scrollTo(0, 0);
     renderIn(
       "en",
-      <Header pieces={pieces} categories={navCategories("en")} links={links} />,
+      <Header rooms={rooms} pieces={pieces} categories={navCategories("en")} links={links} />,
       "/en",
     );
     fireEvent.mouseEnter(within(mainNav()).getByText("Furniture").closest("li") as Element);
@@ -180,7 +194,10 @@ describe("Header", () => {
   });
 
   it("opens the room cards on the first tap on a touch screen, and follows the link on the next", () => {
-    renderIn("en", <Header pieces={pieces} categories={navCategories("en")} links={links} />);
+    renderIn(
+      "en",
+      <Header rooms={rooms} pieces={pieces} categories={navCategories("en")} links={links} />,
+    );
     const furniture = within(mainNav()).getByRole("link", { name: "Furniture" });
     fireEvent.pointerDown(furniture, { pointerType: "touch" });
     expect(fireEvent.click(furniture)).toBe(false); // the link is not followed
@@ -190,7 +207,10 @@ describe("Header", () => {
   });
 
   it("follows the link at once for a mouse, the keyboard, or a group without rooms", () => {
-    renderIn("en", <Header pieces={pieces} categories={navCategories("en")} links={links} />);
+    renderIn(
+      "en",
+      <Header rooms={rooms} pieces={pieces} categories={navCategories("en")} links={links} />,
+    );
     const furniture = within(mainNav()).getByRole("link", { name: "Furniture" });
     fireEvent.pointerDown(furniture, { pointerType: "mouse" });
     expect(fireEvent.click(furniture)).toBe(true);
@@ -205,7 +225,10 @@ describe("Header", () => {
   });
 
   it("opens no panel for a group without rooms or an extra link", () => {
-    renderIn("en", <Header pieces={pieces} categories={navCategories("en")} links={links} />);
+    renderIn(
+      "en",
+      <Header rooms={rooms} pieces={pieces} categories={navCategories("en")} links={links} />,
+    );
     fireEvent.mouseEnter(within(mainNav()).getByText("Furniture").closest("li") as Element);
     fireEvent.mouseEnter(within(mainNav()).getByText("Mattresses").closest("li") as Element);
     expect(screen.queryByRole("region")).toBeNull();
@@ -222,6 +245,7 @@ describe("Header", () => {
     renderIn(
       "ar",
       <Header
+        rooms={rooms}
         pieces={pieces}
         categories={navCategories("ar")}
         links={[{ label: "المعرض", href: "/showroom" }]}
@@ -270,7 +294,7 @@ describe("Header", () => {
         ...furniture,
         children: Array.from({ length: count }, (_, i) => ({ ...room, id: `r${String(i)}` })),
       };
-      renderIn("en", <Header pieces={pieces} categories={[group]} links={[]} />);
+      renderIn("en", <Header rooms={rooms} pieces={pieces} categories={[group]} links={[]} />);
       fireEvent.mouseEnter(within(mainNav()).getByText("Furniture").closest("li") as Element);
       const grid = within(screen.getByRole("region")).getByRole("list");
       expect(grid.style.getPropertyValue("--cols")).toBe(String(columns));
@@ -290,7 +314,7 @@ describe("Header", () => {
     ) => {
       const [furniture] = navCategories("en") as [NavCategory];
       const group = { ...furniture, children: furniture.children.map(change) };
-      renderIn("en", <Header pieces={shown} categories={[group]} links={[]} />);
+      renderIn("en", <Header rooms={rooms} pieces={shown} categories={[group]} links={[]} />);
       fireEvent.mouseEnter(within(mainNav()).getByText("Furniture").closest("li") as Element);
       return screen.getByRole("region");
     };
@@ -311,6 +335,99 @@ describe("Header", () => {
     it("shows no caption line for a room without a caption", () => {
       const panel = openFurniture({}, (room) => ({ ...room, caption: null }));
       expect(within(panel).getAllByRole("listitem")[0]?.textContent).toBe("Living");
+    });
+  });
+
+  // T100, search A (Adel, 17 Dec 2026): Search opens a panel under the header.
+  describe("Search", () => {
+    const draw = () => {
+      window.scrollTo(0, 0);
+      renderIn(
+        "en",
+        <Header rooms={rooms} pieces={pieces} categories={navCategories("en")} links={[]} />,
+      );
+      return { user: userEvent.setup(), search: screen.getByRole("link", { name: "Search" }) };
+    };
+
+    it("opens the panel under a solid header, the shop's menus at rest, and closes it again", async () => {
+      const { user, search } = draw();
+      expect(search.getAttribute("href")).toBe("/en/search"); // before the page's scripts load
+      expect(search.getAttribute("aria-haspopup")).toBe("dialog");
+      expect(search.getAttribute("aria-expanded")).toBe("false");
+      await user.click(search);
+      const panel = screen.getByRole("dialog", { name: "Search" });
+      expect(header().contains(panel)).toBe(true);
+      expect(within(panel).getByRole("link", { name: "Living" })).toBeTruthy();
+      expect(search.getAttribute("aria-expanded")).toBe("true");
+      expect(header().dataset.solid).toBe("true");
+      expect(document.querySelector("nav")?.closest("[inert]")).not.toBeNull();
+      await user.keyboard("{Escape}");
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(document.activeElement).toBe(search);
+      expect(header().dataset.solid).toBe("false");
+      expect(document.querySelector("nav")?.closest("[inert]")).toBeNull();
+    });
+
+    it("leads to the results: focus goes to the page, not back to Search", async () => {
+      window.scrollTo(0, 0);
+      renderIn(
+        "en",
+        <>
+          <Header rooms={rooms} pieces={pieces} categories={navCategories("en")} links={[]} />
+          <main id="main" tabIndex={-1} />
+        </>,
+        "/en",
+        testRouter(vi.fn()),
+      );
+      const user = userEvent.setup();
+      await user.click(screen.getByRole("link", { name: "Search" }));
+      await user.keyboard("sofa{Enter}");
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(document.activeElement).toBe(screen.getByRole("main"));
+    });
+
+    it("closes on a second click on Search", async () => {
+      const { user, search } = draw();
+      await user.click(search);
+      await user.click(search);
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+
+    it.each(["ctrlKey", "metaKey", "shiftKey"])(
+      "leaves a click with %s to the browser: the search page in a new tab or window",
+      (key) => {
+        const { search } = draw();
+        const click = createEvent.click(search, { [key]: true });
+        // The browser would go there: the test's page stays where it is.
+        document.addEventListener(
+          "click",
+          (event) => {
+            event.preventDefault();
+          },
+          { once: true },
+        );
+        fireEvent(search, click);
+        expect(screen.queryByRole("dialog")).toBeNull();
+      },
+    );
+
+    it("opens from the phone menu, which closes; the menu closes the search in turn", async () => {
+      const { user } = draw();
+      const menu = screen.getByRole("button", { name: "Menu" });
+      await user.click(menu);
+      const dialog = screen.getByRole("dialog", { name: "Menu" });
+      await user.click(within(dialog).getByRole("link", { name: "Search" }));
+      expect(screen.getAllByRole("dialog").map((d) => d.getAttribute("aria-label"))).toEqual([
+        "Search",
+      ]);
+      expect(document.activeElement).toBe(screen.getByRole("searchbox"));
+      await user.click(menu);
+      expect(screen.getAllByRole("dialog").map((d) => d.getAttribute("aria-label"))).toEqual([
+        "Menu",
+      ]);
+      await user.keyboard("{Escape}");
+      expect(document.activeElement).toBe(menu);
+      expect(document.body.style.overflow).toBe("");
     });
   });
 });

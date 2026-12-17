@@ -80,6 +80,18 @@ https://claude.ai/artifact/Pi3Nrw3kpPbsbJbHeUrVUq):
 - "% off" (D13): option A, the pieces are chosen in the panel. Medusa adds a piece to a price list
   only when a price is typed for it, so the panel lists every product instead of only the list's.
 
+### Collections (D12)
+
+Products → Collections. A collection has a name (Arabic from the translation editor) and its pieces;
+a piece is in one collection at most. Its **Photo and homepage** panel, at the end of the page, sets:
+
+- the photo its page opens with, and its English and Arabic alt text;
+- the homepage section: **Picked for you** (its first four pieces in the Shop order; mark one
+  collection only) or **Large photo** (a large photo right after Picked for you, once it has a photo
+  and a published piece; Adel, 17 Dec 2026, option A);
+- its place in the order, for the large photos: lower numbers first, empty ones at the end by name;
+- whether it is hidden from the shop: its page then answers "not found".
+
 ### Shop order (D11)
 
 A page of its own in the back office menu, "Shop order". It lists every product, one row each:

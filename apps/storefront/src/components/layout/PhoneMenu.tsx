@@ -4,7 +4,7 @@
 // screen of its rooms, each shown by one whole piece on the shop's solid tone, as in the desktop
 // menu (Adel, 16 Dec 2026). Focus stays inside while open; Escape or any link closes it.
 import { useTranslations } from "next-intl";
-import { useEffect, useId, useRef, useState } from "react";
+import { type MouseEvent, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { PieceTile } from "@/components/catalogue/PieceTile";
 import { Link } from "@/components/ui/Link";
@@ -21,9 +21,12 @@ interface Props {
   /** The piece photo that stands for each room, by category id. */
   pieces: Record<string, string>;
   links: SiteLink[];
+  onOpen: () => void;
+  /** A tap on Search, which opens the header's search panel; the menu closes. */
+  onSearch: (event: MouseEvent) => void;
 }
 
-export function PhoneMenu({ categories, pieces, links }: Props) {
+export function PhoneMenu({ categories, pieces, links, onOpen, onSearch }: Props) {
   const t = useTranslations("header");
   const dialogId = useId();
   const dialog = useRef<HTMLDivElement>(null);
@@ -64,6 +67,7 @@ export function PhoneMenu({ categories, pieces, links }: Props) {
         aria-controls={dialogId}
         onClick={() => {
           setOpen(true);
+          onOpen();
         }}
         className="justify-self-start text-[13.5px]"
       >
@@ -174,7 +178,9 @@ export function PhoneMenu({ categories, pieces, links }: Props) {
                 </ul>
                 <div className="mt-auto flex gap-6 border-t border-line pt-5 text-[13.5px]">
                   <LanguageSwitch />
-                  <Link href={paths.search}>{t("search")}</Link>
+                  <Link href={paths.search} aria-haspopup="dialog" onClick={onSearch}>
+                    {t("search")}
+                  </Link>
                   <Link href={paths.account}>{t("account")}</Link>
                 </div>
               </div>

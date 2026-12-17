@@ -3,7 +3,7 @@
 // them up in the admin. Run it after the seed with
 // `pnpm --filter @casamia/backend placeholder-catalogue`. Safe to run any number of times: it
 // creates a missing child category and fills in an empty caption, homepage section, Arabic text
-// or photo; it adds a fabric, tag, product, the sale or the collection only when none of that
+// or photo; it adds a fabric, tag, product, the sale or a collection only when none of that
 // name (or handle) exists. Whatever is already there, made by the owner or an earlier run, is kept.
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -45,7 +45,7 @@ import {
   type PlaceholderCategory,
 } from "./seed-data/placeholder-catalogue";
 import {
-  PLACEHOLDER_COLLECTION,
+  PLACEHOLDER_COLLECTIONS,
   PLACEHOLDER_FABRICS,
   PLACEHOLDER_PRODUCTS,
   PLACEHOLDER_SALE,
@@ -520,9 +520,12 @@ async function fillSale(container: MedusaContainer, report: SeedReport) {
   report.add(`sale "${PLACEHOLDER_SALE.title}"`);
 }
 
-/** "Picked for you" (D12) with its photo and pieces, unless a collection has its handle. */
-async function fillCollection(container: MedusaContainer, report: SeedReport) {
-  const c = PLACEHOLDER_COLLECTION;
+/** A collection (D12) with its photo and pieces, unless one has its handle. */
+async function fillCollection(
+  container: MedusaContainer,
+  report: SeedReport,
+  c: (typeof PLACEHOLDER_COLLECTIONS)[number],
+) {
   const products = container.resolve(Modules.PRODUCT);
   if ((await products.listProductCollections({ handle: c.handle })).length > 0) return;
   const { result } = await createCollectionsWorkflow(container).run({
@@ -606,7 +609,9 @@ export async function runPlaceholderCatalogue(container: MedusaContainer): Promi
     rules: new Map(rules.map((rule) => [rule.name, rule.id])),
   });
   await fillSale(container, report);
-  await fillCollection(container, report);
+  for (const collection of PLACEHOLDER_COLLECTIONS) {
+    await fillCollection(container, report, collection);
+  }
 
   const logger = container.resolve<Logger>(ContainerRegistrationKeys.LOGGER);
   if (report.created.length === 0) {

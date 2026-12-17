@@ -1,6 +1,6 @@
 import { fileURLToPath } from "node:url";
 import type { Page } from "@playwright/test";
-import { expect, type Locale, test } from "./fixtures";
+import { type Box, contrastBehind, expect, type Locale, test, widths } from "./fixtures";
 
 // T127, FR-032 to FR-038, SC-004, SC-007, SC-012 (Adel, 11 Dec 2026): the second half of the
 // homepage. A consultation is booked in at most 4 steps with only the required answers; the drawer
@@ -416,3 +416,119 @@ test.describe("with reduced motion", () => {
     });
   }
 });
+
+// T105, FR-037, FR-038: the homepage shows the real catalogue.
+test("each number of pieces is what that category's page lists", async ({ page, siteLocale }) => {
+  /** Every link in a part of the page that shows a number, with that number. */
+  const numbers = (part: string) =>
+    page.locator(`${part} a`).evaluateAll((links) =>
+      links.flatMap((a) => {
+        // "7 pieces" on a card, "2" in the row; Arabic writes one and two pieces as words.
+        const count = [...a.querySelectorAll("span")]
+          .filter((span) => span.children.length === 0)
+          .map((span) => span.textContent.trim())
+          .map((text) => {
+            if (text === "قطعة واحدة") return 1;
+            if (text === "قطعتان") return 2;
+            return Number(/^(\d+)( pieces?| قطعة| قطع)?$/.exec(text)?.[1] ?? 0);
+          })
+          .find((n) => n > 0);
+        return count === undefined ? [] : [{ href: a.getAttribute("href") ?? "", count }];
+      }),
+    );
+  await page.goto(`/${siteLocale}`);
+  const home = [
+    ...(await numbers("[data-section='rooms']")),
+    ...(await numbers("[data-section='corners']")),
+  ];
+  expect(home.length).toBeGreaterThan(8);
+  await page.goto(`/${siteLocale}/shop/furniture`);
+  const row = await numbers("main section[data-photo-top] nav");
+  expect(row.length).toBeGreaterThan(4);
+  for (const { href, count } of [...home, ...row]) {
+    await page.goto(`${href}?shown=240`, { waitUntil: "domcontentloaded" });
+    expect(await page.locator("main ul[aria-label] > li:has(.bg-tile)").count(), href).toBe(count);
+  }
+});
+
+test("Picked for you shows the first four pieces of its collection, and leads to it", async ({
+  page,
+  siteLocale,
+}) => {
+  const names = (list: string) =>
+    page.locator(`${list} li .font-serif`).evaluateAll((all) => all.map((el) => el.textContent));
+  await page.goto(`/${siteLocale}`);
+  const shown = await names("[data-section='picked']");
+  expect(shown).toHaveLength(4);
+  await page
+    .locator("[data-section='picked']")
+    .getByRole("link", { name: siteLocale === "en" ? "View all" : "عرض الكل" })
+    .click();
+  await expect(page).toHaveURL(new RegExp(`/${siteLocale}/collections/picked-for-you$`));
+  expect((await names("main")).slice(0, 4)).toEqual(shown);
+});
+
+// The collections' large photos (Adel, 17 Dec 2026, A): the whole photo leads to the collection,
+// and the white words stay readable on any photo the owner may choose. axe cannot check words over
+// a photo, so they are measured on a plain white one, as on the shop pages (listing.spec.ts).
+test("a collection's large photo leads to its page", async ({ page, siteLocale }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`/${siteLocale}`);
+  const first = page.locator("[data-section='collections'] section").first();
+  const name = (await first.getByRole("heading").textContent()) ?? "";
+  await first.scrollIntoViewIfNeeded();
+  await first.click({ position: { x: 40, y: 200 } }); // the photo, far from the words
+  await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(`/${siteLocale}/collections/`));
+});
+
+for (const width of widths) {
+  test(`the words over a collection's photo are readable at ${String(width)} px`, async ({
+    page,
+    siteLocale,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto(`/${siteLocale}`);
+    const photos = page.locator("[data-section='collections'] section");
+    await page.addStyleTag({
+      content: `[data-section='collections'] img { filter: brightness(0) invert(1); }
+        header { visibility: hidden; }`,
+    });
+    const low: string[] = [];
+    for (const photo of await photos.all()) {
+      await photo.scrollIntoViewIfNeeded();
+      await expect
+        .poll(() =>
+          photo
+            .locator("img")
+            .evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0),
+        )
+        .toBe(true);
+      const words = await photo.locator("h2, a").evaluateAll((all) =>
+        all.map((el) => {
+          const { x, y, width, height } = el.getBoundingClientRect();
+          return {
+            name: el.textContent,
+            least: el.tagName === "H2" ? 3 : 4.5,
+            box: [x, y, width, height] as Box,
+            text: [255, 255, 255] as [number, number, number],
+          };
+        }),
+      );
+      const hide = await page.addStyleTag({
+        content: `[data-section='collections'] :is(h2, a) { color: transparent !important; border-color: transparent !important; }`,
+      });
+      const png = (await page.screenshot({ animations: "disabled" })).toString("base64");
+      await hide.evaluate((style) => {
+        (style as Element).remove();
+      });
+      const ratios = await contrastBehind(page, png, words);
+      words.forEach(({ name, least }, k) => {
+        const ratio = ratios[k] as number;
+        if (ratio < least) low.push(`"${name}": ${ratio.toFixed(2)}, needs ${String(least)}`);
+      });
+    }
+    expect(low).toEqual([]);
+  });
+}
