@@ -10,9 +10,15 @@ import { STARTING_CATEGORIES } from "./categories";
 /** data-model.md D3: the homepage sections a category can appear in. */
 export type HomeSection = "rooms" | "storage" | "table" | "textiles_decor" | "mattress_banner";
 
-interface Text {
+export interface Text {
   en: string;
   ar: string;
+}
+
+/** A photo from the `photos/` folder, with its alt text. */
+export interface PlaceholderPhoto {
+  file: string;
+  alt: Text;
 }
 
 export interface PlaceholderCategory {
@@ -24,7 +30,7 @@ export interface PlaceholderCategory {
   /** ProductCategory.description: the caption shown under the name. */
   caption: Text;
   /** A file in ./photos and its alt text. */
-  photo: { file: string; alt: Text };
+  photo: PlaceholderPhoto;
   /** ProductCategory.metadata.home_section, or null to leave it off the homepage. */
   homeSection: HomeSection | null;
 }

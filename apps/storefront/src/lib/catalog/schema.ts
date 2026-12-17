@@ -154,6 +154,25 @@ export const storeFabricsSchema = z.object({
 });
 export type StoreFabric = z.infer<typeof storeFabricsSchema>["fabrics"][number];
 
+const thousandths = z.number().int().min(0).max(1000);
+
+/**
+ * The looks, as GET /store/looks returns them (contracts/store-api.md "Looks"), without the room,
+ * which nothing shows yet.
+ */
+export const storeLooksSchema = z.object({
+  looks: z.array(
+    z.object({
+      id: z.string().min(1),
+      name: z.string().min(1),
+      photoUrl: httpUrl,
+      photoAlt: z.string(),
+      pins: z.array(z.object({ x: thousandths, y: thousandths, productId: z.string().min(1) })),
+    }),
+  ),
+});
+export type StoreLook = z.infer<typeof storeLooksSchema>["looks"][number];
+
 /** The price of a custom size, as POST /store/custom-size-prices answers (contracts/store-api.md). */
 export const customSizePriceSchema = z.discriminatedUnion("status", [
   z.object({ status: z.literal("priced"), amount: z.number().int().nonnegative() }),

@@ -1,16 +1,20 @@
 // A product's page (FR-033 to FR-036, FR-049): its photos, details and choices, the choice in the
-// address as `v`, and its data for search engines. A product that is unknown or not published is
+// address as `v`, its data for search engines, the looks it is in (FR-042) and the pieces the shopper
+// opened before it (FR-043). A product that is unknown or not published is
 // the 404; with the backend down the last saved copy is shown, and with none the error page.
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
+import { ProductLooks } from "@/components/look/ProductLooks";
 import { ProductView } from "@/components/product/ProductView";
 import { SWATCHES } from "@/components/product/SwatchLink";
+import { RecentlyViewed } from "@/components/recent/RecentlyViewed";
 import { contentSource } from "@/content/source";
 import { pageLocale } from "@/i18n/segment";
 import { chosen } from "@/lib/catalog/choice";
 import { getFabrics } from "@/lib/catalog/fabrics";
 import type { SearchParams } from "@/lib/catalog/listing";
+import { getLooks, looksWith } from "@/lib/catalog/looks";
 import { categoryPath, getNavCategories } from "@/lib/catalog/navigation";
 import { pageCatalogue } from "@/lib/catalog/snapshot";
 import { readEnv } from "@/lib/env";
@@ -47,11 +51,12 @@ export async function generateMetadata({ params }: Omit<Props, "searchParams">):
 export default async function ProductPage({ params, searchParams }: Props) {
   const { locale, catalogue, product } = await read(params);
   if (product === null) notFound();
-  const [fabrics, tree, { v }, { contact }] = await Promise.all([
+  const [fabrics, tree, { v }, { contact }, looks] = await Promise.all([
     getFabrics(locale),
     getNavCategories(locale),
     searchParams,
     contentSource.getSiteContent(),
+    getLooks(locale),
   ]);
   // A repeated `v` counts as its first one, as the browser reads it (ProductView).
   const choice = chosen(product, [v].flat()[0]);
@@ -76,6 +81,8 @@ export default async function ProductPage({ params, searchParams }: Props) {
         swatches={swatches}
         whatsApp={contact.whatsapp}
       />
+      <ProductLooks looks={looks === "unavailable" ? [] : looksWith(looks, product.id)} />
+      <RecentlyViewed key={product.id} productId={product.id} />
     </>
   );
 }

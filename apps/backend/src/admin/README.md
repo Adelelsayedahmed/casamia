@@ -92,6 +92,27 @@ a piece is in one collection at most. Its **Photo and homepage** panel, at the e
 - its place in the order, for the large photos: lower numbers first, empty ones at the end by name;
 - whether it is hidden from the shop: its page then answers "not found".
 
+### Looks (D14)
+
+"Shop the look": room photos with a pin on each piece, on a page of their own ("Looks" in the menu).
+The list shows each look's pieces, its pins and whether the shop shows it. Drag a row, or use Move up
+and Move down in its menu; the new order is saved at once. The first look shown is also the photo of
+the homepage's banner.
+
+Add a look, or Edit, opens a full window (option A, Adel, 17 Dec 2026,
+https://claude.ai/artifact/LH2tPy8bxetSBet5oNzdNw):
+
+- Upload a room photo, wider than it is tall. The shop shows every look 16:9, cut from the middle;
+  the window shows exactly that part.
+- Click where a piece stands and pick the product. With the keyboard: Add a pin, then the arrow keys
+  (Shift for finer steps), and Delete to remove it.
+- A set sold as one product, such as a table with its chairs: put a pin on each part and pick the same
+  product each time. It is first in the list, under "Already in this look". In the shop its pins light
+  up together, with one card and one price, and it counts as one piece. A single pin works too.
+- A look shows once it has a photo and a pin on a published product. A deleted product's pins go with
+  it.
+- The room is kept with the look; nothing in the shop uses it yet.
+
 ### Shop order (D11)
 
 A page of its own in the back office menu, "Shop order". It lists every product, one row each:

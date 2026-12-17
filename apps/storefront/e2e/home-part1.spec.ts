@@ -13,6 +13,7 @@ const sections = [
   "rooms",
   "mattress_banner",
   "corners",
+  "looks",
   "picked",
   "collections",
 ] as const;

@@ -23,9 +23,9 @@ function setting(name: string): string {
 /**
  * The homepage sections the backend fills: the categories' (data-model.md D3; Storage, For the table
  * and Textiles & Decor share one band since 16 Dec 2026), and the collections': Picked for you and
- * the large photos.
+ * the large photos; and the looks' banner.
  */
-const categorySections = ["rooms", "mattress_banner", "corners", "picked", "collections"];
+const categorySections = ["rooms", "mattress_banner", "corners", "looks", "picked", "collections"];
 const study = {
   en: { name: "Study", caption: "Desks, shelves and chairs", alt: "A desk by a window" },
   ar: { name: "المكتب", caption: "مكاتب ورفوف وكراسي", alt: "مكتب بجوار نافذة" },
@@ -298,6 +298,7 @@ test("without a saved copy, a shop page is the quiet error page, not an empty sh
       "/collections/picked-for-you",
       "/sale",
       "/search?q=sofa",
+      "/looks",
     ]) {
       const response = await page.goto(`${restarted?.url ?? ""}/${locale}${path}`);
       expect(response?.status(), path).toBe(500);

@@ -1,5 +1,5 @@
 // Saving a photo of the category photo module (data-model.md D2): a category's photo, a
-// collection's (feature 002 D12) or a fabric's (D9), with its English and Arabic alt text.
+// collection's (feature 002 D12), a look's (D14) or a fabric's (D9), with its English and Arabic alt text.
 import { call, send } from "./request";
 
 export interface Photo {
@@ -12,7 +12,10 @@ export interface Photo {
 
 /** Whose photo it is, as POST /admin/category-images names it. */
 export type PhotoOwner =
-  { category_id: string } | { collection_id: string } | { option_value_id: string };
+  | { category_id: string }
+  | { collection_id: string }
+  | { look_id: string }
+  | { option_value_id: string };
 
 export interface PhotoChange {
   file: File | null;

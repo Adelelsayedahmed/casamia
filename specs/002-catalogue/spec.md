@@ -315,9 +315,12 @@ and opens its product page, with a mouse, by touch and with the keyboard.
    pin as the piece's name.
 3. **Given** a pin whose product is hidden or deleted, **Then** that pin does not show; a look with
    no pins left is not shown.
-4. **Given** a look, **Then** it shows on the page of the room (category) the owner assigns it
-   to and on the product pages of the pieces pinned in it; its exact place and look on those
-   pages are picked by Adel from samples.
+4. **Given** a look, **Then** it shows on the looks page, which the homepage leads to, and on the
+   product pages of the pieces pinned in it (Adel, 17 Dec 2026, instead of the room's page).
+5. **Given** one product that stands in several places in the photo (a dining table sold with its
+   chairs), **When** the owner pins each place to that product, **Then** pointing at any of them
+   shows them all as one piece, with one card and one price, and the look counts it once (Adel,
+   17 Dec 2026).
 
 ---
 
@@ -545,12 +548,14 @@ makes it appear within 5 minutes; picking it for the homepage shows it in the re
 **Shop the look**
 
 - **FR-041**: The owner MUST be able to create, edit and delete looks: a photo with English and
-  Arabic alt text, an English and Arabic name, the room (category) it belongs to, and pins placed
-  on the photo, each linked to a product.
-- **FR-042**: The storefront MUST show each look on the page of the room (category) the owner
-  assigns it to and on the product pages of its pinned pieces; each pin opens a small card (photo,
-  name, price, link) by tap, click or keyboard focus, and is named for screen readers; pins of hidden or deleted products do not show, and a look with no pins left is not
-  shown.
+  Arabic alt text, an English and Arabic name, the room (category) it belongs to, if any, and pins
+  placed on the photo, each linked to a product. Several pins MAY link to one product.
+- **FR-042**: The storefront MUST show every look, in the owner's order, on the looks page
+  (`/{language}/looks`), reached from the homepage, and on the product pages of its pinned pieces;
+  each pin opens a small card (photo, name, material line, price, link) by tap, click or keyboard
+  focus, and is named for screen readers; the pins of one product light up together, with one card,
+  and count once; pins of hidden or deleted products do not show, and a look with no pins left is
+  not shown.
 
 **Recently viewed**
 

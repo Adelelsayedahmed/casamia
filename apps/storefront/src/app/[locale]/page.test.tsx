@@ -54,6 +54,7 @@ function documentedOrder(): string[] {
     Rooms: "rooms",
     "Mattresses banner": "mattress_banner",
     "For every corner of the home": "corners",
+    "Shop the look": "looks",
     "Picked for you": "picked",
     collections: "collections",
     "Made to measure": "made_to_measure",
@@ -78,6 +79,7 @@ describe("homepage", () => {
       "rooms",
       "mattress_banner",
       "corners",
+      "looks",
       "picked",
       "collections",
       "made_to_measure",
@@ -184,6 +186,14 @@ describe("homepage", () => {
       expect(band.slice(band.indexOf(bookcases))).toContain(`>${one}</span>`);
     },
   );
+
+  it("leads to the looks with the first one's photo, without its pins (T122)", async () => {
+    const banner = section(await home("en"), "looks");
+    expect(banner).toContain("A green room in the evening");
+    expect(banner).toContain(">Shop the look</h2>");
+    expect(banner).toContain('href="/en/looks">All looks</a>');
+    expect(banner).not.toContain("look-pin");
+  });
 
   it("shows a marked collection as a large photo that leads to its page (T108)", async () => {
     const large = section(await home("ar"), "collections");

@@ -1,5 +1,5 @@
 // The sitemaps (FR-049, research R13, SC-009, SC-010): /sitemap.xml lists one sitemap per language,
-// and each of those lists the homepage, every piece, the sale, every category, every shown
+// and each of those lists the homepage, every piece, the sale, the looks, every category, every shown
 // collection and every published product, each with its address in both languages. Only what the
 // shop shows is listed: hidden collections and unpublished products never reach the site.
 import { type Locale, locales } from "@/i18n/locales";
@@ -33,6 +33,7 @@ export function languageSitemap(
     paths.home,
     paths.shop,
     paths.sale,
+    paths.looks,
     ...allOf(shop.tree).map((category) => paths.category(category.handle)),
     ...shop.collections.map((collection) => paths.collection(collection.handle)),
     ...shop.catalogue.map((product) => paths.product(product.handle)),

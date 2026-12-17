@@ -156,7 +156,7 @@ Model Decisions).
 ## R14. Recently viewed
 
 - **Decision**: `localStorage` key `casamia:recent` holds up to 8 product ids, newest first,
-  written on product page load. The row asks a storefront route handler for those ids and gets
+  written on product page load. The row asks a storefront route handler (`/api/recent`) for those ids and gets
   cards from the snapshot (R3), so hidden or deleted products drop out. Nothing reaches the
   backend; no cookie. With storage blocked, the row is simply absent.
 

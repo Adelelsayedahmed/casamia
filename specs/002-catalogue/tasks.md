@@ -299,7 +299,7 @@ the shop order and "% off" (FR-010, FR-025 to FR-032, FR-040).
 - [X] T107 [US6] Change `apps/storefront/src/components/home/PickedForYou.tsx` and `apps/storefront/src/app/[locale]/page.tsx` to read Picked for you from its collection and the snapshot; remove `pickedForYou` from `apps/storefront/src/content/schema.ts` and `home.ts` (and its tests) — Done early (16 Dec 2026), with the homepage Adel picked after his review (version B, https://claude.ai/artifact/4kRiCPfyJb5iYRxiNzX5Fp): the section shows the collection's first four pieces as the shop's cards. `CardSection` was replaced by `RoomRail` (Rooms) and `PieceBand` (Storage, For the table, Textiles & Decor in one band), so T103 and T108 use those
 - [X] T108 [US6] Show collections in the card sections their data-model.md `ProductCollection.metadata.home_section` names, in `apps/storefront/src/content/sections.ts` and `apps/storefront/src/components/home/CardSection.tsx`, per Adel's pick — As large photos after Picked for you (`components/home/CollectionPhotos.tsx`), not as cards in the sections. The placeholder shop got two example collections
 - [X] T109 [US6] Extend the photo panel `apps/backend/src/admin/widgets/category-image.tsx` for collections: the `picked_for_you` value of data-model.md `ProductCollection.metadata.home_section`, `ProductCollection.metadata.rank` and `ProductCollection.metadata.hidden` — The panel moved to `apps/backend/src/admin/lib/homepage-panel.tsx`, shared by `category-image.tsx` and the new `collection-image.tsx`; POST /admin/category-images takes a `collection_id` too
-- [ ] T110 [US6] ⏸ Adel: review the homepage with real products on the review site; apply his changes and list them in `docs/homepage-design.md`
+- [X] T110 [US6] ⏸ Adel: review the homepage with real products on the review site; apply his changes and list them in `docs/homepage-design.md` — Done 17 Dec 2026: Adel approved the homepage, the search and the retaken snapshots with PR #20, no changes asked
 
 **Checkpoint**: PR 5 complete. Search works and the homepage shows the real catalogue.
 
@@ -313,24 +313,24 @@ the shop order and "% off" (FR-010, FR-025 to FR-032, FR-040).
 
 ### Gates
 
-- [ ] T111 [US7] ⏸ Adel: samples of a look on a room page and on a product page (pins, small card) and of the admin "Looks" page; admin-or-code for its texts; record in `docs/homepage-design.md` and `docs/content-model.md`
+- [X] T111 [US7] ⏸ Adel: samples of a look on a room page and on a product page (pins, small card) and of the admin "Looks" page; admin-or-code for its texts; record in `docs/homepage-design.md` and `docs/content-model.md` — Done 17 Dec 2026: a pin opens a card (A); one product may have several pins, joined by thin lines (A); looks get a page of their own instead of the room pages, reached from the homepage by a banner (B), and show on their pieces' pages; the back office page is a full window (A); texts in code
 
 ### Tests for User Story 7 ⚠️ write first
 
-- [ ] T112 [P] [US7] Module test `apps/backend/src/modules/look/__tests__/service.spec.ts`: looks with data-model.md `look.name` (translatable), `look.rank`, `look.hidden`; pins with `look_pin.x` and `look_pin.y` (whole numbers 0–1000) and `look_pin.rank`; out-of-range pins refused; deleting a look deletes its pins
-- [ ] T113 [P] [US7] Integration test `apps/backend/integration-tests/http/admin-looks.spec.ts`: create, edit, delete, set pins, photo through the 001 photo panel route with the look as owner; refused without a session
-- [ ] T114 [P] [US7] Integration test `apps/backend/integration-tests/http/store-looks.spec.ts`: shown looks only, Arabic names, pins with product ids, room category id (contracts/store-api.md "Looks")
-- [ ] T115 [P] [US7] Page test `apps/backend/src/admin/routes/__tests__/looks.unit.spec.tsx`: upload, place pins by click and by keyboard, pick a product, save
-- [ ] T116 [P] [US7] Component tests `apps/storefront/src/components/look/Look.test.tsx` and `Pin.test.tsx`: pins of products not in the snapshot dropped, a look with none not shown; card by tap, click and focus; each pin named for screen readers; reduced motion
-- [ ] T117 [P] [US7] Playwright `apps/storefront/e2e/looks.spec.ts`: a look on its room page and on a pinned product's page; mouse, touch and keyboard; axe; no sideways scroll at the four widths; both languages
+- [X] T112 [P] [US7] Module test `apps/backend/src/modules/look/__tests__/service.spec.ts`: looks with data-model.md `look.name` (translatable), `look.rank`, `look.hidden`; pins with `look_pin.x` and `look_pin.y` (whole numbers 0–1000) and `look_pin.rank`; out-of-range pins refused; deleting a look deletes its pins
+- [X] T113 [P] [US7] Integration test `apps/backend/integration-tests/http/admin-looks.spec.ts`: create, edit, delete, set pins, photo through the 001 photo panel route with the look as owner; refused without a session
+- [X] T114 [P] [US7] Integration test `apps/backend/integration-tests/http/store-looks.spec.ts`: shown looks only, Arabic names, pins with product ids, room category id (contracts/store-api.md "Looks")
+- [X] T115 [P] [US7] Page test `apps/backend/src/admin/routes/__tests__/looks.unit.spec.tsx`: upload, place pins by click and by keyboard, pick a product, save
+- [X] T116 [P] [US7] Component tests `apps/storefront/src/components/look/Look.test.tsx` and `Pin.test.tsx`: pins of products not in the snapshot dropped, a look with none not shown; card by tap, click and focus; each pin named for screen readers; reduced motion — `cardSide` and `cardPlace` in `lib/catalog/looks.test.ts`; the product page's section in `components/look/ProductLooks.test.tsx`; a pin is in `Look.tsx`, so there is no `Pin.test.tsx`
+- [X] T117 [P] [US7] Playwright `apps/storefront/e2e/looks.spec.ts`: a look on its room page and on a pinned product's page; mouse, touch and keyboard; axe; no sideways scroll at the four widths; both languages
 
 ### Implementation for User Story 7
 
-- [ ] T118 [US7] Create the module `apps/backend/src/modules/look/` (`models/look.ts`, `models/look-pin.ts` with data-model.md `look.name` (translatable), `look.rank`, `look.hidden`, `look_pin.look_id`, `look_pin.x`, `look_pin.y`, `look_pin.rank` and prefixes `look`, `lpin`), register it, generate the migration
-- [ ] T119 [US7] Create the links in `apps/backend/src/links/`: look ↔ photo (`category_media`), look → room (`ProductCategory`), pin → product (data-model.md D14)
-- [ ] T120 [P] [US7] Add `apps/backend/src/api/admin/looks/` (routes and validators), `apps/backend/src/api/store/looks/route.ts`, and extend `apps/backend/src/api/admin/category-images/` to accept a look as owner
-- [ ] T121 [P] [US7] Implement the admin page `apps/backend/src/admin/routes/looks/page.tsx` per Adel's pick
-- [ ] T122 [US7] Read looks with the snapshot in `apps/storefront/src/lib/catalog/snapshot.ts`; implement `apps/storefront/src/components/look/Look.tsx` and `Pin.tsx`; show looks on `shop/[handle]/page.tsx` and `products/[handle]/page.tsx`; add messages; add a look to the test catalogue
+- [X] T118 [US7] Create the module `apps/backend/src/modules/look/` (`models/look.ts`, `models/look-pin.ts` with data-model.md `look.name` (translatable), `look.rank`, `look.hidden`, `look_pin.look_id`, `look_pin.x`, `look_pin.y`, `look_pin.rank` and prefixes `look`, `lpin`), register it, generate the migration
+- [X] T119 [US7] Create the links in `apps/backend/src/links/`: look ↔ photo (`category_media`), look → room (`ProductCategory`), pin → product (data-model.md D14)
+- [X] T120 [P] [US7] Add `apps/backend/src/api/admin/looks/` (routes and validators), `apps/backend/src/api/store/looks/route.ts`, and extend `apps/backend/src/api/admin/category-images/` to accept a look as owner — The pins are saved with the look (`POST /admin/looks`, `/admin/looks/:id`), not on a route of their own; the order on `/admin/look-order`
+- [X] T121 [P] [US7] Implement the admin page `apps/backend/src/admin/routes/looks/page.tsx` per Adel's pick
+- [X] T122 [US7] Read looks with the snapshot in `apps/storefront/src/lib/catalog/snapshot.ts`; implement `apps/storefront/src/components/look/Look.tsx` and `Pin.tsx`; show looks on `shop/[handle]/page.tsx` and `products/[handle]/page.tsx`; add messages; add a look to the test catalogue — With T111's picks: the page `apps/storefront/src/app/[locale]/looks/page.tsx` and the homepage banner instead of `shop/[handle]/page.tsx`
 
 **Checkpoint**: looks work end to end.
 
@@ -344,18 +344,18 @@ the shop order and "% off" (FR-010, FR-025 to FR-032, FR-040).
 
 ### Gates
 
-- [ ] T123 [US8] ⏸ Adel: samples of the "Recently viewed" row on the product page; admin-or-code for its heading; record in `docs/homepage-design.md` and `docs/content-model.md`
+- [X] T123 [US8] ⏸ Adel: samples of the "Recently viewed" row on the product page; admin-or-code for its heading; record in `docs/homepage-design.md` and `docs/content-model.md` — Done 17 Dec 2026: large cards that slide (A); heading in code
 
 ### Tests for User Story 8 ⚠️ write first
 
-- [ ] T124 [P] [US8] Unit test `apps/storefront/src/lib/recent.test.ts`: key `casamia:recent`, up to 8 ids, newest first, no duplicates, the current product left out; storage that throws → empty list and no error (research R14)
-- [ ] T125 [P] [US8] Route and component tests `apps/storefront/src/app/[locale]/recent/route.test.ts` (cards from the snapshot, unknown or hidden ids dropped, at most 8 ids accepted, `noindex`) and `apps/storefront/src/components/recent/RecentlyViewed.test.tsx` (no row with none)
-- [ ] T126 [P] [US8] Playwright `apps/storefront/e2e/recent.spec.ts`: three products then a fourth; the row shows the three, newest first; survives a reload; cleared storage empties it; no request to the backend from the browser
+- [X] T124 [P] [US8] Unit test `apps/storefront/src/lib/recent.test.ts`: key `casamia:recent`, up to 8 ids, newest first, no duplicates, the current product left out; storage that throws → empty list and no error (research R14)
+- [X] T125 [P] [US8] Route and component tests `apps/storefront/src/app/[locale]/recent/route.test.ts` (cards from the snapshot, unknown or hidden ids dropped, at most 8 ids accepted, `noindex`) and `apps/storefront/src/components/recent/RecentlyViewed.test.tsx` (no row with none) — The route is `/api/recent`, beside `/api/search`
+- [X] T126 [P] [US8] Playwright `apps/storefront/e2e/recent.spec.ts`: three products then a fourth; the row shows the three, newest first; survives a reload; cleared storage empties it; no request to the backend from the browser
 
 ### Implementation for User Story 8
 
-- [ ] T127 [P] [US8] Implement `apps/storefront/src/lib/recent.ts` and `apps/storefront/src/app/[locale]/recent/route.ts`
-- [ ] T128 [US8] Implement `apps/storefront/src/components/recent/RecentlyViewed.tsx`, add it to the product page, add its messages
+- [X] T127 [P] [US8] Implement `apps/storefront/src/lib/recent.ts` and `apps/storefront/src/app/[locale]/recent/route.ts` — `apps/storefront/src/app/api/recent/route.ts`
+- [X] T128 [US8] Implement `apps/storefront/src/components/recent/RecentlyViewed.tsx`, add it to the product page, add its messages — The sliding row is shared with the homepage's Rooms (`components/ui/Rail.tsx`)
 
 **Checkpoint**: PR 6 complete.
 

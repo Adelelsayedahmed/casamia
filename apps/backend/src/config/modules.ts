@@ -181,6 +181,8 @@ export function buildMedusaConfig(env: Env) {
       { resolve: "./src/modules/product-detail" },
       // Custom size rules and the price of a custom size (feature 002, US4).
       { resolve: "./src/modules/custom-size" },
+      // Room photos with a pin on each piece, "Shop the look" (feature 002 D14).
+      { resolve: "./src/modules/look" },
     ],
   } satisfies InputConfig;
 }

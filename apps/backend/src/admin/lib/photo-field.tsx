@@ -61,10 +61,69 @@ export function usePhotoDraft(saved: Photo | null): PhotoDraft {
   };
 }
 
-interface Props {
+interface PartProps {
   draft: PhotoDraft;
   /** Starts the field's element ids, so two fields on a page never share one. */
   idPrefix: string;
+}
+
+/** Upload, or Replace when there is a photo. */
+export function PhotoButton({ draft, idPrefix }: PartProps) {
+  return (
+    <>
+      <Button asChild variant="secondary" size="small">
+        <label htmlFor={`${idPrefix}photo`}>
+          {draft.shown === null ? "Upload photo" : "Replace photo"}
+        </label>
+      </Button>
+      <input
+        id={`${idPrefix}photo`}
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        className="sr-only"
+        onChange={draft.choose}
+      />
+    </>
+  );
+}
+
+/** The photo's description in both languages; `textLabel` is what this panel calls it. */
+export function PhotoTexts({ draft, idPrefix, textLabel }: PartProps & { textLabel: string }) {
+  return (
+    <>
+      <div className="flex flex-col gap-y-2">
+        <Label htmlFor={`${idPrefix}alt-en`} size="small" weight="plus">
+          {`${textLabel}, English`}
+        </Label>
+        <Input
+          id={`${idPrefix}alt-en`}
+          maxLength={ALT_MAX}
+          value={draft.altEn}
+          onChange={(event) => {
+            draft.setAltEn(event.target.value);
+          }}
+        />
+      </div>
+      <div className="flex flex-col gap-y-2">
+        <Label htmlFor={`${idPrefix}alt-ar`} size="small" weight="plus">
+          {`${textLabel}, Arabic`}
+        </Label>
+        <Input
+          id={`${idPrefix}alt-ar`}
+          dir="rtl"
+          lang="ar"
+          maxLength={ALT_MAX}
+          value={draft.altAr}
+          onChange={(event) => {
+            draft.setAltAr(event.target.value);
+          }}
+        />
+      </div>
+    </>
+  );
+}
+
+interface Props extends PartProps {
   /** The photo's own alt text in the admin, e.g. "The category's photo". */
   photoAlt: string;
   /** What the descriptions are called in this panel, e.g. "Alt text". */
@@ -78,65 +137,30 @@ export function PhotoField({ draft, idPrefix, photoAlt, textLabel, frame }: Prop
   return (
     <>
       {shown === null ? (
-        <div
-          className={`bg-ui-bg-subtle text-ui-fg-muted flex items-center justify-center rounded-md ${frame}`}
-        >
-          <Text size="small">No photo</Text>
-        </div>
+        <NoPhoto frame={frame} />
       ) : (
         <img src={shown} alt={photoAlt} className={`rounded-md object-cover ${frame}`} />
       )}
       <div className="flex gap-x-2">
-        <Button asChild variant="secondary" size="small">
-          <label htmlFor={`${idPrefix}photo`}>
-            {shown === null ? "Upload photo" : "Replace photo"}
-          </label>
-        </Button>
-        <input
-          id={`${idPrefix}photo`}
-          type="file"
-          accept="image/jpeg,image/png,image/webp"
-          className="sr-only"
-          onChange={draft.choose}
-        />
+        <PhotoButton draft={draft} idPrefix={idPrefix} />
         {shown !== null && (
           <Button variant="secondary" size="small" onClick={draft.remove}>
             Remove
           </Button>
         )}
       </div>
-      {shown !== null && (
-        <>
-          <div className="flex flex-col gap-y-2">
-            <Label htmlFor={`${idPrefix}alt-en`} size="small" weight="plus">
-              {`${textLabel}, English`}
-            </Label>
-            <Input
-              id={`${idPrefix}alt-en`}
-              maxLength={ALT_MAX}
-              value={draft.altEn}
-              onChange={(event) => {
-                draft.setAltEn(event.target.value);
-              }}
-            />
-          </div>
-          <div className="flex flex-col gap-y-2">
-            <Label htmlFor={`${idPrefix}alt-ar`} size="small" weight="plus">
-              {`${textLabel}, Arabic`}
-            </Label>
-            <Input
-              id={`${idPrefix}alt-ar`}
-              dir="rtl"
-              lang="ar"
-              maxLength={ALT_MAX}
-              value={draft.altAr}
-              onChange={(event) => {
-                draft.setAltAr(event.target.value);
-              }}
-            />
-          </div>
-        </>
-      )}
+      {shown !== null && <PhotoTexts draft={draft} idPrefix={idPrefix} textLabel={textLabel} />}
     </>
+  );
+}
+
+/** The place of a photo not chosen yet. */
+export function NoPhoto({ frame }: { frame: string }) {
+  return (
+    <div
+      className={`bg-ui-bg-subtle text-ui-fg-muted flex items-center justify-center rounded-md ${frame}`}
+    >
+      <Text size="small">No photo</Text>
+    </div>
   );
 }

@@ -9,6 +9,7 @@ import type { StoreCategory, StoreProduct } from "@/lib/catalog/schema";
 import {
   storeCollections,
   storeFabrics,
+  storeLooks,
   storeProducts,
   storeSofa,
   type TestProduct,
@@ -279,6 +280,7 @@ const storeLists = (products: (locale: Locale) => StoreProduct[]) => ({
   "/store/collections": (locale: Locale) => page("collections", storeCollections(locale)),
   "/store/products": (locale: Locale) => page("products", products(locale)),
   "/store/fabrics": (locale: Locale) => ({ fabrics: storeFabrics(locale) }),
+  "/store/looks": (locale: Locale) => ({ looks: storeLooks(locale) }),
   "/store/regions": () => page("regions", [{ id: "reg_egypt", currency_code: "egp" }]),
 });
 

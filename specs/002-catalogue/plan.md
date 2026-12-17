@@ -184,8 +184,9 @@ questions for its texts, and ends with the quickstart checks green.
 5. **Search and homepage** (US5, US6): the search page and header search, "Picked for you" from
    its collection, the homepage's collections, "{n} pieces" counts on homepage cards, menus and
    sub-category links (Adel, 16 Dec 2026, option B).
-6. **Shop the look and recently viewed** (US7, US8): the `look` module and Looks page, looks on
-   room and product pages, the recently viewed row.
+6. **Shop the look and recently viewed** (US7, US8): the `look` module and Looks page, the looks
+   page reached from the homepage, looks on product pages (Adel, 17 Dec 2026), the recently viewed
+   row.
 7. **Reviews** (US9): the `review` module and Reviews page, the product page list, the homepage
    section from picked reviews.
 

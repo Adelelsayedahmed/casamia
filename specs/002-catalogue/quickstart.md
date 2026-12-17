@@ -61,8 +61,9 @@ reviews.
 
 ## Phase 6: Shop the look and recently viewed
 
-1. On the Looks page, upload a photo, place 3 pins; the room page and the pinned products' pages
-   show it; each pin works by mouse, touch and keyboard.
+1. On the Looks page, upload a photo, place 3 pins, two of them on one product; the looks page,
+   reached from the homepage, and the pinned products' pages show it; each pin works by mouse,
+   touch and keyboard, and the two light up together with one card.
 2. Open three products, then a fourth: "Recently viewed" shows the three, newest first; hide one in
    the admin: it drops out within 5 minutes.
 

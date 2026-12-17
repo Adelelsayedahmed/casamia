@@ -84,7 +84,8 @@ test("picking a size and a fabric changes the price, dimensions and address", as
   await page.setViewportSize(laptop);
   await open(page, siteLocale);
   // It opens on the cheapest choice, whose price the cards show.
-  const buy = page.locator("main");
+  // The piece's own details; its look under them has prices too (FR-042).
+  const buy = page.getByRole("heading", { level: 1 }).locator("..");
   await expect(page.getByRole("radio", { name: t.small })).toBeChecked();
   await expect(page.getByRole("radio", { name: t.linen })).toBeChecked();
   await expect(buy.getByText(t.price("68,000"), { exact: true })).toBeVisible();
