@@ -19,17 +19,20 @@ export const priceCustomSizeStep = createStep(
       fields: ["id"],
       filters: { currency_code: "egp" },
     });
+    // Read as unknown first: Medusa's generated types (.medusa/types) are not there on every
+    // computer, and do not know the links.
+    const regionRecords: unknown[] = regions;
+    const [region] = regionRecords as ({ id: string } | undefined)[];
     const { data } = await query.graph({
       entity: "product",
       fields: [...PRODUCT_FIELDS, "variants.calculated_price.calculated_amount"],
       filters: { id: request.product_id },
       context: {
         variants: {
-          calculated_price: QueryContext({ region_id: regions[0]?.id, currency_code: "egp" }),
+          calculated_price: QueryContext({ region_id: region?.id, currency_code: "egp" }),
         },
       },
     });
-    // Read as unknown first: Medusa's generated types (.medusa/types) do not know the link.
     const records: unknown[] = data;
     return new StepResponse(planCustomSizePrice(request, (records as ProductRecord[])[0]));
   },
