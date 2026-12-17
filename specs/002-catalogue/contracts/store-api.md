@@ -86,9 +86,9 @@ the backend's address and key stay on the server.
 | Answer | When |
 |---|---|
 | 200 `{ "status": "priced", "amount": 81250, "currency_code": "egp", "tax_inclusive": true }` | pricing.md |
-| 200 `{ "status": "outside_limits" }` | a side outside the rule's limits |
+| 200 `{ "status": "outside_limits" }` | a side outside the rule's limits, or no standard size to price from |
 | 400 | missing side, not a whole number, unknown fields |
-| 404 | product not published, no rule, variant not the product's, no matching standard size |
+| 404 | product not published, no rule, variant not the product's |
 
 Never cached by the storefront; timeout 2.5 s → "price cannot be shown right now".
 

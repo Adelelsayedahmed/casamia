@@ -223,6 +223,39 @@ medusaIntegrationTestRunner({
       expect(await price(sofa, [280, 95, 80])).toEqual({ status: "outside_limits" });
     });
 
+    it("leaves out a size without a price, and has none for a fabric nobody has measured", async () => {
+      const sofa = await withRule("Sofa", [in_("Velvet", S220), in_("Velvet", S260)], {
+        options: [
+          { title: "Size", values: ["220 cm", "260 cm", "300 cm"] },
+          { title: "Cover", values: ["Velvet", "Wool"] },
+        ],
+      });
+      const add = async (body: Record<string, unknown>) => {
+        const { data } = await api.post<{
+          product: { variants: { id: string; title: string }[] };
+        }>(`/admin/products/${sofa.id}/variants`, { prices: [], ...body }, shop.admin);
+        return data.product.variants.find((v) => v.title === body.title)?.id;
+      };
+      await add({
+        title: "300 cm / Velvet",
+        options: { Size: "300 cm", Cover: "Velvet" },
+        length: 300,
+        width: 95,
+        height: 80,
+      });
+      const velvet = sofa.variants["220 cm / Velvet"];
+      expect(await price(sofa, [280, 95, 80], velvet)).toEqual(priced(86_154)); // 80,000 × 280 ÷ 260
+
+      const wool = await add({
+        title: "220 cm / Wool",
+        options: { Size: "220 cm", Cover: "Wool" },
+        prices: [{ currency_code: "egp", amount: 70_000 }],
+      });
+      // No price, WhatsApp instead, for this fabric only.
+      expect(await price(sofa, [240, 95, 80], wool)).toEqual({ status: "outside_limits" });
+      expect(await price(sofa, [240, 95, 80], velvet)).toEqual(priced(74_000));
+    });
+
     describe("what it refuses", () => {
       it("a product without a rule, hidden or unknown, and a choice that is not its own", async () => {
         const plain = await addSized(api, shop, "Plain sofa", [S220]);

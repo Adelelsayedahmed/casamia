@@ -8,7 +8,7 @@ import { checkProducts } from "../../lib/sized-products";
 
 /** The products of these choices, each once. */
 export const productIdsOf = (variants: { product_id?: string | null }[]): string[] => [
-  ...new Set(variants.flatMap((variant) => variant.product_id ?? [])),
+  ...new Set(variants.map((variant) => variant.product_id as string)),
 ];
 
 updateProductVariantsWorkflow.hooks.productVariantsUpdated(

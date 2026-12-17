@@ -22,7 +22,7 @@ export async function POST(
   }
   const rules = req.scope.resolve<CustomSizeModuleService>(CUSTOM_SIZE_MODULE);
   const rule = await rules.updateCustomSizeRules({ id, ...req.validatedBody });
-  res.json({ custom_size_rule: shown({ ...rule, products: current.products ?? null }) });
+  res.json({ custom_size_rule: shown({ ...rule, products: current.products }) });
 }
 
 /**

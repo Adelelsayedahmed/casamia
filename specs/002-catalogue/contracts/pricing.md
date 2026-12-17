@@ -83,5 +83,7 @@ Percentage sales use the same rounding (D13): `price × (100 − percent) ÷ 100
 
 - The product has no rule, is not published, or the chosen variant is not its own → not found.
 - A side the rule needs is missing, or a size is not a whole number → invalid request.
-- No standard size matches the chosen other options → not found (the page shows no price and
-  offers WhatsApp).
+
+A choice with no standard size to price from (a new fabric whose measurements nobody has typed
+yet) is not refused: the answer is `outside_limits`, so the page shows no price and offers WhatsApp
+for that fabric only.

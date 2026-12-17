@@ -4,7 +4,7 @@
 // shop shows is listed: hidden collections and unpublished products never reach the site.
 import { type Locale, locales } from "@/i18n/locales";
 import type { NavCategory, NavCollection } from "@/lib/catalog/navigation";
-import type { Catalogue } from "@/lib/catalog/snapshot";
+import type { CatalogueProduct } from "@/lib/catalog/snapshot";
 import { localHref, paths } from "@/lib/routes";
 
 const escape = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${String(c.charCodeAt(0))};`);
@@ -27,7 +27,7 @@ const allOf = (tree: NavCategory[]): NavCategory[] =>
 export function languageSitemap(
   siteUrl: string,
   locale: Locale,
-  shop: { tree: NavCategory[]; collections: NavCollection[]; catalogue: Catalogue },
+  shop: { tree: NavCategory[]; collections: NavCollection[]; catalogue: CatalogueProduct[] },
 ): string {
   const pages = [
     paths.home,
@@ -35,9 +35,7 @@ export function languageSitemap(
     paths.sale,
     ...allOf(shop.tree).map((category) => paths.category(category.handle)),
     ...shop.collections.map((collection) => paths.collection(collection.handle)),
-    ...(shop.catalogue === "unavailable" ? [] : shop.catalogue).map((product) =>
-      paths.product(product.handle),
-    ),
+    ...shop.catalogue.map((product) => paths.product(product.handle)),
   ];
   const at = (path: string, l: Locale) => escape(new URL(localHref(path, l), siteUrl).href);
   const entries = pages.map((path) => {

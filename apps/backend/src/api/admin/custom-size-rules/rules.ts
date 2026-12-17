@@ -4,7 +4,7 @@ import type { RuleRecord } from "../../../lib/sized-products";
 
 /** A rule with the products that use it. */
 export interface UsedRule extends RuleRecord {
-  products?: ({ id: string } | null)[] | null;
+  products: { id: string }[];
 }
 
 /** A rule as the back office shows it (contracts/admin-api.md). */
@@ -19,12 +19,11 @@ export const shown = ({ products, ...rule }: UsedRule) => ({
   length_max_cm: rule.length_max_cm,
   height_min_cm: rule.height_min_cm,
   height_max_cm: rule.height_max_cm,
-  product_count: productIds({ ...rule, products }).length,
+  product_count: products.length,
 });
 
 /** The ids of the products that use a rule. A deleted product leaves nothing behind. */
-export const productIds = (rule: UsedRule): string[] =>
-  (rule.products ?? []).flatMap((product) => product?.id ?? []);
+export const productIds = (rule: UsedRule): string[] => rule.products.map(({ id }) => id);
 
 async function query(container: MedusaContainer, filters: { id?: string }): Promise<UsedRule[]> {
   const { data } = await container.resolve(ContainerRegistrationKeys.QUERY).graph({

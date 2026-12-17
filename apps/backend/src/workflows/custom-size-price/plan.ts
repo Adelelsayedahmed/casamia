@@ -36,8 +36,9 @@ const notFound = (message: string) => new MedusaError(MedusaError.Types.NOT_FOUN
  * The price of a custom size (contracts/pricing.md): the product's rule applied to its standard
  * sizes with the same other choices (fabric, firmness) as the shopper's, at their current prices,
  * the sale's included. A standard size without a price or without a side the rule needs is left
- * out. Refuses (404) a product that is not in the shop or has no rule, a choice that is not its
- * own, and one with no standard size to price from; and (400) a missing height.
+ * out; with none left (a new fabric nobody has measured yet) there is no price, as beyond the
+ * limits. Refuses (404) a product that is not in the shop or has no rule and a choice that is not
+ * its own, and (400) a missing height.
  */
 export function planCustomSizePrice(
   request: CustomSizeRequest,
@@ -68,9 +69,7 @@ export function planCustomSizePrice(
       choice.priceEgp !== null && sidesOf(rule.measure).every((side) => (choice[side] ?? 0) > 0),
   );
   const usable = standardSizes({ ...sized, choices }, chosen, rule.measure);
-  if (usable.length === 0) {
-    throw notFound(`Variant with id: ${request.variant_id} has no size to price from`);
-  }
+  if (usable.length === 0) return { status: "outside_limits" };
   return priceCustomSize(rule, usable, {
     lengthCm: request.length_cm,
     widthCm: request.width_cm,
