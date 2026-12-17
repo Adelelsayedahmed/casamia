@@ -2,7 +2,12 @@ import { desktopFrom, expect, seriousA11yIssues, test, widths } from "./fixtures
 
 // T067, SC-002, SC-004: every width works in both languages, with no serious accessibility issue.
 for (const width of widths) {
-  for (const path of ["", "/coming-soon", "/products/nile-sofa"]) {
+  for (const path of [
+    "",
+    "/coming-soon",
+    "/products/nile-sofa",
+    "/products/sahel-outdoor-sofa?l=242&w=100&h=85",
+  ]) {
     test(`${path || "/"} at ${String(width)} px`, async ({ page, siteLocale }) => {
       await page.setViewportSize({ width, height: 900 });
       await page.goto(`/${siteLocale}${path}`);

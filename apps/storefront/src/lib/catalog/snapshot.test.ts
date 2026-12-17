@@ -229,7 +229,9 @@ describe("createCatalogueReader", () => {
     expect(list?.url.searchParams.get("order")).toBe("id");
     expect(list?.headers.get("x-publishable-api-key")).toBe("pk_test");
     expect(list?.headers.get("x-medusa-locale")).toBe("ar-EG");
-    expect(PRODUCT_FIELDS).not.toContain("custom_size_rule");
+    // The limits a customer sets a size within; the rule's name is for the back office only.
+    expect(PRODUCT_FIELDS).toContain("custom_size_rule.length_max_cm");
+    expect(PRODUCT_FIELDS).not.toContain("custom_size_rule.name");
   });
 
   it("builds each product as the pages use it", async () => {
@@ -306,6 +308,7 @@ describe("createCatalogueReader", () => {
       ],
       leadTimeWeeks: 6,
       deliveryClass: "team",
+      sizeRule: null,
     });
   });
 
@@ -338,7 +341,34 @@ describe("createCatalogueReader", () => {
         ],
         leadTimeWeeks: null,
         deliveryClass: "team",
+        sizeRule: null,
       }),
+    ]);
+  });
+
+  it("gives a product the limits of its custom size rule (US4)", async () => {
+    const area = {
+      measure: "area",
+      length_min_cm: 70,
+      length_max_cm: 300,
+      width_min_cm: 60,
+      width_max_cm: 200,
+      height_min_cm: null,
+      height_max_cm: null,
+    };
+    const volume = { ...area, measure: "volume", height_min_cm: 65, height_max_cm: 100 };
+    fetchMock.mockImplementation(
+      backendWith([
+        storeProduct("mattress", { custom_size_rule: area }),
+        storeProduct("sofa", { custom_size_rule: volume }),
+        storeProduct("lamp", { custom_size_rule: null }),
+      ]),
+    );
+    const sides = { lengthCm: { min: 70, max: 300 }, widthCm: { min: 60, max: 200 } };
+    expect((await products()).map((p) => p.sizeRule)).toEqual([
+      { ...sides, heightCm: null },
+      { ...sides, heightCm: { min: 65, max: 100 } },
+      null,
     ]);
   });
 

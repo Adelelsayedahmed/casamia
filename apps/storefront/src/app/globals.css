@@ -49,6 +49,53 @@
   }
 }
 
+/* A size slider (the product page's custom sizes): a thin line, ink up to the round handle. The
+   part before the handle is drawn from the side the language starts on; --filled is how much. */
+.size-slider {
+  --track: linear-gradient(
+    to right,
+    var(--color-ink) var(--filled),
+    var(--color-line) var(--filled)
+  );
+  display: block;
+  width: 100%;
+  height: 44px;
+  margin-block: -4px -8px;
+  appearance: none;
+  background: none;
+  cursor: pointer;
+}
+[dir="rtl"] .size-slider {
+  --track: linear-gradient(
+    to left,
+    var(--color-ink) var(--filled),
+    var(--color-line) var(--filled)
+  );
+}
+.size-slider::-webkit-slider-runnable-track {
+  height: 2px;
+  background: var(--track);
+}
+.size-slider::-moz-range-track {
+  height: 2px;
+  background: var(--track);
+}
+.size-slider::-webkit-slider-thumb {
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  margin-top: -9px;
+  border-radius: 50%;
+  background: var(--color-ink);
+}
+.size-slider::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--color-ink);
+}
+
 /* The second screen of the phone menu and the desktop menu panel slide in from the reading
    direction's end. */
 @keyframes menu-in {

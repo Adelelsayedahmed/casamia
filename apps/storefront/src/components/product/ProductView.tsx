@@ -3,21 +3,44 @@
 // them on computers (under them on phones) the details: the category path, the name, the material
 // line, the price, the pickers, "Order fabric samples", "Add to bag", then Dimensions, Making and
 // Delivery, and last the description and care. The page address alone keeps the choice, as `v`: a
-// pick changes it at once, and a shared link or a step back opens the same choice.
+// pick changes it at once, and a shared link or a step back opens the same choice. On a product
+// with a size rule (US4) the address also keeps a custom size, as `l`, `w` and `h`, written once a
+// slider rests; its price comes from the backend.
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { Link } from "@/components/ui/Link";
-import { choose, chosen, dimensions, making, photosOf } from "@/lib/catalog/choice";
+import {
+  type Choice,
+  choose,
+  chosen,
+  dimensions,
+  making,
+  photosOf,
+  pickers,
+  sizeOption,
+  valueOf,
+} from "@/lib/catalog/choice";
+import {
+  type CustomSize as Size,
+  queryFor,
+  sidesOf,
+  sizeFrom,
+  type SizeRule,
+  startFrom,
+} from "@/lib/catalog/custom-size";
 import type { Fabric } from "@/lib/catalog/fabrics";
 import type { CatalogueProduct } from "@/lib/catalog/snapshot";
-import { AddToBag } from "./AddToBag";
+import { whatsAppHref } from "@/lib/whatsapp";
+import { AddToBag, AskOnWhatsApp } from "./AddToBag";
+import { CustomSize } from "./CustomSize";
 import { Delivery } from "./Delivery";
-import { Dimensions } from "./Dimensions";
+import { Dimensions, sizeText } from "./Dimensions";
 import { Gallery } from "./Gallery";
-import { Options } from "./Options";
-import { PriceBlock } from "./PriceBlock";
+import { ONE_SIZE, Options } from "./Options";
+import { CustomPrice, PriceBlock } from "./PriceBlock";
 import { SwatchLink } from "./SwatchLink";
+import { useCustomPrice } from "./useCustomPrice";
 
 interface Props {
   product: CatalogueProduct;
@@ -26,6 +49,46 @@ interface Props {
   path: { name: string; href: string }[];
   /** Whether "Order fabric samples" shows: fabrics are offered and the swatches are published. */
   swatches: boolean;
+  /** The shop's WhatsApp number (digits), or "" for none. */
+  whatsApp: string;
+}
+
+/** How long after the last move of a slider the address takes the size. */
+export const REST_MS = 300;
+
+/**
+ * The custom size on screen: the address's, or the one a slider is being moved to, which the
+ * address takes once the slider rests. Browsers limit how often an address may change.
+ */
+function useCustomSize(rule: SizeRule | null, choiceId: string) {
+  const query = useSearchParams();
+  const address = sizeFrom(rule, query);
+  const written = queryFor("", address);
+  const [size, setSize] = useState(address);
+  /** The address as last seen, and as this page last wrote it. */
+  const [seen, setSeen] = useState(written);
+  const [own, setOwn] = useState(written);
+  if (written !== seen) {
+    setSeen(written);
+    // A step back or forward; what this page wrote itself is already on screen.
+    if (written !== own) setSize(address);
+  }
+  const go = (nextChoice: string, nextSize: Size | null) => {
+    setSize(nextSize);
+    setOwn(queryFor("", nextSize));
+    window.history.replaceState(null, "", queryFor(nextChoice, nextSize));
+  };
+  const moving = queryFor("", size) !== own;
+  useEffect(() => {
+    if (!moving) return;
+    const timer = setTimeout(() => {
+      go(choiceId, size);
+    }, REST_MS);
+    return () => {
+      clearTimeout(timer);
+    };
+  });
+  return { size, setSize, go };
 }
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
@@ -37,15 +100,54 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-export function ProductView({ product, fabrics, path, swatches }: Props) {
+export function ProductView({ product, fabrics, path, swatches, whatsApp }: Props) {
   const t = useTranslations("product");
   const current = chosen(product, useSearchParams().get("v"));
-  const size = dimensions(current);
-  const made = making(product, current);
+  const { size: set, setSize, go } = useCustomSize(product.sizeRule, current.id);
+  const { price: asked, gone, tryAgain } = useCustomPrice(product.id, current.id, set);
+  const rule = gone ? null : product.sizeRule;
+  const custom = rule === null ? null : set;
+  // At the standard size it starts from, a custom size costs the same (contracts/pricing.md rule
+  // 5), so the price stays in place while it is asked for.
+  const atStandard =
+    custom !== null &&
+    rule !== null &&
+    sidesOf(rule).every((side) => custom[side] === current[side]);
+  const price =
+    asked.status === "asking" && atStandard ? { ...asked, last: current.priceEgp } : asked;
+
+  const standard = dimensions(current);
+  const sides = custom === null || rule === null ? [] : sidesOf(rule).map((side) => custom[side]);
+  const customText = sizeText(sides.map(Number));
+  // The height of a custom mattress is the mattress's own.
+  const measured =
+    custom === null
+      ? standard
+      : [custom.lengthCm, custom.widthCm, custom.heightCm ?? current.heightCm].filter(
+          (side) => side !== null,
+        );
+  // A custom size is always made to order.
+  const made = making(product, custom === null ? current : { ...current, readyToShip: false });
+  const fabric = pickers(product).find((option) => option.shared);
+  const fabricName = fabric?.values.find(({ id }) => id === valueOf(current, fabric))?.value;
+  const ask =
+    custom === null || whatsApp === ""
+      ? null
+      : whatsAppHref(
+          whatsApp,
+          t("whatsAppText", {
+            name: product.name,
+            size: customText,
+            fabric: fabricName ?? "none",
+          }),
+        );
+
+  const beyond = custom !== null && price.status === "outside_limits";
 
   const pick = (optionId: string, valueId: string) => {
-    const { id } = choose(product, current, optionId, valueId);
-    window.history.replaceState(null, "", `?v=${encodeURIComponent(id)}`);
+    const next: Choice = choose(product, current, optionId, valueId);
+    // Another fabric or firmness keeps the custom size; a standard size replaces it.
+    go(next.id, optionId === (sizeOption(product)?.id ?? ONE_SIZE) ? null : custom);
   };
 
   return (
@@ -74,14 +176,40 @@ export function ProductView({ product, fabrics, path, swatches }: Props) {
         {product.materialLine !== null && (
           <p className="mt-2.5 text-[15px] text-mute">{product.materialLine}</p>
         )}
-        <PriceBlock choice={current} />
-        <Options product={product} current={current} fabrics={fabrics} onPick={pick} />
+        {custom === null ? (
+          <PriceBlock choice={current} />
+        ) : (
+          <CustomPrice price={price} tryAgain={tryAgain} />
+        )}
+        <Options
+          product={product}
+          current={current}
+          fabrics={fabrics}
+          onPick={pick}
+          {...(rule !== null && {
+            custom: {
+              size: custom && t("cm", { size: customText }),
+              open: () => {
+                go(current.id, startFrom(rule, current));
+              },
+              controls: custom && (
+                <CustomSize
+                  rule={rule}
+                  size={custom}
+                  onChange={setSize}
+                  // Beyond the limits the button below offers it already.
+                  whatsApp={beyond ? null : ask}
+                />
+              ),
+            },
+          })}
+        />
         {swatches && <SwatchLink />}
-        <AddToBag />
+        {beyond && ask !== null ? <AskOnWhatsApp href={ask} /> : <AddToBag />}
         <dl className="mt-[30px] border-t border-line text-sm">
-          {size !== null && (
+          {measured !== null && (
             <Row label={t("dimensions")}>
-              <Dimensions size={size} />
+              <Dimensions size={measured} />
             </Row>
           )}
           {made !== null && (

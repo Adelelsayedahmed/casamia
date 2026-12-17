@@ -92,9 +92,7 @@ test("picking a size and a fabric changes the price, dimensions and address", as
   await pick(page, t.large);
   await expect(page.getByRole("radio", { name: t.large })).toBeChecked();
   await expect(buy.getByText(t.price("80,000"), { exact: true })).toBeVisible();
-  await expect(dimensions(page, siteLocale)).toHaveText(
-    new RegExp(`^\\u2066260 × 95 × 80\\u2069 ${t.cm}$`),
-  );
+  await expect(dimensions(page, siteLocale)).toHaveText(`260 × 95 × 80 ${t.cm}`);
   const size = choiceIn(page);
   expect(size).not.toBeNull();
 

@@ -53,6 +53,7 @@ const PRODUCT_FIELDS = [
   "*images,*categories,*tags,*options,*options.values",
   "*variants,*variants.options,+variants.inventory_quantity,*variants.calculated_price",
   "product_detail.lead_time_weeks,product_detail.delivery_class,product_detail.care_notes",
+  "custom_size_rule.measure",
 ].join(",");
 
 interface StoreCollection {
@@ -67,6 +68,7 @@ const COLLECTION_FIELDS =
   "id,handle,title,metadata,category_image.url,category_image.alt_en,category_image.alt_ar";
 
 interface StoreProduct {
+  custom_size_rule?: { measure: string } | null;
   handle: string;
   collection_id: string | null;
   metadata: Record<string, unknown> | null;
@@ -227,6 +229,8 @@ medusaIntegrationTestRunner({
             care_notes: p.care.en,
           });
           expect(inArabic.product_detail.care_notes).toBe(p.care.ar);
+          const measures = { Sofa: "volume", Mattress: "area" };
+          expect(inEnglish.custom_size_rule?.measure).toBe(p.rule && measures[p.rule]);
           expect(inEnglish.categories.map((c) => c.handle)).toEqual(
             p.category === null ? [] : [p.category],
           );

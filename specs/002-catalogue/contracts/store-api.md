@@ -22,8 +22,7 @@ variants.id,variants.title,variants.length,variants.width,variants.height,
 variants.manage_inventory,+variants.inventory_quantity,variants.options.id,*variants.images,
 *variants.calculated_price,
 product_detail.lead_time_weeks,product_detail.delivery_class,product_detail.care_notes,
-custom_size_rule.id,custom_size_rule.measure,custom_size_rule.price_method,
-custom_size_rule.*_min_cm,custom_size_rule.*_max_cm
+custom_size_rule.measure,custom_size_rule.*_min_cm,custom_size_rule.*_max_cm
 ```
 
 The Store API returns only published products in the key's sales channel. Each product is checked
@@ -79,7 +78,10 @@ then title). `metadata.home_section === "picked_for_you"` marks Picked for you (
 ```
 
 `variant_id` is the shopper's standard choice; its other option values (fabric, firmness) pick
-the standard sizes (pricing.md rule 8). Sizes the rule does not use are left out.
+the standard sizes (pricing.md rule 8). A height sent for a rule by area is not used.
+
+The shopper's browser asks the storefront (`POST /api/custom-size-prices`), which asks this route:
+the backend's address and key stay on the server.
 
 | Answer | When |
 |---|---|

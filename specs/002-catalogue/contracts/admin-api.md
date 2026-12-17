@@ -11,7 +11,7 @@ Every route validates its body with zod and answers 400 with a plain message.
 | `POST /admin/products`, `/admin/products/:id`, `/admin/products/:id/variants*`, `/admin/products/batch` | every `egp` amount is a whole number (R5) | 400 "Prices are whole pounds" |
 | `POST /admin/price-lists`, `/admin/price-lists/:id*` | same | same |
 | `POST /admin/products/:id` with `status: "published"` | at least one photo, English name, a price on every variant (FR-005) | 400 naming what is missing |
-| `POST /admin/products/:id/variants*` changing sizes of a product with a rule | the rule's sides still present, no size clash (data-model validation) | 400 naming the sizes |
+| any save of variants (sizes or prices) of a product with a rule, in a hook of Medusa's own workflows, so bulk edits and imports are covered | the rule's sides still present, one measurement per size, no size clash (data-model validation); a new variant with no sizes typed yet is let through, as Medusa's form has none, and is left out of custom prices | 400 naming the sizes, and nothing saved |
 
 Variant sizes are kept as typed, fractions included (no check). A subscriber on
 `product-variant.created` sets `allow_backorder: true` on each new variant; the owner may untick it
@@ -23,7 +23,7 @@ Variant sizes are kept as typed, fractions included (no check). A subscriber on
 |---|---|---|
 | `GET /admin/custom-size-rules` | rules with `product_count` | page "Custom size rules" |
 | `POST /admin/custom-size-rules` | name, measure, price method, min/max per side | min ≤ max; height only for volume |
-| `POST /admin/custom-size-rules/:id` | same fields | products follow at once |
+| `POST /admin/custom-size-rules/:id` | same fields | products follow at once; 400 when the rule starts to measure a side one of its products lacks |
 | `DELETE /admin/custom-size-rules/:id` | 409 "Used by N products" when in use | |
 | `POST /admin/products/:id/custom-size-rule` | `{ rule_id: string \| null }` | 400 naming sizes that lack a side or clash |
 | `POST /admin/products/:id/detail` | `lead_time_weeks`, `delivery_class`, `care_notes` → the record written | D7 panel "Casamia details"; it reads them with Medusa's own `GET /admin/products/:id?fields=product_detail.*` (code review of 16 Dec 2026) |

@@ -2,12 +2,15 @@
 // (contracts/store-api.md, contracts/admin-api.md, data-model.md D2, D7, D8, D9, D11, D12, D13).
 import { allowFields, defineMiddlewares, validateAndTransformBody } from "@medusajs/framework/http";
 import { SetCategoryImage } from "./admin/category-images/validators";
+import { SetCustomSizeRule } from "./admin/custom-size-rules/validators";
 import { SetPercentOff } from "./admin/price-lists/[id]/percent-off/validators";
+import { PickCustomSizeRule } from "./admin/products/[id]/custom-size-rule/validators";
 import { SetProductDetail } from "./admin/products/[id]/detail/validators";
 import { SetImageTexts } from "./admin/products/[id]/image-texts/validators";
 import { SetShopOrder } from "./admin/shop-order/validators";
 import { publishExisting, publishNew } from "./checks/publish";
 import { wholePounds } from "./checks/whole-pounds";
+import { AskCustomSizePrice } from "./store/custom-size-prices/validators";
 
 export default defineMiddlewares({
   routes: [
@@ -28,15 +31,43 @@ export default defineMiddlewares({
       ],
     },
     {
-      // A product's Casamia details (D7), read by the catalogue snapshot.
+      // A product's Casamia details (D7) and the sides and limits of its custom size rule, read
+      // by the catalogue snapshot. The rule's name is for the back office only.
       matcher: "/store/products",
       middlewares: [
         allowFields(
           "product_detail.lead_time_weeks",
           "product_detail.delivery_class",
           "product_detail.care_notes",
+          "custom_size_rule.measure",
+          "custom_size_rule.width_min_cm",
+          "custom_size_rule.width_max_cm",
+          "custom_size_rule.length_min_cm",
+          "custom_size_rule.length_max_cm",
+          "custom_size_rule.height_min_cm",
+          "custom_size_rule.height_max_cm",
         ),
       ],
+    },
+    {
+      matcher: "/store/custom-size-prices",
+      methods: ["POST"],
+      middlewares: [validateAndTransformBody(AskCustomSizePrice)],
+    },
+    {
+      matcher: "/admin/custom-size-rules",
+      methods: ["POST"],
+      middlewares: [validateAndTransformBody(SetCustomSizeRule)],
+    },
+    {
+      matcher: "/admin/custom-size-rules/:id",
+      methods: ["POST"],
+      middlewares: [validateAndTransformBody(SetCustomSizeRule)],
+    },
+    {
+      matcher: "/admin/products/:id/custom-size-rule",
+      methods: ["POST"],
+      middlewares: [validateAndTransformBody(PickCustomSizeRule)],
     },
     {
       matcher: "/admin/category-images",

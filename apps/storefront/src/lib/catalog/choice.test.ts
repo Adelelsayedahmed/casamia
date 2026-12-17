@@ -7,8 +7,10 @@ import {
   offered,
   photosOf,
   pickers,
+  sizeOption,
   valueOf,
 } from "./choice.ts";
+import type { SizeRule } from "./custom-size.ts";
 import type { CatalogueProduct } from "./snapshot.ts";
 
 // T059, FR-034, FR-035: the choice a product page shows, and what the shopper can pick.
@@ -76,6 +78,7 @@ const sofa: CatalogueProduct = {
   ],
   leadTimeWeeks: 6,
   deliveryClass: "team",
+  sizeRule: null,
 };
 const at = (id: string) => sofa.variants.find((c) => c.id === id) as Choice;
 
@@ -184,5 +187,84 @@ describe("what the chosen one is like", () => {
     expect(photosOf(sofa, at("220-velvet")).map((p) => p.alt)).toEqual(["Front", "Room"]);
     const onlyLinen = { ...sofa, photos: [sofa.photos[1] as CatalogueProduct["photos"][number]] };
     expect(photosOf(onlyLinen, at("220-velvet")).map((p) => p.alt)).toEqual(["In linen"]);
+  });
+});
+
+// US4: the option that holds the sizes is told by the sizes, never by a name the owner may change
+// or translate.
+describe("the option that holds the sizes", () => {
+  const option = (id: string, values: string[], shared = false) => ({
+    id,
+    title: id,
+    shared,
+    values: values.map((value, rank) => ({ id: value, value, rank })),
+  });
+  const firmness = option("firmness", ["soft", "firm"]);
+  const sizes = option("sizes", ["160", "180"]);
+  const bed = (values: string[], lengthCm: number, widthCm: number, heightCm: number) =>
+    choice(values.join("-"), values, 1000, { lengthCm, widthCm, heightCm });
+  const product = (change: Partial<CatalogueProduct>): CatalogueProduct => ({ ...sofa, ...change });
+  const rule: SizeRule = {
+    lengthCm: { min: 70, max: 300 },
+    widthCm: { min: 70, max: 300 },
+    heightCm: null,
+  };
+
+  it("is the product's only option of its own, and none with fabrics only", () => {
+    expect(sizeOption(sofa)?.id).toBe("opt_size");
+    expect(sizeOption(product({ options: [fabric] }))).toBeUndefined();
+  });
+
+  it("is the one with a size for each value, in any order of the options", () => {
+    const beds = [
+      bed(["160", "soft"], 200, 160, 25),
+      bed(["180", "soft"], 200, 180, 25),
+      bed(["160", "firm"], 200, 160, 25),
+    ];
+    for (const options of [
+      [firmness, sizes],
+      [sizes, firmness],
+    ]) {
+      const mattress = product({ options, variants: beds });
+      expect(sizeOption(mattress)?.id).toBe("sizes");
+      expect(pickers(mattress).map((o) => o.id)).toEqual(["sizes", "firmness"]);
+    }
+  });
+
+  it("is not hidden by a new choice without measurements yet", () => {
+    const unmeasured = {
+      ...bed(["180", "firm"], 0, 0, 0),
+      lengthCm: null,
+      widthCm: null,
+      heightCm: null,
+    };
+    const beds = [bed(["160", "soft"], 200, 160, 25), bed(["180", "soft"], 200, 180, 25)];
+    const mattress = product({ options: [firmness, sizes], variants: [...beds, unmeasured] });
+    expect(sizeOption(mattress)?.id).toBe("sizes");
+    expect(sizeOption({ ...mattress, variants: [unmeasured] })).toBeUndefined();
+  });
+
+  it("looks only at the sides the product's rule uses: a firmer mattress may be thicker", () => {
+    const beds = [
+      bed(["160", "soft"], 200, 160, 25),
+      bed(["180", "soft"], 200, 180, 25),
+      bed(["160", "firm"], 200, 160, 28),
+      bed(["180", "firm"], 200, 180, 28),
+    ];
+    const mattress = product({ options: [firmness, sizes], variants: beds });
+    expect(sizeOption(mattress)).toBeUndefined();
+    expect(sizeOption({ ...mattress, sizeRule: rule })?.id).toBe("sizes");
+  });
+
+  it("is offered with one size too on a product that takes custom sizes", () => {
+    const one = product({
+      options: [firmness, option("sizes", ["160"])],
+      variants: [bed(["160", "soft"], 200, 160, 25), bed(["160", "firm"], 200, 160, 25)],
+    });
+    expect(pickers(one).map((o) => o.id)).toEqual(["firmness"]);
+    expect(pickers({ ...one, sizeRule: rule }).map((o) => [o.id, o.values.length])).toEqual([
+      ["sizes", 1],
+      ["firmness", 2],
+    ]);
   });
 });

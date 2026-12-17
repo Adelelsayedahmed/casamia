@@ -127,7 +127,10 @@ homepage". Customers write them from a delivered order in feature 003.
   allowed and never rounded (Adel, 16 Dec 2026). A product can take a custom size
   rule only when every variant has the sides the rule needs (FR-014).
 - `lead_time_weeks` 0–52 (D7). `delivery_class` one of the two values.
-- A rule's minimum is at most its maximum on every side; height is empty for area rules.
+- A rule's minimum is at most its maximum on every side; height is empty for area rules. Limits are
+  whole cm from 1 to 1000.
+- A variant added to a product that already has a rule starts without sizes (Medusa's form has
+  none); it is left out of custom prices until they are typed.
 - Two standard sizes of a product with the same size (volume or area) and the same other options
   but different prices: the rule cannot be picked, and the back office names the two sizes (the
   pricing would otherwise have to guess which price counts).

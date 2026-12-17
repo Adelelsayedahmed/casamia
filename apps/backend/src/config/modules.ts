@@ -179,6 +179,8 @@ export function buildMedusaConfig(env: Env) {
       { resolve: "./src/modules/category-media" },
       // A product's lead time, delivery class and care notes (feature 002 D7).
       { resolve: "./src/modules/product-detail" },
+      // Custom size rules and the price of a custom size (feature 002, US4).
+      { resolve: "./src/modules/custom-size" },
     ],
   } satisfies InputConfig;
 }

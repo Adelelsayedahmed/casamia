@@ -345,6 +345,27 @@ Samples: https://claude.ai/artifact/JpacXLCJU4wpnxihAE7Fjx (feature 002, task T0
   keeps the size and fabric picked, and a fabric's own photos come first once it is picked.
 - **A product with one choice** shows no size or fabric boxes.
 
+### Custom sizes (Adel, 17 Dec 2026, from design samples)
+
+Samples: https://claude.ai/artifact/LR9JMcp4UFfoCZZqusUg4E and
+https://claude.ai/artifact/J5y1J5i9m2CmDEki8LFW6D (feature 002, task T072). Adel picked:
+
+- **Sofas: sliders with a drawing (C).** "Custom size" is the last box in the sizes row. Picking it
+  opens a thin line drawing of a sofa with its length, depth and height marked (the side being
+  changed is darker), and under it one slider per side: the side's name and its size above the
+  line, the smallest and biggest size under its ends. They start from the size the shopper was on.
+  The price at the top, the size beside "Size" and the Dimensions row follow.
+- **Mattresses: the two sliders picked on 15 Dec 2026**, width and length, opened the same way,
+  without a drawing.
+- **Beyond the limits: the line appears at the end of a slider (A).** Under a slider at its smallest
+  or biggest size: "Need a bigger or smaller size? Ask us on WhatsApp". For a size outside the
+  limits (an old shared link), "We'll price this size for you" takes the price's place and "Ask on
+  WhatsApp" the place of "Add to bag"; WhatsApp opens with the product and size written.
+- **While a slider moves** the price is lighter and follows about four times a second; it is full
+  ink once it is the price of the size on screen.
+- **In Arabic, sizes read right to left**, as the size names typed in the back office do: 120 × 200
+  has 120 first, at the right. This also changed the Dimensions row.
+
 ## Booking drawer
 
 Opens from the right on any "Book a free consultation" link. Title "Book a free consultation",

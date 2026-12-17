@@ -6,6 +6,7 @@ import Medusa from "@medusajs/js-sdk";
 import { cache } from "react";
 import type { Locale } from "@/i18n/locales";
 import { readEnv } from "@/lib/env";
+import type { SizeRule } from "./custom-size";
 import { type CatalogSettings, medusaLocales } from "./navigation";
 import { readAllPages, timed } from "./pages";
 import { createSavedCopy } from "./saved-copy";
@@ -58,13 +59,15 @@ export interface CatalogueProduct {
   leadTimeWeeks: number | null;
   /** "parcel" by courier; "team" delivered and installed by Casamia's team (data-model.md D7). */
   deliveryClass: "parcel" | "team";
+  /** The sizes a customer can set (US4); null sells the standard sizes only. */
+  sizeRule: SizeRule | null;
 }
 
 /** The whole catalogue in one language, or "unavailable" when it has never been read. */
 export type Catalogue = CatalogueProduct[] | "unavailable";
 
 /**
- * The fields of contracts/store-api.md; the custom size fields come with US4. The choices
+ * The fields of contracts/store-api.md. The choices
  * (variants), most of the answer, come with only the fields the site uses (code review of
  * 16 Dec 2026: 40% less per choice). The smaller parts come whole: the backend leaves out some
  * of their fields when they are named one by one (the tags' kind, the categories).
@@ -76,6 +79,9 @@ export const PRODUCT_FIELDS = [
   "variants.manage_inventory,+variants.inventory_quantity,variants.options.id,*variants.images",
   "*variants.calculated_price",
   "product_detail.lead_time_weeks,product_detail.delivery_class,product_detail.care_notes",
+  "custom_size_rule.measure,custom_size_rule.length_min_cm,custom_size_rule.length_max_cm",
+  "custom_size_rule.width_min_cm,custom_size_rule.width_max_cm",
+  "custom_size_rule.height_min_cm,custom_size_rule.height_max_cm",
 ].join(",");
 
 /** The most products one answer holds; the site asks for the next page until it has them all. */
@@ -211,6 +217,18 @@ export function toCatalogueProduct(product: StoreProduct, locale: Locale): Catal
     variants,
     leadTimeWeeks: detail?.lead_time_weeks ?? null,
     deliveryClass: detail?.delivery_class ?? "team",
+    sizeRule: toSizeRule(product.custom_size_rule),
+  };
+}
+
+/** The rule as the product page uses it. */
+function toSizeRule(rule: StoreProduct["custom_size_rule"]): SizeRule | null {
+  if (!rule) return null;
+  return {
+    lengthCm: { min: rule.length_min_cm, max: rule.length_max_cm },
+    widthCm: { min: rule.width_min_cm, max: rule.width_max_cm },
+    heightCm:
+      rule.measure === "volume" ? { min: rule.height_min_cm, max: rule.height_max_cm } : null,
   };
 }
 

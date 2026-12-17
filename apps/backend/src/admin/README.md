@@ -28,6 +28,27 @@ Panel designs Adel picked from samples on 16 Dec 2026
 - Every new choice (variant) is ticked "Allow backorder", so it can be ordered while out of stock
   (made to order). Untick it for a one-off piece that cannot be made again.
 
+### Custom sizes
+
+Designs Adel picked from samples on 17 Dec 2026 (task T073,
+https://claude.ai/artifact/1cA5eAsfqucM7mJUJUpa36): the rules are a list with a side panel to edit
+(A), and each product picks its rule in a panel under "Casamia details".
+
+- **Custom size rules** (a page of its own in the menu): each rule has a name only you see, what
+  the customer sets (length, width and height for sofas; width and length for mattresses), how the
+  price is worked out, and the smallest and biggest size of each side in whole cm. A sofa's width is
+  its depth, front to back. A change applies at once to every product that uses the rule. A rule
+  in use cannot be deleted; the list says how many products use it.
+- **Custom size rule** (on a product's page): pick a rule, or None to sell the standard sizes only.
+  Every size of the product needs its length, width and (for sofas) height first: open each size
+  under Variants and type them in Attributes. If one is missing, nothing is saved and the panel
+  names the sizes. It also refuses two sizes that measure the same but have different prices, and
+  one size typed with different measurements in two fabrics.
+- **Adding a size later**: Medusa's form for a new variant has no measurements. Add it, then open it
+  and type them. Until then custom prices do not count it, and the panel names it.
+- The price of a custom size follows this product's own sizes, in the same fabric, and the sale's
+  prices while a sale is on.
+
 ### Fabrics (D9)
 
 Fabrics are one shared product option, "Fabric", in Settings → Product options. The seed adds it

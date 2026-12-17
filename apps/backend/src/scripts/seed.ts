@@ -3,7 +3,8 @@
 // ISO code) and adds only what is missing. The starting categories, delivery zones and Arabic
 // names are set up on a new database only (T216, `seed-note.ts`); every run makes sure the
 // store, its channel and key, the Egypt region, the Workshop and the owner's login exist. VAT and
-// the shared option "Fabric" are added when the store has none (feature 002, research R6, D9).
+// the shared option "Fabric" are added when the store has none (feature 002, research R6, D9), and
+// the starting custom size rules when it has never had one.
 import type { ExecArgs, Logger, MedusaContainer } from "@medusajs/framework/types";
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils";
 import { ensureCategories } from "../workflows/seed/ensure-categories";
@@ -13,6 +14,7 @@ import { ensureOwner, type OwnerCredentials } from "../workflows/seed/ensure-own
 import { ensurePublishableKey } from "../workflows/seed/ensure-publishable-key";
 import { ensureRegion } from "../workflows/seed/ensure-region";
 import { ensureSalesChannel } from "../workflows/seed/ensure-sales-channel";
+import { ensureSizeRules } from "../workflows/seed/ensure-size-rules";
 import { ensureStockLocation } from "../workflows/seed/ensure-stock-location";
 import { ensureStore } from "../workflows/seed/ensure-store";
 import { ensureTaxRegion } from "../workflows/seed/ensure-tax-region";
@@ -74,6 +76,8 @@ export async function runSeed(
   await ensureTaxRegion(container, report, regionId);
   // The fabric library, also for a store seeded before feature 002 (ensure-fabric-option.ts).
   await ensureFabricOption(container, report);
+  // The Sofa and Mattress rules, once per database (ensure-size-rules.ts).
+  await ensureSizeRules(container, report);
   await ensureOwner(container, report, owner);
 
   if (report.created.length === 0) {

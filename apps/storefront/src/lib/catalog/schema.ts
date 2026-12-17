@@ -57,6 +57,10 @@ const metadata = z.record(z.string(), z.unknown()).nullish();
 /** A size in cm, fractions kept as the owner typed them (data-model.md validation rules). */
 const size = z.number().positive().nullish();
 
+/** A limit of a custom size, in whole cm. */
+const cm = z.number().int().positive();
+const sideLimits = { length_min_cm: cm, length_max_cm: cm, width_min_cm: cm, width_max_cm: cm };
+
 /** One product, as GET /store/products returns it with PRODUCT_FIELDS (contracts/store-api.md). */
 export const storeProductSchema = z.object({
   id: z.string().min(1),
@@ -111,6 +115,18 @@ export const storeProductSchema = z.object({
       care_notes: z.string(),
     })
     .nullish(),
+  /** The sides a customer can set and their limits (US4); missing on a product without a rule. */
+  custom_size_rule: z
+    .discriminatedUnion("measure", [
+      z.object({ measure: z.literal("area"), ...sideLimits }),
+      z.object({
+        measure: z.literal("volume"),
+        ...sideLimits,
+        height_min_cm: cm,
+        height_max_cm: cm,
+      }),
+    ])
+    .nullish(),
 });
 export type StoreProduct = z.infer<typeof storeProductSchema>;
 
@@ -137,3 +153,9 @@ export const storeFabricsSchema = z.object({
   ),
 });
 export type StoreFabric = z.infer<typeof storeFabricsSchema>["fabrics"][number];
+
+/** The price of a custom size, as POST /store/custom-size-prices answers (contracts/store-api.md). */
+export const customSizePriceSchema = z.discriminatedUnion("status", [
+  z.object({ status: z.literal("priced"), amount: z.number().int().nonnegative() }),
+  z.object({ status: z.literal("outside_limits") }),
+]);

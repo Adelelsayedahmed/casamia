@@ -190,6 +190,20 @@
     "samples": "Order fabric samples",
     "bag": "Add to bag",
     "about": "About this piece",
-    "care": "Care"
+    "care": "Care",
+    "customSize": "Custom size",
+    "length": "Length",
+    "width": "Width",
+    "depth": "Depth",
+    "height": "Height",
+    "sofaDrawing": "A sofa with its length, depth and height marked",
+    "needAnother": "Need a bigger or smaller size?",
+    "askUs": "Ask us on WhatsApp",
+    "quoted": "We'll price this size for you",
+    "askOnWhatsApp": "Ask on WhatsApp",
+    "pricing": "Working out the price",
+    "noPrice": "The price can't be shown right now.",
+    "tryAgain": "Try again",
+    "whatsAppText": "Hello, I'd like a price for the {name}, {size} cm{fabric, select, none {} other {, in {fabric}}}."
   }
 }

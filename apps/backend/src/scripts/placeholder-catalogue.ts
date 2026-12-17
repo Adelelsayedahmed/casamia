@@ -33,8 +33,11 @@ import { FABRIC_OPTION } from "../lib/fabric-option";
 import { percentOff } from "../lib/money";
 import { CATEGORY_MEDIA_MODULE } from "../modules/category-media";
 import type CategoryMediaModuleService from "../modules/category-media/service";
+import { CUSTOM_SIZE_MODULE } from "../modules/custom-size";
+import type CustomSizeModuleService from "../modules/custom-size/service";
 import { PRODUCT_DETAIL_MODULE } from "../modules/product-detail";
 import type ProductDetailModuleService from "../modules/product-detail/service";
+import { pickCustomSizeRuleWorkflow } from "../workflows/custom-size-rule";
 import { ARABIC } from "../workflows/seed/ensure-translations";
 import { SeedReport } from "../workflows/seed/report";
 import {
@@ -344,6 +347,8 @@ interface Shop {
   categories: ReadonlyMap<string, CategoryRow>;
   fabrics: { optionId: string; ids: ReadonlyMap<string, string> };
   tags: ReadonlyMap<string, string>;
+  /** The ids of the custom size rules, by name. */
+  rules: ReadonlyMap<string, string>;
 }
 
 const variantTitle = (v: PlaceholderProduct["variants"][number]): string =>
@@ -410,6 +415,9 @@ async function addProduct(
     },
   });
   const product = result[0] as { id: string; title: string };
+  // None for most pieces, and for a rule the owner has renamed or deleted.
+  const rule_id = shop.rules.get(p.rule ?? "") ?? null;
+  await pickCustomSizeRuleWorkflow(container).run({ input: { product_id: product.id, rule_id } });
 
   const details = container.resolve<ProductDetailModuleService>(PRODUCT_DETAIL_MODULE);
   const detail = await details.createProductDetails({
@@ -587,11 +595,15 @@ export async function runPlaceholderCatalogue(container: MedusaContainer): Promi
     fabricOption as NonNullable<typeof fabricOption>,
   );
   const tags = await fillTags(container, report);
+  const rules = await container
+    .resolve<CustomSizeModuleService>(CUSTOM_SIZE_MODULE)
+    .listCustomSizeRules();
   await fillProducts(container, report, {
     ...(await storeDefaults(container)),
     categories,
     fabrics: { optionId: (fabricOption as { id: string }).id, ids: fabrics },
     tags,
+    rules: new Map(rules.map((rule) => [rule.name, rule.id])),
   });
   await fillSale(container, report);
   await fillCollection(container, report);

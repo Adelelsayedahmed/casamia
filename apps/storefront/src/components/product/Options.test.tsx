@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { Locale } from "@/i18n/locales";
 import type { Choice } from "@/lib/catalog/choice";
@@ -79,5 +79,121 @@ describe("Options", () => {
       />,
     );
     expect(group("Fabric").querySelector("legend")?.textContent.trim()).toBe("Fabric");
+  });
+
+  it("names another option of the product's own as the owner does", () => {
+    const product = sofaPiece("en", {
+      options: [
+        {
+          id: "opt_legs",
+          title: "Legs",
+          shared: false,
+          values: [
+            { id: "oak", value: "Oak", rank: 0 },
+            { id: "brass", value: "Brass", rank: 1 },
+          ],
+        },
+        {
+          id: "opt_size",
+          title: "Maat",
+          shared: false,
+          values: [
+            { id: "s220", value: "220 cm", rank: 0 },
+            { id: "s260", value: "260 cm", rank: 1 },
+          ],
+        },
+      ],
+    });
+    const [first] = product.variants as [Choice];
+    const choice = (size: string, legs: string, lengthCm: number) => ({
+      ...first,
+      id: `${size}-${legs}`,
+      optionValueIds: [size, legs],
+      lengthCm,
+    });
+    const variants = [
+      choice("s220", "oak", 220),
+      choice("s260", "oak", 260),
+      choice("s220", "brass", 220),
+    ];
+    renderIn(
+      "en",
+      <Options
+        product={{ ...product, variants }}
+        current={variants[0] as Choice}
+        fabrics={[]}
+        onPick={onPick}
+      />,
+    );
+    expect(screen.getAllByRole("group").map((g) => g.querySelector("legend")?.textContent)).toEqual(
+      ["Size 220 cm", "Legs Oak"],
+    );
+  });
+});
+
+describe("Options on a product that takes custom sizes (US4)", () => {
+  const open = vi.fn();
+  function custom(size: string | null, change: Parameters<typeof sofaPiece>[1] = {}) {
+    const product = sofaPiece("en", {
+      sizeRule: {
+        lengthCm: { min: 130, max: 320 },
+        widthCm: { min: 75, max: 120 },
+        heightCm: { min: 65, max: 100 },
+      },
+      ...change,
+    });
+    renderIn(
+      "en",
+      <Options
+        product={product}
+        current={product.variants[0] as Choice}
+        fabrics={[]}
+        onPick={onPick}
+        custom={{ size, open, controls: <p>The sliders</p> }}
+      />,
+    );
+  }
+  const boxes = () =>
+    within(screen.getAllByRole("group")[0] as HTMLElement)
+      .getAllByRole<HTMLInputElement>("radio")
+      .map((r) => [r.closest("label")?.textContent, r.checked]);
+
+  it("has Custom size as the last box of the sizes, which opens the sliders", () => {
+    custom(null);
+    expect(boxes()).toEqual([
+      ["220.5 cm", true],
+      ["260 cm", false],
+      ["Custom size", false],
+    ]);
+    expect(screen.queryByText("The sliders")).toBeNull();
+    fireEvent.click(radio("Custom size"));
+    expect(open).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows the size set beside Size, and the sliders under the boxes", () => {
+    custom("242 × 100 × 85 cm");
+    expect(group("Size 242 × 100 × 85 cm")).toBeTruthy();
+    expect(boxes().filter(([, checked]) => checked)).toEqual([["Custom size", true]]);
+    expect(screen.getByText("The sliders")).toBeTruthy();
+    fireEvent.click(radio("260 cm"));
+    expect(onPick).toHaveBeenLastCalledWith("opt_size", "optval_260");
+  });
+
+  it("offers its one measurement beside it on a product with fabrics only", () => {
+    const { options } = sofaPiece("en");
+    const onlyFabrics = { options: options.filter((option) => option.shared) };
+    custom(null, onlyFabrics);
+    expect(boxes()).toEqual([
+      ["220.5 × 95 × 80 cm", true],
+      ["Custom size", false],
+    ]);
+    cleanup();
+    custom("242 × 100 × 85 cm", onlyFabrics);
+    fireEvent.click(radio("220.5 × 95 × 80 cm"));
+    expect(onPick).toHaveBeenLastCalledWith("one-size", "one-size");
+    cleanup();
+    const [first] = sofaPiece("en").variants as [Choice];
+    custom(null, { ...onlyFabrics, variants: [{ ...first, heightCm: null }] });
+    expect(boxes()[0]).toEqual(["Size", true]); // nobody has typed its height yet
   });
 });
