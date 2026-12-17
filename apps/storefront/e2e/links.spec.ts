@@ -99,21 +99,23 @@ test("every piece is at most 3 clicks from the homepage", async ({ page, siteLoc
     page
       .locator("main ul[aria-label] > li a[href]:has(.reveal)")
       .evaluateAll((cards) => cards.map((card) => card.textContent));
-  await page.goto(`/${siteLocale}/shop?shown=240`);
+  // The cards and links are in the page as it comes from the server; no need to wait for photos.
+  const visit = (path: string) => page.goto(path, { waitUntil: "domcontentloaded" });
+  await visit(`/${siteLocale}/shop?shown=240`);
   const all = new Set(await pieces());
   expect(all.size).toBeGreaterThan(24);
 
   // A piece on a page one or two clicks away is one click further.
   const reached = new Set<string | null>();
   const visited = new Set<string>();
-  await page.goto(`/${siteLocale}`);
+  await visit(`/${siteLocale}`);
   let next = (await hrefs(page)).filter((href) => shopLink.test(href));
   for (const clicks of [1, 2]) {
     const found: string[] = [];
     for (const href of new Set(next)) {
       if (visited.has(href)) continue;
       visited.add(href);
-      await page.goto(href);
+      await visit(href);
       for (const piece of await pieces()) reached.add(piece);
       if (clicks === 1) found.push(...(await hrefs(page)).filter((link) => shopLink.test(link)));
     }

@@ -36,6 +36,7 @@ function open(
         fabrics={storeFabrics(locale)}
         path={steps}
         swatches={swatches}
+        whatsApp="201120324907"
       />,
       undefined,
       undefined,
@@ -61,12 +62,7 @@ const picked = () =>
     .filter((r) => (r as HTMLInputElement).checked)
     .map((r) => r.closest("label")?.textContent);
 const rows = () =>
-  screen
-    .getAllByRole("term")
-    .map((dt) => [
-      dt.textContent,
-      dt.nextElementSibling?.textContent.replace(/[\u2066\u2069]/g, ""),
-    ]);
+  screen.getAllByRole("term").map((dt) => [dt.textContent, dt.nextElementSibling?.textContent]);
 const price = () => screen.getByText("VAT included").parentElement?.textContent;
 const largePhoto = () =>
   within(screen.getByRole("button", { name: "See photo 1 larger" }))

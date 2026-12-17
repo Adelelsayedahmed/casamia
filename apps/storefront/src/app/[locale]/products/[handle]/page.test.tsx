@@ -78,6 +78,23 @@ describe("a product's page", () => {
     expect(screen.queryByRole("link", { name: "Order fabric samples" })).toBeNull();
   });
 
+  it("takes custom sizes on a product with a rule", async () => {
+    vi.stubGlobal("fetch", (async (input, init) => {
+      const answer = await storeApiWithSofa(input, init);
+      const text = (await answer.text()).replaceAll(
+        '"product_detail":{',
+        '"custom_size_rule":{"measure":"volume","length_min_cm":130,"length_max_cm":320,' +
+          '"width_min_cm":75,"width_max_cm":120,"height_min_cm":65,"height_max_cm":100},' +
+          '"product_detail":{',
+      );
+      return new Response(text, { headers: answer.headers });
+    }) satisfies typeof fetch);
+    const { drawPage: draw } = await startAgain();
+    const { default: Page } = await import("./page");
+    await draw("en", Page(pageProps("en", "delta-sofa")));
+    expect(screen.getByRole("radio", { name: "Custom size" })).toBeTruthy();
+  });
+
   it("has no samples link for a piece without fabrics", async () => {
     await drawPage("en", ProductPage(pageProps("en", "siwa-bookcase")));
     expect(screen.queryByRole("link", { name: "Order fabric samples" })).toBeNull();

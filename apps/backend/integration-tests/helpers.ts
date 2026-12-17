@@ -164,3 +164,80 @@ export async function refusal(request: Promise<HttpResponse<unknown>>) {
   }
   throw new Error("Expected the request to be refused");
 }
+
+/** A custom size rule as the back office sends it: the starting Sofa rule (data-model.md). */
+export const SOFA_RULE = {
+  name: "Sofa",
+  measure: "volume",
+  price_method: "straight_line",
+  length_min_cm: 130,
+  length_max_cm: 320,
+  width_min_cm: 75,
+  width_max_cm: 120,
+  height_min_cm: 65,
+  height_max_cm: 100,
+};
+
+export interface RuleAnswer {
+  id: string;
+  name: string;
+  product_count: number;
+}
+
+/** The starting rules' ids, by name. */
+export async function ruleIds(api: HttpClient, shop: Shop): Promise<Record<string, string>> {
+  const { data } = await api.get<{ custom_size_rules: RuleAnswer[] }>(
+    "/admin/custom-size-rules",
+    shop.admin,
+  );
+  return Object.fromEntries(data.custom_size_rules.map(({ name, id }) => [name, id]));
+}
+
+/** A size of a product: its values of each option, its sides in cm and its price. */
+export interface SizeRow {
+  options: Record<string, string>;
+  sides?: { length?: number; width?: number; height?: number };
+  price: number;
+}
+
+export interface SizedProductAnswer {
+  id: string;
+  /** Variant ids by title: "220 cm / Velvet". */
+  variants: Record<string, string>;
+}
+
+/** Add a published product with these sizes. */
+export async function addSized(
+  api: HttpClient,
+  shop: Shop,
+  title: string,
+  rows: SizeRow[],
+  changes: Record<string, unknown> = {},
+): Promise<SizedProductAnswer> {
+  const names = [...new Set(rows.flatMap((row) => Object.keys(row.options)))];
+  const { data } = await api.post<{
+    product: { id: string; variants: { id: string; title: string }[] };
+  }>(
+    "/admin/products",
+    productBody(shop, {
+      title,
+      options: names.map((name) => ({
+        title: name,
+        values: [...new Set(rows.map((row) => row.options[name]))],
+      })),
+      variants: rows.map((row) => ({
+        title: Object.values(row.options).join(" / "),
+        options: row.options,
+        manage_inventory: false,
+        ...row.sides,
+        prices: [{ currency_code: "egp", amount: row.price }],
+      })),
+      ...changes,
+    }),
+    shop.admin,
+  );
+  return {
+    id: data.product.id,
+    variants: Object.fromEntries(data.product.variants.map((v) => [v.title, v.id])),
+  };
+}

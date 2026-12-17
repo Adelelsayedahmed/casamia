@@ -12,6 +12,7 @@ import type { PaymentBadge } from "@/content/schema";
 import type { SiteLink } from "@/content/source";
 import type { MenuCategory } from "@/lib/catalog/navigation";
 import { paths } from "@/lib/routes";
+import { whatsAppHref } from "@/lib/whatsapp";
 import { LanguageSwitch } from "./LanguageSwitch";
 import { Newsletter } from "./Newsletter";
 import { badgeNames, PaymentBadgeIcon } from "./PaymentBadges";
@@ -28,10 +29,6 @@ export interface FooterProps {
 
 /** The most link columns beside the newsletter in one row, from 1440 px. */
 export const WIDE_COLUMNS = 7;
-
-export function whatsAppHref(number: string): string {
-  return `https://wa.me/${number}`;
-}
 
 export function instagramHref(account: string): string {
   return `https://www.instagram.com/${account}/`;

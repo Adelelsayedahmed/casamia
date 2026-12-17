@@ -53,7 +53,11 @@ type Result =
 7. **Rounding**: the result of 4 or 6 is one fraction of integers, rounded once to the nearest
    pound, half up: `floor((2 × numerator + denominator) ÷ (2 × denominator))`, in BigInt.
 8. **Which standard sizes**: only variants with the shopper's chosen values of every other option
-   (fabric, firmness) and with all the sides the rule needs.
+   (fabric, firmness), with a price and with all the sides the rule needs. The option that holds
+   the sizes is told by the sizes themselves (the product's own option with one measurement for
+   each value), not by its name, so renaming or translating an option never changes a price.
+9. **Two standard sizes that measure the same** count at the lower price. The back office refuses
+   them at different regular prices; a sale can still set them apart.
 
 ## Worked examples (each one is a test; SC-002)
 
@@ -79,5 +83,7 @@ Percentage sales use the same rounding (D13): `price × (100 − percent) ÷ 100
 
 - The product has no rule, is not published, or the chosen variant is not its own → not found.
 - A side the rule needs is missing, or a size is not a whole number → invalid request.
-- No standard size matches the chosen other options → not found (the page shows no price and
-  offers WhatsApp).
+
+A choice with no standard size to price from (a new fabric whose measurements nobody has typed
+yet) is not refused: the answer is `outside_limits`, so the page shows no price and offers WhatsApp
+for that fabric only.

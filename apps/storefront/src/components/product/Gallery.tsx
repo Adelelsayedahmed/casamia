@@ -1,7 +1,8 @@
 "use client";
 // The product page's photos (Adel, 17 Dec 2026, layout B; research R9): one large photo, with the
 // small ones beside it on computers and under it on phones. The large photo is a native sideways
-// scroller, so phones swipe it; a small photo or a tap shows that photo. The first photo is the
+// scroller, so phones swipe it; a small photo or a tap shows that photo, and on computers an arrow
+// on each side goes to the next or the one before (PhotoArrow.tsx). The first photo is the
 // piece on the shop's solid tone; rooms and close-ups after it fill their frame. A click or tap on
 // the large photo opens the larger view: a native <dialog> on a dark background, filling the
 // screen, with arrows (and the arrow keys) and Close (and Escape); focus goes back on closing.
@@ -10,6 +11,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { PieceTile } from "@/components/catalogue/PieceTile";
 import { Photo } from "@/components/ui/Photo";
+import { PhotoArrow } from "./PhotoArrow";
 
 interface GalleryPhoto {
   url: string;
@@ -40,6 +42,8 @@ const still = () => window.matchMedia("(prefers-reduced-motion: reduce)").matche
 export function Gallery({ photos, name }: Props) {
   const t = useTranslations("product");
   const rail = useRef<HTMLDivElement>(null);
+  /** The photo the large one is sliding to; its small photo is marked from the start. */
+  const target = useRef<number | null>(null);
   const larger = useRef<HTMLDivElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const [shown, setShown] = useState(0);
@@ -49,12 +53,20 @@ export function Gallery({ photos, name }: Props) {
 
   // Another choice can bring other photos: the large photo starts again from the first.
   useEffect(() => {
+    target.current = null;
     rail.current?.scrollTo({ left: 0 });
     setShown(0);
   }, [urls]);
 
-  const show = (i: number) => {
-    scrollTo(rail.current, i, !still());
+  const show = (i: number, atOnce = false) => {
+    const row = rail.current as HTMLDivElement;
+    target.current = i === shownIn(row) ? null : i;
+    setShown(i);
+    scrollTo(row, i, !atOnce && !still());
+  };
+  /** What the visitor does with the photo themselves ends the slide to the one asked for. */
+  const letGo = () => {
+    target.current = null;
   };
   const open = (i: number) => {
     dialog.current?.showModal();
@@ -97,41 +109,64 @@ export function Gallery({ photos, name }: Props) {
           ))}
         </ul>
       )}
-      <div
-        ref={rail}
-        onScroll={(event) => {
-          setShown(shownIn(event.currentTarget));
-        }}
-        className="order-1 flex aspect-square snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] desktop:order-2 desktop:aspect-[4/3]"
-      >
-        {photos.map((photo, i) => (
-          <button
-            key={photo.url}
-            type="button"
-            aria-label={t("open", { number: i + 1 })}
-            onClick={() => {
-              open(i);
-            }}
-            className="block w-full shrink-0 snap-start cursor-zoom-in"
-          >
-            {i === 0 ? (
-              <PieceTile
-                src={photo.url}
-                alt={photo.alt}
-                sizes="(min-width: 1800px) 1100px, (min-width: 1001px) 60vw, 100vw"
-                className="size-full"
-                preload
+      <div className="photo-stage relative isolate order-1 min-w-0 self-start desktop:order-2">
+        <div
+          ref={rail}
+          onScroll={(event) => {
+            const at = shownIn(event.currentTarget);
+            if (target.current === null) setShown(at);
+            else if (at === target.current) target.current = null;
+          }}
+          onWheel={letGo}
+          onPointerDown={letGo}
+          className="flex aspect-square snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] desktop:aspect-[4/3]"
+        >
+          {photos.map((photo, i) => (
+            <button
+              key={photo.url}
+              type="button"
+              aria-label={t("open", { number: i + 1 })}
+              onClick={() => {
+                open(i);
+              }}
+              className="block w-full shrink-0 snap-start cursor-zoom-in"
+            >
+              {i === 0 ? (
+                <PieceTile
+                  src={photo.url}
+                  alt={photo.alt}
+                  sizes="(min-width: 1800px) 1100px, (min-width: 1001px) 60vw, 100vw"
+                  className="size-full"
+                  preload
+                />
+              ) : (
+                <Photo
+                  src={photo.url}
+                  alt={photo.alt}
+                  sizes="(min-width: 1800px) 1100px, (min-width: 1001px) 60vw, 100vw"
+                  className="size-full"
+                />
+              )}
+            </button>
+          ))}
+        </div>
+        {total > 1 &&
+          ([-1, 1] as const).map((step) => {
+            const to = (shown + step + total) % total;
+            return (
+              <PhotoArrow
+                key={step}
+                label={t(step === 1 ? "next" : "previous")}
+                side={step === 1 ? "end" : "start"}
+                photo={(photos[to] as GalleryPhoto).url}
+                piece={to === 0}
+                onClick={() => {
+                  // Round from the last photo to the first (and back) at once, not past the others.
+                  show(to, Math.abs(to - shown) > 1);
+                }}
               />
-            ) : (
-              <Photo
-                src={photo.url}
-                alt={photo.alt}
-                sizes="(min-width: 1800px) 1100px, (min-width: 1001px) 60vw, 100vw"
-                className="size-full"
-              />
-            )}
-          </button>
-        ))}
+            );
+          })}
       </div>
       <dialog
         ref={dialog}

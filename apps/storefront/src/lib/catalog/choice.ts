@@ -1,5 +1,6 @@
 // A product's choices on its page (FR-034, FR-035): which choice (variant) is shown, what the
 // shopper can pick, and what the chosen one is like. The page address keeps the choice as `v`.
+import { sidesOf } from "./custom-size";
 import type { CatalogueProduct } from "./snapshot";
 
 export type Choice = CatalogueProduct["variants"][number];
@@ -8,20 +9,53 @@ type Value = ProductOption["values"][number];
 
 const byRank = (a: Value, b: Value) => (a.rank ?? Infinity) - (b.rank ?? Infinity);
 
+/** The product's options with only the values a choice uses, in the owner's order. */
+function usedOptions(product: CatalogueProduct): ProductOption[] {
+  const used = new Set(product.variants.flatMap((choice) => choice.optionValueIds));
+  return product.options.map((option) => ({
+    ...option,
+    values: option.values.filter((value) => used.has(value.id)).sort(byRank),
+  }));
+}
+
 /**
- * What the shopper picks from: the options with more than one value that a choice uses, the
- * product's own options (sizes) first, then the shared one (fabrics), each in the owner's order.
- * A product with one choice has none.
+ * The option that holds the sizes: the product's only option of its own, or, beside others such
+ * as firmness, the one with a size of its own for each value. Told by the sizes, not by a name
+ * the owner may change or translate; a choice without measurements yet is left out. Undefined for
+ * a product with fabrics only.
+ */
+export function sizeOption(product: CatalogueProduct): ProductOption | undefined {
+  const own = usedOptions(product).filter((option) => !option.shared);
+  if (own.length < 2) return own[0];
+  const sides = product.sizeRule
+    ? sidesOf(product.sizeRule)
+    : (["lengthCm", "widthCm", "heightCm"] as const);
+  const measured = product.variants.filter((choice) =>
+    sides.every((side) => choice[side] !== null),
+  );
+  const sizesOf = (choices: Choice[]) =>
+    new Set(choices.map((choice) => sides.map((side) => choice[side]).join("×"))).size;
+  return own.find(({ values }) => {
+    const each = values
+      .map(({ id }) => sizesOf(measured.filter((c) => c.optionValueIds.includes(id))))
+      .filter((sizes) => sizes > 0);
+    return each.length > 0 && each.length === sizesOf(measured) && each.every((n) => n === 1);
+  });
+}
+
+/**
+ * What the shopper picks from: the options with more than one value that a choice uses, the sizes
+ * first, then the product's other own options, then the shared one (fabrics). A product with one
+ * choice has none, unless it takes custom sizes: then its one size is offered beside them.
  */
 export function pickers(product: CatalogueProduct): ProductOption[] {
-  const used = new Set(product.variants.flatMap((choice) => choice.optionValueIds));
-  return [...product.options]
-    .sort((a, b) => Number(a.shared) - Number(b.shared))
-    .map((option) => ({
-      ...option,
-      values: option.values.filter((value) => used.has(value.id)).sort(byRank),
-    }))
-    .filter((option) => option.values.length > 1);
+  const size = sizeOption(product);
+  const place = (option: ProductOption) => (option.id === size?.id ? 0 : option.shared ? 2 : 1);
+  return usedOptions(product)
+    .sort((a, b) => place(a) - place(b))
+    .filter(
+      (option) => option.values.length > 1 || (product.sizeRule !== null && option.id === size?.id),
+    );
 }
 
 /** Where a value comes in its option's order, for every option of the choice. */

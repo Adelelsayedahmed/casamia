@@ -1,25 +1,23 @@
-import { screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { fireEvent, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 import type { Choice } from "@/lib/catalog/choice";
 import { renderIn } from "@/test/intl";
-import { AddToBag } from "./AddToBag";
+import { AddToBag, AskOnWhatsApp } from "./AddToBag";
 import { Delivery } from "./Delivery";
 import { Dimensions } from "./Dimensions";
-import { PriceBlock } from "./PriceBlock";
+import { CustomPrice, PriceBlock } from "./PriceBlock";
 import { SwatchLink } from "./SwatchLink";
 
 // T060, FR-034, FR-036: the small parts of a product page.
 describe("Dimensions", () => {
   it.each([
-    ["en", "\u2066220.5 × 95 × 80\u2069 cm"],
-    ["ar", "\u2066220.5 × 95 × 80\u2069 سم"],
-  ] as const)(
-    "shows length × width × height as typed, in Western digits that keep their order (%s)",
-    (locale, text) => {
-      const { container } = renderIn(locale, <Dimensions size={[220.5, 95, 80]} />);
-      expect(container.textContent).toBe(text);
-    },
-  );
+    ["en", "220.5 × 95 × 80 cm"],
+    // Read right to left, length first, like the size names the owner types.
+    ["ar", "220.5 × 95 × 80 سم"],
+  ] as const)("shows length × width × height as typed, in Western digits (%s)", (locale, text) => {
+    const { container } = renderIn(locale, <Dimensions size={[220.5, 95, 80]} />);
+    expect(container.textContent).toBe(text);
+  });
 });
 
 describe("Delivery", () => {
@@ -55,6 +53,45 @@ describe("PriceBlock", () => {
   });
 });
 
+describe("CustomPrice", () => {
+  const tryAgain = vi.fn();
+  const show = (price: Parameters<typeof CustomPrice>[0]["price"], locale: "en" | "ar" = "en") =>
+    renderIn(locale, <CustomPrice price={price} tryAgain={tryAgain} />).container
+      .firstElementChild as HTMLElement;
+
+  it.each([
+    ["en", "EGP 74,000 VAT included"],
+    ["ar", "74,000 ج.م شامل ضريبة القيمة المضافة"],
+  ] as const)("shows the price, and has it read out (%s)", (locale, text) => {
+    const line = show({ status: "priced", amount: 74_000 }, locale);
+    expect(line.textContent).toBe(text);
+    expect(line.getAttribute("aria-live")).toBe("polite");
+    expect(line.getAttribute("aria-busy")).toBe("false");
+    expect(line.querySelector(".opacity-40")).toBeNull();
+  });
+
+  it("shows the price before lighter while the next is on its way, or dots without one", () => {
+    const line = show({ status: "asking", last: 74_000 });
+    expect(line.getAttribute("aria-busy")).toBe("true");
+    expect(line.querySelector(".opacity-40")?.textContent).toBe("EGP 74,000 VAT included");
+    const first = show({ status: "asking", last: null });
+    expect(first.querySelector(".opacity-40")?.textContent).toBe("… VAT included");
+    expect(screen.getByText("Working out the price").className).toBe("sr-only");
+  });
+
+  it("shows no price for a size beyond the limits", () => {
+    expect(show({ status: "outside_limits" }).textContent).toBe("We'll price this size for you");
+  });
+
+  it("says when the price cannot be shown, with a way to try again", () => {
+    expect(show({ status: "failed" }).textContent).toBe(
+      "The price can't be shown right now. Try again",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(tryAgain).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("the links", () => {
   it("leads to the fabric samples", () => {
     renderIn("ar", <SwatchLink />);
@@ -68,5 +105,12 @@ describe("the links", () => {
     expect(screen.getByRole("link", { name: "Add to bag" }).getAttribute("href")).toBe(
       "/en/coming-soon",
     );
+  });
+
+  it("opens WhatsApp for a size beyond the limits", () => {
+    renderIn("ar", <AskOnWhatsApp href="https://wa.me/201234567890?text=x" />);
+    const link = screen.getByRole("link", { name: "اسأل على واتساب" });
+    expect(link.getAttribute("href")).toBe("https://wa.me/201234567890?text=x");
+    expect([link.getAttribute("target"), link.getAttribute("rel")]).toEqual(["_blank", "noopener"]);
   });
 });

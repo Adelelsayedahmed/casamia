@@ -15,8 +15,9 @@ const resolves = (env: Env) => buildMedusaConfig(env).modules.map((m) => m.resol
 
 const CATEGORY_MEDIA = "./src/modules/category-media";
 const PRODUCT_DETAIL = "./src/modules/product-detail";
+const CUSTOM_SIZE = "./src/modules/custom-size";
 /** The custom modules, registered after Medusa's own. */
-const CUSTOM = [CATEGORY_MEDIA, PRODUCT_DETAIL];
+const CUSTOM = [CATEGORY_MEDIA, PRODUCT_DETAIL, CUSTOM_SIZE];
 
 // Cloudflare R2 through Medusa's S3 file provider (D2, contracts/environment.md).
 const s3: Env = {

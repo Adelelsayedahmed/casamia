@@ -293,6 +293,14 @@ any payment, and a 30% deposit paid online or after a review call.
   https://claude.ai/artifact/AUef5qPdfCX9RN2J1VbtLU; ticks were tried and dropped); the price
   updates as they move. Every standard size has its length, width and height (Medusa variant
   fields).
+  On a sofa page: three sliders (length, depth, height) under a line drawing of a sofa that marks
+  the side being changed (Adel, 17 Dec 2026, option C,
+  https://claude.ai/artifact/LR9JMcp4UFfoCZZqusUg4E). "Depth" is the shop's word for a sofa's
+  width, so nobody takes it for the length. On both, the sizes row ends with a "Custom size" box
+  that opens the sliders. A slider at its smallest or biggest size shows "Need a bigger or smaller
+  size? Ask us on WhatsApp" under it (Adel, 17 Dec 2026, option A,
+  https://claude.ai/artifact/J5y1J5i9m2CmDEki8LFW6D); a size outside the limits, from an old link,
+  shows no price and "Ask on WhatsApp" in place of "Add to bag".
 - One shared fabric/finish library (photo, name); each product selects which library fabrics it
   offers. Each size in each fabric is a variant with its own price, typed by the owner; the
   library holds no price difference (Adel, 15 Dec 2026, his own answer to
@@ -463,8 +471,6 @@ any payment, and a 30% deposit paid online or after a review call.
 ## Still open
 
 - Delivery: the fee amounts per governorate (typed in the back office) and when delivery is free.
-- Custom sizes: the sofa page's controls (sliders like the mattresses?), shown as samples when
-  the product page is built (feature 002).
 - Domain name (before production) and the showroom's address (the placeholder "Your showroom
   address" stays for now: Adel, 13 Dec 2026). The showroom opens every day, 11 am to 9 pm, and
   the WhatsApp number is in (Adel, 13 Dec 2026; he will change it later).

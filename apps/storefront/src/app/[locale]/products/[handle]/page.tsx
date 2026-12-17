@@ -6,6 +6,7 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { ProductView } from "@/components/product/ProductView";
 import { SWATCHES } from "@/components/product/SwatchLink";
+import { contentSource } from "@/content/source";
 import { pageLocale } from "@/i18n/segment";
 import { chosen } from "@/lib/catalog/choice";
 import { getFabrics } from "@/lib/catalog/fabrics";
@@ -46,10 +47,11 @@ export async function generateMetadata({ params }: Omit<Props, "searchParams">):
 export default async function ProductPage({ params, searchParams }: Props) {
   const { locale, catalogue, product } = await read(params);
   if (product === null) notFound();
-  const [fabrics, tree, { v }] = await Promise.all([
+  const [fabrics, tree, { v }, { contact }] = await Promise.all([
     getFabrics(locale),
     getNavCategories(locale),
     searchParams,
+    contentSource.getSiteContent(),
   ]);
   // A repeated `v` counts as its first one, as the browser reads it (ProductView).
   const choice = chosen(product, [v].flat()[0]);
@@ -67,7 +69,13 @@ export default async function ProductPage({ params, searchParams }: Props) {
     <>
       {/* The product's data for search engines (FR-049); "<" is escaped so no text ends the tag. */}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: data }} />
-      <ProductView product={product} fabrics={fabrics} path={path} swatches={swatches} />
+      <ProductView
+        product={product}
+        fabrics={fabrics}
+        path={path}
+        swatches={swatches}
+        whatsApp={contact.whatsapp}
+      />
     </>
   );
 }

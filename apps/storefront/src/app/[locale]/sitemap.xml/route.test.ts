@@ -76,14 +76,12 @@ describe("a language's sitemap", () => {
     ).toBeNull();
   });
 
-  it("still lists the fixed pages while the backend has never answered", async () => {
+  it("asks to come back later while the backend has never answered, instead of no products", async () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     vi.stubGlobal("fetch", () => Promise.reject(new TypeError("fetch failed")));
-    expect(pages((await sitemap("en")).text)).toEqual([
-      `${site}/en`,
-      `${site}/en/shop`,
-      `${site}/en/sale`,
-    ]);
+    const { answer } = await sitemap("en");
+    expect(answer.status).toBe(503);
+    expect(answer.headers.get("retry-after")).toBe("300");
     vi.restoreAllMocks();
   });
 

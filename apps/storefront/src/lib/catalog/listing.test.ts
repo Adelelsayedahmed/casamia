@@ -54,6 +54,7 @@ const product = (id: string, changes: Partial<CatalogueProduct> = {}): Catalogue
   variants: [variant(`${id}-v`, 10_000)],
   leadTimeWeeks: null,
   deliveryClass: "team",
+  sizeRule: null,
   ...changes,
 });
 

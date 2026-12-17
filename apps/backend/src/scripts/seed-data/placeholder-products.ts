@@ -98,6 +98,8 @@ export interface PlaceholderProduct {
   delivery: "team" | "parcel";
   care: Text;
   tags: readonly TagName[];
+  /** The starting custom size rule it uses (workflows/seed/ensure-size-rules.ts); none if left out. */
+  rule?: "Sofa" | "Mattress";
   variants: readonly PlaceholderVariant[];
 }
 
@@ -217,6 +219,7 @@ export const PLACEHOLDER_PRODUCTS: readonly PlaceholderProduct[] = [
     delivery: "team",
     care: SOFA_CARE,
     tags: ["Black", "Velvet", "Linen", "Bouclé", "Metal"],
+    rule: "Sofa",
     variants: inFabrics(
       [cm("220"), dims(220, 95, 80), SOFA_PRICES(75_000, 68_000, 72_000)],
       [cm("260"), dims(260, 95, 80), SOFA_PRICES(87_500, 80_000, 84_000)],
@@ -292,6 +295,7 @@ export const PLACEHOLDER_PRODUCTS: readonly PlaceholderProduct[] = [
     delivery: "team",
     care: SOFA_CARE,
     tags: ["Brown", "Velvet", "Linen", "Bouclé"],
+    rule: "Sofa",
     variants: inFabrics(
       [cm("160"), dims(160, 85, 76), SOFA_PRICES(44_000, 40_000, 42_000)],
       [cm("190"), dims(190, 85, 76), SOFA_PRICES(50_000, 46_000, 48_000)],
@@ -339,6 +343,7 @@ export const PLACEHOLDER_PRODUCTS: readonly PlaceholderProduct[] = [
     delivery: "team",
     care: SOFA_CARE,
     tags: ["Cream", "Velvet", "Linen", "Bouclé", "Oak"],
+    rule: "Sofa",
     variants: inFabrics(
       [cm("200"), dims(200, 90, 78), SOFA_PRICES(58_000, 52_000, 56_000)],
       [cm("240"), dims(240, 90, 78), SOFA_PRICES(67_000, 61_000, 65_000)],
@@ -575,7 +580,9 @@ export const PLACEHOLDER_PRODUCTS: readonly PlaceholderProduct[] = [
       ar: "ادهن التيك بالزيت مرتين في السنة، وأدخل الوسائد عند المطر.",
     },
     tags: ["Cream", "Teak"],
-    variants: only(ONE_SIZE, dims(190, 80, 72), 48_000),
+    rule: "Sofa",
+    // One standard size, for the worked examples of contracts/pricing.md.
+    variants: only(ONE_SIZE, dims(220, 95, 80), 68_000),
   },
   {
     handle: "gouna-outdoor-chair",
@@ -739,6 +746,7 @@ export const PLACEHOLDER_PRODUCTS: readonly PlaceholderProduct[] = [
     care: MATTRESS_CARE,
     tags: ["White", "Cotton"],
     // The four standard sizes of contracts/pricing.md (width × length).
+    rule: "Mattress",
     variants: sizes(
       [cm("120 × 200"), dims(200, 120, 25), 15_000],
       [cm("150 × 190"), dims(190, 150, 25), 17_500],
@@ -766,6 +774,7 @@ export const PLACEHOLDER_PRODUCTS: readonly PlaceholderProduct[] = [
     delivery: "team",
     care: MATTRESS_CARE,
     tags: ["White", "Grey", "Cotton"],
+    rule: "Mattress",
     variants: sizes(
       [cm("160 × 200"), dims(200, 160, 32), 26_000],
       [cm("180 × 200"), dims(200, 180, 32), 31_000],

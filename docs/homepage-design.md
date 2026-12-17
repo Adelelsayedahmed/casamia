@@ -339,11 +339,39 @@ Samples: https://claude.ai/artifact/JpacXLCJU4wpnxihAE7Fjx (feature 002, task T0
   dark full-width button, then Dimensions (length × width × height in cm), Making ("Ready to
   ship" or "Made to order in {n} weeks") and Delivery, each a row with a thin line under it, and
   last "About this piece" and "Care".
+- **Arrows on the sides of the large photo, with the next photo inside (Adel, 17 Dec 2026, option
+  B2)**: on computers, a frosted circle on each side, halfway up. They slide in while the mouse is
+  on the photo, so at rest the piece has the photo to itself. Under the mouse a circle opens and
+  shows the photo it goes to, with the arrow over it. After the last photo comes the first. None for
+  a piece with one photo, and none on phones, which swipe. Samples:
+  https://claude.ai/artifact/EkhaeSHygwKygYKmnfFpDT (where; he picked B, one on each side) and
+  https://claude.ai/artifact/CarTdH9sxKkgGJnfKvPWWw (finer and livelier; he picked B2).
 - **The larger view**: the photo on a dark background, filling the screen, with "2 / 4", Close,
   and arrows on computers; on phones a swipe moves between the photos. Escape or Close goes back.
 - **The choice it opens on** is the cheapest, so the price is the one on its card; the page address
   keeps the size and fabric picked, and a fabric's own photos come first once it is picked.
 - **A product with one choice** shows no size or fabric boxes.
+
+### Custom sizes (Adel, 17 Dec 2026, from design samples)
+
+Samples: https://claude.ai/artifact/LR9JMcp4UFfoCZZqusUg4E and
+https://claude.ai/artifact/J5y1J5i9m2CmDEki8LFW6D (feature 002, task T072). Adel picked:
+
+- **Sofas: sliders with a drawing (C).** "Custom size" is the last box in the sizes row. Picking it
+  opens a thin line drawing of a sofa with its length, depth and height marked (the side being
+  changed is darker), and under it one slider per side: the side's name and its size above the
+  line, the smallest and biggest size under its ends. They start from the size the shopper was on.
+  The price at the top, the size beside "Size" and the Dimensions row follow.
+- **Mattresses: the two sliders picked on 15 Dec 2026**, width and length, opened the same way,
+  without a drawing.
+- **Beyond the limits: the line appears at the end of a slider (A).** Under a slider at its smallest
+  or biggest size: "Need a bigger or smaller size? Ask us on WhatsApp". For a size outside the
+  limits (an old shared link), "We'll price this size for you" takes the price's place and "Ask on
+  WhatsApp" the place of "Add to bag"; WhatsApp opens with the product and size written.
+- **While a slider moves** the price is lighter and follows about four times a second; it is full
+  ink once it is the price of the size on screen.
+- **In Arabic, sizes read right to left**, as the size names typed in the back office do: 120 × 200
+  has 120 first, at the right. This also changed the Dimensions row.
 
 ## Booking drawer
 
