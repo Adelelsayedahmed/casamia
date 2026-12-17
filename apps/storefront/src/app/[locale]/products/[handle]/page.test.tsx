@@ -1,0 +1,205 @@
+import { cleanup, screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { storeApi, storeApiWithSofa } from "@/test/categories";
+import { prefersReducedMotion } from "@/test/intl";
+import {
+  alternatesOf,
+  drawPage,
+  isNotFound,
+  pageProps,
+  startAgain,
+  useTestShop,
+} from "@/test/shop-page";
+import ProductPage, { generateMetadata } from "./page";
+
+// T063, FR-033 to FR-036, FR-049, FR-050: a product's page.
+useTestShop();
+beforeEach(() => {
+  vi.stubGlobal("fetch", storeApiWithSofa);
+  prefersReducedMotion(false);
+});
+
+const search = (v: string | string[]) => ({ v });
+const priceLine = () => screen.getByText("VAT included").parentElement?.textContent;
+/** The product's data for search engines, as they read it. */
+const productData = () =>
+  JSON.parse(
+    document.querySelector('script[type="application/ld+json"]')?.textContent ?? "",
+  ) as Record<string, unknown>;
+
+describe("a product's page", () => {
+  it.each([
+    ["en", "Delta sofa", "Furniture", "Living", "Fabric Linen", "Order fabric samples"],
+    ["ar", "كنبة الدلتا", "الأثاث", "المعيشة", "القماش كتان", "اطلب عينات الأقمشة"],
+  ] as const)(
+    "shows the product, its place in the shop, its fabrics and the samples link (%s)",
+    async (locale, name, group, room, fabric, samples) => {
+      await drawPage(locale, ProductPage(pageProps(locale, "delta-sofa")));
+      expect(screen.getByRole("heading", { level: 1, name })).toBeTruthy();
+      expect(
+        within(screen.getByRole("navigation"))
+          .getAllByRole("link")
+          .map((a) => [a.textContent, a.getAttribute("href")]),
+      ).toEqual([
+        [group, `/${locale}/shop/furniture`],
+        [room, `/${locale}/shop/living`],
+      ]);
+      expect(
+        screen.getByRole("group", { name: fabric }).querySelectorAll("img[src*='f-']"),
+      ).toHaveLength(2);
+      expect(screen.getByRole("link", { name: samples }).getAttribute("href")).toBe(
+        `/${locale}/products/fabric-swatches`,
+      );
+    },
+  );
+
+  it("fetches its first photo before the others (SC-006)", async () => {
+    await drawPage("en", ProductPage(pageProps("en", "delta-sofa")));
+    const first = screen.getByRole("button", { name: "See photo 1 larger" }).querySelector("img");
+    expect(first?.getAttribute("fetchpriority")).toBe("high");
+    expect(first?.getAttribute("loading")).not.toBe("lazy");
+    expect(document.querySelectorAll("img[fetchpriority='high']")).toHaveLength(1);
+  });
+
+  it("links to the fabric samples only while they are published, and not from their own page", async () => {
+    await drawPage("en", ProductPage(pageProps("en", "fabric-swatches")));
+    expect(screen.queryByRole("link", { name: "Order fabric samples" })).toBeNull();
+    cleanup();
+    await startAgain().then(async ({ drawPage: draw }) => {
+      vi.stubGlobal("fetch", (async (input, init) => {
+        const answer = await storeApiWithSofa(input, init);
+        const text = (await answer.text()).replaceAll('"fabric-swatches"', '"other-piece"');
+        return new Response(text, { headers: answer.headers });
+      }) satisfies typeof fetch);
+      const { default: Page } = await import("./page");
+      await draw("en", Page(pageProps("en", "delta-sofa")));
+    });
+    expect(screen.getByRole("group", { name: "Fabric Linen" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Order fabric samples" })).toBeNull();
+  });
+
+  it("has no samples link for a piece without fabrics", async () => {
+    await drawPage("en", ProductPage(pageProps("en", "siwa-bookcase")));
+    expect(screen.queryByRole("link", { name: "Order fabric samples" })).toBeNull();
+  });
+
+  it.each([
+    ["none", undefined, "57000", "InStock"],
+    ["one", "variant_260_velvet", "71000", "BackOrder"],
+    ["the first of several", ["variant_260_velvet", "x"], "71000", "BackOrder"],
+    ["an unknown one", "gone", "57000", "InStock"],
+  ])(
+    "gives search engines the data of the choice in the address: %s",
+    async (_, v, price, stock) => {
+      await drawPage(
+        "en",
+        ProductPage(pageProps("en", "delta-sofa", v === undefined ? {} : search(v))),
+      );
+      expect(productData()).toMatchObject({
+        "@type": "Product",
+        name: "Delta sofa",
+        offers: {
+          url: "https://staging.casamia.example/en/products/delta-sofa",
+          price,
+          priceCurrency: "EGP",
+          availability: `https://schema.org/${stock}`,
+        },
+      });
+    },
+  );
+
+  it("cannot have its data cut short by a text with a tag in it", async () => {
+    await startAgain().then(async ({ drawPage: draw }) => {
+      vi.stubGlobal("fetch", (async (input, init) => {
+        const answer = await storeApiWithSofa(input, init);
+        const text = (await answer.text()).replaceAll(
+          "A deep sofa for long evenings.",
+          "Deep </script><b>sofa</b>",
+        );
+        return new Response(text, { headers: answer.headers });
+      }) satisfies typeof fetch);
+      const { default: Page } = await import("./page");
+      await draw("en", Page(pageProps("en", "delta-sofa")));
+    });
+    expect(document.querySelector("script")?.innerHTML).not.toContain("</script>");
+    expect(productData().description).toBe("Deep </script><b>sofa</b>");
+  });
+
+  it("has its own title, description, links in both languages and photo for sharing", async () => {
+    expect(await generateMetadata(pageProps("en", "delta-sofa"))).toEqual({
+      title: "Delta sofa",
+      description: "A deep sofa for long evenings.",
+      alternates: alternatesOf("en", "/products/delta-sofa"),
+      openGraph: {
+        images: [
+          {
+            url: "http://localhost:9000/static/delta-sofa.jpg",
+            alt: "The Delta sofa from the front",
+          },
+        ],
+      },
+    });
+  });
+
+  it("describes a piece by its material, or a line of its own, when it has no description", async () => {
+    expect((await generateMetadata(pageProps("ar", "nile-sofa"))).description).toBe(
+      "بوكليه على بلوط",
+    );
+    const plates = await generateMetadata(pageProps("ar", "fayoum-plates"));
+    expect(plates.description).toBe(
+      "أطباق الفيوم من كازاميا، مصنوعة في ورشتنا وتصل إلى أي مكان في مصر.",
+    );
+    expect(plates.openGraph).toBeUndefined(); // it has no photo
+  });
+
+  it("is a 404 for a product that is unknown or not published", async () => {
+    await expect(ProductPage(pageProps("en", "nope"))).rejects.toSatisfy(isNotFound);
+    expect(await generateMetadata(pageProps("en", "nope"))).toEqual({});
+  });
+});
+
+describe("a product's page while the backend is down (FR-050)", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+  const down = () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    vi.stubGlobal("fetch", () => Promise.reject(new TypeError("fetch failed")));
+  };
+
+  it("shows its last saved copy", async () => {
+    const { drawPage: draw } = await startAgain();
+    const { default: Page } = await import("./page");
+    await draw("en", Page(pageProps("en", "delta-sofa")));
+    const before = priceLine();
+    cleanup();
+    down();
+    // An hour later the copy is late: the page shows it at once, and a read behind it fails.
+    vi.useFakeTimers({ now: Date.now() + 3_600_000, toFake: ["Date"] });
+    await draw("en", Page(pageProps("en", "delta-sofa")));
+    expect(priceLine()).toBe(before);
+    await vi.waitFor(() => {
+      expect(console.error).toHaveBeenCalled();
+    });
+  });
+
+  it("is the error page, not a 404, with no copy at all", async () => {
+    await startAgain();
+    down();
+    const { default: Page } = await import("./page");
+    await expect(Page(pageProps("en", "delta-sofa"))).rejects.toThrow(/never been read/);
+  });
+
+  it("still shows the product while the fabric library cannot be read", async () => {
+    const { drawPage: draw } = await startAgain();
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    vi.stubGlobal("fetch", ((input, init) =>
+      new URL(input as string).pathname === "/store/fabrics"
+        ? Promise.reject(new TypeError("fetch failed"))
+        : storeApi(input, init)) satisfies typeof fetch);
+    const { default: Page } = await import("./page");
+    await draw("en", Page(pageProps("en", "nile-sofa")));
+    expect(screen.getByRole("heading", { level: 1, name: "Nile sofa" })).toBeTruthy();
+  });
+});

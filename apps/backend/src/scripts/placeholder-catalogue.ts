@@ -358,6 +358,7 @@ async function addProduct(
   rank: number,
 ) {
   const file = await upload(container, p.photo.file);
+  const more = await Promise.all((p.more ?? []).map((photo) => upload(container, photo.file)));
   const sizeValues = [...new Set(p.variants.flatMap((v) => (v.size ? [v.size.en] : [])))];
   const fabrics = [...new Set(p.variants.flatMap((v) => (v.fabric ? [v.fabric] : [])))];
   const { result } = await createProductsWorkflow(container).run({
@@ -371,7 +372,10 @@ async function addProduct(
           description: p.description.en,
           thumbnail: file.url,
           metadata: { rank },
-          images: [{ url: file.url, metadata: { alt_en: p.photo.alt.en, alt_ar: p.photo.alt.ar } }],
+          images: [p.photo, ...(p.more ?? [])].map((photo, i) => ({
+            url: (i === 0 ? file : (more[i - 1] as { url: string })).url,
+            metadata: { alt_en: photo.alt.en, alt_ar: photo.alt.ar },
+          })),
           category_ids:
             p.category === null ? [] : [(shop.categories.get(p.category) as CategoryRow).id],
           tag_ids: p.tags.map((name) => shop.tags.get(name) as string),

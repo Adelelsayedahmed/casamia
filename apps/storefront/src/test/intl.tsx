@@ -5,7 +5,10 @@ import {
   AppRouterContext,
   type AppRouterInstance,
 } from "next/dist/shared/lib/app-router-context.shared-runtime.js";
-import { PathnameContext } from "next/dist/shared/lib/hooks-client-context.shared-runtime.js";
+import {
+  PathnameContext,
+  SearchParamsContext,
+} from "next/dist/shared/lib/hooks-client-context.shared-runtime.js";
 import { NextIntlClientProvider } from "next-intl";
 import type { ReactElement } from "react";
 import type { Locale } from "@/i18n/locales";
@@ -22,16 +25,26 @@ export function renderIn(
   ui: ReactElement,
   pathname = `/${locale}`,
   router = testRouter(),
+  search = "",
 ) {
-  return render(
-    <AppRouterContext.Provider value={router}>
-      <PathnameContext.Provider value={pathname}>
-        <NextIntlClientProvider locale={locale} messages={messages[locale]} timeZone="Africa/Cairo">
-          {ui}
-        </NextIntlClientProvider>
-      </PathnameContext.Provider>
-    </AppRouterContext.Provider>,
-  );
+  const at = new URLSearchParams(search);
+  return render(ui, {
+    wrapper: ({ children }) => (
+      <AppRouterContext.Provider value={router}>
+        <PathnameContext.Provider value={pathname}>
+          <SearchParamsContext.Provider value={at}>
+            <NextIntlClientProvider
+              locale={locale}
+              messages={messages[locale]}
+              timeZone="Africa/Cairo"
+            >
+              {children}
+            </NextIntlClientProvider>
+          </SearchParamsContext.Provider>
+        </PathnameContext.Provider>
+      </AppRouterContext.Provider>
+    ),
+  });
 }
 
 /** Pretends the visitor's device asks for reduced motion (or not), via matchMedia. */

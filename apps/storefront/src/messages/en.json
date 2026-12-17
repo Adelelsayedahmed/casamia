@@ -165,5 +165,31 @@
     "shopAllPieces": "Shop all pieces",
     "regularPrice": "Regular price {price}",
     "salePrice": "Sale price {price}"
+  },
+  "product": {
+    "description": "{name} by Casamia, made in our own workshop and delivered anywhere in Egypt.",
+    "path": "Where it is in the shop",
+    "photos": "Photos of {name}",
+    "showPhoto": "Show photo {number} of {total}",
+    "open": "See photo {number} larger",
+    "larger": "Photos of {name}, larger",
+    "close": "Close",
+    "previous": "Previous photo",
+    "next": "Next photo",
+    "vat": "VAT included",
+    "size": "Size",
+    "fabric": "Fabric",
+    "dimensions": "Dimensions",
+    "cm": "{size} cm",
+    "making": "Making",
+    "ready": "Ready to ship",
+    "madeToOrder": "Made to order in {weeks, plural, =0 {less than a week} one {# week} other {# weeks}}",
+    "delivery": "Delivery",
+    "team": "Delivered and installed by our team",
+    "parcel": "Delivered by courier",
+    "samples": "Order fabric samples",
+    "bag": "Add to bag",
+    "about": "About this piece",
+    "care": "Care"
   }
 }

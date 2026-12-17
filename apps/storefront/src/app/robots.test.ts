@@ -56,8 +56,11 @@ describe("the live shop: SITE_INDEXABLE true", () => {
     vi.stubEnv("SITE_INDEXABLE", "true");
   });
 
-  it("robots.txt allows everything", async () => {
-    expect(await robots()).toEqual({ rules: { userAgent: "*", allow: "/" } });
+  it("robots.txt allows everything and names the sitemaps (FR-049)", async () => {
+    expect(await robots()).toEqual({
+      rules: { userAgent: "*", allow: "/" },
+      sitemap: "https://staging.casamia.example/sitemap.xml",
+    });
   });
 
   it.each(["/en", "/"])("no X-Robots-Tag header (%s)", (path) => {

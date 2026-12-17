@@ -19,15 +19,15 @@ export const paths = {
   /** A category and its sub-categories' pieces (feature 002, FR-040; `/c/` is retired). */
   category: (handle: string) => `/shop/${handle}`,
   collection: (handle: string) => `/collections/${handle}`,
-  /** A product's own page (feature 002, built with its product page). */
+  /** A product's own page (feature 002, FR-033): its address never changes with its category. */
   product: (handle: string) => `/products/${handle}`,
 } as const;
 
 /** The pages built so far. Later phases add theirs. */
 const BUILT: ReadonlySet<string> = new Set([paths.home, paths.comingSoon, paths.shop, paths.sale]);
 
-/** Pages built for any handle: a category's or a collection's. */
-const BUILT_UNDER = [paths.category(""), paths.collection("")];
+/** Pages built for any handle: a category's, a collection's or a product's. */
+const BUILT_UNDER = [paths.category(""), paths.collection(""), paths.product("")];
 
 /** A built page, or a handle's page under one: one more part, not empty. */
 const isBuilt = (path: string) =>

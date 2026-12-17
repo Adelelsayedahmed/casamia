@@ -2,7 +2,8 @@
 // (contracts/store-api.md). Four pieces: two sofas in Living, a bookcase in its Bookcases, and
 // plates in Dinnerware; one is on sale, one is ready to ship, one has no photo.
 import type { Locale } from "@/i18n/locales";
-import type { StoreCollection, StoreProduct } from "@/lib/catalog/schema";
+import type { StoreCollection, StoreFabric, StoreProduct } from "@/lib/catalog/schema";
+import { type CatalogueProduct, toCatalogueProduct } from "@/lib/catalog/snapshot";
 
 type Text = Record<Locale, string>;
 
@@ -129,6 +130,132 @@ export const storeProducts = (locale: Locale, list: TestProduct[] = testProducts
     ],
     product_detail: null,
   }));
+
+/**
+ * A sofa as its own page needs it (US3): two sizes, each in three fabrics but the larger one not in
+ * linen, with prices, a photo of its own for linen, its details, and one choice in stock. With
+ * it, the fabric swatches it links to (data-model D16).
+ */
+export function storeSofa(locale: Locale): StoreProduct[] {
+  const [piece] = storeProducts(locale, [
+    {
+      handle: "delta-sofa",
+      title: { en: "Delta sofa", ar: "كنبة الدلتا" },
+      material: { en: "Solid beech frame", ar: "هيكل من الزان" },
+      alt: { en: "The Delta sofa from the front", ar: "كنبة الدلتا من الأمام" },
+      category: "living",
+      price: 60_000,
+    },
+  ]) as [StoreProduct];
+  const photo = (id: string, rank: number, alt_en: string, alt_ar: string) => ({
+    id,
+    url: `http://localhost:9000/static/${id}.jpg`,
+    rank,
+    metadata: { alt_en, alt_ar },
+  });
+  const linen = photo("delta-linen", 1, "The Delta sofa in linen", "كنبة الدلتا بالكتان");
+  const choice = (size: string, fabric: string, length: number, price: number, stock = 0) => ({
+    id: `variant_${size}_${fabric}`,
+    title: `${size} / ${fabric}`,
+    length,
+    width: 95,
+    height: 80,
+    manage_inventory: true,
+    inventory_quantity: stock,
+    options: [{ id: `optval_${size}` }, { id: `optval_${fabric}` }],
+    images: fabric === "linen" ? [{ id: linen.id }] : [],
+    calculated_price: {
+      calculated_amount: price,
+      original_amount: price,
+      calculated_price: { price_list_type: null },
+    },
+  });
+  const value = (id: string, rank: number, en: string, ar: string) => ({
+    id: `optval_${id}`,
+    value: { en, ar }[locale],
+    rank,
+  });
+  return [
+    {
+      ...piece,
+      description: { en: "A deep sofa for long evenings.", ar: "كنبة عميقة لسهرات طويلة." }[locale],
+      images: [
+        ...piece.images,
+        linen,
+        photo("delta-room", 2, "The Delta sofa in a room", "كنبة الدلتا في غرفة"),
+      ],
+      options: [
+        {
+          id: "opt_fabric",
+          title: "Fabric",
+          is_exclusive: false,
+          values: [
+            value("velvet", 0, "Velvet", "قطيفة"),
+            value("linen", 1, "Linen", "كتان"),
+            value("boucle", 2, "Bouclé", "بوكليه"),
+          ],
+        },
+        {
+          id: "opt_size",
+          title: "Size",
+          is_exclusive: true,
+          values: [value("260", 1, "260 cm", "260 سم"), value("220", 0, "220.5 cm", "220.5 سم")],
+        },
+      ],
+      variants: [
+        choice("220", "velvet", 220.5, 60_000),
+        choice("220", "linen", 220.5, 57_000, 2),
+        choice("220", "boucle", 220.5, 64_000),
+        choice("260", "velvet", 260, 71_000),
+        choice("260", "boucle", 260, 75_000),
+      ],
+      product_detail: {
+        lead_time_weeks: 6,
+        delivery_class: "team",
+        care_notes: { en: "Vacuum weekly.", ar: "تُنظّف بالمكنسة أسبوعيًا." }[locale],
+      },
+    },
+    ...storeProducts(locale, [
+      {
+        handle: "fabric-swatches",
+        title: { en: "Fabric swatches", ar: "عينات الأقمشة" },
+        category: "living",
+        price: 100,
+      },
+    ]),
+  ];
+}
+
+/** The same sofa as its page gets it, with a change if the test needs one. */
+export const sofaPiece = (
+  locale: Locale,
+  change: Partial<CatalogueProduct> = {},
+): CatalogueProduct => ({
+  ...(toCatalogueProduct(storeSofa(locale)[0] as StoreProduct, locale) as CatalogueProduct),
+  ...change,
+});
+
+/** The fabric library, as GET /store/fabrics answers it: velvet and linen have photos. */
+export const storeFabrics = (locale: Locale): StoreFabric[] => [
+  {
+    optionValueId: "optval_velvet",
+    name: { en: "Velvet", ar: "قطيفة" }[locale],
+    photoUrl: "http://localhost:9000/static/f-velvet.jpg",
+    photoAlt: { en: "Moss green velvet", ar: "قطيفة خضراء" }[locale],
+  },
+  {
+    optionValueId: "optval_linen",
+    name: { en: "Linen", ar: "كتان" }[locale],
+    photoUrl: "http://localhost:9000/static/f-linen.jpg",
+    photoAlt: { en: "Pale linen", ar: "كتان فاتح" }[locale],
+  },
+  {
+    optionValueId: "optval_boucle",
+    name: { en: "Bouclé", ar: "بوكليه" }[locale],
+    photoUrl: null,
+    photoAlt: "",
+  },
+];
 
 /** The collections in one language: one shown with a photo, one without, and a hidden one. */
 export const storeCollections = (locale: Locale): StoreCollection[] => [

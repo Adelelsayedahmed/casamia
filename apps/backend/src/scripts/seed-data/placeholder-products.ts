@@ -91,6 +91,8 @@ export interface PlaceholderProduct {
   category: string | null;
   /** A file in ./photos and its description (ProductImage.metadata.alt_en and alt_ar, D8). */
   photo: { file: string; alt: Text };
+  /** Photos shown after the first on the product page: rooms and close-ups. */
+  more?: readonly { file: string; alt: Text }[];
   /** The Casamia details (D7). */
   leadTimeWeeks: number;
   delivery: "team" | "parcel";
@@ -188,6 +190,29 @@ export const PLACEHOLDER_PRODUCTS: readonly PlaceholderProduct[] = [
         ar: "كنبة منحنية من القطيفة السوداء بوسادتين منسوجتين",
       },
     },
+    more: [
+      {
+        file: "pg-nile-sofa-1.jpg",
+        alt: {
+          en: "A close-up of the sofa's slim metal leg against dark velvet",
+          ar: "لقطة قريبة لرجل الكنبة المعدنية الرفيعة على القطيفة الداكنة",
+        },
+      },
+      {
+        file: "pg-nile-sofa-2.jpg",
+        alt: {
+          en: "The sofa in velvet in a warm wood-lined room",
+          ar: "الكنبة بالقطيفة في غرفة دافئة مكسوة بالخشب",
+        },
+      },
+      {
+        file: "pg-nile-sofa-3.jpg",
+        alt: {
+          en: "The sofa in a light fabric by a window over a lake",
+          ar: "الكنبة بقماش فاتح بجوار نافذة تطل على بحيرة",
+        },
+      },
+    ],
     leadTimeWeeks: 6,
     delivery: "team",
     care: SOFA_CARE,
@@ -404,6 +429,19 @@ export const PLACEHOLDER_PRODUCTS: readonly PlaceholderProduct[] = [
         ar: "كونسولان رفيعان من البلوط، أحدهما داكن والآخر طبيعي",
       },
     },
+    more: [
+      {
+        file: "pg-alexandria-console-1.jpg",
+        alt: {
+          en: "A close-up of the console with a clay lamp",
+          ar: "لقطة قريبة للكونسول وعليه أباجورة من الفخار",
+        },
+      },
+      {
+        file: "pg-alexandria-console-2.jpg",
+        alt: { en: "The console in a dark dressing room", ar: "الكونسول في غرفة ملابس داكنة" },
+      },
+    ],
     leadTimeWeeks: 4,
     delivery: "team",
     care: WOOD_CARE,
@@ -426,6 +464,22 @@ export const PLACEHOLDER_PRODUCTS: readonly PlaceholderProduct[] = [
         ar: "سرير منخفض من الكتان بلون الرمل بمخدات بيضاء",
       },
     },
+    more: [
+      {
+        file: "pg-maadi-bed-1.jpg",
+        alt: {
+          en: "The bed beside a dark nightstand and a tall lamp",
+          ar: "السرير بجوار كومودينو داكن وأباجورة طويلة",
+        },
+      },
+      {
+        file: "pg-maadi-bed-2.jpg",
+        alt: {
+          en: "The bed in a calm bedroom with dark wood walls",
+          ar: "السرير في غرفة نوم هادئة بجدران من الخشب الداكن",
+        },
+      },
+    ],
     leadTimeWeeks: 6,
     delivery: "team",
     care: SOFA_CARE,
@@ -498,6 +552,22 @@ export const PLACEHOLDER_PRODUCTS: readonly PlaceholderProduct[] = [
         ar: "كنبة خارجية من خشب التيك بوسائد كريمية",
       },
     },
+    more: [
+      {
+        file: "pg-sahel-outdoor-sofa-1.jpg",
+        alt: {
+          en: "The sofa on a shaded terrace above the sea",
+          ar: "الكنبة على تراس مظلل يطل على البحر",
+        },
+      },
+      {
+        file: "pg-sahel-outdoor-sofa-2.jpg",
+        alt: {
+          en: "The sofa and an armchair around a low round table outside",
+          ar: "الكنبة وفوتيه حول ترابيزة مستديرة منخفضة في الخارج",
+        },
+      },
+    ],
     leadTimeWeeks: 6,
     delivery: "team",
     care: {

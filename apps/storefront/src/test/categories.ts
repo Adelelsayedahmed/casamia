@@ -5,8 +5,15 @@
 import type { HomeSection } from "@/content/sections";
 import type { Locale } from "@/i18n/locales";
 import { type NavCategory, toNavCategories } from "@/lib/catalog/navigation";
-import type { StoreCategory } from "@/lib/catalog/schema";
-import { storeCollections, storeProducts, type TestProduct, testProducts } from "./products";
+import type { StoreCategory, StoreProduct } from "@/lib/catalog/schema";
+import {
+  storeCollections,
+  storeFabrics,
+  storeProducts,
+  storeSofa,
+  type TestProduct,
+  testProducts,
+} from "./products";
 
 interface Text {
   en: string;
@@ -266,16 +273,17 @@ const page = (name: string, list: object[]) => ({
 });
 
 /** The backend's Store API with these products: what it answers for each list, in one language. */
-const storeLists = (products: TestProduct[]) => ({
+const storeLists = (products: (locale: Locale) => StoreProduct[]) => ({
   "/store/product-categories": (locale: Locale) =>
     page("product_categories", storeCategories(locale)),
   "/store/collections": (locale: Locale) => page("collections", storeCollections(locale)),
-  "/store/products": (locale: Locale) => page("products", storeProducts(locale, products)),
+  "/store/products": (locale: Locale) => page("products", products(locale)),
+  "/store/fabrics": (locale: Locale) => ({ fabrics: storeFabrics(locale) }),
   "/store/regions": () => page("regions", [{ id: "reg_egypt", currency_code: "egp" }]),
 });
 
 /** A stand-in for the backend's Store API: it answers in the language the storefront asks for. */
-export const storeApiWith = (products: TestProduct[]): typeof fetch => {
+const answering = (products: (locale: Locale) => StoreProduct[]): typeof fetch => {
   const lists = storeLists(products);
   return (input, init) => {
     const { pathname } = new URL(input as string);
@@ -289,8 +297,17 @@ export const storeApiWith = (products: TestProduct[]): typeof fetch => {
   };
 };
 
+export const storeApiWith = (products: TestProduct[]) =>
+  answering((locale) => storeProducts(locale, products));
+
 /** The same, with the test shop's products. */
 export const storeApi = storeApiWith(testProducts);
+
+/** The same, with the sofa of the product page tests and the fabric swatches. */
+export const storeApiWithSofa = answering((locale) => [
+  ...storeProducts(locale),
+  ...storeSofa(locale),
+]);
 
 /** The backend settings the storefront needs (contracts/environment.md). */
 export const backendEnv = {

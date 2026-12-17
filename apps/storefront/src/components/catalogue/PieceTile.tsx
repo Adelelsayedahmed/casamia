@@ -12,9 +12,11 @@ interface Props {
   sizes: string;
   /** The tile's shape. */
   className: string;
+  /** The page's main photo: fetched first, before the other photos (SC-006). */
+  preload?: boolean;
 }
 
-export function PieceTile({ src, alt, sizes, className }: Props) {
+export function PieceTile({ src, alt, sizes, className, preload = false }: Props) {
   return (
     <span className={`relative isolate block overflow-hidden bg-tile ${className}`}>
       {src !== null && (
@@ -23,6 +25,8 @@ export function PieceTile({ src, alt, sizes, className }: Props) {
           alt={alt}
           fill
           sizes={sizes}
+          preload={preload}
+          fetchPriority={preload ? "high" : "auto"}
           className="object-contain mix-blend-multiply transition-transform duration-[1.6s] ease-casamia motion-safe:group-hover:scale-[1.03]"
         />
       )}
