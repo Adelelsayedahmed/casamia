@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { deleteCollectionsWorkflow } from "@medusajs/core-flows";
 import type { MedusaContainer } from "@medusajs/framework/types";
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils";
-import { medusaIntegrationTestRunner } from "@medusajs/test-utils";
+import { medusaIntegrationTestRunner, TestEventUtils } from "@medusajs/test-utils";
 import CollectionImageLink from "../../src/links/collection-image";
 import { CATEGORY_MEDIA_MODULE } from "../../src/modules/category-media";
 import type CategoryMediaModuleService from "../../src/modules/category-media/service";
@@ -115,7 +115,18 @@ medusaIntegrationTestRunner({
 
       it("deletes the photo and its link with the collection", async () => {
         const container = getContainer();
+        const deleted = jest
+          .spyOn(container.resolve(Modules.FILE), "deleteFiles")
+          .mockResolvedValue(undefined);
+        const handled = TestEventUtils.waitSubscribersExecution(
+          "product-collection.deleted",
+          container.resolve(Modules.EVENT_BUS),
+        );
         await deleteCollectionsWorkflow(container).run({ input: { ids: [pickedId] } });
+        await handled;
+        // Its file goes from storage too, as a deleted category's does.
+        expect(deleted.mock.calls).toEqual([[[photo.file_id]]]);
+        deleted.mockRestore();
 
         expect(await media(container).listCategoryImages({ id: imageId })).toEqual([]);
         const { data: links } = await container.resolve(ContainerRegistrationKeys.QUERY).graph({

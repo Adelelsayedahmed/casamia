@@ -26,7 +26,7 @@ const pages = (text: string) => [...text.matchAll(/<loc>(.*?)<\/loc>/g)].map(([,
 
 describe("a language's sitemap", () => {
   it.each(["en", "ar"] as const)(
-    "lists home, all pieces, the sale, every category, shown collection and product (%s)",
+    "lists home, all pieces, the sale, the looks, every category, shown collection and product (%s)",
     async (locale) => {
       const { answer, text } = await sitemap(locale);
       expect(answer.headers.get("content-type")).toBe("application/xml; charset=utf-8");
@@ -35,6 +35,7 @@ describe("a language's sitemap", () => {
         at(""),
         at("/shop"),
         at("/sale"),
+        at("/looks"),
         ...storeCategories(locale).map((c) => at(`/shop/${c.handle}`)),
         at("/collections/picked-for-you"),
         at("/collections/green-velvet"),

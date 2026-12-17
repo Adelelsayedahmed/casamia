@@ -22,6 +22,7 @@ import {
   PLACEHOLDER_PRODUCTS,
   PLACEHOLDER_SALE,
 } from "../../src/scripts/seed-data/placeholder-products";
+import { PLACEHOLDER_LOOKS } from "../../src/scripts/seed-data/placeholder-looks";
 import { runSeed } from "../../src/scripts/seed";
 import { ARABIC, countAll, defined, type HttpClient, OWNER_ENV, single } from "../helpers";
 
@@ -68,6 +69,7 @@ const COLLECTION_FIELDS =
   "id,handle,title,metadata,category_image.url,category_image.alt_en,category_image.alt_ar";
 
 interface StoreProduct {
+  id: string;
   custom_size_rule?: { measure: string } | null;
   handle: string;
   collection_id: string | null;
@@ -203,6 +205,7 @@ medusaIntegrationTestRunner({
             'product "fabric-swatches"',
             `sale "${PLACEHOLDER_SALE.title}"`,
             ...PLACEHOLDER_COLLECTIONS.map((c) => `collection "${c.handle}"`),
+            ...PLACEHOLDER_LOOKS.map((look) => `look "${look.name.en}"`),
           ]),
         );
 
@@ -329,6 +332,39 @@ medusaIntegrationTestRunner({
             .map((p) => p.handle);
           expect(inCollection.sort()).toEqual([...c.handles].sort());
         }
+
+        // The looks (D14), in order, each with its photo, its Arabic name and its pins.
+        const looks = async (locale: string) =>
+          (
+            await client.get<{
+              looks: {
+                name: string;
+                photoUrl: string;
+                photoAlt: string;
+                categoryId: string;
+                pins: { x: number; y: number; productId: string }[];
+              }[];
+            }>("/store/looks", {
+              headers: { "x-publishable-api-key": publishableKey, "x-medusa-locale": locale },
+            })
+          ).data.looks;
+        const englishLooks = await looks("en-US");
+        expect(englishLooks.map(({ name, photoAlt, pins }) => ({ name, photoAlt, pins }))).toEqual(
+          PLACEHOLDER_LOOKS.map((look) => ({
+            name: look.name.en,
+            photoAlt: look.photo.alt.en,
+            pins: look.pieces.flatMap(([handle, ...places]) => {
+              const { id } = defined(en.byHandle.get(handle), `product "${handle}"`);
+              return places.map(([x, y]) => ({ x, y, productId: id }));
+            }),
+          })),
+        );
+        for (const [i, look] of PLACEHOLDER_LOOKS.entries()) {
+          expect(englishLooks[i]?.photoUrl.endsWith(`-${look.photo.file}`)).toBe(true);
+        }
+        expect((await looks(ARABIC)).map((look) => look.name)).toEqual(
+          PLACEHOLDER_LOOKS.map((look) => look.name.ar),
+        );
 
         // The fabrics, with their photos and Arabic names, as the storefront reads them.
         const fabrics = async (locale: string) =>

@@ -2,7 +2,7 @@
 // (contracts/store-api.md). Four pieces: two sofas in Living, a bookcase in its Bookcases, and
 // plates in Dinnerware; one is on sale, one is ready to ship, one has no photo.
 import type { Locale } from "@/i18n/locales";
-import type { StoreCollection, StoreFabric, StoreProduct } from "@/lib/catalog/schema";
+import type { StoreCollection, StoreFabric, StoreLook, StoreProduct } from "@/lib/catalog/schema";
 import { type CatalogueProduct, toCatalogueProduct } from "@/lib/catalog/snapshot";
 
 type Text = Record<Locale, string>;
@@ -255,6 +255,21 @@ export const storeFabrics = (locale: Locale): StoreFabric[] => [
     name: { en: "Bouclé", ar: "بوكليه" }[locale],
     photoUrl: null,
     photoAlt: "",
+  },
+];
+
+/** One look: the Zamalek sofa, and the Siwa bookcase in two places. */
+export const storeLooks = (locale: Locale): StoreLook[] => [
+  {
+    id: "look_green",
+    name: { en: "The green living room", ar: "غرفة المعيشة الخضراء" }[locale],
+    photoUrl: "http://localhost:9000/static/lk-green.jpg",
+    photoAlt: { en: "A green room in the evening", ar: "غرفة خضراء في المساء" }[locale],
+    pins: [
+      { x: 500, y: 700, productId: "prod_zamalek-sofa" },
+      { x: 200, y: 400, productId: "prod_siwa-bookcase" },
+      { x: 800, y: 400, productId: "prod_siwa-bookcase" },
+    ],
   },
 ];
 

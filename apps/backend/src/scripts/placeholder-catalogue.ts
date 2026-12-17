@@ -30,11 +30,13 @@ import {
   uploadFilesWorkflow,
 } from "@medusajs/medusa/core-flows";
 import { FABRIC_OPTION } from "../lib/fabric-option";
+import { readLooks, saveLook } from "../lib/looks";
 import { percentOff } from "../lib/money";
 import { CATEGORY_MEDIA_MODULE } from "../modules/category-media";
 import type CategoryMediaModuleService from "../modules/category-media/service";
 import { CUSTOM_SIZE_MODULE } from "../modules/custom-size";
 import type CustomSizeModuleService from "../modules/custom-size/service";
+import { LOOK_MODULE } from "../modules/look";
 import { PRODUCT_DETAIL_MODULE } from "../modules/product-detail";
 import type ProductDetailModuleService from "../modules/product-detail/service";
 import { pickCustomSizeRuleWorkflow } from "../workflows/custom-size-rule";
@@ -43,6 +45,7 @@ import { SeedReport } from "../workflows/seed/report";
 import {
   PLACEHOLDER_CATEGORIES,
   type PlaceholderCategory,
+  type PlaceholderPhoto,
 } from "./seed-data/placeholder-catalogue";
 import {
   PLACEHOLDER_COLLECTIONS,
@@ -53,6 +56,7 @@ import {
   type PlaceholderProduct,
   SIZE_OPTION,
 } from "./seed-data/placeholder-products";
+import { PLACEHOLDER_LOOKS } from "./seed-data/placeholder-looks";
 
 const PHOTOS = join(__dirname, "seed-data", "photos");
 
@@ -210,7 +214,27 @@ async function translate(
   return true;
 }
 
-/** The photo (D2): uploaded to the file storage, then kept and linked like the admin does. */
+/** A photo (D2): uploaded to the file storage, then kept and linked like the admin does. */
+async function keepPhoto(
+  container: MedusaContainer,
+  { file, alt }: PlaceholderPhoto,
+  owner: Record<string, Record<string, string>>,
+): Promise<void> {
+  const uploaded = await upload(container, file);
+  const photo = await container
+    .resolve<CategoryMediaModuleService>(CATEGORY_MEDIA_MODULE)
+    .createCategoryImages({
+      url: uploaded.url,
+      file_id: uploaded.id,
+      alt_en: alt.en,
+      alt_ar: alt.ar,
+    });
+  await container.resolve(ContainerRegistrationKeys.LINK).create({
+    ...owner,
+    [CATEGORY_MEDIA_MODULE]: { category_image_id: photo.id },
+  });
+}
+
 async function fillPhoto(
   container: MedusaContainer,
   report: SeedReport,
@@ -218,18 +242,8 @@ async function fillPhoto(
   p: PlaceholderCategory,
 ): Promise<void> {
   if (category.category_image) return;
-  const file = await upload(container, p.photo.file);
-  const photo = await container
-    .resolve<CategoryMediaModuleService>(CATEGORY_MEDIA_MODULE)
-    .createCategoryImages({
-      url: file.url,
-      file_id: file.id,
-      alt_en: p.photo.alt.en,
-      alt_ar: p.photo.alt.ar,
-    });
-  await container.resolve(ContainerRegistrationKeys.LINK).create({
+  await keepPhoto(container, p.photo, {
     [Modules.PRODUCT]: { product_category_id: category.id },
-    [CATEGORY_MEDIA_MODULE]: { category_image_id: photo.id },
   });
   report.add(`photo of "${p.handle}"`);
 }
@@ -296,18 +310,8 @@ async function fillFabrics(
       report.add(`Arabic name of fabric "${fabric.name.en}"`);
     }
     if (value.category_image) continue;
-    const file = await upload(container, fabric.photo.file);
-    const photo = await container
-      .resolve<CategoryMediaModuleService>(CATEGORY_MEDIA_MODULE)
-      .createCategoryImages({
-        url: file.url,
-        file_id: file.id,
-        alt_en: fabric.photo.alt.en,
-        alt_ar: fabric.photo.alt.ar,
-      });
-    await container.resolve(ContainerRegistrationKeys.LINK).create({
+    await keepPhoto(container, fabric.photo, {
       [Modules.PRODUCT]: { product_option_value_id: value.id },
-      [CATEGORY_MEDIA_MODULE]: { category_image_id: photo.id },
     });
     report.add(`photo of fabric "${fabric.name.en}"`);
   }
@@ -537,20 +541,37 @@ async function fillCollection(
   await batchLinkProductsToCollectionWorkflow(container).run({
     input: { id: collection.id, add: pieces.map((piece) => piece.id), remove: [] },
   });
-  const file = await upload(container, c.photo.file);
-  const photo = await container
-    .resolve<CategoryMediaModuleService>(CATEGORY_MEDIA_MODULE)
-    .createCategoryImages({
-      url: file.url,
-      file_id: file.id,
-      alt_en: c.photo.alt.en,
-      alt_ar: c.photo.alt.ar,
-    });
-  await container.resolve(ContainerRegistrationKeys.LINK).create({
+  await keepPhoto(container, c.photo, {
     [Modules.PRODUCT]: { product_collection_id: collection.id },
-    [CATEGORY_MEDIA_MODULE]: { category_image_id: photo.id },
   });
   report.add(`collection "${c.handle}"`);
+}
+
+/** The example looks (D14) with their photos, unless the shop has a look: then they are its own. */
+async function fillLooks(
+  container: MedusaContainer,
+  report: SeedReport,
+  categories: ReadonlyMap<string, CategoryRow>,
+) {
+  if ((await readLooks(container)).length > 0) return;
+  const handles = PLACEHOLDER_LOOKS.flatMap((look) => look.pieces.map(([handle]) => handle));
+  const products = await container
+    .resolve(Modules.PRODUCT)
+    .listProducts({ handle: handles }, { select: ["id", "handle"], take: null });
+  const idOf = new Map(products.map(({ handle, id }) => [handle, id]));
+  for (const { name, room, photo, pieces } of PLACEHOLDER_LOOKS) {
+    const look = await saveLook(container, {
+      name: name.en,
+      name_ar: name.ar,
+      category_id: (categories.get(room) as CategoryRow).id,
+      hidden: false,
+      pins: pieces.flatMap(([handle, ...places]) =>
+        places.map(([x, y]) => ({ x, y, product_id: idOf.get(handle) as string })),
+      ),
+    });
+    await keepPhoto(container, photo, { [LOOK_MODULE]: { look_id: look.id } });
+    report.add(`look "${name.en}"`);
+  }
 }
 
 /** The store's channel and Workshop location, as the seed set them. */
@@ -612,6 +633,7 @@ export async function runPlaceholderCatalogue(container: MedusaContainer): Promi
   for (const collection of PLACEHOLDER_COLLECTIONS) {
     await fillCollection(container, report, collection);
   }
+  await fillLooks(container, report, categories);
 
   const logger = container.resolve<Logger>(ContainerRegistrationKeys.LOGGER);
   if (report.created.length === 0) {

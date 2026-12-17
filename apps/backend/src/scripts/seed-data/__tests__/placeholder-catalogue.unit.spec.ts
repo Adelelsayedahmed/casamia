@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "@jest/globals";
 import { STARTING_CATEGORIES } from "../categories";
 import { PLACEHOLDER_CATEGORIES, starting } from "../placeholder-catalogue";
+import { PLACEHOLDER_LOOKS } from "../placeholder-looks";
 import {
   PLACEHOLDER_COLLECTIONS,
   PLACEHOLDER_FABRICS,
@@ -30,6 +31,8 @@ const texts = [
   ]),
   ...PLACEHOLDER_FABRICS.flatMap((f) => [f.name, f.photo.alt]),
   ...PLACEHOLDER_TAGS.map((t) => t.name),
+  ...PLACEHOLDER_COLLECTIONS.flatMap((c) => [c.title, c.photo.alt]),
+  ...PLACEHOLDER_LOOKS.flatMap((look) => [look.name, look.photo.alt]),
   SIZE_OPTION,
 ];
 const photos = join(__dirname, "..", "photos");
@@ -101,7 +104,7 @@ describe("placeholder catalogue", () => {
     }
   });
 
-  it("gives each category, product, fabric and collection a photo from the folder, each used once", () => {
+  it("gives each category, product, fabric, collection and look a photo from the folder, each used once", () => {
     const files = [
       ...PLACEHOLDER_CATEGORIES.map((p) => p.photo.file),
       ...PLACEHOLDER_PRODUCTS.flatMap((p) =>
@@ -109,6 +112,7 @@ describe("placeholder catalogue", () => {
       ),
       ...PLACEHOLDER_FABRICS.map((f) => f.photo.file),
       ...PLACEHOLDER_COLLECTIONS.map((c) => c.photo.file),
+      ...PLACEHOLDER_LOOKS.map((look) => look.photo.file),
     ];
     expect(files.sort()).toEqual(readdirSync(photos).sort());
   });
@@ -168,6 +172,21 @@ describe("test catalogue", () => {
     for (const handle of ["living", "bedroom", "dining", "entrance", "outdoor", "mattresses"]) {
       expect(rooms.has(handle)).toBe(true);
     }
+  });
+
+  it("pins its looks on its own products, on the photo, one of them in several places (D14)", () => {
+    for (const look of PLACEHOLDER_LOOKS) {
+      expect(categoryHandles.has(look.room)).toBe(true);
+      for (const [handle, ...places] of look.pieces) {
+        expect(product(handle).handle).toBe(handle);
+        expect(places.length).toBeGreaterThan(0);
+        for (const side of places.flat()) {
+          expect(Number.isInteger(side) && side >= 0 && side <= 1000).toBe(true);
+        }
+      }
+    }
+    const several = PLACEHOLDER_LOOKS.flatMap((look) => look.pieces).filter((p) => p.length > 2);
+    expect(several.length).toBeGreaterThan(0);
   });
 
   it("gives every choice a whole-pound price and its sizes in cm", () => {

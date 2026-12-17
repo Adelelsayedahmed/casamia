@@ -16,7 +16,8 @@ address and `hreflang` links (FR-049).
 | `/{locale}/search?q=` | search results (research R4), best match first; empty or symbol-only `q` → empty state; `q` is cut at 100 characters; `noindex` | – |
 | `/api/search?locale=&q=` | route handler, JSON for the header's search panel while typing: `{ total, pieces }`, the first five as cards; not a page, `noindex`, never cached | unknown language → 400; no catalogue to read → 503 |
 | `/{locale}/products/{handle}` | the product page | unknown or unpublished → 404 |
-| `/{locale}/recent?ids=` | route handler, JSON cards for recently viewed (research R14); not a page, `noindex`, ids not in the snapshot dropped | – |
+| `/{locale}/looks` | every look, in the owner's order, with its pins; empty state when none | – |
+| `/api/recent?locale=&ids=` | route handler, JSON cards for recently viewed (research R14), in the order asked, at most 8; not a page, `noindex`, never cached; ids not in the snapshot dropped | unknown language → 400 |
 | `/sitemap.xml`, `/en/sitemap.xml`, `/ar/sitemap.xml` | sitemap index and one sitemap per language (research R13) | – |
 
 An address that cannot be read (a garbled `%` in a link) goes to the same address without its `%`,
@@ -56,6 +57,8 @@ all of them, so Back and shared links give the same list.
 
 - Product cards and look pins → `/{locale}/products/{handle}`.
 - "Picked for you" → its collection's page; "Shop all" → `/{locale}/shop`.
+- The homepage's looks banner and a product page's "All looks" → `/{locale}/looks`; a pin and its card →
+  `/{locale}/products/{handle}`.
 - Swatch link → `/{locale}/products/fabric-swatches` when that product is published (D16).
 - "Add to bag" → `/{locale}/coming-soon` until feature 003 (FR-036).
 - Outside the custom size limits: the footer's WhatsApp number, as a `https://wa.me/` link, with a

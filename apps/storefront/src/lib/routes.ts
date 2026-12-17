@@ -12,6 +12,8 @@ export const paths = {
   privacy: "/privacy",
   terms: "/terms",
   sale: "/sale",
+  /** Every look, "Shop the look" (feature 002, FR-042). */
+  looks: "/looks",
   /** The homepage's showroom section, until the showroom has a page (Adel, 11 Dec 2026). */
   showroom: "/#showroom",
   /** Every piece (feature 002). */
@@ -30,6 +32,7 @@ const BUILT: ReadonlySet<string> = new Set([
   paths.search,
   paths.shop,
   paths.sale,
+  paths.looks,
 ]);
 
 /** Pages built for any handle: a category's, a collection's or a product's. */

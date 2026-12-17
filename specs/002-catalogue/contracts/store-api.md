@@ -94,9 +94,13 @@ Never cached by the storefront; timeout 2.5 s → "price cannot be shown right n
 
 ## Looks
 
-`GET /store/looks`: shown looks with photo, alt text, name (translated), room category id, and
-pins (`x`, `y` in thousandths, product id). The storefront drops pins whose product is not in the
-snapshot and looks with no pins left (FR-042). Read with the snapshot and kept with it.
+`GET /store/looks`:
+`{ looks: [{ id, name, photoUrl, photoAlt, categoryId, pins: [{ x, y, productId }] }] }`: the shown
+looks that have a photo, in the owner's order, with the name and alt text in the request's language
+(falling back to English, and to the look's name) and the room's id, or null. `x` and `y` are whole
+numbers 0–1000, from the photo's left and top as it is shown: 16:9, cut from its centre. Several pins
+may have one `productId` (a set). The storefront drops pins whose product is not in the snapshot and
+looks with no pins left (FR-042). Kept with the same saved-copy rule as the snapshot.
 
 ## Reviews
 

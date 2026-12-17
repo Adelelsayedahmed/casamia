@@ -30,7 +30,8 @@ Variant sizes are kept as typed, fractions included (no check). A subscriber on
 | `POST /admin/products/:id/image-texts` | `[{ image_id, alt_en, alt_ar }]` | D8 panel "Photo descriptions" |
 | `GET/POST /admin/shop-order` | `{ product_ids: string[] }` → writes `metadata.rank` 0…n | D11 page "Shop order" |
 | `POST /admin/price-lists/:id/percent-off` | `{ percent: 1–90, variant_ids: string[] }` → sale prices rounded to the pound, added to the list or replacing its own | D13 panel; variants of any product (the panel lists every product, Adel 16 Dec 2026); unknown ids 400; the list must be a sale; money code, 100% coverage |
-| `GET/POST /admin/looks`, `GET/POST/DELETE /admin/looks/:id`, `POST /admin/looks/:id/pins` | name, room, hidden, rank; pins `[{ x, y, product_id }]` | D14 page "Looks" |
+| `GET/POST /admin/looks`, `POST/DELETE /admin/looks/:id` | `{ name, name_ar, category_id, hidden, pins: [{ x, y, product_id }] }`, saved together; `category_id` may be null; an unknown product or room is refused | D14 page "Looks" |
+| `POST /admin/look-order` | `{ look_ids }`, every look once, first to last | D14 page "Looks" |
 | `GET /admin/reviews?status=` , `POST /admin/reviews/:id` | `{ status?, on_homepage? }` | D15 page "Reviews"; `on_homepage` only when approved |
 | `POST /admin/category-images` (001) | also accepts an option value (fabric), a collection or a look as owner, one of them | D9, D12, D14 photo panel |
 

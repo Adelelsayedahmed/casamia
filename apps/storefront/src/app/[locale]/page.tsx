@@ -1,5 +1,5 @@
 // The homepage (FR-027 to FR-036): hero, sale banner, Rooms, the Mattresses banner, every corner of
-// the home (the Storage, table, textiles and decor categories) and Picked for you
+// the home (the Storage, table, textiles and decor categories), the way to the looks and Picked for you
 // (docs/homepage-design.md "Homepage part 1"), the collections the owner marks as large photos, then
 // Made to measure, the designer, the showroom and reviews, just before the footer ("Homepage
 // part 2"), in Adel's order. The category cards show how many pieces each holds (FR-038).
@@ -12,6 +12,7 @@ import { DesignerSpread } from "@/components/home/DesignerSpread";
 import { FeatureBanner } from "@/components/home/FeatureBanner";
 import { Hero } from "@/components/home/Hero";
 import { MadeToMeasure } from "@/components/home/MadeToMeasure";
+import { PhotoBanner } from "@/components/home/PhotoBanner";
 import { PickedForYou } from "@/components/home/PickedForYou";
 import { PieceBand } from "@/components/home/PieceBand";
 import { Reviews } from "@/components/home/Reviews";
@@ -21,6 +22,7 @@ import { Showroom } from "@/components/home/Showroom";
 import { contentSource, currentSale, pick, pickPhoto } from "@/content/source";
 import { pageLocale } from "@/i18n/segment";
 import { firstPieces, largePhotos, pickedForYou, withCounts } from "@/lib/catalog/listing";
+import { getLooks } from "@/lib/catalog/looks";
 import { getNavCategories, getNavCollections, sectionCards } from "@/lib/catalog/navigation";
 import { getCatalogue } from "@/lib/catalog/snapshot";
 import { formatDay } from "@/lib/dates";
@@ -42,15 +44,20 @@ export default async function HomePage({ params }: Props) {
   // an ended sale is gone from 00:00 the next day, Egypt time (FR-029), never served from a copy
   // drawn before.
   await connection();
-  const [home, site, categories, collections, catalogue, t, header] = await Promise.all([
-    contentSource.getHomeContent(),
-    contentSource.getSiteContent(),
-    getNavCategories(locale),
-    getNavCollections(locale),
-    getCatalogue(locale),
-    getTranslations({ locale, namespace: "home" }),
-    getTranslations({ locale, namespace: "header" }),
-  ]);
+  const [home, site, categories, collections, catalogue, looks, t, header, look] =
+    await Promise.all([
+      contentSource.getHomeContent(),
+      contentSource.getSiteContent(),
+      getNavCategories(locale),
+      getNavCollections(locale),
+      getCatalogue(locale),
+      getLooks(locale),
+      getTranslations({ locale, namespace: "home" }),
+      getTranslations({ locale, namespace: "header" }),
+      getTranslations({ locale, namespace: "looks" }),
+    ]);
+  // The first look's photo leads to all of them; with none to show, the banner is left out.
+  const [firstLook] = looks === "unavailable" ? [] : looks;
   const sale = currentSale(home, new Date());
   const tree = withCounts(categories, catalogue);
 
@@ -90,14 +97,22 @@ export default async function HomePage({ params }: Props) {
                 href: paths.category(rooms.parent.handle),
               }
         }
-        // The rooms draw in the browser: without the categories inside them, which they do not show.
-        rooms={rooms.cards.map((room) => ({ ...room, children: [] }))}
+        rooms={rooms.cards}
       />
       {/* One banner for each category the admin marks for it (the Mattresses banner). */}
       {sectionCards(tree, "mattress_banner").cards.map((category) => (
         <FeatureBanner key={category.id} category={category} />
       ))}
       <PieceBand categories={corners} pieces={firstPieces(corners, catalogue)} />
+      {firstLook !== undefined && (
+        <PhotoBanner
+          section="looks"
+          id="looks-title"
+          line={look("title")}
+          photo={firstLook.photo}
+          link={{ label: look("all"), href: paths.looks }}
+        />
+      )}
       {picked !== null && (
         <PickedForYou
           products={picked.pieces.map(toCard)}

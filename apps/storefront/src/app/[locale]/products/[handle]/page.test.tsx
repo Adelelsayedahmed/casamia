@@ -1,7 +1,9 @@
 import { cleanup, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { toCard } from "@/components/catalogue/ProductCard";
 import { storeApi, storeApiWithSofa } from "@/test/categories";
 import { prefersReducedMotion } from "@/test/intl";
+import { sofaPiece } from "@/test/products";
 import {
   alternatesOf,
   drawPage,
@@ -125,6 +127,25 @@ describe("a product's page", () => {
     },
   );
 
+  it("shows the looks it is in, and the pieces opened before it", async () => {
+    vi.stubGlobal("fetch", ((input, init) => {
+      const url = new URL(input as string, "http://localhost:3000");
+      return url.pathname === "/api/recent"
+        ? Promise.resolve(Response.json([toCard(sofaPiece("en"))]))
+        : storeApiWithSofa(input, init);
+    }) satisfies typeof fetch);
+    localStorage.setItem("casamia:recent", '["prod_delta-sofa"]');
+    await drawPage("en", ProductPage(pageProps("en", "siwa-bookcase")));
+    const looks = screen.getByRole("region", { name: "Shop the look" });
+    expect(within(looks).getByText("The green living room")).toBeTruthy();
+    const recent = await screen.findByRole("region", { name: "Recently viewed" });
+    expect(within(recent).getByRole("link", { name: /Delta sofa/ })).toBeTruthy();
+    cleanup();
+    await drawPage("en", ProductPage(pageProps("en", "fayoum-plates")));
+    expect(screen.queryByRole("region", { name: "Shop the look" })).toBeNull();
+    localStorage.clear();
+  });
+
   it("cannot have its data cut short by a text with a tag in it", async () => {
     await startAgain().then(async ({ drawPage: draw }) => {
       vi.stubGlobal("fetch", (async (input, init) => {
@@ -208,15 +229,20 @@ describe("a product's page while the backend is down (FR-050)", () => {
     await expect(Page(pageProps("en", "delta-sofa"))).rejects.toThrow(/never been read/);
   });
 
-  it("still shows the product while the fabric library cannot be read", async () => {
+  it.each([
+    ["fabric library", "/store/fabrics"],
+    ["looks", "/store/looks"],
+  ])("still shows the product while the %s cannot be read", async (_, path) => {
     const { drawPage: draw } = await startAgain();
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     vi.stubGlobal("fetch", ((input, init) =>
-      new URL(input as string).pathname === "/store/fabrics"
+      new URL(input as string).pathname === path
         ? Promise.reject(new TypeError("fetch failed"))
         : storeApi(input, init)) satisfies typeof fetch);
     const { default: Page } = await import("./page");
-    await draw("en", Page(pageProps("en", "nile-sofa")));
-    expect(screen.getByRole("heading", { level: 1, name: "Nile sofa" })).toBeTruthy();
+    await draw("en", Page(pageProps("en", "zamalek-sofa")));
+    expect(screen.getByRole("heading", { level: 1, name: "Zamalek sofa" })).toBeTruthy();
+    const looks = screen.queryByRole("region", { name: "Shop the look" });
+    expect(looks === null).toBe(path === "/store/looks");
   });
 });

@@ -225,7 +225,7 @@ Samples: https://claude.ai/artifact/6XYFzkGMUUpUQG48h7XdDu (task T092). Adel pic
 Samples: https://claude.ai/artifact/Ly6wo42MuQBn63Hs3fhMGQ (task T119). Adel picked:
 
 - **The whole page, in order**: hero, sale banner, Rooms, Mattresses banner, For every corner of the
-  home, Picked for you, collections, Made to measure, designer spread, showroom, reviews; then the
+  home, Shop the look, Picked for you, collections, Made to measure, designer spread, showroom, reviews; then the
   footer (part 1's order as of 16 Dec 2026, the collections' large photos as of 17 Dec 2026, then
   part 2's, as Adel set them on 5 and 6 Dec 2026).
 
@@ -409,6 +409,28 @@ Samples: https://claude.ai/artifact/W5j7euvb8w4Z3fPXvdv9Sc (feature 002, task T0
 
 Where the built search goes beyond the samples: a quiet "Close" at the end of the panel's line (the
 sample had no way to close it on a phone).
+
+## Shop the look and Recently viewed (Adel, 17 Dec 2026, from design samples)
+
+- **A look** (option A, https://claude.ai/artifact/SokgFoMnfvrLex5YPUDLbn): the photo across the
+  whole window, 16:9, with quiet round pins, frosted like the product photo's arrows, that breathe
+  slowly. Pointing at a pin, or the keyboard on it, opens a paper card beside it: the piece on the
+  solid tone, its name, material line and price, and "View details". On phones the photo is taller
+  than the window is wide and slides sideways, and the card stands under it, the first piece's to
+  begin with.
+- **One product in several places** (a table sold with its chairs; option A,
+  https://claude.ai/artifact/4vPQmcVYojWpw5qjxMXTSq): all its pins light up together, thin lines
+  draw themselves from the first one to the others, the other pieces' pins step back, and there is
+  one card with one price. The look counts it once.
+- **The looks page** (Adel's idea; option 1, https://claude.ai/artifact/PrTbqwz1BvbJYb92B53zUr): the
+  large serif title, one line, then one look after another, each with its name and how many pieces
+  it has.
+- **On the homepage** (option B, the same samples): the first look's photo without its pins, with
+  "Shop the look" over it and "All looks" under, like the Mattresses banner, after "For every corner
+  of the home".
+- **On a product's page**: under the details, every look the piece is in, with "All looks".
+- **Recently viewed** (option A, https://claude.ai/artifact/6X1tVgjc9EvFr4k1AuFz7Y): the shop's cards
+  with their prices in one row that slides sideways, like Rooms, at the end of a product's page.
 
 ## Booking drawer
 

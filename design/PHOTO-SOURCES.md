@@ -166,3 +166,15 @@ the mockup's `design/img/`. Placeholders until Casamia's own photoshoot.
 |---|---|---|
 | `co-outdoor.jpg` | backend `seed-data/photos/`: The Outdoor Edit | mockup (`room-outdoor.jpg`), source not recorded |
 | `co-linen.jpg` | backend `seed-data/photos/`: Quiet Linen | mockup (`sig-sofa.jpg`), source not recorded |
+
+## Looks (17 Dec 2026)
+
+The room photos of the three example looks ("Shop the look"). The same pictures as a product's and
+two rooms' photos above, copied so that each record keeps its own file. Placeholders until
+Casamia's own photoshoot.
+
+| Photo | Used in | Source |
+|---|---|---|
+| `lk-living.jpg` | backend `seed-data/photos/`: The lakeside living room | https://www.poliform.it/en/products/orbis-sofa/ |
+| `lk-bedroom.jpg` | backend `seed-data/photos/`: The quiet bedroom | https://www.poliform.it/en/products/brera-beds/ |
+| `lk-dining.jpg` | backend `seed-data/photos/`: The long table | https://www.poliform.it/en/products/monolith-tables/ |

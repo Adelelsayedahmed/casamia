@@ -73,7 +73,14 @@ test("every link reaches a page", async ({ page, siteLocale }) => {
 });
 
 // T047, FR-040, SC-011: the shop pages' links, and the way from the homepage to every piece.
-const shopPages = ["/shop", "/shop/living", "/collections/picked-for-you", "/sale", "/search"];
+const shopPages = [
+  "/shop",
+  "/shop/living",
+  "/collections/picked-for-you",
+  "/sale",
+  "/search",
+  "/looks",
+];
 
 test("every link of the shop pages reaches a page, and none leads to /c/", async ({
   page,

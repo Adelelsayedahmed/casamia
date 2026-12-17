@@ -100,6 +100,11 @@ module. Everything else uses Medusa 2.23.2's own models (facts in `research.md`)
 | **A (recommended)** | Module `look`: table `look` (`id` prefix `look`, `name` translatable, `rank`, `hidden`, timestamps) and table `look_pin` (`id` prefix `lpin`, `look_id`, `x` and `y` in thousandths of the photo's width and height, 0–1000, `rank`). Links: look ↔ photo (`category_media`, with alt texts), look → room (`ProductCategory`), pin → product. An admin page "Looks": upload the photo, click to place pins, pick each pin's product | Typed pins; a deleted product's pin can be found and dropped | Two tables |
 | B | One table `look` with the pins as a JSON list (`[{x, y, product_id}]`) | One table | Pins unchecked; a deleted product leaves a dead id inside JSON |
 
+Settled while building (Adel, 17 Dec 2026): a look keeps its room, which nothing shows yet, and it
+may have none; several pins may link to one product (a table sold with its chairs), so a pin is a
+place, not a piece; `x` and `y` are measured on the photo as it is shown, 16:9 cut from its centre,
+in the back office and in the shop alike; deleting a product deletes its pins.
+
 ### D15. Reviews
 
 One proposal; tell me if anything is missing. Module `review`, table `review`: `id` (prefix
