@@ -1,10 +1,13 @@
 "use client";
 // A row that slides sideways and runs off the window's end (Adel, 16 Dec 2026, homepage version B;
 // the homepage's Rooms, a product page's Recently viewed), so any number of cards fits and no place
-// stays empty. Phones swipe it; computers also get Previous and Next, which show only when some
-// card is out of sight. The parent is a `@container` as wide as the window.
+// stays empty. Phones swipe it. Computers also get an arrow at each end, a frosted circle halfway
+// up the photos (Adel, 18 Dec 2026, option A), shown only when some card is out of sight; its look
+// and movement are .rail-arrow in globals.css. Each card is a link that starts with its photo. The
+// parent is a `@container` as wide as the window.
 import { useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { ArrowIcon } from "./ArrowIcon";
 
 interface Props {
   /** The cards, each an <li>. */
@@ -15,8 +18,9 @@ interface Props {
 
 export function Rail({ children, count }: Props) {
   const t = useTranslations("home");
+  const frame = useRef<HTMLDivElement>(null);
   const rail = useRef<HTMLUListElement>(null);
-  // Which end of the row is in sight; both until it is measured, so no buttons flash by.
+  // Which end of the row is in sight; both until it is measured, so no arrows flash by.
   const [seen, setSeen] = useState({ first: true, last: true });
 
   useEffect(() => {
@@ -26,6 +30,12 @@ export function Rail({ children, count }: Props) {
       // Within a pixel: reading from the right, the browser stops a pixel short of the end.
       const first = from < 2;
       const last = row.scrollWidth - row.clientWidth - from < 2;
+      // The arrows sit halfway up the first card's photo, whatever the window's width.
+      const photo = row.querySelector("li a > :first-child") as HTMLElement;
+      (frame.current as HTMLDivElement).style.setProperty(
+        "--photo-mid",
+        `${String(photo.offsetHeight / 2)}px`,
+      );
       // Drawn again only when an end comes into or out of sight, not on every scroll event.
       setSeen((was) => (was.first === first && was.last === last ? was : { first, last }));
     };
@@ -46,44 +56,43 @@ export function Rail({ children, count }: Props) {
     row.scrollBy({ left: step * forward * row.clientWidth * 0.8 });
   }
 
-  const button = "border-b border-current pb-0.5 aria-disabled:opacity-40";
   return (
-    <>
-      <div className="reveal">
-        {/* The first card starts where the page's content does, and the last can reach its end.
-            `relative` keeps what is only read aloud (a sale's prices) inside the row: placed by the
-            page instead, it would make the page scroll sideways. */}
-        <ul
-          ref={rail}
-          className="relative flex snap-x snap-mandatory scroll-px-(--edge) gap-3 overflow-x-auto px-(--edge) [--edge:18px] [scrollbar-width:none] motion-safe:scroll-smooth desktop:gap-[18px] desktop:[--edge:max(48px,calc((100cqw-1800px)/2+48px))]"
-        >
-          {children}
-        </ul>
-      </div>
+    <div ref={frame} className="reveal rail-frame relative">
+      {/* The first card starts where the page's content does, and the last can reach its end.
+          `relative` keeps what is only read aloud (a sale's prices) inside the row: placed by the
+          page instead, it would make the page scroll sideways. */}
+      <ul
+        ref={rail}
+        className="relative flex snap-x snap-mandatory scroll-px-(--edge) gap-3 overflow-x-auto px-(--edge) [--edge:18px] [scrollbar-width:none] motion-safe:scroll-smooth desktop:gap-[18px] desktop:[--edge:max(48px,calc((100cqw-1800px)/2+48px))]"
+      >
+        {children}
+      </ul>
       {!(seen.first && seen.last) && (
-        <div className="mx-auto mt-9 hidden max-w-content justify-end gap-[26px] px-gutter text-[13.5px] desktop:flex large:text-[15px]">
+        <>
           <button
             type="button"
+            aria-label={t("previous")}
             aria-disabled={seen.first}
             onClick={() => {
               slide(-1);
             }}
-            className={button}
+            className="rail-arrow start-6 hidden [--away:-16px] desktop:grid rtl:[--away:16px]"
           >
-            {t("previous")}
+            <ArrowIcon side="start" />
           </button>
           <button
             type="button"
+            aria-label={t("next")}
             aria-disabled={seen.last}
             onClick={() => {
               slide(1);
             }}
-            className={button}
+            className="rail-arrow end-6 hidden [--away:16px] desktop:grid rtl:[--away:-16px]"
           >
-            {t("next")}
+            <ArrowIcon side="end" />
           </button>
-        </div>
+        </>
       )}
-    </>
+    </div>
   );
 }

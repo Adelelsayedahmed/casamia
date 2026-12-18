@@ -3,6 +3,7 @@
 // photo it goes to, with the arrow over it. Its look and movement are .photo-arrow in globals.css.
 // Phones swipe the photo instead.
 import { PieceTile } from "@/components/catalogue/PieceTile";
+import { ArrowIcon } from "@/components/ui/ArrowIcon";
 import { Photo } from "@/components/ui/Photo";
 
 interface Props {
@@ -33,20 +34,8 @@ export function PhotoArrow({ label, side, photo, piece, onClick }: Props) {
         {/* Wide photos are cut to a circle, so they need more pixels than its width. */}
         <Next src={photo} alt="" sizes="200px" className="size-full" />
       </span>
-      <svg
-        viewBox="0 0 24 14"
-        width={24}
-        height={14}
-        aria-hidden="true"
-        // Turned with transform: opening the circle enlarges the arrow with scale.
-        className={`fill-none stroke-current stroke-[1.1] ${
-          side === "end" ? "ltr:[transform:scaleX(-1)]" : "rtl:[transform:scaleX(-1)]"
-        }`}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        <path d="M23 7H1M7 1L1 7l6 6" />
-      </svg>
+      {/* Opening the circle enlarges the arrow with scale. */}
+      <ArrowIcon side={side} />
     </button>
   );
 }

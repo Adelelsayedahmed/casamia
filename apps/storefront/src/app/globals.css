@@ -119,6 +119,56 @@
   }
 }
 
+/* The arrows at the ends of a sliding row, the homepage's Rooms and Recently viewed (Adel,
+   18 Dec 2026, option A): frosted circles like .photo-arrow, halfway up the photos (--photo-mid,
+   set by Rail). They slide in while the mouse is on the row, grow a little under it, and are gone
+   at their own end of the row, letting a click through to the photo; with the keyboard on it, a
+   spent arrow stays faintly in sight. The frosting is there only while an arrow is seen: a blur
+   kept behind an unseen arrow would still change how the browser draws the page's other text. */
+.rail-arrow {
+  --off: 0px;
+  position: absolute;
+  z-index: 2;
+  top: var(--photo-mid);
+  width: 62px;
+  height: 62px;
+  place-items: center;
+  translate: var(--off) -50%;
+  border-radius: 50%;
+  color: var(--color-ink);
+  background: color-mix(in srgb, var(--color-paper) 82%, transparent);
+  backdrop-filter: blur(14px) saturate(1.2);
+  transition:
+    translate 0.7s var(--ease-casamia),
+    scale 0.7s var(--ease-casamia),
+    opacity 0.5s var(--ease-casamia);
+}
+.rail-arrow svg {
+  transition: translate 0.6s var(--ease-casamia);
+}
+.rail-arrow:hover {
+  scale: 1.16;
+}
+/* A nudge on, or back, in the reading direction. */
+.rail-arrow:hover svg {
+  translate: calc(var(--away) / 5) 0;
+}
+.rail-arrow[aria-disabled="true"] {
+  pointer-events: none;
+  opacity: 0;
+  backdrop-filter: none;
+}
+.rail-arrow[aria-disabled="true"]:focus-visible {
+  opacity: 0.4;
+}
+@media (hover: hover) {
+  .rail-frame:not(:hover) .rail-arrow:not(:focus-visible) {
+    --off: var(--away);
+    opacity: 0;
+    backdrop-filter: none;
+  }
+}
+
 /* The pins on a look's photo (Adel, 17 Dec 2026, option A): round and frosted like the photo
    arrows, with a ring that breathes out slowly. The open piece's pins turn dark and grow, the
    others step back, and thin lines draw themselves from its first pin to the others. On phones the

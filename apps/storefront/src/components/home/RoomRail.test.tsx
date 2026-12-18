@@ -106,6 +106,21 @@ describe("RoomRail", () => {
     expect(button("Next").getAttribute("aria-disabled")).toBe("true");
   });
 
+  it("puts its two arrows halfway up the photos, measured again when the window changes", () => {
+    layout(1000, 2600);
+    const tall = vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(520);
+    show(rooms(5));
+    const frame = screen.getByRole("list").parentElement as HTMLElement;
+    expect(frame.style.getPropertyValue("--photo-mid")).toBe("260px");
+    for (const name of ["Previous", "Next"]) {
+      expect(button(name).className).toContain("rail-arrow");
+      expect(button(name).querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
+    }
+    tall.mockReturnValue(441);
+    slideTo(10);
+    expect(frame.style.getPropertyValue("--photo-mid")).toBe("220.5px");
+  });
+
   it("slides the other way in Arabic, whose row starts on the right", () => {
     layout(1000, 2600);
     show(rooms(5), "ar");

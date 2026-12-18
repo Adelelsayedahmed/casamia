@@ -105,7 +105,7 @@ test("the hero and sale slideshows can be paused, and played again", async ({
 });
 
 // Homepage version B (Adel, 16 Dec 2026): the rooms in one row that slides sideways, starting where
-// the page's content starts; Next and Previous on computers, a swipe on phones.
+// the page's content starts; arrows for Next and Previous on computers, a swipe on phones.
 test("the Rooms row slides sideways with Next and Previous, from the content's edge", async ({
   page,
   siteLocale,
@@ -128,6 +128,26 @@ test("the Rooms row slides sideways with Next and Previous, from the content's e
     "aria-disabled",
     "true",
   );
+  // The arrows (Adel, 18 Dec 2026, option A): frosted circles halfway up the photos, seen only
+  // while the mouse is on the row, and never the one whose end of the row is in sight.
+  const seen = (name: string) =>
+    rooms.getByRole("button", { name }).evaluate((el) => getComputedStyle(el).opacity);
+  await page.mouse.move(5, 5);
+  await expect.poll(() => seen(next)).toBe("0");
+  await rooms.getByRole("list").hover();
+  await expect.poll(() => seen(next)).toBe("1");
+  expect(await seen(previous)).toBe("0");
+  const middles = await rooms.evaluate((section) => {
+    const middle = (el: Element | null) => {
+      const box = (el as Element).getBoundingClientRect();
+      return box.top + box.height / 2;
+    };
+    return {
+      photo: middle(section.querySelector("li a > :first-child")),
+      arrow: middle(section.querySelector("button[aria-disabled='false']")),
+    };
+  });
+  expect(middles.arrow).toBeCloseTo(middles.photo, 0);
   for (
     let i = 0;
     i < 4 &&
