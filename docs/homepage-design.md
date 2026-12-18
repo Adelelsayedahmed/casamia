@@ -198,8 +198,12 @@ Samples: https://claude.ai/artifact/6XYFzkGMUUpUQG48h7XdDu (task T092). Adel pic
   - **Rooms**: the head row ("All Furniture"), then one tall photo for each room in a single row
     that slides sideways and runs off the window's end, so any number of rooms fits and no place
     stays empty. The name in the serif and the caption under each; the piece count only above
-    zero. Phones swipe; computers also get "Previous" and "Next" under the row, when some room is
-    out of sight.
+    zero. Phones swipe; computers also get an arrow at each end of the row, when some room is out
+    of sight (Adel, 18 Dec 2026, option A of
+    https://claude.ai/artifact/VDBXiqtSPcxeUyt2b93qE8): a frosted circle like the product photo's
+    arrows, halfway up the photos, that slides in while the mouse is on the row, grows a little
+    under it, and is gone at its own end of the row. "Previous" and "Next" are their names for
+    screen readers.
   - **Mattresses banner**: full width, right after Rooms: one photo, "Mattresses, for every kind
     of sleep." and "Shop Mattresses" (the name as the admin writes it; the photo cropped at its
     centre: Adel, 11 Dec 2026).
@@ -430,7 +434,8 @@ sample had no way to close it on a phone).
   of the home".
 - **On a product's page**: under the details, every look the piece is in, with "All looks".
 - **Recently viewed** (option A, https://claude.ai/artifact/6X1tVgjc9EvFr4k1AuFz7Y): the shop's cards
-  with their prices in one row that slides sideways, like Rooms, at the end of a product's page.
+  with their prices in one row that slides sideways, like Rooms and with the same arrows, at the
+  end of a product's page.
 
 ## Booking drawer
 
