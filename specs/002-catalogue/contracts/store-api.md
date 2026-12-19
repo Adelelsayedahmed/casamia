@@ -108,8 +108,9 @@ looks with no pins left (FR-042). Kept with the same saved-copy rule as the snap
   `{ id, display_name, body, locale, created_at }`.
 - `GET /store/reviews/homepage`: approved reviews with `on_homepage`, newest first, same fields.
 
-Waiting and rejected reviews are never returned (FR-046, SC-010). Read with the same saved-copy
-rule as the snapshot.
+Waiting and rejected reviews are never returned (FR-046, SC-010); nor are those of a product the
+shop does not show. Read with the same saved-copy rule as the snapshot, a copy for each product's
+list and one for the homepage's.
 
 ## Checks (backend integration tests)
 

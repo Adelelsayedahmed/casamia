@@ -32,7 +32,7 @@ Variant sizes are kept as typed, fractions included (no check). A subscriber on
 | `POST /admin/price-lists/:id/percent-off` | `{ percent: 1–90, variant_ids: string[] }` → sale prices rounded to the pound, added to the list or replacing its own | D13 panel; variants of any product (the panel lists every product, Adel 16 Dec 2026); unknown ids 400; the list must be a sale; money code, 100% coverage |
 | `GET/POST /admin/looks`, `POST/DELETE /admin/looks/:id` | `{ name, name_ar, category_id, hidden, pins: [{ x, y, product_id }] }`, saved together; `category_id` may be null; an unknown product or room is refused | D14 page "Looks" |
 | `POST /admin/look-order` | `{ look_ids }`, every look once, first to last | D14 page "Looks" |
-| `GET /admin/reviews?status=` , `POST /admin/reviews/:id` | `{ status?, on_homepage? }` | D15 page "Reviews"; `on_homepage` only when approved |
+| `GET /admin/reviews?status=` , `POST /admin/reviews/:id` | the list: every review, or those of one status, newest first, each with its product and order; the change: `{ status?: approved \| rejected, on_homepage? }`, at least one | D15 page "Reviews"; `on_homepage` only when approved; rejecting takes it off the homepage; a rejected review can be approved again (Adel, 19 Dec 2026); never back to waiting |
 | `POST /admin/category-images` (001) | also accepts an option value (fabric), a collection or a look as owner, one of them | D9, D12, D14 photo panel |
 
 Tag kind (D10) uses Medusa's own `POST /admin/product-tags/:id` with `metadata.kind`, from a panel

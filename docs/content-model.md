@@ -15,7 +15,7 @@ are admin-editable; section order and layout stay in code.
 | Picked for you | Which products | Admin | The collection marked for it (`metadata.home_section` = `picked_for_you`); its first four pieces in the Shop order | 2026-12-05 |
 | Category sections (Rooms, Storage, Textiles & Decor; Mattresses banner and For the table if kept) | Which categories (groups and rooms) and collections exist, their order, photo, EN/AR name, visibility | Admin | Adel can add new groups, rooms and collections; nothing hard-coded. Starting structure in `docs/decisions.md`, final pick from design samples | 2026-12-05 |
 | Navigation and footer | Category (group and room) and collection links, including the header's group words | Admin | Follow the admin's categories | 2026-12-05 |
-| Reviews | Which approved reviews show on the homepage | Admin | Placeholders until the reviews module exists | 2026-12-05 |
+| Reviews | Which approved reviews show on the homepage | Admin | The "On homepage" switch on the "Reviews" page (feature 002); the placeholders show until one is switched on | 2026-12-05 |
 | Header | Made to measure, Showroom and Sale (words and links, after the category words) | Admin | Rename, reorder, add or remove; EN/AR | 2026-12-05 |
 | Header | Wordmark, Search, Account, Bag, language switch | Code | | 2026-12-05 |
 | Footer | Help links (Delivery, Payment, Cancellation policy, Made-to-measure orders, Care; Adel, 15 Dec 2026) | Admin | Rename, reorder, add or remove; EN/AR | 2026-12-05 |
@@ -83,4 +83,7 @@ only new texts are the labels of the four back office panels, which live in thei
 | Looks | Each look's photo with its alt texts, English and Arabic name, room, pins and their products, its place in the order, whether it is hidden | Admin | The "Looks" page (option A, a full window, Adel, 17 Dec 2026, https://claude.ai/artifact/LH2tPy8bxetSBet5oNzdNw). The first shown look is the homepage banner's photo | 2026-12-17 |
 | Looks, homepage, product page | "Shop the look", "Whole rooms, put together by us. Choose a pin to see the piece.", "All looks", "View details", "No looks yet.", "Recently viewed" | Code | In `messages/*.json` (option A, Adel, 17 Dec 2026) | 2026-12-17 |
 | Product page | Recently viewed | – | Nothing to set: the last pieces the shopper opened, kept in their own browser (FR-043) | 2026-12-17 |
+| Product page | "Reviews", "{n} reviews" ("1 review"), and the dates ("12 November 2026") | Code | In `messages/*.json` (option A, Adel, 19 Dec 2026, https://claude.ai/artifact/VdRa5fS2j9DACuk1Xbquy1#questions) | 2026-12-19 |
+| Product page, homepage | The reviews: name, text, language, date; which show, and which show on the homepage | Admin | Written by customers from a delivered order (feature 003); approved, rejected and switched "On homepage" on the "Reviews" page (D15) | 2026-12-19 |
+| Back office | Texts of the "Reviews" page (title, line, tabs, buttons, switch) | Code | In its code, English only, like the other admin pages (option A, Adel, 19 Dec 2026) | 2026-12-19 |
 | Back office | Labels of the Shop order page and the "% off" panel | Code | In their code, like PR 1's panels (`apps/backend/src/admin/README.md`) | 2026-12-16 |

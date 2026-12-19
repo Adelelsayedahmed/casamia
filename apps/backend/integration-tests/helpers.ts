@@ -1,5 +1,6 @@
-import type { MedusaContainer } from "@medusajs/framework/types";
+import type { CreateOrderDTO, MedusaContainer } from "@medusajs/framework/types";
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils";
+import { createOrderWorkflow } from "@medusajs/medusa/core-flows";
 import { runSeed } from "../src/scripts/seed";
 
 /** Owner credentials used by every seed test. */
@@ -240,4 +241,30 @@ export async function addSized(
     id: data.product.id,
     variants: Object.fromEntries(data.product.variants.map((v) => [v.title, v.id])),
   };
+}
+
+/**
+ * An order of these choices (variant ids), one of each, as a test stands in for checkout (feature
+ * 003): what a review is linked to (data-model.md D15).
+ */
+export async function placeOrder(
+  container: MedusaContainer,
+  shop: Shop,
+  variantIds: string[],
+  email = "buyer@casamia.test",
+): Promise<string> {
+  const { result } = await createOrderWorkflow(container).run({
+    input: {
+      region_id: shop.regionId,
+      sales_channel_id: shop.channelId,
+      email,
+      currency_code: "egp",
+      // The workflow takes each title and price from the choice; Medusa's type asks for them anyway.
+      items: variantIds.map((variant_id) => ({
+        variant_id,
+        quantity: 1,
+      })) as CreateOrderDTO["items"],
+    },
+  });
+  return result.id;
 }

@@ -1,5 +1,5 @@
 // Extra fields Medusa's Store API may return, and the checks on admin routes
-// (contracts/store-api.md, contracts/admin-api.md, data-model.md D2, D7, D8, D9, D11 to D14).
+// (contracts/store-api.md, contracts/admin-api.md, data-model.md D2, D7, D8, D9, D11 to D15).
 import { allowFields, defineMiddlewares, validateAndTransformBody } from "@medusajs/framework/http";
 import { SetCategoryImage } from "./admin/category-images/validators";
 import { SetCustomSizeRule } from "./admin/custom-size-rules/validators";
@@ -8,6 +8,7 @@ import { SetPercentOff } from "./admin/price-lists/[id]/percent-off/validators";
 import { PickCustomSizeRule } from "./admin/products/[id]/custom-size-rule/validators";
 import { SetProductDetail } from "./admin/products/[id]/detail/validators";
 import { SetImageTexts } from "./admin/products/[id]/image-texts/validators";
+import { ChangeReview } from "./admin/reviews/validators";
 import { SetShopOrder } from "./admin/shop-order/validators";
 import { publishExisting, publishNew } from "./checks/publish";
 import { wholePounds } from "./checks/whole-pounds";
@@ -104,6 +105,11 @@ export default defineMiddlewares({
       matcher: "/admin/looks/:id",
       methods: ["POST"],
       middlewares: [validateAndTransformBody(SetLook)],
+    },
+    {
+      matcher: "/admin/reviews/:id",
+      methods: ["POST"],
+      middlewares: [validateAndTransformBody(ChangeReview)],
     },
     {
       matcher: "/admin/price-lists/:id/percent-off",

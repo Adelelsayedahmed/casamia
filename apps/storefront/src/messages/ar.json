@@ -220,6 +220,8 @@
     "noPrice": "لا يمكن عرض السعر الآن.",
     "tryAgain": "حاول مرة أخرى",
     "whatsAppText": "مرحبًا، أريد سعر {name} بمقاس {size} سم{fabric, select, none {} other {، {fabric}}}.",
-    "recent": "شاهدته مؤخرًا"
+    "recent": "شاهدته مؤخرًا",
+    "reviews": "التقييمات",
+    "reviewCount": "{count, plural, zero {لا تقييمات} one {تقييم واحد} two {تقييمان} few {# تقييمات} many {# تقييمًا} other {# تقييم}}"
   }
 }

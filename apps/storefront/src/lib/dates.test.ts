@@ -6,6 +6,7 @@ import {
   formatDay,
   formatTime,
   formatWeekday,
+  reviewDate,
   saleShowing,
 } from "./dates";
 
@@ -60,6 +61,20 @@ describe("formatDay", () => {
     ["2027-12-01", "ar", "1 ديسمبر"],
   ] as const)("writes %s in %s as %s", (day, locale, words) => {
     expect(formatDay(day, locale)).toBe(words);
+  });
+});
+
+// T134, FR-046: the date a review was written, in Egypt, with the year and Western digits.
+describe("reviewDate", () => {
+  it.each([
+    ["2026-10-04T09:00:00.000Z", "en", "4 October 2026"],
+    ["2026-10-04T09:00:00.000Z", "ar", "4 أكتوبر 2026"],
+    // 00:30 on 13 November in Egypt (UTC+2 in winter), still the 12th in UTC.
+    ["2026-11-12T22:30:00.000Z", "en", "13 November 2026"],
+    // 00:30 on 1 August in Egypt (UTC+3 in summer).
+    ["2026-07-31T21:30:00.000Z", "ar", "1 أغسطس 2026"],
+  ] as const)("writes %s in %s as %s", (iso, locale, words) => {
+    expect(reviewDate(iso, locale)).toBe(words);
   });
 });
 

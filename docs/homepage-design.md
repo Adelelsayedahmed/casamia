@@ -437,6 +437,23 @@ sample had no way to close it on a phone).
   with their prices in one row that slides sideways, like Rooms and with the same arrows, at the
   end of a product's page.
 
+## Reviews (Adel, 19 Dec 2026, from design samples)
+
+From the samples page https://claude.ai/artifact/VdRa5fS2j9DACuk1Xbquy1.
+
+- **On a product's page: a list under the piece (A)**: a section of its own after the details and
+  before "Shop the look". The large serif title "Reviews" and the count ("3 reviews") on the
+  left, every approved review on the right, newest first, between thin lines: the text in the
+  large light serif, then the name in small capitals and the date ("12 November 2026"). On phones
+  the title comes first and the reviews follow. Each text keeps its own language and direction;
+  the name and date line follows the page. A piece with no approved reviews has no section.
+- **On the homepage**: unchanged in look. The reviews switched "On homepage" in the back office
+  replace the placeholders, newest first; until any are, the placeholders stay.
+- **Back office page "Reviews" (A)**: under "Custom size rules" in the admin menu. Tabs Waiting,
+  Approved and Rejected with their counts; each review shows its full text, name, language, date,
+  product (a link) and order. Waiting: Reject and Approve on the row. Approved: the "On homepage"
+  switch and Reject. Rejected: Approve, so a wrong click can be undone (question 3, A).
+
 ## Booking drawer
 
 Opens from the right on any "Book a free consultation" link. Title "Book a free consultation",

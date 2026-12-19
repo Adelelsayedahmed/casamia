@@ -328,6 +328,14 @@ any payment, and a 30% deposit paid online or after a review call.
 - Wishlist: signed-in customers only.
 - Product reviews: verified buyers with a delivered order only; admin approves each before it
   shows.
+- Reviews, as built in feature 002 (Adel, 19 Dec 2026, from samples,
+  https://claude.ai/artifact/VdRa5fS2j9DACuk1Xbquy1): on a product's page a list under the piece,
+  before its looks: the title and count on the start side, every approved review newest first, the
+  text in the large serif with the name and date under it, no stars (option A). The admin "Reviews"
+  page has tabs (Waiting, Approved, Rejected) with buttons on each row (option A). The texts of both
+  are in code, the admin's in English only. A rejected review can be approved later (question 3,
+  option A); never back to waiting. The homepage keeps its look and its placeholders until a review
+  is switched "On homepage".
 - WhatsApp as a link in the footer's Contact column, not a floating button (Adel, 13 Dec 2026: its logo is not premium).
 - Newsletter sign-up in the footer (Adel, 5 Dec 2026). In feature 001 it checks the email and
   shows a thank-you but saves and sends nothing. It becomes fully working (sign-ups saved, emails
