@@ -433,6 +433,28 @@ medusaIntegrationTestRunner({
         }
       });
 
+      it("uses the fabric library under the name the owner gave it", async () => {
+        const container = getContainer();
+        const { publishableKey } = await runSeed(container, OWNER_ENV);
+        const products = container.resolve(Modules.PRODUCT);
+        const [library] = await products.listProductOptions({ title: "Fabric" });
+        await products.updateProductOptions(defined(library, "the fabric library").id, {
+          title: "Upholstery",
+        });
+        await runPlaceholderCatalogue(container);
+
+        expect(await products.listProductOptions({ title: "Fabric" })).toEqual([]);
+        const nile = defined(
+          (await storeProducts(publishableKey, "en-US")).byHandle.get("nile-sofa"),
+          "the Nile sofa",
+        );
+        const fabrics = defined(
+          nile.options.find((o) => o.title === "Upholstery"),
+          "the renamed fabric library on the sofa",
+        );
+        expect(fabrics.values.map((v) => v.value).sort()).toEqual(["Bouclé", "Linen", "Velvet"]);
+      });
+
       it("adds nothing on a second run and keeps what the owner changed later", async () => {
         const container = getContainer();
         const { publishableKey } = await runSeed(container, OWNER_ENV);

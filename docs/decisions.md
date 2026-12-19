@@ -423,6 +423,12 @@ any payment, and a 30% deposit paid online or after a review call.
   every page; Medusa's collections as they are (one per product; "Picked for you" is a marked
   collection); a "% off" helper on price lists; `look` and `review` modules; the swatch product at
   the web address `fabric-swatches`.
+- Data questions from the catalogue code review (Adel, 19 Dec 2026,
+  https://claude.ai/artifact/MopXd3HUadUupRENXnSzjm): the making time stays a decimal number that
+  must be whole weeks, set per product by the owner (1A); the store remembers the fabric library's
+  id in its metadata (`fabric_option_id`), so renaming the "Fabric" option in Settings is safe
+  (2A); fabric photos keep their own read, `GET /store/fabrics` (3A); the catalogue is still read
+  whole in each language, prices included (4A).
 - Data structures review before phase 5 (Adel, 11 Dec 2026, https://claude.ai/artifact/AyqcFJemL9RoiCJDSEkM4M):
   the data model stays as approved on 5 Dec, with the photo's alt text as two fields (English,
   Arabic). Collections (reading them, their photo link, order and visibility) and the "N pieces"

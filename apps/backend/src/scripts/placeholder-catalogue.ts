@@ -30,6 +30,7 @@ import {
   updateTranslationsWorkflow,
   uploadFilesWorkflow,
 } from "@medusajs/medusa/core-flows";
+import { fabricOptionId } from "../lib/fabric-library";
 import { FABRIC_OPTION } from "../lib/fabric-option";
 import { readLooks, saveLook } from "../lib/looks";
 import { percentOff } from "../lib/money";
@@ -259,18 +260,25 @@ interface FabricValue {
   category_image?: { id: string } | null;
 }
 
-/** The shared Fabric option (D9) with its fabrics and their photos; undefined before the seed. */
-async function readFabricOption(
-  container: MedusaContainer,
-): Promise<{ id: string; values: FabricValue[] } | undefined> {
+interface FabricOption {
+  id: string;
+  title: string;
+  values: FabricValue[];
+}
+
+/** The fabric library (D9), as the store remembers it, with its name as the owner may have
+ * changed it and its fabrics with their photos; undefined before the seed. */
+async function readFabricOption(container: MedusaContainer): Promise<FabricOption | undefined> {
+  const id = await fabricOptionId(container);
+  if (id === undefined) return undefined;
   const { data } = await container.resolve(ContainerRegistrationKeys.QUERY).graph({
     entity: "product_option",
-    fields: ["id", "values.id", "values.value", "values.category_image.id"],
-    filters: { title: FABRIC_OPTION, is_exclusive: false },
+    fields: ["id", "title", "values.id", "values.value", "values.category_image.id"],
+    filters: { id },
   });
   // Read as unknown first: Medusa's generated types (.medusa/types) do not know the link.
   const records: unknown[] = data;
-  return (records as { id: string; values: FabricValue[] }[])[0];
+  return (records as FabricOption[])[0];
 }
 
 /** The fabrics of the shared Fabric option, with their photos. */
@@ -292,7 +300,7 @@ async function readFabricValues(
 async function fillFabrics(
   container: MedusaContainer,
   report: SeedReport,
-  option: { id: string; values: FabricValue[] },
+  option: FabricOption,
 ): Promise<Map<string, string>> {
   const have = new Set(option.values.map((v) => v.value));
   const missing = PLACEHOLDER_FABRICS.map((f) => f.name.en).filter((name) => !have.has(name));
@@ -354,7 +362,8 @@ interface Shop {
   channelId: string;
   locationId: string;
   categories: ReadonlyMap<string, CategoryRow>;
-  fabrics: { optionId: string; ids: ReadonlyMap<string, string> };
+  /** The fabric library: its id, its name (the key of a variant's fabric) and its fabrics' ids. */
+  fabrics: { optionId: string; title: string; ids: ReadonlyMap<string, string> };
   tags: ReadonlyMap<string, string>;
   /** The ids of the custom size rules, by name. */
   rules: ReadonlyMap<string, string>;
@@ -409,7 +418,7 @@ async function addProduct(
             title: variantTitle(v),
             options: {
               ...(v.size ? { [SIZE_OPTION.en]: v.size.en } : {}),
-              ...(v.fabric ? { [FABRIC_OPTION]: v.fabric } : {}),
+              ...(v.fabric ? { [shop.fabrics.title]: v.fabric } : {}),
             },
             length: v.dimensions.lengthCm,
             width: v.dimensions.widthCm,
@@ -678,11 +687,8 @@ export async function runPlaceholderCatalogue(container: MedusaContainer): Promi
     await fillPhoto(container, report, category, p);
   }
 
-  const fabrics = await fillFabrics(
-    container,
-    report,
-    fabricOption as NonNullable<typeof fabricOption>,
-  );
+  const library = fabricOption as FabricOption;
+  const fabrics = await fillFabrics(container, report, library);
   const tags = await fillTags(container, report);
   const rules = await container
     .resolve<CustomSizeModuleService>(CUSTOM_SIZE_MODULE)
@@ -691,7 +697,7 @@ export async function runPlaceholderCatalogue(container: MedusaContainer): Promi
   await fillProducts(container, report, {
     ...defaults,
     categories,
-    fabrics: { optionId: (fabricOption as { id: string }).id, ids: fabrics },
+    fabrics: { optionId: library.id, title: library.title, ids: fabrics },
     tags,
     rules: new Map(rules.map((rule) => [rule.name, rule.id])),
   });
