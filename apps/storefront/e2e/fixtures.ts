@@ -22,9 +22,12 @@ export const other = (locale: Locale): Locale => (locale === "en" ? "ar" : "en")
 /**
  * Serious or critical accessibility problems axe finds on the page. The page stands still while axe
  * looks (the visitor's "less motion" setting), so it measures colours as they stay, not the top
- * bar's lines half-way through a fade.
+ * bar's lines half-way through a fade. It also waits until nothing is still loading: a custom
+ * size's price is drawn lighter on purpose while the next one is on its way (Adel, 20 Dec 2026,
+ * option A, docs/decisions.md).
  */
 export async function seriousA11yIssues(page: Page) {
+  await expect(page.locator("[aria-busy='true']")).toHaveCount(0);
   const moving = await page.evaluate(
     () => !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
