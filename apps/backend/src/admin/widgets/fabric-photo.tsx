@@ -1,31 +1,27 @@
-// The fabric photo panel (data-model D9), on the page of a value of the shared "Fabric" option in
-// the admin: the fabric's photo with its English and Arabic description, shown on product pages
-// beside the fabric's name (as shown, Adel, 16 Dec 2026). Values of other options get no panel.
+// The fabric photo panel (data-model D9), on the page of a value of the fabric library in the
+// admin: the fabric's photo with its English and Arabic description, shown on product pages beside
+// the fabric's name (as shown, Adel, 16 Dec 2026). The fabric library is the shared option the
+// store remembers, whatever its name (Adel, 19 Dec 2026); values of other options get no panel.
 // Nothing changes until Save; a refusal is shown with the backend's own message.
 import { defineWidgetConfig } from "@medusajs/admin-sdk";
 import type { DetailWidgetProps, HttpTypes } from "@medusajs/framework/types";
 import { Button, Container, Heading, Text, toast } from "@medusajs/ui";
 import { useEffect, useState } from "react";
-import { FABRIC_OPTION } from "../../lib/fabric-option";
+import { FABRIC_OPTION_KEY } from "../../lib/fabric-option";
 import { type Photo, savePhoto } from "../lib/photo";
 import { PhotoField, usePhotoDraft } from "../lib/photo-field";
 import { call } from "../lib/request";
 
-/** The value's photo, or undefined when the value is not a fabric of the shared option. */
+/** The value's photo, or undefined when the value is not a fabric of the fabric library. */
 async function load(optionId: string, valueId: string): Promise<Photo | null | undefined> {
   if (optionId === "") return undefined;
-  // One request: the value's photo, and its option, to know whether it is a fabric.
-  const { product_option_value: value } = await call<{
-    product_option_value: {
-      option: { title: string; is_exclusive?: boolean };
-      category_image?: Photo | null;
-    };
-  }>(
-    `/admin/product-options/${optionId}/values/${valueId}` +
-      "?fields=id,*category_image,option.title,option.is_exclusive",
+  const { stores } = await call<{ stores: { metadata?: Record<string, unknown> | null }[] }>(
+    "/admin/stores?fields=id,metadata",
   );
-  const { option } = value;
-  if (option.title !== FABRIC_OPTION || option.is_exclusive === true) return undefined;
+  if (stores[0]?.metadata?.[FABRIC_OPTION_KEY] !== optionId) return undefined;
+  const { product_option_value: value } = await call<{
+    product_option_value: { category_image?: Photo | null };
+  }>(`/admin/product-options/${optionId}/values/${valueId}?fields=id,*category_image`);
   return value.category_image ?? null;
 }
 

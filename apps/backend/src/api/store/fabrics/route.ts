@@ -1,6 +1,6 @@
 import type { MedusaResponse, MedusaStoreRequest } from "@medusajs/framework/http";
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils";
-import { FABRIC_OPTION } from "../../../lib/fabric-option";
+import { fabricOptionId } from "../../../lib/fabric-library";
 
 /** A fabric as the storefront reads it (contracts/store-api.md "Fabrics"). */
 export interface Fabric {
@@ -18,11 +18,17 @@ interface Value {
 }
 
 /**
- * The fabric library (data-model.md D9): the values of the shared option "Fabric", in the owner's
- * order, each with its name in the request's language (falling back to English) and its photo.
- * A photo without a description in that language is described by the fabric's name.
+ * The fabric library (data-model.md D9): the values of the shared option the store remembers, in
+ * the owner's order, each with its name in the request's language (falling back to English) and
+ * its photo. A photo without a description in that language is described by the fabric's name.
+ * Before the seed there is no fabric library, and no fabrics.
  */
 export async function GET(req: MedusaStoreRequest, res: MedusaResponse): Promise<void> {
+  const id = await fabricOptionId(req.scope);
+  if (id === undefined) {
+    res.json({ fabrics: [] });
+    return;
+  }
   const { data } = await req.scope.resolve(ContainerRegistrationKeys.QUERY).graph(
     {
       entity: "product_option",
@@ -34,7 +40,7 @@ export async function GET(req: MedusaStoreRequest, res: MedusaResponse): Promise
         "values.category_image.alt_en",
         "values.category_image.alt_ar",
       ],
-      filters: { title: FABRIC_OPTION, is_exclusive: false },
+      filters: { id },
     },
     { locale: req.locale },
   );

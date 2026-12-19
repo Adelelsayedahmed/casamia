@@ -8,7 +8,9 @@ import {
   deleteProductOptionsWorkflow,
 } from "@medusajs/medusa/core-flows";
 import { medusaIntegrationTestRunner, TestEventUtils } from "@medusajs/test-utils";
+import { FABRIC_OPTION_KEY } from "../../src/lib/fabric-option";
 import FabricImageLink from "../../src/links/fabric-image";
+import rememberFabricLibrary from "../../src/migration-scripts/remember-fabric-option";
 import { CATEGORY_MEDIA_MODULE } from "../../src/modules/category-media";
 import type CategoryMediaModuleService from "../../src/modules/category-media/service";
 import { runSeed } from "../../src/scripts/seed";
@@ -26,7 +28,8 @@ import {
 
 // T015: the fabric library is the shared option "Fabric" (data-model.md D9): added by the seed,
 // linked by products with their own fabrics, each fabric with a photo, read by the storefront
-// from GET /store/fabrics (contracts/store-api.md "Fabrics").
+// from GET /store/fabrics (contracts/store-api.md "Fabrics"). The store remembers its id, so the
+// owner may rename it (Adel, 19 Dec 2026).
 jest.setTimeout(240_000);
 
 interface Fabric {
@@ -46,6 +49,19 @@ const fabricOptions = (container: MedusaContainer) =>
     .listProductOptions({ title: "Fabric" }, { relations: ["values"] });
 const media = (container: MedusaContainer) =>
   container.resolve<CategoryMediaModuleService>(CATEGORY_MEDIA_MODULE);
+/** The store's notes (metadata). */
+const notes = async (container: MedusaContainer) =>
+  single(await container.resolve(Modules.STORE).listStores()).metadata ?? {};
+/** The store's notes as they were before it remembered its fabric library. */
+async function forgetFabricLibrary(container: MedusaContainer) {
+  const stores = container.resolve(Modules.STORE);
+  const { id, metadata } = single(await stores.listStores());
+  const others = Object.entries(metadata ?? {}).filter(([key]) => key !== FABRIC_OPTION_KEY);
+  await stores.updateStores(id, { metadata: Object.fromEntries(others) });
+  expect(await notes(container)).not.toHaveProperty(FABRIC_OPTION_KEY);
+}
+const rename = (container: MedusaContainer, id: string, title: string) =>
+  container.resolve(Modules.PRODUCT).updateProductOptions(id, { title });
 
 medusaIntegrationTestRunner({
   testSuite: ({ api: runnerApi, getContainer }) => {
@@ -63,6 +79,37 @@ medusaIntegrationTestRunner({
         expect(await fabricOptions(container)).toHaveLength(1);
       });
 
+      it("makes the store remember it, beside the store's other notes", async () => {
+        const container = getContainer();
+        await runSeed(container, OWNER_ENV);
+        const option = single(await fabricOptions(container));
+        expect(await notes(container)).toEqual({
+          seeded_at: expect.any(String),
+          [FABRIC_OPTION_KEY]: option.id,
+        });
+      });
+
+      it("adds no second one when the owner has renamed it", async () => {
+        const container = getContainer();
+        await runSeed(container, OWNER_ENV);
+        const option = single(await fabricOptions(container));
+        await rename(container, option.id, "Upholstery");
+
+        expect((await runSeed(container, OWNER_ENV)).created).toEqual([]);
+        expect(await fabricOptions(container)).toEqual([]);
+        expect((await notes(container))[FABRIC_OPTION_KEY]).toBe(option.id);
+      });
+
+      it("remembers the one named Fabric in a store that did not remember it yet", async () => {
+        const container = getContainer();
+        await runSeed(container, OWNER_ENV);
+        const option = single(await fabricOptions(container));
+        await forgetFabricLibrary(container);
+
+        expect((await runSeed(container, OWNER_ENV)).created).toEqual([]);
+        expect((await notes(container))[FABRIC_OPTION_KEY]).toBe(option.id);
+      });
+
       it("adds it to a store seeded before feature 002", async () => {
         const container = getContainer();
         await runSeed(container, OWNER_ENV);
@@ -70,7 +117,36 @@ medusaIntegrationTestRunner({
         await deleteProductOptionsWorkflow(container).run({ input: { ids: [option.id] } });
 
         expect((await runSeed(container, OWNER_ENV)).created).toEqual(['shared option "Fabric"']);
-        expect(single(await fabricOptions(container)).id).not.toBe(option.id);
+        const added = single(await fabricOptions(container));
+        expect(added.id).not.toBe(option.id);
+        expect((await notes(container))[FABRIC_OPTION_KEY]).toBe(added.id);
+      });
+    });
+
+    describe("the one-time script run as the server applies its migrations", () => {
+      it("makes a store set up before it remember its fabric library, once", async () => {
+        const container = getContainer();
+        await runSeed(container, OWNER_ENV);
+        const option = single(await fabricOptions(container));
+        await forgetFabricLibrary(container);
+
+        await rememberFabricLibrary({ container });
+        const after = await notes(container);
+        expect(after).toEqual({ seeded_at: expect.any(String), [FABRIC_OPTION_KEY]: option.id });
+        await rememberFabricLibrary({ container });
+        expect(await notes(container)).toEqual(after);
+      });
+
+      it("leaves a store without a fabric library as it is", async () => {
+        const container = getContainer();
+        await runSeed(container, OWNER_ENV);
+        const option = single(await fabricOptions(container));
+        await deleteProductOptionsWorkflow(container).run({ input: { ids: [option.id] } });
+        await forgetFabricLibrary(container);
+        const before = await notes(container);
+
+        await rememberFabricLibrary({ container });
+        expect(await notes(container)).toEqual(before);
       });
     });
 
@@ -228,6 +304,43 @@ medusaIntegrationTestRunner({
 
       it("refuses a request without the storefront's key", async () => {
         expect(await statusOf(api.get("/store/fabrics"))).toBe(400);
+      });
+
+      it("keep their photos when the owner renames the fabric library in Settings", async () => {
+        await setPhoto({
+          option_value_id: value("Velvet"),
+          url: "http://localhost:9000/static/velvet.jpg",
+          file_id: "velvet.jpg",
+        });
+        await api.post(`/admin/product-options/${option.id}`, { title: "Upholstery" }, shop.admin);
+
+        const after = await fabrics();
+        expect(after.map((f) => f.name)).toEqual(["Velvet", "Linen", "Bouclé", "Cotton"]);
+        expect(after[0]?.photoUrl).toBe("http://localhost:9000/static/velvet.jpg");
+      });
+
+      it("are none when the store has no fabric library", async () => {
+        const container = getContainer();
+        await deleteProductOptionsWorkflow(container).run({ input: { ids: [option.id] } });
+        expect(await fabrics()).toEqual([]);
+        await forgetFabricLibrary(container);
+        expect(await fabrics()).toEqual([]);
+      });
+
+      it("are only the remembered library's, not another shared option's with the same name", async () => {
+        const container = getContainer();
+        await rename(container, option.id, "Upholstery");
+        await api.post(
+          "/admin/product-options",
+          { title: "Fabric", values: ["Felt"], is_exclusive: false },
+          shop.admin,
+        );
+        expect((await fabrics()).map((f) => f.name)).toEqual([
+          "Velvet",
+          "Linen",
+          "Bouclé",
+          "Cotton",
+        ]);
       });
 
       it("refuses a photo with no owner, with two owners, or for a fabric that does not exist", async () => {

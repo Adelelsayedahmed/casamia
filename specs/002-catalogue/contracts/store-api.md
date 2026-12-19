@@ -54,7 +54,8 @@ A variant without a price is left out; a product left with no variant is left ou
 
 ## Fabrics
 
-`GET /store/fabrics` (custom route): the values of the shared Fabric option (D9) with their photo.
+`GET /store/fabrics` (custom route): the values of the fabric library (D9), the shared option the
+store remembers by id, with their photo. Before the seed there is none, and the list is empty.
 
 ```ts
 type Fabric = { optionValueId: string; name: string; photoUrl: string | null; photoAlt: string }

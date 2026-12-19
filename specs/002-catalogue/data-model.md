@@ -64,6 +64,13 @@ module. Everything else uses Medusa 2.23.2's own models (facts in `research.md`)
 | **A (recommended)** | Medusa's shared product option "Fabric" (Settings → Product options, not exclusive to one product). Each value is a fabric: its name is the value, its Arabic name comes from the translation editor, its photo and alt text come from the `category_media` photo panel, linked to the option value (a third link of 001 D2's module, removed with the value). A product adds the Fabric option and ticks the fabrics it offers; Medusa makes one variant per size × fabric, each with its own price | Built into Medusa 2.23.2; one place to rename or re-photo a fabric; no copy of fabric data | The owner works in Settings → Product options for the library |
 | B | Own module `fabric` (`name`, photo, alt texts), link product ↔ fabric, and the product's Fabric option kept in step with it by a workflow | A "Fabrics" page of our own | Two copies of each fabric to keep in step; more code |
 
+Found by id (Adel, 19 Dec 2026, code review question 2, option A): the store remembers the fabric
+library's option id in `Store.metadata.fabric_option_id`, beside `seeded_at`. The seed writes it
+when it makes or finds the option named "Fabric"; a one-time migration script
+(`src/migration-scripts/remember-fabric-option.ts`) writes it for a store set up before. Every
+reader (the photo panel, `GET /store/fabrics`, the placeholder catalogue) finds the library by
+that id, so the owner may rename it.
+
 ### D10. Colour and material filters
 
 | Option | How | Good | Less good |

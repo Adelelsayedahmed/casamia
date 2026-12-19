@@ -10,9 +10,9 @@ import { ALT_MAX } from "../../../lib/alt-text";
 import FabricPhotoWidget, { config } from "../fabric-photo";
 import { browserShims, dismissMessages, fakeBackend } from "./jsdom";
 
-// T018, data-model D9: the fabric photo panel on the page of a value of the shared Fabric option.
-// The backend's option, value, upload and photo routes are played by a stand-in that keeps what
-// was saved.
+// T018, data-model D9: the fabric photo panel on the page of a value of the fabric library, the
+// shared option the store remembers (Adel, 19 Dec 2026). The backend's store, value, upload and
+// photo routes are played by a stand-in that keeps what was saved.
 const OPTION = "opt_fabric";
 const VALUE = "optval_velvet";
 const velvet = {
@@ -38,14 +38,22 @@ const savedPhoto: Photo = {
   alt_ar: "قطيفة خضراء",
 };
 
-function backend(start: { photo?: Photo; title?: string; is_exclusive?: boolean }) {
+/** The store as the admin reads it: by default it remembers this value's option as its fabric
+ * library, beside its other notes. */
+const rememberingOption = [
+  { id: "store", metadata: { seeded_at: "2026-12-15", fabric_option_id: OPTION } },
+];
+
+function backend(start: { photo?: Photo; stores?: unknown[] }) {
   const state = { photo: start.photo ?? null };
-  const option = { title: start.title ?? "Fabric", is_exclusive: start.is_exclusive };
   const server = fakeBackend(({ method, path, body }) => {
+    if (method === "GET" && path === "/admin/stores") {
+      return { status: 200, body: { stores: start.stores ?? rememberingOption } };
+    }
     if (method === "GET" && path === `/admin/product-options/${OPTION}/values/${VALUE}`) {
       return {
         status: 200,
-        body: { product_option_value: { id: VALUE, option, category_image: state.photo } },
+        body: { product_option_value: { id: VALUE, category_image: state.photo } },
       };
     }
     if (method === "POST" && path === "/admin/uploads") {
@@ -116,9 +124,10 @@ describe("the fabric photo panel", () => {
     expect(screen.getByText("Loading the fabric's photo…")).toBeTruthy();
 
     expect((await screen.findByRole<HTMLImageElement>("img")).src).toBe(savedPhoto.url);
-    // One request: the value's photo with its option (code review of 16 Dec 2026).
+    // Which option is the fabric library, then the value's photo: only the fields shown.
     expect(server.calls.map((c) => c.search)).toEqual([
-      "?fields=id,*category_image,option.title,option.is_exclusive",
+      "?fields=id,metadata",
+      "?fields=id,*category_image",
     ]);
     expect(screen.getByLabelText<HTMLInputElement>("Description, English").value).toBe(
       savedPhoto.alt_en,
@@ -135,10 +144,12 @@ describe("the fabric photo panel", () => {
   });
 
   it.each([
-    ["another option's value", { title: "Size" }],
-    ["a value of a product's own Fabric option", { is_exclusive: true }],
-  ])("shows nothing on %s", async (_, start) => {
-    const server = backend(start);
+    ["another option's value", [{ id: "store", metadata: { fabric_option_id: "opt_size" } }]],
+    ["a store that remembers no fabric library", [{ id: "store", metadata: null }]],
+    ["a store with other notes only", [{ id: "store", metadata: { seeded_at: "2026-12-15" } }]],
+    ["a backend with no store", []],
+  ])("shows nothing on %s, asking only for the store", async (_, stores) => {
+    const server = backend({ stores });
     globalThis.fetch = server.fetch;
     const { container } = render(<FabricPhotoWidget data={velvet} />);
     await waitFor(() => {

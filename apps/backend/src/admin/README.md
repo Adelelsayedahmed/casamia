@@ -52,7 +52,8 @@ https://claude.ai/artifact/1cA5eAsfqucM7mJUJUpa36): the rules are a list with a 
 ### Fabrics (D9)
 
 Fabrics are one shared product option, "Fabric", in Settings → Product options. The seed adds it
-once, with no fabrics in it.
+once, with no fabrics in it. The store remembers it by its id, so it may be renamed (for example
+"Fabrics" or "Upholstery") without losing the fabric photos.
 
 - Add a fabric: open the Fabric option and add a value; the value's name is the fabric's name.
 - Arabic name: the translation editor, like product names.

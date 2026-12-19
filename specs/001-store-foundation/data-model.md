@@ -17,7 +17,7 @@ uses Medusa 2.23.2's own models.
 
 | Spec entity | Medusa model (module) | Seeded values |
 |---|---|---|
-| Store | `Store` (store) | name "Casamia", supported currency `egp` (default), default sales channel, default region and location; `metadata.seeded_at` (`YYYY-MM-DD`), written by the seed's first run (Adel, 13 Dec 2026, T216) |
+| Store | `Store` (store) | name "Casamia", supported currency `egp` (default), default sales channel, default region and location; `metadata.seeded_at` (`YYYY-MM-DD`), written by the seed's first run (Adel, 13 Dec 2026, T216); `metadata.fabric_option_id`, the fabric library's option id (feature 002 D9, Adel, 19 Dec 2026) |
 | Sales channel | `SalesChannel` (sales channel) | "Casamia web" |
 | Storefront access key | `ApiKey` type `publishable` (api key), linked to the sales channel | title "Casamia storefront" |
 | Region | `Region` (region) | "Egypt", currency `egp`, country `eg` |
