@@ -192,11 +192,11 @@ From a laptop with this repository:
 STAGING_URL=https://<ip with dashes>.sslip.io pnpm test:post-deploy
 ```
 
-It checks the HTTPS certificates, `/en` and `/ar`, the admin's sign-in page at
-`https://api.<…>/app`, the security headers, the "do not index" signals (header, meta tag,
-`robots.txt`) and that no password is asked (FR-053, FR-054), and that the images on GHCR hold
-both CPU types (`IMAGE_TAG`, `main` unless set). `STAGING_BACKEND_URL` overrides the backend's
-address.
+It checks the HTTPS certificates, `/en` and `/ar`, `/en/shop`, `/en/sale` and the page of the first
+piece the shop lists, the admin's sign-in page at `https://api.<…>/app`, the security headers, the
+"do not index" signals (header, meta tag, `robots.txt`) and that no password is asked (FR-053,
+FR-054), and that the images on GHCR hold both CPU types (`IMAGE_TAG`, `main` unless set).
+`STAGING_BACKEND_URL` overrides the backend's address.
 
 ### Updating
 
