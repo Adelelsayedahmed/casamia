@@ -335,7 +335,9 @@ any payment, and a 30% deposit paid online or after a review call.
   page has tabs (Waiting, Approved, Rejected) with buttons on each row (option A). The texts of both
   are in code, the admin's in English only. A rejected review can be approved later (question 3,
   option A); never back to waiting. The homepage keeps its look and its placeholders until a review
-  is switched "On homepage".
+  is switched "On homepage". Deleting a product deletes its reviews, as it deletes its look pins
+  (Adel, 19 Dec 2026). The placeholder catalogue's sample reviews each come from a sample order
+  (sample-review@casamia.test); those orders show under Orders, which is fine (Adel, 19 Dec 2026).
 - WhatsApp as a link in the footer's Contact column, not a floating button (Adel, 13 Dec 2026: its logo is not premium).
 - Newsletter sign-up in the footer (Adel, 5 Dec 2026). In feature 001 it checks the email and
   shows a thank-you but saves and sends nothing. It becomes fully working (sign-ups saved, emails
