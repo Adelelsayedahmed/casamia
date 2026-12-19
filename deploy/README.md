@@ -168,8 +168,21 @@ docker compose up -d --wait
 ```
 
 The seed sets up the store for Egypt, the 27 governorates, the starting categories and the
-owner's admin login, once (running it again changes nothing the owner edited). Staging gets no
-placeholder catalogue (T210): categories get their photos in the admin.
+owner's admin login, once (running it again changes nothing the owner edited).
+
+Staging also has the example catalogue (Adel, 18 Dec 2026, `docs/decisions.md`): products,
+photos, collections, the sale and looks, for trying the shop. Its photos are not in the backend
+image (T210), so this one run borrows them from the repository on the server. Run it after the
+seed:
+
+```bash
+docker compose run --rm --no-deps -T \
+  -v "$HOME/casamia/apps/backend/src/scripts/seed-data/photos:/app/src/scripts/seed-data/photos:ro" \
+  medusa-server medusa exec ./src/scripts/placeholder-catalogue.js
+```
+
+It adds only what is missing, so running it again keeps everything the owner changed. The shop
+shows new products within `CATALOG_CACHE_SECONDS` (5 minutes).
 
 ### 7. Check it (T199)
 
@@ -193,7 +206,9 @@ After a merge, once `images.yml` has finished:
 git pull && docker compose pull && docker compose up -d --wait
 ```
 
-The backend applies new database migrations as it starts.
+The backend applies new database migrations as it starts. When a change adds starting data
+(feature 002 added VAT, the shared Fabric option and the Sofa and Mattress size rules), run the
+seed again, as in step 6; it adds only what is missing.
 
 ## Moving to another server (SC-010)
 
