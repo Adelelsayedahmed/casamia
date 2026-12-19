@@ -301,6 +301,10 @@ any payment, and a 30% deposit paid online or after a review call.
   size? Ask us on WhatsApp" under it (Adel, 17 Dec 2026, option A,
   https://claude.ai/artifact/J5y1J5i9m2CmDEki8LFW6D); a size outside the limits, from an old link,
   shows no price and "Ask on WhatsApp" in place of "Add to bag".
+  While the next price is on its way (about a third of a second), the last one stays at 40%, as
+  built (Adel, 20 Dec 2026, option A, https://claude.ai/artifact/GxVUEMBmxjUeMc9C68fJsv): the
+  accessibility tests check the page once the price has arrived; that faint moment (contrast 2.45)
+  is accepted.
 - One shared fabric/finish library (photo, name); each product selects which library fabrics it
   offers. Each size in each fabric is a variant with its own price, typed by the owner; the
   library holds no price difference (Adel, 15 Dec 2026, his own answer to
