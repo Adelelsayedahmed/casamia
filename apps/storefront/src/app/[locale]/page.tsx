@@ -2,7 +2,8 @@
 // the home (the Storage, table, textiles and decor categories), the way to the looks and Picked for you
 // (docs/homepage-design.md "Homepage part 1"), the collections the owner marks as large photos, then
 // Made to measure, the designer, the showroom and reviews, just before the footer ("Homepage
-// part 2"), in Adel's order. The category cards show how many pieces each holds (FR-038).
+// part 2"), in Adel's order. The category cards show how many pieces each holds (FR-038). The reviews
+// are those the team picked for the homepage (FR-047), its placeholders until any is picked.
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { connection } from "next/server";
@@ -24,6 +25,7 @@ import { pageLocale } from "@/i18n/segment";
 import { firstPieces, largePhotos, pickedForYou, withCounts } from "@/lib/catalog/listing";
 import { getLooks } from "@/lib/catalog/looks";
 import { getNavCategories, getNavCollections, sectionCards } from "@/lib/catalog/navigation";
+import { getHomepageReviews, homeReviews } from "@/lib/catalog/reviews";
 import { getCatalogue } from "@/lib/catalog/snapshot";
 import { formatDay } from "@/lib/dates";
 import { paths } from "@/lib/routes";
@@ -44,7 +46,7 @@ export default async function HomePage({ params }: Props) {
   // an ended sale is gone from 00:00 the next day, Egypt time (FR-029), never served from a copy
   // drawn before.
   await connection();
-  const [home, site, categories, collections, catalogue, looks, t, header, look] =
+  const [home, site, categories, collections, catalogue, looks, approved, t, header, look] =
     await Promise.all([
       contentSource.getHomeContent(),
       contentSource.getSiteContent(),
@@ -52,6 +54,7 @@ export default async function HomePage({ params }: Props) {
       getNavCollections(locale),
       getCatalogue(locale),
       getLooks(locale),
+      getHomepageReviews(),
       getTranslations({ locale, namespace: "home" }),
       getTranslations({ locale, namespace: "header" }),
       getTranslations({ locale, namespace: "looks" }),
@@ -136,7 +139,7 @@ export default async function HomePage({ params }: Props) {
         address={site.showroom.address && pick(site.showroom.address, locale)}
         hours={site.showroom.hours && pick(site.showroom.hours, locale)}
       />
-      <Reviews reviews={home.reviews} />
+      <Reviews reviews={homeReviews(approved, home.reviews)} />
     </>
   );
 }

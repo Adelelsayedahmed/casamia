@@ -202,6 +202,12 @@ describe("homepage", () => {
     expect(large).toContain('href="/ar/collections/green-velvet"');
   });
 
+  it("keeps its placeholder reviews while none is picked for it (FR-047)", async () => {
+    const reviews = section(await home("en"), "reviews");
+    expect(reviews).toContain("Sample review");
+    expect(reviews).toContain("01 / 03");
+  });
+
   it("is drawn for each visit, so no copy drawn before the sale ended is shown after (FR-029)", async () => {
     connection.mockClear();
     await home("en");

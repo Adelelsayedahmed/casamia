@@ -244,6 +244,13 @@ jobs:
         env:
           CI: "true"
 
+      # T135: approving a test review in the admin shows it on the product page, and on the
+      # homepage once picked; rejecting it takes it away again.
+      - name: Run the review tests against the backend
+        run: pnpm --filter @casamia/storefront test:e2e --project=reviews --no-deps
+        env:
+          CI: "true"
+
       # T144: a room added through the Admin API reaches the site; with the backend stopped the
       # site shows its saved copy, or leaves the category cards and links out. Runs last.
       - name: Run the catalogue tests against the backend

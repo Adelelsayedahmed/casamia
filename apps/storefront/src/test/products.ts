@@ -2,7 +2,13 @@
 // (contracts/store-api.md). Four pieces: two sofas in Living, a bookcase in its Bookcases, and
 // plates in Dinnerware; one is on sale, one is ready to ship, one has no photo.
 import type { Locale } from "@/i18n/locales";
-import type { StoreCollection, StoreFabric, StoreLook, StoreProduct } from "@/lib/catalog/schema";
+import type {
+  StoreCollection,
+  StoreFabric,
+  StoreLook,
+  StoreProduct,
+  StoreReview,
+} from "@/lib/catalog/schema";
 import { type CatalogueProduct, toCatalogueProduct } from "@/lib/catalog/snapshot";
 
 type Text = Record<Locale, string>;
@@ -256,6 +262,42 @@ export const storeFabrics = (locale: Locale): StoreFabric[] => [
     photoUrl: null,
     photoAlt: "",
   },
+];
+
+/**
+ * The approved reviews of each product, newest first, as GET /store/products/:id/reviews gives them
+ * (contracts/store-api.md "Reviews"): the Delta sofa has one in English and one in Arabic.
+ */
+export const storeProductReviews: Record<string, StoreReview[]> = {
+  "prod_delta-sofa": [
+    {
+      id: "rev_arabic",
+      display_name: "منى",
+      body: "صنعة جميلة والتوصيل في موعده.",
+      locale: "ar",
+      // 00:30 on 13 November in Egypt, still the 12th in UTC.
+      created_at: "2026-11-12T22:30:00.000Z",
+    },
+    {
+      id: "rev_english",
+      display_name: "Karim S.",
+      body: "Beautifully made, and the linen is softer than it looks.",
+      locale: "en",
+      created_at: "2026-10-04T09:00:00.000Z",
+    },
+  ],
+};
+
+/** Approved reviews picked for the homepage, newest first. */
+export const storeHomepageReviews: StoreReview[] = [
+  {
+    id: "rev_home",
+    display_name: "Nadia R.",
+    body: "The sofa fits the room as if it grew there.",
+    locale: "en",
+    created_at: "2026-12-01T10:00:00.000Z",
+  },
+  storeProductReviews["prod_delta-sofa"]?.[0] as StoreReview,
 ];
 
 /** One look: the Zamalek sofa, and the Siwa bookcase in two places. */

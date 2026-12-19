@@ -146,6 +146,39 @@ describe("a product's page", () => {
     localStorage.clear();
   });
 
+  it("lists its approved reviews under the piece, before its looks; a piece with none has no section", async () => {
+    await drawPage("en", ProductPage(pageProps("en", "delta-sofa")));
+    const reviews = screen.getByRole("region", { name: "Reviews" });
+    expect(within(reviews).getByText("2 reviews")).toBeTruthy();
+    expect(
+      within(reviews)
+        .getAllByRole("listitem")
+        .map((li) => li.querySelector("p")?.textContent),
+    ).toEqual([
+      "صنعة جميلة والتوصيل في موعده.",
+      "Beautifully made, and the linen is softer than it looks.",
+    ]);
+    expect(within(reviews).getByText("13 November 2026")).toBeTruthy();
+    cleanup();
+    await drawPage("en", ProductPage(pageProps("en", "siwa-bookcase")));
+    expect(screen.queryByRole("region", { name: "Reviews" })).toBeNull();
+    expect(screen.getByRole("region", { name: "Shop the look" })).toBeTruthy();
+  });
+
+  it("still shows the piece when its reviews cannot be read", async () => {
+    // A server that never read them, so no saved copy stands in.
+    const { drawPage: draw } = await startAgain();
+    vi.stubGlobal("fetch", ((input, init) =>
+      new URL(input as string).pathname.endsWith("/reviews")
+        ? Promise.resolve(new Response("down", { status: 503 }))
+        : storeApiWithSofa(input, init)) satisfies typeof fetch);
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const { default: Page } = await import("./page");
+    await draw("en", Page(pageProps("en", "delta-sofa")));
+    expect(screen.getByRole("heading", { level: 1, name: "Delta sofa" })).toBeTruthy();
+    expect(screen.queryByRole("region", { name: "Reviews" })).toBeNull();
+  });
+
   it("cannot have its data cut short by a text with a tag in it", async () => {
     await startAgain().then(async ({ drawPage: draw }) => {
       vi.stubGlobal("fetch", (async (input, init) => {

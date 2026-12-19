@@ -5,11 +5,13 @@
 import type { HomeSection } from "@/content/sections";
 import type { Locale } from "@/i18n/locales";
 import { type NavCategory, toNavCategories } from "@/lib/catalog/navigation";
-import type { StoreCategory, StoreProduct } from "@/lib/catalog/schema";
+import type { StoreCategory, StoreProduct, StoreReview } from "@/lib/catalog/schema";
 import {
   storeCollections,
   storeFabrics,
+  storeHomepageReviews,
   storeLooks,
+  storeProductReviews,
   storeProducts,
   storeSofa,
   type TestProduct,
@@ -284,17 +286,32 @@ const storeLists = (products: (locale: Locale) => StoreProduct[]) => ({
   "/store/regions": () => page("regions", [{ id: "reg_egypt", currency_code: "egp" }]),
 });
 
-/** A stand-in for the backend's Store API: it answers in the language the storefront asks for. */
-const answering = (products: (locale: Locale) => StoreProduct[]): typeof fetch => {
-  const lists = storeLists(products);
+/** A product's approved reviews: its page asks for them by the product's id. */
+const PRODUCT_REVIEWS = /^\/store\/products\/([^/]+)\/reviews$/;
+
+/**
+ * A stand-in for the backend's Store API: it answers in the language the storefront asks for.
+ * Reviews are in their own language whatever is asked; none is picked for the homepage unless
+ * `picked` are given.
+ */
+const answering = (
+  products: (locale: Locale) => StoreProduct[],
+  picked: StoreReview[] = [],
+): typeof fetch => {
+  const lists = {
+    ...storeLists(products),
+    "/store/reviews/homepage": () => ({ reviews: picked }),
+  };
   return (input, init) => {
     const { pathname } = new URL(input as string);
     const asked = new Headers((init as RequestInit).headers).get("x-medusa-locale");
-    const answer = lists[pathname as keyof typeof lists];
+    const product = PRODUCT_REVIEWS.exec(pathname)?.[1];
+    const answer =
+      product === undefined
+        ? lists[pathname as keyof typeof lists](asked === "ar-EG" ? "ar" : "en")
+        : { reviews: storeProductReviews[product] ?? [] };
     return Promise.resolve(
-      new Response(JSON.stringify(answer(asked === "ar-EG" ? "ar" : "en")), {
-        headers: { "content-type": "application/json" },
-      }),
+      new Response(JSON.stringify(answer), { headers: { "content-type": "application/json" } }),
     );
   };
 };
@@ -304,6 +321,12 @@ export const storeApiWith = (products: TestProduct[]) =>
 
 /** The same, with the test shop's products. */
 export const storeApi = storeApiWith(testProducts);
+
+/** The same, with reviews picked for the homepage. */
+export const storeApiWithPicked = answering(
+  (locale) => storeProducts(locale, testProducts),
+  storeHomepageReviews,
+);
 
 /** The same, with the sofa of the product page tests and the fabric swatches. */
 export const storeApiWithSofa = answering((locale) => [

@@ -1,7 +1,7 @@
-import { type ChildProcess, spawn } from "node:child_process";
 import { createServer, request } from "node:http";
 import type { AddressInfo } from "node:net";
 import { type APIRequestContext, expect, type Page, test } from "@playwright/test";
+import { type Storefront, startStorefront } from "./storefront";
 
 // T144, FR-041, FR-042: the categories come from the backend. A room made in the admin reaches
 // the homepage, the menu and the footer once the saved copy is older than CATALOG_CACHE_SECONDS
@@ -66,40 +66,6 @@ async function backendLink(target: string) {
         server.closeAllConnections();
       }),
   };
-}
-
-interface Storefront {
-  url: string;
-  process: ChildProcess;
-  /** What the storefront has written to its error log. */
-  errors: () => string;
-}
-
-/** `next start` on the built site, reading the categories through `backend`. */
-async function startStorefront(port: number, backend: string): Promise<Storefront> {
-  const url = `http://localhost:${String(port)}`;
-  const child = spawn(
-    process.execPath,
-    ["node_modules/next/dist/bin/next", "start", "--port", String(port)],
-    {
-      env: {
-        ...process.env,
-        SITE_URL: url,
-        SITE_INDEXABLE: "false",
-        MEDUSA_BACKEND_URL: backend,
-        CATALOG_CACHE_SECONDS: "2",
-      },
-      stdio: ["ignore", "ignore", "pipe"],
-    },
-  );
-  let errors = "";
-  child.stderr.on("data", (chunk: Buffer) => {
-    errors += chunk.toString();
-  });
-  await expect(async () => {
-    expect((await fetch(`${url}/en`)).status).toBe(200);
-  }).toPass({ timeout: 30_000 });
-  return { url, process: child, errors: () => errors };
 }
 
 const sectionsOf = (page: Page) =>

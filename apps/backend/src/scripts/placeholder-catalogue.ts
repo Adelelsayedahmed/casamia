@@ -4,7 +4,8 @@
 // `pnpm --filter @casamia/backend placeholder-catalogue`. Safe to run any number of times: it
 // creates a missing child category and fills in an empty caption, homepage section, Arabic text
 // or photo; it adds a fabric, tag, product, the sale or a collection only when none of that
-// name (or handle) exists. Whatever is already there, made by the owner or an earlier run, is kept.
+// name (or handle) exists, and the example looks and reviews only when the shop has none.
+// Whatever is already there, made by the owner or an earlier run, is kept.
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import type {
@@ -32,6 +33,7 @@ import {
 import { FABRIC_OPTION } from "../lib/fabric-option";
 import { readLooks, saveLook } from "../lib/looks";
 import { percentOff } from "../lib/money";
+import { addReview, changeReview } from "../lib/reviews";
 import { CATEGORY_MEDIA_MODULE } from "../modules/category-media";
 import type CategoryMediaModuleService from "../modules/category-media/service";
 import { CUSTOM_SIZE_MODULE } from "../modules/custom-size";
@@ -39,6 +41,8 @@ import type CustomSizeModuleService from "../modules/custom-size/service";
 import { LOOK_MODULE } from "../modules/look";
 import { PRODUCT_DETAIL_MODULE } from "../modules/product-detail";
 import type ProductDetailModuleService from "../modules/product-detail/service";
+import { REVIEW_MODULE } from "../modules/review";
+import type ReviewModuleService from "../modules/review/service";
 import { pickCustomSizeRuleWorkflow } from "../workflows/custom-size-rule";
 import { ARABIC } from "../workflows/seed/ensure-translations";
 import { SeedReport } from "../workflows/seed/report";
@@ -57,6 +61,7 @@ import {
   SIZE_OPTION,
 } from "./seed-data/placeholder-products";
 import { PLACEHOLDER_LOOKS } from "./seed-data/placeholder-looks";
+import { PLACEHOLDER_REVIEWS, SAMPLE_BUYER } from "./seed-data/placeholder-reviews";
 
 const PHOTOS = join(__dirname, "seed-data", "photos");
 
@@ -574,6 +579,66 @@ async function fillLooks(
   }
 }
 
+/**
+ * The example reviews (D15), unless the shop has a review: each from a sample order of its own,
+ * kept straight in the order module so it holds no stock back. Made oldest first, so the first of
+ * the list is the newest.
+ */
+async function fillReviews(container: MedusaContainer, report: SeedReport, channelId: string) {
+  const [, count] = await container
+    .resolve<ReviewModuleService>(REVIEW_MODULE)
+    .listAndCountReviews({}, { take: 1 });
+  if (count > 0) return;
+  const handles = [...new Set(PLACEHOLDER_REVIEWS.map((review) => review.product))];
+  const { data } = await container.resolve(ContainerRegistrationKeys.QUERY).graph({
+    entity: "product",
+    fields: ["id", "handle", "title", "variants.id", "variants.title"],
+    filters: { handle: handles },
+  });
+  const products = data as { id: string; handle: string; title: string; variants: Variant[] }[];
+  const [region] = await container.resolve(Modules.REGION).listRegions({ currency_code: "egp" });
+  const orders = container.resolve(Modules.ORDER);
+  for (const review of [...PLACEHOLDER_REVIEWS].reverse()) {
+    const product = products.find((p) => p.handle === review.product) as (typeof products)[0];
+    const first = (
+      PLACEHOLDER_PRODUCTS.find((p) => p.handle === review.product) as PlaceholderProduct
+    ).variants[0] as PlaceholderProduct["variants"][number];
+    const variant = product.variants.find((v) => v.title === variantTitle(first)) as Variant;
+    const order = await orders.createOrders({
+      region_id: (region as { id: string }).id,
+      sales_channel_id: channelId,
+      email: SAMPLE_BUYER,
+      currency_code: "egp",
+      items: [
+        {
+          title: product.title,
+          product_id: product.id,
+          variant_id: variant.id,
+          variant_title: variant.title,
+          quantity: 1,
+          unit_price: first.priceEgp,
+        },
+      ],
+    });
+    const saved = await addReview(container, {
+      product_id: product.id,
+      order_id: order.id,
+      display_name: review.display_name,
+      body: review.body,
+      locale: review.locale,
+    });
+    if (review.status !== "waiting") {
+      await changeReview(container, saved.id, { status: review.status });
+    }
+    report.add(`${review.status} review of "${review.product}"`);
+  }
+}
+
+interface Variant {
+  id: string;
+  title: string;
+}
+
 /** The store's channel and Workshop location, as the seed set them. */
 async function storeDefaults(container: MedusaContainer) {
   const { data } = await container.resolve(ContainerRegistrationKeys.QUERY).graph({
@@ -622,8 +687,9 @@ export async function runPlaceholderCatalogue(container: MedusaContainer): Promi
   const rules = await container
     .resolve<CustomSizeModuleService>(CUSTOM_SIZE_MODULE)
     .listCustomSizeRules();
+  const defaults = await storeDefaults(container);
   await fillProducts(container, report, {
-    ...(await storeDefaults(container)),
+    ...defaults,
     categories,
     fabrics: { optionId: (fabricOption as { id: string }).id, ids: fabrics },
     tags,
@@ -634,6 +700,7 @@ export async function runPlaceholderCatalogue(container: MedusaContainer): Promi
     await fillCollection(container, report, collection);
   }
   await fillLooks(container, report, categories);
+  await fillReviews(container, report, defaults.channelId);
 
   const logger = container.resolve<Logger>(ContainerRegistrationKeys.LOGGER);
   if (report.created.length === 0) {
