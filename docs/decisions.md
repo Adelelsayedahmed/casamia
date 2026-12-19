@@ -401,9 +401,11 @@ any payment, and a 30% deposit paid online or after a review call.
   saves `seeded_at` (the date) in the store's metadata, and later runs only make sure the owner's
   login, the shop's API key, the Egypt region and the workshop exist. So a category, zone or
   Arabic name the owner deletes never comes back (T216).
-- Staging matches production (Adel, 13 Dec 2026): it gets only the seed, not the placeholder
-  catalogue, and the owner creates the categories in its admin. The placeholder catalogue stays
-  a development tool, so its photos are not copied into the backend image (T210).
+- Staging has the example catalogue (Adel, 18 Dec 2026; until then it had only the seed, his
+  choice of 13 Dec 2026): the placeholder catalogue was loaded there once, after the seed, so the
+  owner can try the shop with products, photos, collections and looks. The owner deletes or
+  replaces any of it in the admin. The placeholder catalogue stays a development tool: its photos
+  are not copied into the backend image (T210), so `deploy/README.md` lends them to that one run.
 - Catalogue data model (feature 002) approved (Adel, 15 Dec 2026, https://claude.ai/artifact/KaApEdyFWoonwW7WFyY1VM): the recommended
   option in each of D7–D16 (`specs/002-catalogue/data-model.md`): a `product_detail` module (lead
   time, delivery class, care notes); photo alt text in image metadata; the fabric library as
