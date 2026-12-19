@@ -11,9 +11,14 @@ SITE_URL=http://localhost:3200 pnpm --filter storefront build
 ADMIN_EMAIL=… ADMIN_PASSWORD=… MEDUSA_BACKEND_URL=… MEDUSA_PUBLISHABLE_KEY=… pnpm --filter storefront test:e2e
 ```
 
+After pulling a phase that adds a module or a link (the looks in phase 6, the reviews in phase 7),
+run `pnpm --filter backend exec medusa db:migrate` before starting the backend.
+
 Load the test catalogue once per dev database: `pnpm --filter backend placeholder-catalogue`
-(research R16). It adds placeholder products, fabrics, both size rules, a sale, a look and test
-reviews.
+(research R16). It adds placeholder products, fabrics, colour and material tags, a sale, three
+collections, three looks and sample reviews, each from a sample order; the Sofa and Mattress size
+rules come from the seed. Run again, it adds only what is missing, and the looks and reviews only
+while the shop has none.
 
 ## Phase 1: catalogue data and back office
 

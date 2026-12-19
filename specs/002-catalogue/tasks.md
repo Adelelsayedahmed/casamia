@@ -393,7 +393,7 @@ the shop order and "% off" (FR-010, FR-025 to FR-032, FR-040).
 
 ## Phase 12: Polish & cross-cutting concerns · PR 7
 
-- [ ] T140 Run every phase of `specs/002-catalogue/quickstart.md` on a fresh clone (as 001 T202) and fix the guide where it is wrong
+- [X] T140 Run every phase of `specs/002-catalogue/quickstart.md` on a fresh clone (as 001 T202) and fix the guide where it is wrong — Done 19 Dec 2026 on a clone of this branch with a new database: install, lint, typecheck, build, seed and catalogue twice each, the Store API checks of phases 1 and 7, the storefront tests. Fixed: a test that only linted with Medusa's generated types present; the guide now says to migrate after a phase that adds a module, and the seed (not the catalogue) adds the size rules. The browser tests and the backend suite ran in the working copy (the browser tests need port 3200)
 - [ ] T141 [P] Run axe and Lighthouse on staging for `/en/shop/living`, a collection, `/en/sale`, a product page and `/ar/search?q=…` at phone and desktop; record the results in `specs/002-catalogue/checklists/` (SC-006, SC-008)
 - [X] T142 [P] Check every success criterion SC-001 to SC-012 with its evidence in `specs/002-catalogue/checklists/success-criteria.md` — Ten met in CI; SC-001 and SC-012 (the built site) wait for Adel on staging, SC-006 and SC-008 also for T141
 - [X] T143 [P] Bring `docs/decisions.md`, `docs/tech-spec.md`, `docs/content-model.md`, `design/PHOTO-SOURCES.md` and `apps/backend/src/admin/README.md` up to date with what was built — Also the tech spec's product model (looks, reviews, fabrics, tags); no new photos in phase 7

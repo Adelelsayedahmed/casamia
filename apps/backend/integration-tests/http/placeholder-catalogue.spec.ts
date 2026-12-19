@@ -407,9 +407,9 @@ medusaIntegrationTestRunner({
           ]),
         );
         expect(reviews.every((r) => !r.on_homepage)).toBe(true);
-        const { data: orders } = await container
-          .resolve(ContainerRegistrationKeys.QUERY)
-          .graph({ entity: "order", fields: ["id", "email", "items.product_id"] });
+        const orders = await container
+          .resolve(Modules.ORDER)
+          .listOrders({}, { relations: ["items"], take: null });
         expect(new Set(orders.map((o) => o.id))).toEqual(new Set(reviews.map((r) => r.order.id)));
         expect(orders.every((o) => o.email === SAMPLE_BUYER && o.items?.length === 1)).toBe(true);
         expect(await container.resolve(Modules.INVENTORY).listReservationItems({})).toEqual([]);
