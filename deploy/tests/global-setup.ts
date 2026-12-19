@@ -2,7 +2,7 @@
 // the backend first, then the seed, which prints the storefront's key, then the example
 // catalogue, then everything else.
 // Images that are not built yet are built from this checkout. The stack and its data are removed
-// at the end.
+// first, in case an interrupted run left them, and again at the end.
 import { writeFileSync } from "node:fs";
 import type { TestProject } from "vitest/node";
 import { composeOk, OWNER, root } from "./stack.ts";
@@ -43,6 +43,8 @@ export default async function setup(project: TestProject) {
 }
 
 async function start(project: TestProject) {
+  // A stack an interrupted run left behind would bring its data along: start from nothing.
+  await composeOk(["down", "--volumes", "--remove-orphans"]);
   await composeOk(["up", "-d", "--wait", "--wait-timeout", "600", "medusa-server"]);
   const seed = await composeOk([
     "exec",
