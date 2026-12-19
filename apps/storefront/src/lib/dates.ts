@@ -39,6 +39,17 @@ export function formatDay(day: string, locale: Locale): string {
   return dayMonth[locale].format(new Date(Date.UTC(year, month - 1, date)));
 }
 
+// Day, month and year in Egypt, with Western digits in both languages, like prices (FR-019).
+const fullDay: Record<Locale, Intl.DateTimeFormat> = {
+  en: new Intl.DateTimeFormat("en-GB", { dateStyle: "long", timeZone: EGYPT_TIME_ZONE }),
+  ar: new Intl.DateTimeFormat("ar-EG-u-nu-latn", { dateStyle: "long", timeZone: EGYPT_TIME_ZONE }),
+};
+
+/** The day a review was written, in Egypt: "13 November 2026" / "13 نوفمبر 2026" (FR-046). */
+export function reviewDate(iso: string, locale: Locale): string {
+  return fullDay[locale].format(new Date(iso));
+}
+
 // Booking a consultation (FR-033, data-model.md Consultation request): the next 14 days from
 // tomorrow, Egypt time, Fridays included (the showroom opens seven days a week), shown as two
 // full weeks, and five times (Adel, 13 Dec 2026).

@@ -183,6 +183,8 @@ export function buildMedusaConfig(env: Env) {
       { resolve: "./src/modules/custom-size" },
       // Room photos with a pin on each piece, "Shop the look" (feature 002 D14).
       { resolve: "./src/modules/look" },
+      // Customers' reviews, approved in the back office (feature 002 D15).
+      { resolve: "./src/modules/review" },
     ],
   } satisfies InputConfig;
 }

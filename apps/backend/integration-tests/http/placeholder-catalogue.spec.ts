@@ -23,6 +23,8 @@ import {
   PLACEHOLDER_SALE,
 } from "../../src/scripts/seed-data/placeholder-products";
 import { PLACEHOLDER_LOOKS } from "../../src/scripts/seed-data/placeholder-looks";
+import { PLACEHOLDER_REVIEWS, SAMPLE_BUYER } from "../../src/scripts/seed-data/placeholder-reviews";
+import { adminReviews } from "../../src/lib/reviews";
 import { runSeed } from "../../src/scripts/seed";
 import { ARABIC, countAll, defined, type HttpClient, OWNER_ENV, single } from "../helpers";
 
@@ -206,6 +208,10 @@ medusaIntegrationTestRunner({
             `sale "${PLACEHOLDER_SALE.title}"`,
             ...PLACEHOLDER_COLLECTIONS.map((c) => `collection "${c.handle}"`),
             ...PLACEHOLDER_LOOKS.map((look) => `look "${look.name.en}"`),
+            'approved review of "nile-sofa"',
+            'waiting review of "nile-sofa"',
+            'rejected review of "nile-sofa"',
+            'approved review of "marsa-mattress"',
           ]),
         );
 
@@ -365,6 +371,48 @@ medusaIntegrationTestRunner({
         expect((await looks(ARABIC)).map((look) => look.name)).toEqual(
           PLACEHOLDER_LOOKS.map((look) => look.name.ar),
         );
+
+        // The reviews (D15): the approved ones on their product's page, newest first, as listed;
+        // none on the homepage. Each from a sample order of its own that holds no stock back.
+        const shown = async (path: string) =>
+          (
+            await client.get<{ reviews: { display_name: string; body: string; locale: string }[] }>(
+              path,
+              { headers: { "x-publishable-api-key": publishableKey } },
+            )
+          ).data.reviews;
+        const approved = (handle: string) =>
+          PLACEHOLDER_REVIEWS.filter((r) => r.product === handle && r.status === "approved").map(
+            ({ display_name, body, locale }) => ({ display_name, body, locale }),
+          );
+        for (const handle of ["nile-sofa", "marsa-mattress", "luxor-coffee-table"]) {
+          const { id } = defined(en.byHandle.get(handle), `product "${handle}"`);
+          expect(
+            (await shown(`/store/products/${id}/reviews`)).map(
+              ({ display_name, body, locale }) => ({
+                display_name,
+                body,
+                locale,
+              }),
+            ),
+          ).toEqual(approved(handle));
+        }
+        expect(await shown("/store/reviews/homepage")).toEqual([]);
+        const reviews = await adminReviews(container);
+        expect(reviews.map((r) => [r.product.title, r.status, r.body])).toEqual(
+          PLACEHOLDER_REVIEWS.map((r) => [
+            defined(en.byHandle.get(r.product), r.product).title,
+            r.status,
+            r.body,
+          ]),
+        );
+        expect(reviews.every((r) => !r.on_homepage)).toBe(true);
+        const orders = await container
+          .resolve(Modules.ORDER)
+          .listOrders({}, { relations: ["items"], take: null });
+        expect(new Set(orders.map((o) => o.id))).toEqual(new Set(reviews.map((r) => r.order.id)));
+        expect(orders.every((o) => o.email === SAMPLE_BUYER && o.items?.length === 1)).toBe(true);
+        expect(await container.resolve(Modules.INVENTORY).listReservationItems({})).toEqual([]);
 
         // The fabrics, with their photos and Arabic names, as the storefront reads them.
         const fabrics = async (locale: string) =>

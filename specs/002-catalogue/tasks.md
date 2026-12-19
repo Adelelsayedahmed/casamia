@@ -369,23 +369,23 @@ the shop order and "% off" (FR-010, FR-025 to FR-032, FR-040).
 
 ### Gates
 
-- [ ] T129 [US9] ⏸ Adel: samples of the product page's reviews list and the admin "Reviews" page; admin-or-code for their texts; record in `docs/homepage-design.md` and `docs/content-model.md`
+- [X] T129 [US9] ⏸ Adel: samples of the product page's reviews list and the admin "Reviews" page; admin-or-code for their texts; record in `docs/homepage-design.md` and `docs/content-model.md`
 
 ### Tests for User Story 9 ⚠️ write first
 
-- [ ] T130 [P] [US9] Module test `apps/backend/src/modules/review/__tests__/service.spec.ts`: data-model.md `review.display_name`, `review.body`, `review.locale` (`en` | `ar`), `review.status` (`waiting` | `approved` | `rejected`, starts `waiting`), `review.on_homepage` (default false, only while approved), `review.approved_at` (set on approval); transitions of data-model.md "Review"; one review per product per order (002 stores the order link only; the check that the order was delivered and holds the product comes with feature 003's review form)
-- [ ] T131 [P] [US9] Integration test `apps/backend/integration-tests/http/admin-reviews.spec.ts`: list by status; approve, reject, show on homepage; `on_homepage` refused unless approved; rejecting clears it; refused without a session
-- [ ] T132 [P] [US9] Integration test `apps/backend/integration-tests/http/store-reviews.spec.ts`: `GET /store/products/:id/reviews` and `GET /store/reviews/homepage` return approved reviews only, newest first, with the fields of contracts/store-api.md "Reviews"; unpublished product → 404
-- [ ] T133 [P] [US9] Page test `apps/backend/src/admin/routes/__tests__/reviews.unit.spec.tsx`
-- [ ] T134 [P] [US9] Component tests `apps/storefront/src/components/product/Reviews.test.tsx` (newest first, name, date, text, Arabic text right to left on the English site, no section with none) and `apps/storefront/src/components/home/Reviews.test.tsx` (extend: picked reviews; placeholders until any are picked)
-- [ ] T135 [P] [US9] Playwright `apps/storefront/e2e/reviews.spec.ts`: approve a test review in the admin; within the saved-copy time it shows on the product page; waiting and rejected never show (SC-010)
+- [X] T130 [P] [US9] Module test `apps/backend/src/modules/review/__tests__/service.spec.ts`: data-model.md `review.display_name`, `review.body`, `review.locale` (`en` | `ar`), `review.status` (`waiting` | `approved` | `rejected`, starts `waiting`), `review.on_homepage` (default false, only while approved), `review.approved_at` (set on approval); transitions of data-model.md "Review"; one review per product per order (002 stores the order link only; the check that the order was delivered and holds the product comes with feature 003's review form)
+- [X] T131 [P] [US9] Integration test `apps/backend/integration-tests/http/admin-reviews.spec.ts`: list by status; approve, reject, show on homepage; `on_homepage` refused unless approved; rejecting clears it; refused without a session — Also: a rejected review approved again; a review missing its product or order left out
+- [X] T132 [P] [US9] Integration test `apps/backend/integration-tests/http/store-reviews.spec.ts`: `GET /store/products/:id/reviews` and `GET /store/reviews/homepage` return approved reviews only, newest first, with the fields of contracts/store-api.md "Reviews"; unpublished product → 404 — Also: a deleted product takes its reviews with it
+- [X] T133 [P] [US9] Page test `apps/backend/src/admin/routes/__tests__/reviews.unit.spec.tsx`
+- [X] T134 [P] [US9] Component tests `apps/storefront/src/components/product/Reviews.test.tsx` (newest first, name, date, text, Arabic text right to left on the English site, no section with none) and `apps/storefront/src/components/home/Reviews.test.tsx` (extend: picked reviews; placeholders until any are picked) — The homepage's component is unchanged (it takes a list): picked reviews and placeholders are tested in `lib/catalog/reviews.test.ts` (`homeReviews`), `app/[locale]/page.test.tsx` and `page.reviews.test.tsx`
+- [X] T135 [P] [US9] Playwright `apps/storefront/e2e/reviews.spec.ts`: approve a test review in the admin; within the saved-copy time it shows on the product page; waiting and rejected never show (SC-010) — Its own Playwright project `reviews`, on port 3204, before `catalogue`; a CI step of its own
 
 ### Implementation for User Story 9
 
-- [ ] T136 [US9] Create the module `apps/backend/src/modules/review/` (`models/review.ts` with data-model.md `review.display_name`, `review.body`, `review.locale`, `review.status`, `review.on_homepage`, `review.approved_at` and prefix `rev`), register it, generate the migration; links review → product and review → order in `apps/backend/src/links/` (data-model.md D15)
-- [ ] T137 [P] [US9] Add `apps/backend/src/api/admin/reviews/` and `apps/backend/src/api/store/products/[id]/reviews/route.ts`, `apps/backend/src/api/store/reviews/homepage/route.ts`
-- [ ] T138 [P] [US9] Implement the admin page `apps/backend/src/admin/routes/reviews/page.tsx` per Adel's pick
-- [ ] T139 [US9] Read reviews in the storefront with the saved-copy rule (`apps/storefront/src/lib/catalog/reviews.ts` and test); implement `apps/storefront/src/components/product/Reviews.tsx`; feed `apps/storefront/src/components/home/Reviews.tsx` from picked reviews; add test reviews to the test catalogue (orders created by the script)
+- [X] T136 [US9] Create the module `apps/backend/src/modules/review/` (`models/review.ts` with data-model.md `review.display_name`, `review.body`, `review.locale`, `review.status`, `review.on_homepage`, `review.approved_at` and prefix `rev`), register it, generate the migration; links review → product and review → order in `apps/backend/src/links/` (data-model.md D15)
+- [X] T137 [P] [US9] Add `apps/backend/src/api/admin/reviews/` and `apps/backend/src/api/store/products/[id]/reviews/route.ts`, `apps/backend/src/api/store/reviews/homepage/route.ts`
+- [X] T138 [P] [US9] Implement the admin page `apps/backend/src/admin/routes/reviews/page.tsx` per Adel's pick
+- [X] T139 [US9] Read reviews in the storefront with the saved-copy rule (`apps/storefront/src/lib/catalog/reviews.ts` and test); implement `apps/storefront/src/components/product/Reviews.tsx`; feed `apps/storefront/src/components/home/Reviews.tsx` from picked reviews; add test reviews to the test catalogue (orders created by the script) — The sample orders are written straight to the order module, so they hold no stock back; every example review says it is a sample
 
 **Checkpoint**: reviews work end to end.
 
@@ -393,11 +393,11 @@ the shop order and "% off" (FR-010, FR-025 to FR-032, FR-040).
 
 ## Phase 12: Polish & cross-cutting concerns · PR 7
 
-- [ ] T140 Run every phase of `specs/002-catalogue/quickstart.md` on a fresh clone (as 001 T202) and fix the guide where it is wrong
-- [ ] T141 [P] Run axe and Lighthouse on staging for `/en/shop/living`, a collection, `/en/sale`, a product page and `/ar/search?q=…` at phone and desktop; record the results in `specs/002-catalogue/checklists/` (SC-006, SC-008)
-- [ ] T142 [P] Check every success criterion SC-001 to SC-012 with its evidence in `specs/002-catalogue/checklists/success-criteria.md`
-- [ ] T143 [P] Bring `docs/decisions.md`, `docs/tech-spec.md`, `docs/content-model.md`, `design/PHOTO-SOURCES.md` and `apps/backend/src/admin/README.md` up to date with what was built
-- [ ] T144 Deploy to staging, run the post-deploy check (`deploy/tests/post-deploy.test.ts`, extended with `/en/shop`, a product page and `/en/sale`), and ask Adel for his final review on his phone and 2560 px screen in both languages (SC-012)
+- [X] T140 Run every phase of `specs/002-catalogue/quickstart.md` on a fresh clone (as 001 T202) and fix the guide where it is wrong — Done 19 Dec 2026 on a clone of this branch with a new database: install, lint, typecheck, build, seed and catalogue twice each, the Store API checks of phases 1 and 7, the storefront tests. Fixed: a test that only linted with Medusa's generated types present; the guide now says to migrate after a phase that adds a module, and the seed (not the catalogue) adds the size rules. The browser tests and the backend suite ran in the working copy (the browser tests need port 3200)
+- [X] T141 [P] Run axe and Lighthouse on staging for `/en/shop/living`, a collection, `/en/sale`, a product page and `/ar/search?q=…` at phone and desktop; record the results in `specs/002-catalogue/checklists/` (SC-006, SC-008) — 19 Dec 2026, on `main` after the merge: axe 28 checks (5 pages and the filter and search panels, 375 and 1440 px, both languages), no serious or critical issue; Lighthouse phone 1.46–2.07 s (main photo every time), accessibility 100 everywhere; results in `checklists/success-criteria.md`
+- [X] T142 [P] Check every success criterion SC-001 to SC-012 with its evidence in `specs/002-catalogue/checklists/success-criteria.md` — Ten met in CI; SC-001 and SC-012 (the built site) wait for Adel on staging, SC-006 and SC-008 also for T141
+- [X] T143 [P] Bring `docs/decisions.md`, `docs/tech-spec.md`, `docs/content-model.md`, `design/PHOTO-SOURCES.md` and `apps/backend/src/admin/README.md` up to date with what was built — Also the tech spec's product model (looks, reviews, fabrics, tags); no new photos in phase 7
+- [ ] T144 Deploy to staging, run the post-deploy check (`deploy/tests/post-deploy.test.ts`, extended with `/en/shop`, a product page and `/en/sale`), and ask Adel for his final review on his phone and 2560 px screen in both languages (SC-012) — Deployed 19 Dec 2026 (ba96915): the review tables migrated at start, the example catalogue added the 6 sample reviews, post-deploy check 12 of 12; the test stack now loads the example catalogue so the same checks pass there (`pnpm test:deploy`, 88 of 88). Waits for Adel's final review (SC-001, SC-012)
 
 ---
 

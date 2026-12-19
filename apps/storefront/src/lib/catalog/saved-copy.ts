@@ -1,5 +1,6 @@
 // The saved copy every reader of the backend's catalogue uses (research 001 R11 and 002 R3,
-// data-model.md "Catalogue snapshot"): a copy for each language. Once a language has a good copy,
+// data-model.md "Catalogue snapshot"): a copy for each language, or for each key a reader names
+// (a product's reviews: lib/catalog/reviews.ts). Once a language has a good copy,
 // it is read again in the background a little more often than every CATALOG_CACHE_SECONDS, so a
 // change the owner makes shows within that time and no visit waits for a read (code review of
 // 16 Dec 2026, Adel's pick). Only the very first read of a language, after the server starts, is
@@ -7,30 +8,30 @@
 // visits do not wait for it: one request at a time checks whether it is back.
 import type { Locale } from "@/i18n/locales";
 
-export interface SavedCopy<T> {
+export interface SavedCopy<T, K extends string = Locale> {
   /** The copy in one language; `none` when the backend fails before any good copy. */
-  get: (locale: Locale) => Promise<T>;
+  get: (locale: K) => Promise<T>;
 }
 
-export function createSavedCopy<T>(options: {
+export function createSavedCopy<T, K extends string = Locale>(options: {
   /** Reads a new copy (each of its requests has its own time limit: pages.ts). */
-  read: (locale: Locale) => Promise<T>;
+  read: (locale: K) => Promise<T>;
   /** What a visit gets when the backend fails before any good copy. */
   none: T;
   freshSeconds: number;
   /** Logged with the error, once per outage. */
   failure: string;
-}): SavedCopy<T> {
-  const copies = new Map<Locale, { value: T; readAt: number }>();
+}): SavedCopy<T, K> {
+  const copies = new Map<K, { value: T; readAt: number }>();
   /** The read under way for each language; visits and background reads share it. */
-  const reads = new Map<Locale, Promise<T>>();
+  const reads = new Map<K, Promise<T>>();
   /** The languages read again in the background. */
-  const refreshed = new Set<Locale>();
+  const refreshed = new Set<K>();
   const freshMs = options.freshSeconds * 1000;
   let failing = false;
 
   /** Asks the backend, once at a time per language; on failure, the last good copy or none. */
-  const read = (locale: Locale): Promise<T> => {
+  const read = (locale: K): Promise<T> => {
     const running = reads.get(locale);
     if (running) return running;
     const next = options
@@ -62,7 +63,7 @@ export function createSavedCopy<T>(options: {
    * Reads the language again every 4/5 of CATALOG_CACHE_SECONDS (at least once a second), for as
    * long as the server runs; the timer does not keep the server from stopping.
    */
-  const refreshInBackground = (locale: Locale) => {
+  const refreshInBackground = (locale: K) => {
     if (refreshed.has(locale)) return;
     refreshed.add(locale);
     setInterval(

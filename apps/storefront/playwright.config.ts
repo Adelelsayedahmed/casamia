@@ -31,19 +31,32 @@ export default defineConfig<SiteOptions>({
     },
     {
       name: "en",
-      testIgnore: ["**/lcp.spec.ts", "**/catalogue.spec.ts", "**/errors.spec.ts"],
+      testIgnore: [
+        "**/lcp.spec.ts",
+        "**/catalogue.spec.ts",
+        "**/reviews.spec.ts",
+        "**/errors.spec.ts",
+      ],
       use: { siteLocale: "en" },
       dependencies: ["speed-ar"],
     },
     {
       name: "ar",
-      testIgnore: ["**/lcp.spec.ts", "**/catalogue.spec.ts", "**/errors.spec.ts"],
+      testIgnore: [
+        "**/lcp.spec.ts",
+        "**/catalogue.spec.ts",
+        "**/reviews.spec.ts",
+        "**/errors.spec.ts",
+      ],
       use: { siteLocale: "ar" },
       dependencies: ["speed-ar"],
     },
-    // T144: adds a room through the backend's Admin API and starts storefronts of its own, so it
-    // runs last, after the tests that compare the page with the approved pictures.
-    { name: "catalogue", testMatch: "**/catalogue.spec.ts", dependencies: ["en", "ar"] },
+    // T135: approves a test review through the Admin API, on a storefront of its own (port 3204),
+    // and puts it back; after the tests that compare the page with the approved pictures.
+    { name: "reviews", testMatch: "**/reviews.spec.ts", dependencies: ["en", "ar"] },
+    // T144: adds a room through the backend's Admin API and starts storefronts of its own, then
+    // stops the backend, so it runs last.
+    { name: "catalogue", testMatch: "**/catalogue.spec.ts", dependencies: ["en", "ar", "reviews"] },
     // The quiet error page, on a storefront of its own with an invalid setting: once per language,
     // one after the other, as both use the same port.
     {

@@ -173,6 +173,23 @@ export const storeLooksSchema = z.object({
 });
 export type StoreLook = z.infer<typeof storeLooksSchema>["looks"][number];
 
+/**
+ * Approved reviews, as GET /store/products/:id/reviews and GET /store/reviews/homepage return them
+ * (contracts/store-api.md "Reviews"), newest first; each in the language it was written in.
+ */
+export const storeReviewsSchema = z.object({
+  reviews: z.array(
+    z.object({
+      id: z.string().min(1),
+      display_name: z.string().min(1),
+      body: z.string().min(1),
+      locale: z.enum(["en", "ar"]),
+      created_at: z.iso.datetime(),
+    }),
+  ),
+});
+export type StoreReview = z.infer<typeof storeReviewsSchema>["reviews"][number];
+
 /** The price of a custom size, as POST /store/custom-size-prices answers (contracts/store-api.md). */
 export const customSizePriceSchema = z.discriminatedUnion("status", [
   z.object({ status: z.literal("priced"), amount: z.number().int().nonnegative() }),

@@ -1,6 +1,6 @@
 // T191, FR-053, FR-054, quickstart Phase 7: after a deploy, the shop and the admin answer over a
 // valid HTTPS certificate, carry the security headers and the "do not index" signal, and ask for
-// no password. Against staging:
+// no password; the shop, the sale and a piece's page answer (feature 002, T144). Against staging:
 //   STAGING_URL=https://<ip>.sslip.io pnpm test:post-deploy
 // The backend is at https://api.<the same host> unless STAGING_BACKEND_URL says otherwise
 // (deploy/README.md). `pnpm test:deploy` runs the same checks against the test stack, so they are
@@ -54,6 +54,22 @@ describe(`after a deploy (${site})`, () => {
     const page = await get(`${site}/${locale}`);
     expect(page.status).toBe(200);
     expect(page.body).toContain(html);
+  });
+
+  // Feature 002 (T144): the shop's pages answer, with the catalogue the backend serves.
+  it.each(["shop", "sale"])("answers /en/%s", async (path) => {
+    const page = await get(`${site}/en/${path}`);
+    expect(page.status).toBe(200);
+    expect(page.body).toContain("<h1");
+  });
+
+  it("answers the page of a piece the shop lists", async () => {
+    const shop = await get(`${site}/en/shop`);
+    const handle = /href="\/en\/products\/([^"?#]+)"/.exec(shop.body)?.[1];
+    expect(handle, "a piece on /en/shop").toBeDefined();
+    const page = await get(`${site}/en/products/${String(handle)}`);
+    expect(page.status).toBe(200);
+    expect(page.body).toContain("<h1");
   });
 
   it("answers the admin's sign-in page", async () => {

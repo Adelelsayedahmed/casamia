@@ -12,6 +12,7 @@ import {
   PLACEHOLDER_TAGS,
   SIZE_OPTION,
 } from "../placeholder-products";
+import { PLACEHOLDER_REVIEWS, SAMPLE_BUYER } from "../placeholder-reviews";
 
 // T158, D6 (shop structure A), data-model.md D2 and D3; T020, the test catalogue of feature 002
 // (research R16).
@@ -172,6 +173,35 @@ describe("test catalogue", () => {
     for (const handle of ["living", "bedroom", "dining", "entrance", "outdoor", "mattresses"]) {
       expect(rooms.has(handle)).toBe(true);
     }
+  });
+
+  it("reviews its own products, saying they are samples: three approved of the Nile sofa, one waiting, one rejected (D15)", () => {
+    for (const review of PLACEHOLDER_REVIEWS) {
+      expect(product(review.product).handle).toBe(review.product);
+      // Reviews are never invented (Adel, 11 Dec 2026): the name and the text say "sample".
+      expect(review.display_name).toBe(review.locale === "en" ? "Sample review" : "تقييم تجريبي");
+      expect(review.body).toMatch(
+        review.locale === "en" ? /^A (longer )?sample review/ : /^تقييم تجريبي/,
+      );
+      if (review.locale === "ar") expect(review.body).toMatch(/[؀-ۿ]/);
+      else expect(review.body).not.toMatch(/[؀-ۿ]/);
+      expect(review.body).not.toMatch(/cairo|القاهرة/i);
+    }
+    const bodies = PLACEHOLDER_REVIEWS.map((review) => review.body);
+    expect(new Set(bodies).size).toBe(bodies.length);
+    const of = (handle: string) =>
+      PLACEHOLDER_REVIEWS.filter((review) => review.product === handle).map((r) => r.status);
+    expect(of("nile-sofa").sort()).toEqual([
+      "approved",
+      "approved",
+      "approved",
+      "rejected",
+      "waiting",
+    ]);
+    expect(of("marsa-mattress")).toEqual(["approved"]);
+    // The storefront's e2e opens the Luxor coffee table as a piece without reviews.
+    expect(of("luxor-coffee-table")).toEqual([]);
+    expect(SAMPLE_BUYER).toMatch(/@casamia\.test$/);
   });
 
   it("pins its looks on its own products, on the photo, one of them in several places (D14)", () => {

@@ -161,7 +161,9 @@ homepage". Customers write them from a delivered order in feature 003.
 - **Sale price**: `scheduled` (before `starts_at`) → `on` → `ended` (after `ends_at`, Egypt
   time); with no end date it stays `on` until the owner ends it.
 - **Review**: `waiting` → `approved` or `rejected`; `approved` → `rejected` is allowed (the team
-  changes its mind); `on_homepage` can be true only while `approved`.
+  changes its mind), and so is `rejected` → `approved`, so a wrong click can be undone (Adel, 19 Dec
+  2026, https://claude.ai/artifact/VdRa5fS2j9DACuk1Xbquy1#questions, question 3 A); `on_homepage`
+  can be true only while `approved`, and rejecting clears it.
 - **Custom size price** (product page): `idle` → `asking` → `priced` | `outside limits` |
   `failed` (with "Try again") | `no rule` (the size rule was removed: the controls hide); a newer
   size cancels an older answer.

@@ -49,18 +49,21 @@ A product has a small set of standard options that become Medusa variants. A cus
 
 | Concept | How it is stored | Example |
 |---|---|---|
-| Category | Medusa category tree: groups, with rooms inside Furniture (starting structure in `decisions.md`); product types come with feature 002 (sub-categories or filters: Adel decides) | Furniture > Living, Furniture > Dining, Mattresses, Tableware, Textiles |
+| Category | Medusa category tree: groups, with rooms inside Furniture (starting structure in `decisions.md`), and categories under them where needed, all made in the admin (D6) | Furniture > Living, Furniture > Dining, Mattresses, Tableware, Textiles |
+| Colour and material | Medusa product tags of kind colour or material, the shop's filters (feature 002, D10) | Green, Beige, Velvet, Oak |
 | Collection | Medusa collection, for edits and campaigns | Winter sale, Picked for you |
 | Standard size | Product option, becomes a variant | 3-seater 220 cm, 4-seater 260 cm |
-| Fabric or finish | Product option, or a shared material library (see Requirement decisions) | Bouclé ivory, Linen sand, Velvet olive, Walnut, Oak |
+| Fabric or finish | Medusa's shared option "Fabric": one library of fabrics with photos; each product ticks the fabrics it offers, and each size in each fabric is a variant with its own price (feature 002, D9) | Bouclé ivory, Linen sand, Velvet olive, Walnut, Oak |
 | Price | One EGP price per variant, sale price through Medusa price lists | EGP 68,000, sale EGP 59,000 |
 | Custom request | Line-item metadata: custom length, width and height in cm, and notes. Custom sizes are size rules in the admin; each product picks one or none (to start: Sofa, size = volume, L × W × H; Mattress, size = area, W × L); a sofa between two standard sizes moves in a straight line between their prices; a mattress takes the bigger size's price, scales by area past the biggest; each side 70–300 cm (`decisions.md`, Products) | 220 × 95 × 80 cm at EGP 68,000, custom 242 × 100 × 85 cm = EGP 83,658 |
-| Lead time | Product field in weeks, shown on the product page | Made to order in 4 to 6 weeks |
+| Lead time | `product_detail` module, with the delivery class (parcel or team) and care notes, shown on the product page (feature 002, D7) | Made to order in 4 to 6 weeks |
 | Ready to ship | Variant with stock above zero | Pillows, throws, decor |
 | Dimensions and weight | Variant fields, used for delivery pricing | 220 x 95 x 80 cm, 65 kg |
 | Arabic and English text | Translations per product, option and category | Name, description, care notes |
+| Look | `look` module: a room photo with a pin on each piece, linked to the products (feature 002, D14) | The lakeside living room |
+| Review | `review` module, linked to its product and its order: waiting, approved or rejected; approved ones on the product's page, those switched "On homepage" on the homepage (feature 002, D15) | A review of the Nile sofa from order #12, approved |
 
-Fabric swatches are a separate small product (free or paid) so a customer can order samples before a large piece.
+Fabric swatches are a separate small product (free or paid) so a customer can order samples before a large piece: the product at the web address `fabric-swatches`, with the Fabric option (feature 002, D16).
 
 ## Payments with Paymob
 

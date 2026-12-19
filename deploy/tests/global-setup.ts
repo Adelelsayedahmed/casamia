@@ -1,5 +1,6 @@
 // Starts the test stack once for every deploy test, as a first deploy does (deploy/README.md):
-// the backend first, then the seed, which prints the storefront's key, then everything else.
+// the backend first, then the seed, which prints the storefront's key, then the example
+// catalogue, then everything else.
 // Images that are not built yet are built from this checkout. The stack and its data are removed
 // at the end.
 import { writeFileSync } from "node:fs";
@@ -59,6 +60,19 @@ async function start(project: TestProject) {
   if (key === undefined) throw new Error(`The seed printed no publishable key:\n${seed}`);
   // Every later `docker compose` call, here and in the tests, starts the storefront with it.
   process.env.MEDUSA_PUBLISHABLE_KEY = key;
+  // The example catalogue, as staging has it (deploy/README.md, step 6), so the shop has pieces.
+  await composeOk([
+    "run",
+    "--rm",
+    "--no-deps",
+    "-T",
+    "-v",
+    `${root}apps/backend/src/scripts/seed-data/photos:/app/src/scripts/seed-data/photos:ro`,
+    "medusa-server",
+    "medusa",
+    "exec",
+    "./src/scripts/placeholder-catalogue.js",
+  ]);
   await composeOk(["up", "-d", "--wait", "--wait-timeout", "600"]);
 
   project.provide("publishableKey", key);

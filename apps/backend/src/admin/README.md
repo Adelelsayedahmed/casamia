@@ -114,6 +114,24 @@ https://claude.ai/artifact/LH2tPy8bxetSBet5oNzdNw):
   it.
 - The room is kept with the look; nothing in the shop uses it yet.
 
+### Reviews (D15)
+
+A page of its own in the menu, "Reviews" (option A, Adel, 19 Dec 2026,
+https://claude.ai/artifact/VdRa5fS2j9DACuk1Xbquy1). Three tabs, Waiting, Approved and Rejected, each
+with its count; each row shows the review in the language it was written in, the name and date, the
+product and the order it came from (both links), and its buttons:
+
+- **Approve** or **Reject**. Only approved reviews show in the shop, on their product's page, newest
+  first, within 5 minutes. A rejected review can still be approved later; a review never goes back
+  to Waiting.
+- **On homepage** (approved reviews only): the homepage's reviews are the approved ones switched on
+  here. Until one is, it keeps its placeholders. Rejecting a review takes it off the homepage.
+
+Customers write reviews from a delivered order in feature 003. Until then the placeholder catalogue
+adds sample reviews of the Nile sofa and the Marsa mattress, each from a sample order of its own
+(sample-review@casamia.test, in Orders); they say they are samples. Deleting a product deletes its
+reviews.
+
 ### Shop order (D11)
 
 A page of its own in the back office menu, "Shop order". It lists every product, one row each:

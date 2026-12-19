@@ -220,6 +220,8 @@
     "noPrice": "The price can't be shown right now.",
     "tryAgain": "Try again",
     "whatsAppText": "Hello, I'd like a price for the {name}, {size} cm{fabric, select, none {} other {, in {fabric}}}.",
-    "recent": "Recently viewed"
+    "recent": "Recently viewed",
+    "reviews": "Reviews",
+    "reviewCount": "{count, plural, one {# review} other {# reviews}}"
   }
 }

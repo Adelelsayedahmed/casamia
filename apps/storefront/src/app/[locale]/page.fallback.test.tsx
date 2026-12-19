@@ -95,12 +95,22 @@ describe("the homepage with the backend down", () => {
     },
   );
 
-  // The categories, the pieces (menus, the homepage), the collections (Picked for you) and the looks.
+  it.each(["en", "ar"] as const)(
+    "keeps its placeholder reviews while the picked ones cannot be read (%s)",
+    (locale) => {
+      // One at a time, the first placeholder on both sites.
+      expect(pages[locale]).toContain(">Sample review<");
+    },
+  );
+
+  // The categories, the pieces (menus, the homepage), the collections (Picked for you), the looks
+  // and the reviews picked for the homepage.
   it("logs each list's failure once for the whole outage, however many pages are drawn", () => {
-    expect(logged).toHaveLength(4);
+    expect(logged).toHaveLength(5);
     expect(logged).toContainEqual(expect.stringMatching(/^The categories could not be read/));
     expect(logged).toContainEqual(expect.stringMatching(/^The catalogue could not be read/));
     expect(logged).toContainEqual(expect.stringMatching(/^The collections could not be read/));
     expect(logged).toContainEqual(expect.stringMatching(/^The looks could not be read/));
+    expect(logged).toContainEqual(expect.stringMatching(/^The reviews could not be read/));
   });
 });
