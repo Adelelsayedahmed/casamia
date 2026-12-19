@@ -137,6 +137,12 @@ test("the Rooms row slides sideways with Next and Previous, from the content's e
   await rooms.getByRole("list").hover();
   await expect.poll(() => seen(next)).toBe("1");
   expect(await seen(previous)).toBe("0");
+  // It fades in sooner than it slides in (globals.css, .rail-arrow). Clicked while still moving,
+  // the test tool tries again after scrolling the arrow to the window's bottom edge, which leaves
+  // the photos half out of the window.
+  await rooms
+    .getByRole("button", { name: next })
+    .evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
   const middles = await rooms.evaluate((section) => {
     const middle = (el: Element | null) => {
       const box = (el as Element).getBoundingClientRect();
