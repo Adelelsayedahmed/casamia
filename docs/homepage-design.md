@@ -470,11 +470,14 @@ From the samples page https://claude.ai/artifact/WV4DriRRYD7e4bn5gTs54X (feature
   custom measurements, "Made to order, ready in about N weeks" or "Ready to ship", − 1 + and
   Remove, and the line total (with "… each" when there are several). On phones the summary
   follows the pieces. The summary's small text is ink, not mute: mute on paper2 is 4.2:1 (Tokens).
-- **While the shop answers a change: a line along the box (C)** (Adel, 20 Dec 2026,
-  https://claude.ai/artifact/SrRsnKXQqpgHeyXpL4HMDq): each press of − or + and Remove still waits
-  for the shop's answer (about half a second); meanwhile a thin ink line runs along the bottom of
-  the − n + box in the reading direction, and the line's controls wait. With reduced motion the
-  line stands still across the box.
+- **Changing a quantity: quick presses, a number to type, a line along the box** (Adel, 20 Dec
+  2026, https://claude.ai/artifact/SrRsnKXQqpgHeyXpL4HMDq: option C for the wait, then "the best
+  practice" for the presses): every press of − or + counts at once and the bag is saved once, half
+  a second after the last press; the number can also be typed (Arabic digits too, two at most) and
+  is saved on Enter or leaving the box; 0 is refused with "Choose a quantity from 1 to 99." Until
+  the shop has answered, a thin ink line runs along the bottom of the − n + box in the reading
+  direction; the prices and totals change only with the shop's answer. With reduced motion the
+  line stands still across the box. Remove saves at once.
 - **Pieces that changed**: a price change is said under the piece ("The price has changed since
   you added it. It was …"). A piece that cannot be ordered stays faded, its price struck through
   and left out of the totals, with "Sold out", "No longer available" or "This size can no longer

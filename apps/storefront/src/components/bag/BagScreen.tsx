@@ -5,7 +5,7 @@
 // has it; what could not be done is said under the title. The last piece removed leaves the empty
 // bag.
 import { useLocale, useTranslations } from "next-intl";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { changeQuantity, problemOf } from "@/lib/bag/client";
 import type { BagView } from "@/lib/bag/schema";
 import { BagLines } from "./BagLines";
@@ -22,16 +22,18 @@ export function BagScreen({ bag: first, whatsApp }: Props) {
   const t = useTranslations("bag");
   const locale = useLocale();
   const [bag, setBag] = useState(first);
-  const [busy, setBusy] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  // The changes go to the shop one after another, so its answers come back in the same order.
+  const queue = useRef<Promise<void>>(Promise.resolve());
 
-  const change = async (lineId: string, quantity: number) => {
-    setBusy(lineId);
-    setProblem(null);
-    const answer = await changeQuantity(locale, lineId, quantity);
-    setBusy(null);
-    if ("bag" in answer) setBag(answer.bag);
-    else setProblem(answer.error);
+  const change = (lineId: string, quantity: number): Promise<void> => {
+    queue.current = queue.current.then(async () => {
+      setProblem(null);
+      const answer = await changeQuantity(locale, lineId, quantity);
+      if ("bag" in answer) setBag(answer.bag);
+      else setProblem(answer.error);
+    });
+    return queue.current;
   };
 
   if (bag.lines.length === 0) return <EmptyBag />;
@@ -48,10 +50,8 @@ export function BagScreen({ bag: first, whatsApp }: Props) {
         <BagLines
           lines={bag.lines}
           whatsApp={whatsApp}
-          busy={busy}
-          onQuantity={(lineId, quantity) => {
-            void change(lineId, quantity);
-          }}
+          onQuantity={change}
+          onProblem={setProblem}
         />
         <aside className="desktop:sticky desktop:top-[150px]">
           <BagTotals bag={bag} />

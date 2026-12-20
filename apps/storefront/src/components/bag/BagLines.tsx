@@ -3,35 +3,52 @@
 // shop's tile with its name, choice or custom measurements, when it will be ready, − n + and Remove,
 // and the line total. A changed price is said under the piece. A piece that can no longer be ordered
 // stays, faded, its price struck through, with what happened and Remove; a custom size no longer
-// allowed offers WhatsApp, as the product page does. While the shop answers a change, its controls
-// wait and a thin line runs along the − n + box (Adel, 20 Dec 2026, option C).
+// allowed offers WhatsApp, as the product page does. The number counts every press at once and can
+// be typed; until the shop has answered, a thin line runs along the − n + box (Adel, 20 Dec 2026,
+// option C, then the usual way of shops: quick presses, a number to type).
 import { useLocale, useTranslations } from "next-intl";
+import { useState } from "react";
 import { PieceTile } from "@/components/catalogue/PieceTile";
 import { Link } from "@/components/ui/Link";
 import type { BagLine } from "@/lib/bag/schema";
 import { formatPrice } from "@/lib/format/price";
 import { paths } from "@/lib/routes";
+import { western } from "@/lib/digits";
 import { whatsAppHref } from "@/lib/whatsapp";
 import { choiceText } from "./lineText";
+import { useQuantity } from "./useQuantity";
 
 interface Props {
   lines: BagLine[];
   /** The shop's WhatsApp number (digits), or "" for none. */
   whatsApp: string;
-  /** The line being changed, whose controls wait for the answer. */
-  busy: string | null;
-  onQuantity: (lineId: string, quantity: number) => void;
+  /** Saves a line's quantity, 0 removing it; resolves once the shop has answered. */
+  onQuantity: (lineId: string, quantity: number) => Promise<void>;
+  /** A typed number that is not from 1 to 99: the page says so ("quantity"). */
+  onProblem: (code: string) => void;
 }
 
 const NOTE = "mt-2.5 text-[13.5px] leading-normal font-medium";
 const STEP = "h-10 w-[38px] text-[17px] disabled:text-mute";
 
-function Line({ line, whatsApp, busy, onQuantity }: Omit<Props, "lines"> & { line: BagLine }) {
+function Line({ line, whatsApp, onQuantity, onProblem }: Omit<Props, "lines"> & { line: BagLine }) {
   const t = useTranslations("bag");
   const locale = useLocale();
   const choice = choiceText(line, (size) => t("customSize", { size: t("cm", { size }) }));
   const out = line.unavailable !== null;
-  const waiting = busy === line.id;
+  const { shown, waiting, step, saveNow } = useQuantity(line.quantity, (quantity) =>
+    onQuantity(line.id, quantity),
+  );
+  // What is being typed, until Enter or leaving the box: digits only, Arabic ones as Western.
+  const [typing, setTyping] = useState<string | null>(null);
+  const typed = () => {
+    if (typing === null) return;
+    setTyping(null);
+    if (typing === "") return;
+    const quantity = Number(typing);
+    if (quantity < 1) onProblem("quantity");
+    else if (quantity !== shown) saveNow(quantity);
+  };
   const name = { name: line.title };
   const total = formatPrice(line.lineTotal, locale);
 
@@ -107,23 +124,38 @@ function Line({ line, whatsApp, busy, onQuantity }: Omit<Props, "lines"> & { lin
               <button
                 type="button"
                 aria-label={t("less", name)}
-                disabled={waiting || line.quantity <= 1}
+                disabled={shown <= 1}
                 onClick={() => {
-                  onQuantity(line.id, line.quantity - 1);
+                  step(-1);
                 }}
                 className={STEP}
               >
                 −
               </button>
-              <output aria-live="polite" className="w-[30px] text-center text-[14px]">
-                {line.quantity}
-              </output>
+              <input
+                inputMode="numeric"
+                autoComplete="off"
+                maxLength={2}
+                aria-label={t("quantity", name)}
+                value={typing ?? String(shown)}
+                onChange={(event) => {
+                  setTyping(western(event.target.value).replace(/\D/g, "").slice(0, 2));
+                }}
+                onBlur={typed}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") event.currentTarget.blur();
+                }}
+                className="h-full w-[34px] bg-transparent text-center text-[16px] desktop:text-[14px]"
+              />
+              <span aria-live="polite" className="sr-only">
+                {shown}
+              </span>
               <button
                 type="button"
                 aria-label={t("more", name)}
-                disabled={waiting || line.quantity >= 99}
+                disabled={shown >= 99}
                 onClick={() => {
-                  onQuantity(line.id, line.quantity + 1);
+                  step(1);
                 }}
                 className={STEP}
               >
@@ -137,9 +169,8 @@ function Line({ line, whatsApp, busy, onQuantity }: Omit<Props, "lines"> & { lin
           <button
             type="button"
             aria-label={t("removeOne", name)}
-            disabled={waiting}
             onClick={() => {
-              onQuantity(line.id, 0);
+              saveNow(0);
             }}
             className="border-b border-current pb-0.5 text-[13.5px]"
           >

@@ -168,22 +168,40 @@ test("changes a quantity, removes a line, refuses 100, and keeps the bag for the
   await addPiece(page, siteLocale, "fabric-swatches");
   await openBag(page, siteLocale);
 
-  await page.getByRole("button", { name: t.more(t.luxor) }).click();
-  await expect(line(page, t.luxor)).toContainText(t.egp("29,800"));
-  await page.getByRole("button", { name: t.more(t.luxor) }).click();
+  // Quick presses all count, and the bag is saved once.
+  const saves: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().includes("/api/bag/lines/")) saves.push(request.method());
+  });
+  const more = page.getByRole("button", { name: t.more(t.luxor) });
+  await more.click();
+  await more.click();
+  await expect(line(page, t.luxor).getByRole("textbox")).toHaveValue("3");
   await expect(line(page, t.luxor)).toContainText(t.egp("44,700"));
-  await expect(line(page, t.luxor).locator("output")).toHaveText("3");
+  expect(saves).toEqual(["PATCH"]);
   expect(await summary(page)).toContainEqual([t.pieces(4), t.egp("44,850")]);
   await expect(page.getByRole("link", { name: t.bagLink(4) })).toBeVisible();
   await page.getByRole("button", { name: t.less(t.luxor) }).click();
-  await expect(line(page, t.luxor).locator("output")).toHaveText("2");
+  await expect(line(page, t.luxor)).toContainText(t.egp("29,800"));
+  await expect(line(page, t.luxor).getByRole("textbox")).toHaveValue("2");
+
+  // A typed number, saved on Enter.
+  const typed = line(page, t.luxor).getByRole("textbox");
+  await typed.fill("21");
+  await typed.press("Enter");
+  await expect(line(page, t.luxor)).toContainText(t.egp("312,900"));
+  await expect(page.getByRole("link", { name: t.bagLink(22) })).toBeVisible();
+  await typed.fill("2");
+  await typed.press("Enter");
+  await expect(line(page, t.luxor)).toContainText(t.egp("29,800"));
 
   // 0 removes the line.
   await page.getByRole("button", { name: t.remove(t.swatches) }).click();
   await expect(lines(page)).toHaveCount(1);
   await expect(page.getByRole("link", { name: t.bagLink(2) })).toBeVisible();
 
-  // 100 cannot be pressed (the stepper stops at 99), and the bag's route refuses it.
+  // 100 cannot be pressed or typed (the stepper stops at 99, the box takes two digits), and the
+  // bag's route refuses it.
   const bag = (await (await page.request.get(`/api/bag?locale=${siteLocale}`)).json()) as {
     lines: { id: string }[];
   };
@@ -209,7 +227,7 @@ test("changes a quantity, removes a line, refuses 100, and keeps the bag for the
   const again = await browser.newContext({ storageState: state });
   const back = await again.newPage();
   await openBag(back, siteLocale);
-  await expect(line(back, t.luxor).locator("output")).toHaveText("99");
+  await expect(line(back, t.luxor).getByRole("textbox")).toHaveValue("99");
   await expect(back.getByRole("link", { name: t.bagLink(99) })).toBeVisible();
 
   // The last piece removed leaves the empty bag.
@@ -256,7 +274,7 @@ for (const motion of ["no-preference", "reduce"] as const) {
     }
     answer(undefined);
     await expect(wait).toHaveCount(0);
-    await expect(line(page, t.swatches).locator("output")).toHaveText("2");
+    await expect(line(page, t.swatches).getByRole("textbox")).toHaveValue("2");
   });
 }
 

@@ -1,29 +1,51 @@
-import { fireEvent, screen, within } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { act, fireEvent, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Locale } from "@/i18n/locales";
 import type { BagLine } from "@/lib/bag/schema";
 import { testLine } from "@/test/bag";
 import { renderIn } from "@/test/intl";
 import { BagLines } from "./BagLines";
+import { PAUSE_MS } from "./useQuantity";
 
 // T016, FR-002 to FR-008, docs/homepage-design.md "The bag": each piece with its choice or custom
 // measurements, its price from the backend, what changed, and its controls.
 interface Drawn {
   locale?: Locale;
-  busy?: string | null;
   whatsApp?: string;
 }
-const draw = (
-  lines: BagLine[],
-  { locale = "en", busy = null, whatsApp = "201000000000" }: Drawn = {},
-) => {
-  const onQuantity = vi.fn();
-  renderIn(
-    locale,
-    <BagLines lines={lines} whatsApp={whatsApp} busy={busy} onQuantity={onQuantity} />,
+/** The shop's answers to the line's changes, given when a test says so. */
+let answers: (() => void)[] = [];
+const draw = (lines: BagLine[], { locale = "en", whatsApp = "201000000000" }: Drawn = {}) => {
+  answers = [];
+  const onQuantity = vi.fn(
+    () =>
+      new Promise<void>((resolve) => {
+        answers.push(resolve);
+      }),
   );
-  return onQuantity;
+  const onProblem = vi.fn();
+  const view = renderIn(
+    locale,
+    <BagLines lines={lines} whatsApp={whatsApp} onQuantity={onQuantity} onProblem={onProblem} />,
+  );
+  return Object.assign(onQuantity, { onProblem, unmount: view.unmount });
 };
+/** The shop answers every change sent so far. */
+const answerAll = async () => {
+  await act(async () => {
+    for (const answer of answers.splice(0)) answer();
+    await Promise.resolve();
+  });
+};
+const pause = () => {
+  act(() => {
+    vi.advanceTimersByTime(PAUSE_MS);
+  });
+};
+const box = (name: string) => screen.getByRole<HTMLInputElement>("textbox", { name });
+afterEach(() => {
+  vi.useRealTimers();
+});
 const items = () => screen.getAllByRole("listitem");
 const textOf = (item: HTMLElement) => item.textContent.replace(/\s+/g, " ").trim();
 
@@ -145,52 +167,125 @@ describe("BagLines", () => {
     expect(screen.queryByRole("link", { name: "Ask on WhatsApp" })).toBeNull();
   });
 
-  it("asks for one more, one less, or none", () => {
+  it("counts every press at once and saves once, half a second after the last", async () => {
+    vi.useFakeTimers();
+    const onQuantity = draw([sofa, cushions]);
+    const more = screen.getByRole("button", { name: "One more Damietta cushion" });
+    fireEvent.click(more);
+    fireEvent.click(more);
+    fireEvent.click(more);
+    expect(box("Quantity of Damietta cushion").value).toBe("5");
+    expect(onQuantity).not.toHaveBeenCalled();
+    act(() => {
+      vi.advanceTimersByTime(PAUSE_MS - 1);
+    });
+    expect(onQuantity).not.toHaveBeenCalled();
+    act(() => {
+      vi.advanceTimersByTime(1);
+    });
+    expect(onQuantity.mock.calls).toEqual([["cali_cushion", 5]]);
+    // The bag's number shows again once the shop has answered (here it still holds 2).
+    await answerAll();
+    expect(box("Quantity of Damietta cushion").value).toBe("2");
+  });
+
+  it("runs a line along the box until the shop has answered (option C)", async () => {
+    vi.useFakeTimers();
+    draw([sofa, cushions]);
+    const [first, second] = items() as [HTMLElement, HTMLElement];
+    fireEvent.click(screen.getByRole("button", { name: "One less Damietta cushion" }));
+    const group = within(second).getByRole("group", { name: "Quantity of Damietta cushion" });
+    expect(group.querySelector(".bag-wait")?.getAttribute("aria-hidden")).toBe("true");
+    expect(second.getAttribute("aria-busy")).toBe("true");
+    expect(first.getAttribute("aria-busy")).toBe("false");
+    expect(first.querySelector(".bag-wait")).toBeNull();
+    pause();
+    expect(group.querySelector(".bag-wait")).not.toBeNull();
+    await answerAll();
+    expect(group.querySelector(".bag-wait")).toBeNull();
+    expect(second.getAttribute("aria-busy")).toBe("false");
+  });
+
+  it("keeps counting while the shop answers, and sends the new number after", async () => {
+    vi.useFakeTimers();
     const onQuantity = draw([cushions]);
-    const group = screen.getByRole("group", { name: "Quantity of Damietta cushion" });
-    expect(within(group).getByRole("status").textContent).toBe("2");
-    fireEvent.click(within(group).getByRole("button", { name: "One more Damietta cushion" }));
-    fireEvent.click(within(group).getByRole("button", { name: "One less Damietta cushion" }));
-    fireEvent.click(screen.getByRole("button", { name: "Remove Damietta cushion" }));
+    const more = screen.getByRole("button", { name: "One more Damietta cushion" });
+    fireEvent.click(more);
+    pause();
+    fireEvent.click(more);
+    await answerAll();
+    expect(box("Quantity of Damietta cushion").value).toBe("4");
+    pause();
     expect(onQuantity.mock.calls).toEqual([
       ["cali_cushion", 3],
-      ["cali_cushion", 1],
-      ["cali_cushion", 0],
+      ["cali_cushion", 4],
     ]);
   });
 
+  it("takes a typed number, Arabic digits too, on Enter or leaving the box", () => {
+    const onQuantity = draw([cushions], { locale: "ar" });
+    const input = box("كمية Damietta cushion");
+    input.focus();
+    fireEvent.change(input, { target: { value: "٢١" } });
+    expect(input.value).toBe("21");
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(document.activeElement).not.toBe(input);
+    input.focus();
+    fireEvent.keyDown(input, { key: "Tab" });
+    expect(document.activeElement).toBe(input);
+    fireEvent.change(input, { target: { value: "7a" } });
+    fireEvent.blur(input);
+    expect(onQuantity.mock.calls).toEqual([
+      ["cali_cushion", 21],
+      ["cali_cushion", 7],
+    ]);
+    expect(input.value).toBe("7");
+  });
+
+  it("says 0 is not a quantity, and leaves an emptied or unchanged box as it was", () => {
+    const onQuantity = draw([cushions]);
+    const input = box("Quantity of Damietta cushion");
+    fireEvent.change(input, { target: { value: "0" } });
+    fireEvent.blur(input);
+    expect(onQuantity.onProblem).toHaveBeenCalledWith("quantity");
+    fireEvent.change(input, { target: { value: "" } });
+    fireEvent.blur(input);
+    fireEvent.change(input, { target: { value: "" } });
+    fireEvent.change(input, { target: { value: "2" } });
+    fireEvent.blur(input);
+    fireEvent.blur(input);
+    expect(onQuantity).not.toHaveBeenCalled();
+    expect(onQuantity.onProblem).toHaveBeenCalledTimes(1);
+    expect(input.value).toBe("2");
+  });
+
+  it("removes a line at once, even with a press still waiting", () => {
+    vi.useFakeTimers();
+    const onQuantity = draw([cushions]);
+    fireEvent.click(screen.getByRole("button", { name: "One more Damietta cushion" }));
+    fireEvent.click(screen.getByRole("button", { name: "Remove Damietta cushion" }));
+    pause();
+    expect(onQuantity.mock.calls).toEqual([["cali_cushion", 0]]);
+  });
+
+  it("sends a press still waiting when the page is left", () => {
+    vi.useFakeTimers();
+    const onQuantity = draw([cushions]);
+    fireEvent.click(screen.getByRole("button", { name: "One more Damietta cushion" }));
+    onQuantity.unmount();
+    expect(onQuantity.mock.calls).toEqual([["cali_cushion", 3]]);
+  });
+
   it("keeps a quantity between 1 and 99", () => {
-    draw([sofa, { ...cushions, quantity: 99 }]);
+    vi.useFakeTimers();
+    draw([sofa, { ...cushions, quantity: 98 }]);
     const less = screen.getByRole<HTMLButtonElement>("button", { name: "One less Nile sofa" });
     const more = screen.getByRole<HTMLButtonElement>("button", {
       name: "One more Damietta cushion",
     });
-    expect([less.disabled, more.disabled]).toEqual([true, true]);
-  });
-
-  it("waits for the answer before another change of the same line", () => {
-    draw([sofa, cushions], { busy: "cali_cushion" });
-    const [first, second] = items() as [HTMLElement, HTMLElement];
-    expect([first.getAttribute("aria-busy"), second.getAttribute("aria-busy")]).toEqual([
-      "false",
-      "true",
-    ]);
-    expect(
-      within(second)
-        .getAllByRole<HTMLButtonElement>("button")
-        .map((b) => b.disabled),
-    ).toEqual([true, true, true]);
-    expect(within(first).getByRole<HTMLButtonElement>("button", { name: /^Remove/ }).disabled).toBe(
-      false,
-    );
-  });
-
-  it("runs a line along the box of the piece that waits, hidden from screen readers (option C)", () => {
-    draw([sofa, cushions], { busy: "cali_cushion" });
-    const [first, second] = items() as [HTMLElement, HTMLElement];
-    const box = within(second).getByRole("group", { name: "Quantity of Damietta cushion" });
-    const wait = box.querySelector(".bag-wait");
-    expect(wait?.getAttribute("aria-hidden")).toBe("true");
-    expect(first.querySelector(".bag-wait")).toBeNull();
+    expect([less.disabled, more.disabled]).toEqual([true, false]);
+    fireEvent.click(more);
+    expect(more.disabled).toBe(true);
+    expect(box("Quantity of Damietta cushion").value).toBe("99");
   });
 });
