@@ -469,7 +469,12 @@ From the samples page https://claude.ai/artifact/WV4DriRRYD7e4bn5gTs54X (feature
   dark "Checkout"). Each line: the photo on the shop's tile, the name in the serif, the choice or
   custom measurements, "Made to order, ready in about N weeks" or "Ready to ship", − 1 + and
   Remove, and the line total (with "… each" when there are several). On phones the summary
-  follows the pieces.
+  follows the pieces. The summary's small text is ink, not mute: mute on paper2 is 4.2:1 (Tokens).
+- **While the shop answers a change: a line along the box (C)** (Adel, 20 Dec 2026,
+  https://claude.ai/artifact/SrRsnKXQqpgHeyXpL4HMDq): each press of − or + and Remove still waits
+  for the shop's answer (about half a second); meanwhile a thin ink line runs along the bottom of
+  the − n + box in the reading direction, and the line's controls wait. With reduced motion the
+  line stands still across the box.
 - **Pieces that changed**: a price change is said under the piece ("The price has changed since
   you added it. It was …"). A piece that cannot be ordered stays faded, its price struck through
   and left out of the totals, with "Sold out", "No longer available" or "This size can no longer

@@ -226,6 +226,40 @@ test("the added panel appears at once with less motion", async ({ page, siteLoca
   expect(await panel.evaluate((el) => getComputedStyle(el).animationName)).toBe("none");
 });
 
+for (const motion of ["no-preference", "reduce"] as const) {
+  test(`a line runs along the box while the shop answers (${motion} motion)`, async ({
+    page,
+    siteLocale,
+  }) => {
+    const t = words[siteLocale];
+    await page.emulateMedia({ reducedMotion: motion });
+    await addPiece(page, siteLocale, "fabric-swatches");
+    await openBag(page, siteLocale);
+    // The shop answers after 1.5 s, so the wait can be seen.
+    const { promise: answered, resolve: answer } = Promise.withResolvers<undefined>();
+    await page.route("**/api/bag/lines/**", async (route) => {
+      await answered;
+      await route.continue();
+    });
+    await page.getByRole("button", { name: t.more(t.swatches) }).click();
+    const wait = line(page, t.swatches).locator(".bag-wait");
+    await expect(wait).toBeVisible();
+    const style = await wait.evaluate((el) => {
+      const after = getComputedStyle(el, "::after");
+      return { animation: after.animationName, width: after.width, box: el.clientWidth };
+    });
+    if (motion === "reduce") {
+      expect(style.animation).toBe("none");
+      expect(style.width).toBe(`${String(style.box)}px`);
+    } else {
+      expect(style.animation).toBe("bag-wait");
+    }
+    answer(undefined);
+    await expect(wait).toHaveCount(0);
+    await expect(line(page, t.swatches).locator("output")).toHaveText("2");
+  });
+}
+
 for (const width of widths) {
   test(`the bag and its panel have no serious accessibility problems at ${String(width)} px`, async ({
     page,

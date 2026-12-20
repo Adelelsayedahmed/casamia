@@ -184,4 +184,13 @@ describe("BagLines", () => {
       false,
     );
   });
+
+  it("runs a line along the box of the piece that waits, hidden from screen readers (option C)", () => {
+    draw([sofa, cushions], { busy: "cali_cushion" });
+    const [first, second] = items() as [HTMLElement, HTMLElement];
+    const box = within(second).getByRole("group", { name: "Quantity of Damietta cushion" });
+    const wait = box.querySelector(".bag-wait");
+    expect(wait?.getAttribute("aria-hidden")).toBe("true");
+    expect(first.querySelector(".bag-wait")).toBeNull();
+  });
 });

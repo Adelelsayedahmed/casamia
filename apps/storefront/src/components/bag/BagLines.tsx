@@ -3,7 +3,8 @@
 // shop's tile with its name, choice or custom measurements, when it will be ready, − n + and Remove,
 // and the line total. A changed price is said under the piece. A piece that can no longer be ordered
 // stays, faded, its price struck through, with what happened and Remove; a custom size no longer
-// allowed offers WhatsApp, as the product page does.
+// allowed offers WhatsApp, as the product page does. While the shop answers a change, its controls
+// wait and a thin line runs along the − n + box (Adel, 20 Dec 2026, option C).
 import { useLocale, useTranslations } from "next-intl";
 import { PieceTile } from "@/components/catalogue/PieceTile";
 import { Link } from "@/components/ui/Link";
@@ -101,7 +102,7 @@ function Line({ line, whatsApp, busy, onQuantity }: Omit<Props, "lines"> & { lin
             <div
               role="group"
               aria-label={t("quantity", name)}
-              className="inline-flex h-10 items-center border border-line"
+              className="relative inline-flex h-10 items-center overflow-hidden border border-line"
             >
               <button
                 type="button"
@@ -128,6 +129,9 @@ function Line({ line, whatsApp, busy, onQuantity }: Omit<Props, "lines"> & { lin
               >
                 +
               </button>
+              {waiting && (
+                <span aria-hidden="true" className="bag-wait absolute inset-x-0 bottom-0 h-0.5" />
+              )}
             </div>
           )}
           <button

@@ -372,6 +372,31 @@
   --drawer-from: 100%;
 }
 
+/* While the shop answers a change in the bag, a thin line runs along the bottom of the − n + box
+   in the reading direction (Adel, 20 Dec 2026, option C); with reduced motion it stands still. */
+.bag-wait::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 100%;
+  background: var(--color-ink);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bag-wait::after {
+    width: 40%;
+    animation: bag-wait 1s var(--ease-casamia) infinite;
+  }
+}
+@keyframes bag-wait {
+  from {
+    inset-inline-start: -40%;
+  }
+  to {
+    inset-inline-start: 100%;
+  }
+}
+
 /* The search panel comes down under the header like a blind (Adel, 17 Dec 2026, search A). */
 @media (prefers-reduced-motion: no-preference) {
   .search-in {
