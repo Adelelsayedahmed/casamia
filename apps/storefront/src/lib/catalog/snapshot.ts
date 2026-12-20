@@ -55,6 +55,11 @@ export interface CatalogueProduct {
     onSale: boolean;
     /** In stock at the Workshop (R17); otherwise the lead time shows. */
     readyToShip: boolean;
+    /**
+     * None left of a piece that is not made again (stock counted, none in stock, not orderable
+     * without): "Sold out", and it cannot be added (feature 003, FR-008).
+     */
+    soldOut: boolean;
   }[];
   leadTimeWeeks: number | null;
   /** "parcel" by courier; "team" delivered and installed by Casamia's team (data-model.md D7). */
@@ -76,7 +81,8 @@ export const PRODUCT_FIELDS = [
   "id,handle,title,material,description,created_at,metadata,collection_id",
   "*images,*categories,*tags,*options,*options.values",
   "variants.id,variants.title,variants.length,variants.width,variants.height",
-  "variants.manage_inventory,+variants.inventory_quantity,variants.options.id,*variants.images",
+  "variants.manage_inventory,variants.allow_backorder,+variants.inventory_quantity",
+  "variants.options.id,*variants.images",
   "*variants.calculated_price",
   "product_detail.lead_time_weeks,product_detail.delivery_class,product_detail.care_notes",
   "custom_size_rule.measure,custom_size_rule.length_min_cm,custom_size_rule.length_max_cm",
@@ -169,6 +175,10 @@ export function toCatalogueProduct(product: StoreProduct, locale: Locale): Catal
         regularPriceEgp: price.original_amount,
         onSale: price.calculated_price?.price_list_type === "sale",
         readyToShip: variant.manage_inventory && (variant.inventory_quantity ?? 0) > 0,
+        soldOut:
+          variant.manage_inventory &&
+          !variant.allow_backorder &&
+          (variant.inventory_quantity ?? 0) <= 0,
       },
     ];
   });

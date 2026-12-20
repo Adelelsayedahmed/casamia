@@ -1,5 +1,6 @@
-// Extra fields Medusa's Store API may return, and the checks on admin routes
-// (contracts/store-api.md, contracts/admin-api.md, data-model.md D2, D7, D8, D9, D11 to D15).
+// Extra fields Medusa's Store API may return, the checks on admin routes, and the store routes the
+// shop closes or checks (contracts/store-api.md, contracts/admin-api.md, data-model.md D2, D7, D8,
+// D9, D11 to D15; feature 003 contracts/store-api.md).
 import { allowFields, defineMiddlewares, validateAndTransformBody } from "@medusajs/framework/http";
 import { SetCategoryImage } from "./admin/category-images/validators";
 import { SetCustomSizeRule } from "./admin/custom-size-rules/validators";
@@ -10,12 +11,22 @@ import { SetProductDetail } from "./admin/products/[id]/detail/validators";
 import { SetImageTexts } from "./admin/products/[id]/image-texts/validators";
 import { ChangeReview } from "./admin/reviews/validators";
 import { SetShopOrder } from "./admin/shop-order/validators";
+import { closed } from "./checks/closed";
+import { lineQuantity } from "./checks/line-quantity";
 import { publishExisting, publishNew } from "./checks/publish";
 import { wholePounds } from "./checks/whole-pounds";
 import { AskCustomSizePrice } from "./store/custom-size-prices/validators";
 
 export default defineMiddlewares({
   routes: [
+    // Medusa's store routes the shop does not use (feature 003, contracts/store-api.md). No
+    // `methods`, so they answer before Medusa checks the body; `closed` checks the method.
+    { matcher: "/store/carts/:id/line-items", middlewares: [closed("POST")] },
+    { matcher: "/store/carts/:id/promotions", middlewares: [closed("POST", "DELETE")] },
+    { matcher: "/store/carts/:id/complete", middlewares: [closed("POST")] },
+    { matcher: "/store/orders/:id", middlewares: [closed("GET")] },
+    // A line's quantity: whole numbers 0–99 (feature 003, data-model.md `LineItem.quantity`).
+    { matcher: "/store/carts/:id/line-items/:line_id", middlewares: [lineQuantity] },
     {
       // The Store API answers only the fields a route allows; the category photo comes from our
       // module link. No `methods`: Medusa then mounts it before its own route middlewares,

@@ -125,6 +125,8 @@ export const storeProducts = (locale: Locale, list: TestProduct[] = testProducts
         width: null,
         height: null,
         manage_inventory: true,
+        // Made to order when none is left, as every new choice starts (feature 002).
+        allow_backorder: true,
         inventory_quantity: p.stock ?? 0,
         options: [{ id: `optval_${p.handle}_0` }],
         images: [],
@@ -168,6 +170,7 @@ export function storeSofa(locale: Locale): StoreProduct[] {
     width: 95,
     height: 80,
     manage_inventory: true,
+    allow_backorder: true,
     inventory_quantity: stock,
     options: [{ id: `optval_${size}` }, { id: `optval_${fabric}` }],
     images: fabric === "linen" ? [{ id: linen.id }] : [],

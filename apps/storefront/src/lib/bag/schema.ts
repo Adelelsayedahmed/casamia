@@ -1,0 +1,53 @@
+// The bag as the backend answers it (feature 003, contracts/store-api.md `BagView`), checked before
+// the storefront uses it. Every amount is the backend's, in whole pounds; the storefront only
+// formats them (constitution I).
+import { z } from "zod";
+
+const pounds = z.number().int();
+
+const lineSchema = z.object({
+  id: z.string(),
+  productId: z.string(),
+  variantId: z.string(),
+  handle: z.string(),
+  title: z.string(),
+  thumbnail: z.string().nullable(),
+  options: z.array(z.object({ name: z.string(), value: z.string() })),
+  customSize: z
+    .object({ lengthCm: z.number(), widthCm: z.number(), heightCm: z.number().nullable() })
+    .nullable(),
+  quantity: z.number().int().min(1).max(99),
+  unitPrice: pounds,
+  lineTotal: pounds,
+  priceChanged: z.object({ from: pounds }).nullable(),
+  unavailable: z.enum(["sold_out", "hidden", "size_not_allowed"]).nullable(),
+  leadTimeWeeks: z.number().int().nullable(),
+});
+
+export const bagViewSchema = z.object({
+  id: z.string(),
+  lines: z.array(lineSchema),
+  count: z.number().int(),
+  pieces: pounds,
+  coupon: z.object({ code: z.string(), discount: pounds }).nullable(),
+  delivery: z
+    .object({ governorate: z.string(), fee: pounds, waivedBy: z.string().nullable() })
+    .nullable(),
+  total: pounds,
+  vat: pounds,
+  canPlace: z.boolean(),
+  email: z.string().nullable(),
+  // The checkout's address comes with phase 2 (US2).
+  address: z.null(),
+});
+
+export type BagView = z.infer<typeof bagViewSchema>;
+export type BagLine = BagView["lines"][number];
+
+/** The bag, or null when the backend's answer is not one (said in the server's log). */
+export function parseBag(answer: unknown): BagView | null {
+  const result = bagViewSchema.safeParse(answer);
+  if (result.success) return result.data;
+  console.error("The backend's bag is not as expected:", result.error.issues);
+  return null;
+}

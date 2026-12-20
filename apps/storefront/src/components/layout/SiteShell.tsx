@@ -1,9 +1,10 @@
 // The page around every page's content: <html lang dir>, the top bar, header and footer, with the
-// site's content already in the page's language, and the booking drawer that any "Book a free
-// consultation" button opens. No floating WhatsApp button (Adel, 13 Dec 2026: its logo is not
+// site's content already in the page's language, the booking drawer that any "Book a free
+// consultation" button opens, and the panel "Add to bag" opens (feature 003). No floating WhatsApp button (Adel, 13 Dec 2026: its logo is not
 // premium); WhatsApp is a word in the footer's Contact column.
 import { NextIntlClientProvider, type AbstractIntlMessages } from "next-intl";
 import type { ReactNode } from "react";
+import { BagProvider } from "@/components/bag/BagProvider";
 import { BookingProvider } from "@/components/booking/BookingProvider";
 import { direction, type Locale } from "@/i18n/locales";
 import { pick, pickLinks } from "@/content/source";
@@ -48,32 +49,34 @@ export function SiteShell({
       <body>
         <NextIntlClientProvider locale={locale} messages={messages} timeZone="Africa/Cairo">
           <BookingProvider>
-            <a
-              href="#main"
-              className="sr-only focus:not-sr-only focus:fixed focus:start-4 focus:top-4 focus:z-[60] focus:bg-paper focus:px-4 focus:py-2"
-            >
-              {skipLabel}
-            </a>
-            <TopBar saleLine={saleLine} lines={topBarLines} />
-            <Header
-              categories={categories}
-              pieces={pieces}
-              links={pickLinks(site.headerLinks, locale)}
-              rooms={rooms}
-              topBar={saleLine !== null || topBarLines.length > 0}
-            />
-            <main id="main" tabIndex={-1} className="min-h-[50vh] outline-none">
-              {children}
-            </main>
-            <Footer
-              categories={categories}
-              shopLinks={pickLinks(site.footerShopLinks, locale)}
-              helpLinks={pickLinks(site.helpLinks, locale)}
-              contact={site.contact}
-              newsletterLine={pick(site.newsletterLine, locale)}
-              paymentBadges={site.paymentBadges}
-              year={year}
-            />
+            <BagProvider>
+              <a
+                href="#main"
+                className="sr-only focus:not-sr-only focus:fixed focus:start-4 focus:top-4 focus:z-[60] focus:bg-paper focus:px-4 focus:py-2"
+              >
+                {skipLabel}
+              </a>
+              <TopBar saleLine={saleLine} lines={topBarLines} />
+              <Header
+                categories={categories}
+                pieces={pieces}
+                links={pickLinks(site.headerLinks, locale)}
+                rooms={rooms}
+                topBar={saleLine !== null || topBarLines.length > 0}
+              />
+              <main id="main" tabIndex={-1} className="min-h-[50vh] outline-none">
+                {children}
+              </main>
+              <Footer
+                categories={categories}
+                shopLinks={pickLinks(site.footerShopLinks, locale)}
+                helpLinks={pickLinks(site.helpLinks, locale)}
+                contact={site.contact}
+                newsletterLine={pick(site.newsletterLine, locale)}
+                paymentBadges={site.paymentBadges}
+                year={year}
+              />
+            </BagProvider>
           </BookingProvider>
         </NextIntlClientProvider>
       </body>

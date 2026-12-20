@@ -1,0 +1,198 @@
+# Contract: the backend's store routes (feature 003)
+
+Called only by the storefront's server (research R2): the same base URL, publishable key and
+2.5 s timeout as 001 and 002, with answers checked by zod. Amounts are whole pounds unless marked
+"exact". Errors answer `{ code, message }`. `code` is one of the words below, and the storefront
+turns it into the page's language. A body of the wrong shape answers `invalid` (the storefront's
+mistake, never the shopper's), and a bag that does not exist or was ordered answers `no_bag`
+(404), so the storefront starts a new one.
+
+## Medusa routes closed (404, `src/api/middlewares.ts`)
+
+| Route | Why |
+|---|---|
+| `GET /store/orders/:id` | Answers anyone who knows an order id; the order page uses its key (R8) |
+| `POST /store/carts/:id/line-items` | Pieces are added only through `bag-lines` (R3) |
+| `POST`, `DELETE /store/carts/:id/promotions` | Codes are applied only through `coupon` (R12) |
+| `POST /store/carts/:id/complete` | Orders are placed only through `place`, which checks first (R4, R7) |
+
+## Medusa routes used as they are
+
+- `POST /store/carts`: a new bag, in the Egypt region.
+- `GET /store/carts/:id`: not used for showing the bag. `check` answers instead.
+- `POST /store/carts/:id`: `email`, `shipping_address` (D17), `locale`.
+- `POST /store/carts/:id/line-items/:line_id`: a new quantity. A middleware allows only whole
+  numbers 1–99, and 0 removes the line.
+- `DELETE /store/carts/:id/line-items/:line_id`.
+- `GET /store/shipping-options?cart_id=` and `POST /store/carts/:id/shipping-methods`: the
+  governorate's fee (R5).
+- `POST /auth/customer/email-link`, `POST /auth/token/refresh`, `DELETE /auth/session`,
+  `POST /store/customers`, `GET /store/customers/me`, and `/store/customers/me/addresses` (with
+  metadata, D17): accounts (R10, R13).
+
+## The bag
+
+### `POST /store/carts/:id/bag-lines`
+
+Body:
+- `variant_id`
+- `quantity` (whole number 1–99, default 1)
+- optionally `custom_size: { length_cm, width_cm, height_cm? }`
+
+Answer: `BagView` (below). Errors:
+- `quantity`: not a whole number from 1 to 99, or 99 already in the line;
+- `not_found`: the variant is not in a published product of the channel;
+- `sold_out`;
+- `no_rule`: a custom size on a product without a rule;
+- `outside_limits`: the measurements are outside the rule (the page offers WhatsApp, as on the
+  product page).
+
+A price in the body is ignored.
+
+### `POST /store/carts/:id/check`
+
+No body. It refreshes prices, prices custom sizes again and marks unavailable lines (R4). Answer:
+`BagView`.
+
+```ts
+type BagView = {
+  id: string
+  lines: {
+    id: string; productId: string; variantId: string     // variantId: tells the line just added
+    handle: string; title: string; thumbnail: string | null
+    options: { name: string; value: string }[]          // Size, Fabric… in the asked language
+    customSize: { lengthCm: number; widthCm: number; heightCm: number | null } | null
+    quantity: number; unitPrice: number; lineTotal: number
+    priceChanged: { from: number } | null                // FR-007
+    unavailable: "sold_out" | "hidden" | "size_not_allowed" | null   // FR-008
+    leadTimeWeeks: number | null                         // made to order: its lead time;
+                                                         // null when ready to ship (edge cases)
+  }[]
+  count: number                                          // sum of quantities: "Bag (n)"
+  pieces: number                                         // the lines that can be ordered (FR-008)
+  coupon: { code: string; discount: number } | null
+  delivery: { governorate: string; fee: number; waivedBy: string | null } | null
+                                                         // null until one is chosen; waivedBy:
+                                                         // the free-delivery offer (fee shown crossed out)
+  total: number
+  vat: number                                            // rounded, for the VAT line
+  canPlace: boolean                                      // no unavailable line, details complete
+  email: string | null; address: Address | null          // what checkout has saved so far
+}
+```
+
+### `POST /store/carts/:id/coupon` / `DELETE /store/carts/:id/coupon`
+
+Body: `{ code }`, case ignored. It replaces any code already applied. A free-delivery offer's
+code is applied the same way and counts as the one code (FR-048). Answer: `BagView`.
+
+Errors (FR-031):
+- `unknown`
+- `ended`
+- `used_up`
+- `below_minimum` (with `min_order`)
+- `conditions` (a free-delivery offer's code whose other conditions the bag does not meet yet: it
+  stays applied and waives the fee once they hold)
+
+The bag does not change when a code is refused.
+
+## Checkout
+
+### `GET /store/delivery-fees`
+
+The 27 governorates, in the order of 001's list:
+
+```ts
+{ code: string; nameEn: string; nameAr: string; fee: number | null }
+```
+
+`fee: null` means no fee: not orderable online (FR-011).
+
+### `POST /store/carts/:id/place`
+
+Body: `{ expected_total, locale: "en" | "ar" }`. It works as research R7. Answer:
+`{ orderId, number, pageKey }`.
+
+Errors:
+- `changed`, with the new `BagView` (409): a price, the coupon, the fee or a line changed
+  (FR-014);
+- `unavailable` (409);
+- `details`: a missing or wrong field, with `fields: string[]`;
+- `no_delivery`: no fee for that governorate;
+- `too_many`: the limit per address was reached.
+
+Sent again for a placed cart, it answers the same order (FR-015).
+
+## Orders
+
+### `GET /store/order-pages/:id/:key`
+
+Answer: `OrderView`. A wrong id or key gives `not_found` (404), the same for both (FR-024).
+
+```ts
+type OrderView = {
+  number: number; placedAt: string; locale: "en" | "ar"
+  status: "placed" | "delivered" | "cancelled"
+  cancelRequest: { status: "waiting" | "accepted" | "declined"; at: string } | null
+  lines: {
+    productId: string; handle: string | null; title: string; thumbnail: string | null
+    options: { name: string; value: string }[]
+    customSize: { lengthCm: number; widthCm: number; heightCm: number | null } | null
+    quantity: number; unitPrice: number; lineTotal: number
+    review: "can_write" | "written" | null              // only on a delivered order
+  }[]
+  contact: { name: string; mobile: string; email: string }
+  address: Address
+  pieces: number; coupon: { code: string; discount: number } | null
+  deliveryFee: number; deliveryWaived: boolean          // a free-delivery offer waived the fee
+  total: number; vat: number                            // vat rounded; the order keeps it exact
+  payment: { method: "cash_on_delivery"; paid: boolean; toPay: number }
+}
+type Address = {
+  governorate: string                                   // code, e.g. "eg-alx"
+  city: string; street: string; building: string
+  floor: string | null; apartment: string | null; landmark: string | null
+}
+```
+
+### `POST /store/order-pages/:id/:key/cancel-request`
+
+Body: `{ reason? }` (up to 1,000 characters). Answer: `OrderView` (201).
+
+Errors:
+- `not_found`
+- `delivered`
+- `cancelled`
+- `already_waiting`
+
+### `POST /store/order-pages/:id/:key/reviews`
+
+Body: `{ product_id, display_name, body, locale }`. Answer: `OrderView` (201).
+
+Errors:
+- `not_found`
+- `not_delivered`
+- `not_in_order`
+- `already_reviewed`
+- `display_name`, `body` (length).
+
+## Accounts (customer token required, except the first route)
+
+| Route | Body / answer |
+|---|---|
+| `POST /store/sign-in-links` | `{ email, locale, next? }` → 202, the same for any email; `too_many` past the limits (R10) |
+| `GET /store/customers/me/bag` | `{ cartId: string \| null }`: the account's open bag (R11) |
+| `POST /store/customers/me/bag/join` | `{ cart_id }` → `{ cartId }`: the device's bag joins the account's (R11) |
+| `GET /store/customers/me/orders-all` | The account's orders and the orders placed with its email, newest first: `{ id, number, placedAt, status, total }[]` (FR-034) |
+| `GET /store/customers/me/orders/:id` | `OrderView`, if the order is the account's or has its email; else `not_found` |
+| `POST /store/customers/me/orders/:id/cancel-request`, `…/reviews` | As the order page's routes |
+| `GET /store/customers/me/wishlist` | `{ productId, handle, title, thumbnail, price }[]`, today's prices; hidden or deleted products left out (FR-036) |
+| `POST /store/customers/me/wishlist` | `{ product_id }`; saving a saved piece again does nothing |
+| `DELETE /store/customers/me/wishlist/:product_id` | Removes it |
+
+## Newsletter
+
+| Route | Body / answer |
+|---|---|
+| `POST /store/newsletter` | `{ email, locale }` → 200, the same for a new or a known email (FR-038); `email` when not an email; `too_many` past the limit |
+| `POST /store/newsletter/unsubscribe` | `{ email, key }` → 200; `not_found` for a wrong key (FR-039) |

@@ -345,8 +345,9 @@
   --menu-from: -24px;
 }
 
-/* The booking drawer slides in from the reading direction's end over the dimmed page
-   (homepage-design.md "Booking drawer"); with reduced motion it simply appears. */
+/* The booking drawer and the bag's "added" panel slide in from the reading direction's end over
+   the dimmed page (homepage-design.md "Booking drawer", "The bag"); with reduced motion they simply
+   appear. */
 @media (prefers-reduced-motion: no-preference) {
   .drawer-in {
     animation: drawer-in 0.9s var(--ease-casamia) both;

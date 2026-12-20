@@ -37,6 +37,7 @@ const variant = (id: string, priceEgp: number, changes: Partial<Variant> = {}): 
   regularPriceEgp: priceEgp,
   onSale: false,
   readyToShip: false,
+  soldOut: false,
   ...changes,
 });
 

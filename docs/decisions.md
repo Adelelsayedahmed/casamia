@@ -327,8 +327,17 @@ any payment, and a 30% deposit paid online or after a review call.
 
 - Guest checkout with mobile number required; account optional (email or mobile). Signing in
   with a mobile sends a code on WhatsApp; without WhatsApp, an email link (Adel, 15 Dec 2026).
+  Feature 003 builds the email link only (Adel, 20 Dec 2026, option B "Email now, WhatsApp later",
+  https://claude.ai/artifact/Ahf9Q32e4FNdVwGRLfbqQ9): customers sign in with a link sent to their
+  email, and order updates go by email. Signing in with a mobile (a code on WhatsApp) and order
+  updates on WhatsApp are added once the Meta WhatsApp Business account is ready, with no change
+  for existing accounts.
 - Egyptian address fields: governorate, city/area, street, building, floor, apartment, landmark,
-  mobile.
+  mobile. Checkout asks for one mobile only, used for the order, its messages and the delivery
+  team, and it may be from another country (Adel, 20 Dec 2026, his own answer to
+  https://claude.ai/artifact/GForq1MZMHmwqk9JGxNW86: "Only keep one number, which may be a foreign
+  number as well"): the booking drawer's country list and checks; no second "mobile to call on
+  delivery".
 - Wishlist: signed-in customers only.
 - Product reviews: verified buyers with a delivered order only; admin approves each before it
   shows.
@@ -363,8 +372,8 @@ any payment, and a 30% deposit paid online or after a review call.
   Dec 2026, option A): letters, symbols, spaces and "+" are dropped as they are typed or pasted,
   Arabic digits become Western ones, and phones show the number keypad; the country code comes
   from the list. A wrong number gets one message for every country, Egypt included: "Please enter
-  a valid mobile number." (Adel, 12 Dec 2026). Whether checkout takes foreign mobiles is a
-  question for feature 003.
+  a valid mobile number." (Adel, 12 Dec 2026). Checkout takes foreign mobiles the same way
+  (Adel, 20 Dec 2026, Customers above).
 
 ## Delivery
 
@@ -374,6 +383,19 @@ any payment, and a 30% deposit paid online or after a review call.
   "Each governorate has a fee"). The amounts are typed in the back office (Medusa's delivery
   prices), needed by checkout in feature 003. When delivery is free is decided later (Adel,
   15 Dec 2026).
+- Free-delivery offers (Adel, 20 Dec 2026, with the feature 003 data model): the owner can offer
+  free delivery when the order exceeds a set amount, or under other conditions he sets in the back
+  office. An offer's conditions, each optional (option B,
+  https://claude.ai/artifact/EmrLy5upYJgnq34TPvgRkb): a minimum order, the governorates it covers,
+  start and end dates, a code (without one it applies by itself), and the categories or
+  collections whose pieces it covers. A bag that mixes pieces (rule B,
+  https://claude.ai/artifact/P8LzFG6H9QrjRFonz9PsM7): an offer with categories or collections
+  applies only when every piece in the bag is from them and the bag reaches the minimum; a sofa
+  in a bag of textiles means the normal fee. Example: textiles from EGP 5,000 and mattresses from
+  EGP 20,000 are two offers (to cover pillows with a mattress, the mattress offer ticks Textiles
+  too). If several offers fit, delivery is free. The minimum counts the pieces after any coupon
+  discount. An offer without a code works with a coupon code; an offer with a code is the order's
+  one code.
 
 ## Admin / content
 
@@ -387,6 +409,10 @@ any payment, and a 30% deposit paid online or after a review call.
   and the Sale page lists the pieces on sale. The top bar's sale line and the homepage's sale
   section stay advertising the owner writes on the content page, as above; nothing on them is
   worked out from product prices.
+- Coupon codes (feature 003; Adel, 20 Dec 2026, option A "Sale pieces included",
+  https://claude.ai/artifact/5fewVhwYmHpZL1G7L2aUNW): a code takes its money off every piece in
+  the bag at the price the bag shows, sale prices included, so a sale piece may get both
+  discounts (15% sale, then a 10% code: about 23.5% off). One code per order; never on delivery.
 - Categories (groups and rooms) and collections are added, edited, reordered and hidden from the
   admin (Adel, 5 Dec 2026). The storefront MUST NOT hard-code them: homepage sections, navigation,
   footer and category pages show whatever the admin defines, in its order, with photo and
@@ -492,7 +518,10 @@ any payment, and a 30% deposit paid online or after a review call.
 
 ## Still open
 
-- Delivery: the fee amounts per governorate (typed in the back office) and when delivery is free.
+- Delivery: the fee amounts per governorate (typed in the back office).
+- Payments taken before delivery (at the showroom, part payments) and how the team records them:
+  decided with feature 004's payments (Adel, 20 Dec 2026: "Don't focus on this until we complete
+  the payment in feature 4"). Feature 003 records only the cash taken on delivery.
 - Domain name (before production) and the showroom's address (the placeholder "Your showroom
   address" stays for now: Adel, 13 Dec 2026). The showroom opens every day, 11 am to 9 pm, and
   the WhatsApp number is in (Adel, 13 Dec 2026; he will change it later).

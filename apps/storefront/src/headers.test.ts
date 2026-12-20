@@ -1,8 +1,9 @@
+import { unstable_getResponseFromNextConfig as answerTo } from "next/experimental/testing/server";
 import { describe, expect, it } from "vitest";
 import nextConfig from "../next.config.ts";
-import { securityHeaders } from "./headers.ts";
+import { privatePages, securityHeaders } from "./headers.ts";
 
-// contracts/routes.md, "Every response" (T181).
+// contracts/routes.md, "Every response" (T181), and feature 003's pages for one shopper (FR-045).
 describe("security headers", () => {
   it("are the five the contract lists", () => {
     expect(securityHeaders).toEqual([
@@ -15,6 +16,66 @@ describe("security headers", () => {
   });
 
   it("go with every response of the storefront", async () => {
-    expect(await nextConfig.headers?.()).toEqual([{ source: "/:path*", headers: securityHeaders }]);
+    expect(await nextConfig.headers?.()).toContainEqual({
+      source: "/:path*",
+      headers: securityHeaders,
+    });
+    for (const url of ["/en", "/ar/shop", "/en/bag", "/robots.txt"]) {
+      const { headers } = await answerTo({ url: `https://casamia.example${url}`, nextConfig });
+      for (const { key, value } of securityHeaders) expect(headers.get(key)).toBe(value);
+    }
+  });
+});
+
+describe("pages for one shopper (FR-045)", () => {
+  const cacheOf = async (path: string) =>
+    (await answerTo({ url: `https://casamia.example${path}`, nextConfig })).headers.get(
+      "cache-control",
+    );
+
+  it.each(["en", "ar"])("are never kept by a cache (%s)", async (locale) => {
+    for (const path of [
+      "/bag",
+      "/checkout",
+      "/orders/order_01/k3y",
+      "/account",
+      "/account/sign-in",
+      "/account/sign-in/link",
+      "/account/orders/order_01",
+      "/account/addresses",
+      "/account/wishlist",
+      "/newsletter/unsubscribe",
+    ]) {
+      expect(await cacheOf(`/${locale}${path}`), path).toBe("private, no-store");
+    }
+  });
+
+  it("leave the catalogue pages' caching as it was", async () => {
+    for (const path of [
+      "/en",
+      "/ar",
+      "/en/shop",
+      "/ar/shop/sofas",
+      "/en/products/nile-sofa",
+      "/en/collections/new-in",
+      "/en/looks",
+      "/en/sale",
+      "/en/search",
+      "/en/newsletter",
+      "/en/bags",
+      "/fr/bag",
+    ]) {
+      expect(await cacheOf(path), path).toBeNull();
+    }
+  });
+
+  it("are the pages contracts/routes.md lists", () => {
+    expect(privatePages).toEqual([
+      "/:locale(en|ar)/bag",
+      "/:locale(en|ar)/checkout",
+      "/:locale(en|ar)/orders/:rest*",
+      "/:locale(en|ar)/account/:rest*",
+      "/:locale(en|ar)/newsletter/unsubscribe",
+    ]);
   });
 });

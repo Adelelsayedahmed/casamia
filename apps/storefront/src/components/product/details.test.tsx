@@ -2,7 +2,7 @@ import { fireEvent, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { Choice } from "@/lib/catalog/choice";
 import { renderIn } from "@/test/intl";
-import { AddToBag, AskOnWhatsApp } from "./AddToBag";
+import { AskOnWhatsApp } from "./AddToBag";
 import { Delivery } from "./Delivery";
 import { Dimensions } from "./Dimensions";
 import { CustomPrice, PriceBlock } from "./PriceBlock";
@@ -97,13 +97,6 @@ describe("the links", () => {
     renderIn("ar", <SwatchLink />);
     expect(screen.getByRole("link", { name: "اطلب عينات الأقمشة" }).getAttribute("href")).toBe(
       "/ar/products/fabric-swatches",
-    );
-  });
-
-  it("leads from Add to bag to coming soon until the bag is built (feature 003)", () => {
-    renderIn("en", <AddToBag />);
-    expect(screen.getByRole("link", { name: "Add to bag" }).getAttribute("href")).toBe(
-      "/en/coming-soon",
     );
   });
 

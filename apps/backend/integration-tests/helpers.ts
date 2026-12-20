@@ -268,3 +268,95 @@ export async function placeOrder(
   });
   return result.id;
 }
+
+/** A new bag (feature 003): a Medusa cart in the Egypt region, in the key's channel. */
+export async function openBag(api: HttpClient, shop: Shop): Promise<string> {
+  const { data } = await api.post<{ cart: { id: string } }>(
+    "/store/carts",
+    { region_id: shop.regionId },
+    shop.store(),
+  );
+  return data.cart.id;
+}
+
+/** How a test product's stock is kept: tracked at the Workshop, with backorder on or off. */
+export interface StockSettings {
+  stock: number;
+  backorder: boolean;
+}
+
+export interface StockedProductAnswer {
+  productId: string;
+  variantId: string;
+}
+
+/**
+ * Add a published product of one size (EGP 68,000 unless `changes` say otherwise) whose stock is
+ * tracked: `stock` pieces at the Workshop, backorder on or off (feature 003, sold out and lead
+ * times). Every new choice is orderable without stock (002, variant-defaults.ts); backorder off is
+ * the owner unticking it afterwards, as for a one-off piece.
+ */
+export async function addStocked(
+  api: HttpClient,
+  shop: Shop,
+  title: string,
+  { stock, backorder }: StockSettings,
+  changes: Record<string, unknown> = {},
+): Promise<StockedProductAnswer> {
+  const { data } = await api.post<{ product: { id: string; variants: { id: string }[] } }>(
+    "/admin/products",
+    productBody(shop, {
+      title,
+      variants: [
+        {
+          title: "220 cm",
+          options: { Size: "220 cm" },
+          manage_inventory: true,
+          prices: [{ currency_code: "egp", amount: 68_000 }],
+        },
+      ],
+      ...changes,
+    }),
+    shop.admin,
+  );
+  const productId = data.product.id;
+  const variantId = single(data.product.variants).id;
+  if (!backorder) {
+    await api.post(
+      `/admin/products/${productId}/variants/${variantId}`,
+      { allow_backorder: false },
+      shop.admin,
+    );
+  }
+  await setStock(api, shop, productId, variantId, stock);
+  return { productId, variantId };
+}
+
+/** Set a tracked choice's stock at the Workshop, the store's only stock location. */
+export async function setStock(
+  api: HttpClient,
+  shop: Shop,
+  productId: string,
+  variantId: string,
+  stock: number,
+): Promise<void> {
+  const { data: locations } = await api.get<{ stock_locations: { id: string }[] }>(
+    "/admin/stock-locations",
+    shop.admin,
+  );
+  const locationId = single(locations.stock_locations).id;
+  const { data } = await api.get<{
+    variant: { inventory_items: { inventory_item_id: string }[] };
+  }>(`/admin/products/${productId}/variants/${variantId}?fields=*inventory_items`, shop.admin);
+  const itemId = single(data.variant.inventory_items).inventory_item_id;
+  const { data: levels } = await api.get<{ inventory_levels: { location_id: string }[] }>(
+    `/admin/inventory-items/${itemId}/location-levels`,
+    shop.admin,
+  );
+  const path = `/admin/inventory-items/${itemId}/location-levels`;
+  if (levels.inventory_levels.some((level) => level.location_id === locationId)) {
+    await api.post(`${path}/${locationId}`, { stocked_quantity: stock }, shop.admin);
+  } else {
+    await api.post(path, { location_id: locationId, stocked_quantity: stock }, shop.admin);
+  }
+}

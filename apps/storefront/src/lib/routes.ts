@@ -9,6 +9,8 @@ export const paths = {
   search: "/search",
   account: "/account",
   bag: "/bag",
+  /** Checkout (feature 003, phase 2). */
+  checkout: "/checkout",
   privacy: "/privacy",
   terms: "/terms",
   sale: "/sale",
@@ -33,6 +35,7 @@ const BUILT: ReadonlySet<string> = new Set([
   paths.shop,
   paths.sale,
   paths.looks,
+  paths.bag,
 ]);
 
 /** Pages built for any handle: a category's, a collection's or a product's. */

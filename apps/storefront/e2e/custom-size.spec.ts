@@ -135,7 +135,7 @@ test("a size beyond the limits has no price, and WhatsApp in place of Add to bag
   const t = words[siteLocale];
   await open(page, siteLocale, MATTRESS, "?l=200&w=301");
   await expect(price(page)).toHaveText(t.quoted);
-  await expect(page.getByRole("link", { name: t.bag })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: t.bag })).toHaveCount(0);
   await expect(page.getByRole("link", { name: t.ask })).toHaveAttribute(
     "href",
     /^https:\/\/wa\.me\/\d+\?text=/,

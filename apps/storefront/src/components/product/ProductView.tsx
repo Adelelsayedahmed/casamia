@@ -205,14 +205,25 @@ export function ProductView({ product, fabrics, path, swatches, whatsApp }: Prop
           })}
         />
         {swatches && <SwatchLink />}
-        {beyond && ask !== null ? <AskOnWhatsApp href={ask} /> : <AddToBag />}
+        {beyond && ask !== null ? (
+          <AskOnWhatsApp href={ask} />
+        ) : (
+          <AddToBag
+            // Another choice or size starts without the last one's message.
+            key={`${current.id}${queryFor("", custom)}`}
+            variantId={current.id}
+            customSize={custom}
+            soldOut={current.soldOut}
+          />
+        )}
         <dl className="mt-[30px] border-t border-line text-sm">
           {measured !== null && (
             <Row label={t("dimensions")}>
               <Dimensions size={measured} />
             </Row>
           )}
-          {made !== null && (
+          {/* Nothing to make or ship while sold out (docs/homepage-design.md "The bag"). */}
+          {made !== null && !current.soldOut && (
             <Row label={t("making")}>
               {"ready" in made ? t("ready") : t("madeToOrder", { weeks: made.weeks })}
             </Row>

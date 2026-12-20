@@ -1,5 +1,6 @@
-// Renders a component the way the site does: inside next-intl's provider with the real messages,
-// at an address (Next's own contexts, which usePathname() and useRouter() read).
+// Renders a component the way the site does: inside next-intl's provider with the real messages
+// and the bag's "added" panel (SiteShell), at an address (Next's own contexts, which usePathname()
+// and useRouter() read).
 import { render } from "@testing-library/react";
 import {
   AppRouterContext,
@@ -10,6 +11,7 @@ import {
   SearchParamsContext,
 } from "next/dist/shared/lib/hooks-client-context.shared-runtime.js";
 import { NextIntlClientProvider } from "next-intl";
+import { BagProvider } from "@/components/bag/BagProvider";
 import type { ReactElement } from "react";
 import type { Locale } from "@/i18n/locales";
 import ar from "@/messages/ar.json";
@@ -38,7 +40,7 @@ export function renderIn(
               messages={messages[locale]}
               timeZone="Africa/Cairo"
             >
-              {children}
+              <BagProvider>{children}</BagProvider>
             </NextIntlClientProvider>
           </SearchParamsContext.Provider>
         </PathnameContext.Provider>

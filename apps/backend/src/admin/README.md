@@ -150,6 +150,16 @@ this list: the regular price less the percentage, rounded to the nearest pound (
 list's products. While the list is active, the shop shows the sale price with the regular price
 struck through, and the piece is on the Sale page.
 
+## Orders (feature 003)
+
+The owner's guide to selling, extended as each phase of feature 003 adds a page or panel
+(`specs/003-cart-checkout/data-model.md`): the delivery fees, the team's email, the "Casamia
+order" panel, codes and offers, and the newsletter list.
+
+The bag (PR 1) adds nothing to the back office. Shoppers' bags are Medusa carts; nothing needs
+setting for them. Prices in the bag are the shop's prices, worked out again whenever a bag opens,
+so a price the owner changes shows there at once, with a note that it changed.
+
 ## Photos of the pieces
 
 The shop shows a product's **first** photo on one solid warm background (`docs/homepage-design.md`

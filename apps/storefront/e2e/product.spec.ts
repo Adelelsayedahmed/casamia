@@ -17,6 +17,7 @@ const words = {
     cm: "cm",
     dimensions: "Dimensions",
     bag: "Add to bag",
+    viewBag: "View bag",
     samples: "Order fabric samples",
     swatches: "Fabric swatches",
     showPhoto: /^Show photo/,
@@ -39,6 +40,7 @@ const words = {
     cm: "سم",
     dimensions: "الأبعاد",
     bag: "أضف إلى الحقيبة",
+    viewBag: "عرض الحقيبة",
     samples: "اطلب عينات الأقمشة",
     swatches: "عينات الأقمشة",
     showPhoto: /^اعرض الصورة \d+ من/,
@@ -112,9 +114,10 @@ test("picking a size and a fabric changes the price, dimensions and address", as
   await expect(page.getByRole("radio", { name: t.large })).toBeChecked();
   await expect(page.getByRole("radio", { name: t.velvet })).toBeChecked();
 
-  // So does coming back from another page.
-  await page.getByRole("link", { name: t.bag }).click();
-  await expect(page).toHaveURL(new RegExp(`/${siteLocale}/coming-soon$`));
+  // So does coming back from another page: the bag, from the panel "Add to bag" opens.
+  await page.getByRole("button", { name: t.bag }).click();
+  await page.getByRole("dialog").getByRole("link", { name: t.viewBag }).click();
+  await expect(page).toHaveURL(new RegExp(`/${siteLocale}/bag$`));
   await page.goBack();
   await expect(page).toHaveURL(link);
   await expect(page.getByRole("radio", { name: t.velvet })).toBeChecked();

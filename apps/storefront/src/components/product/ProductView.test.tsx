@@ -97,7 +97,7 @@ describe("what a product page shows", () => {
     ]);
   });
 
-  it("links to each category above it, to the fabric samples and to Add to bag", () => {
+  it("links to each category above it and to the fabric samples, and offers Add to bag", () => {
     open();
     const nav = screen.getByRole("navigation", { name: "Where it is in the shop" });
     expect(
@@ -109,7 +109,7 @@ describe("what a product page shows", () => {
       ["Living", "/en/shop/living"],
     ]);
     expect(screen.getByRole("link", { name: "Order fabric samples" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Add to bag" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Add to bag" })).toBeTruthy();
   });
 
   it("leaves out everything the owner has not filled in, with no pickers for a single choice", () => {

@@ -1,6 +1,6 @@
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
-import { securityHeaders } from "./src/headers";
+import { responseHeaders } from "./src/headers";
 import { photoImages } from "./src/lib/photos";
 
 // next-intl reads its request config (messages per locale) from src/i18n/request.ts (research R6).
@@ -25,8 +25,8 @@ const nextConfig: NextConfig = {
       afterFiles: [{ source: "/:first((?!(?:en|ar)$)[^/]+)", destination: "/en/:first" }],
       fallback: [],
     }),
-  // contracts/routes.md, "Every response".
-  headers: () => Promise.resolve([{ source: "/:path*", headers: securityHeaders }]),
+  // contracts/routes.md, "Every response", and the pages for one shopper (feature 003, FR-045).
+  headers: () => Promise.resolve(responseHeaders),
 };
 
 export default withNextIntl(nextConfig);

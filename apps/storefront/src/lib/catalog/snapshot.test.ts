@@ -54,6 +54,7 @@ const storeProduct = (id: string, fields: Record<string, unknown> = {}) => ({
       width: null,
       height: null,
       manage_inventory: true,
+      allow_backorder: true,
       inventory_quantity: 0,
       options: [],
       images: [],
@@ -118,6 +119,7 @@ const nile = storeProduct("prod_nile", {
       width: 95,
       height: 80,
       manage_inventory: true,
+      allow_backorder: true,
       inventory_quantity: 2,
       options: [{ id: "optval_220" }],
       images: [{ id: "img_front" }],
@@ -130,6 +132,7 @@ const nile = storeProduct("prod_nile", {
       width: 95,
       height: 80,
       manage_inventory: true,
+      allow_backorder: true,
       inventory_quantity: 0,
       options: [{ id: "optval_250" }],
       images: [],
@@ -142,6 +145,7 @@ const nile = storeProduct("prod_nile", {
       width: 95,
       height: 80,
       manage_inventory: true,
+      allow_backorder: true,
       inventory_quantity: 5,
       options: [],
       images: [{ id: "img_front" }],
@@ -292,6 +296,7 @@ describe("createCatalogueReader", () => {
           regularPriceEgp: 68_000,
           onSale: true,
           readyToShip: true,
+          soldOut: false,
         },
         {
           id: "var_250",
@@ -304,6 +309,7 @@ describe("createCatalogueReader", () => {
           regularPriceEgp: 74_000,
           onSale: false,
           readyToShip: false,
+          soldOut: false,
         },
       ],
       leadTimeWeeks: 6,
@@ -397,6 +403,37 @@ describe("createCatalogueReader", () => {
       ["none-left", false],
       ["not-counted", false],
       ["no-quantity", false],
+    ]);
+  });
+
+  it("shows Sold out only for a counted choice with none left that is not made again", async () => {
+    const variant = (id: string, manage: boolean, backorder: boolean, quantity: number | null) => ({
+      ...storeProduct("p").variants[0],
+      id,
+      manage_inventory: manage,
+      allow_backorder: backorder,
+      inventory_quantity: quantity,
+    });
+    fetchMock.mockImplementation(
+      backendWith([
+        storeProduct("prod_one_off", {
+          variants: [
+            variant("none-left", true, false, 0),
+            variant("no-quantity", true, false, null),
+            variant("one-left", true, false, 1),
+            variant("made-again", true, true, 0),
+            variant("not-counted", false, false, 0),
+          ],
+        }),
+      ]),
+    );
+    const [product] = await products();
+    expect(product?.variants.map((v) => [v.id, v.soldOut])).toEqual([
+      ["none-left", true],
+      ["no-quantity", true],
+      ["one-left", false],
+      ["made-again", false],
+      ["not-counted", false],
     ]);
   });
 
