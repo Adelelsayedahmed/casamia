@@ -473,8 +473,11 @@ From the samples page https://claude.ai/artifact/WV4DriRRYD7e4bn5gTs54X (feature
 - **Changing a quantity: quick presses, a number to type, a line along the box** (Adel, 20 Dec
   2026, https://claude.ai/artifact/SrRsnKXQqpgHeyXpL4HMDq: option C for the wait, then "the best
   practice" for the presses): every press of − or + counts at once and the bag is saved once, half
-  a second after the last press; the number can also be typed (Arabic digits too, two at most) and
-  is saved on Enter or leaving the box; 0 is refused with "Choose a quantity from 1 to 99." Until
+  a second after the last press; the number can also be typed (Arabic digits too) and is saved on
+  Enter or leaving the box; a typed 0 removes the piece (FR-004), and 100 or more is refused whole
+  with "Choose a quantity from 1 to 99.", the number staying as it was (never cut to two digits).
+  When the shop refuses a change, the bag is read again so every number is the shop's; it is read
+  again too each time its tab is shown, and "Bag (n)" follows other tabs the same way. Until
   the shop has answered, a thin ink line runs along the bottom of the − n + box in the reading
   direction; the prices and totals change only with the shop's answer. With reduced motion the
   line stands still across the box. Remove saves at once.

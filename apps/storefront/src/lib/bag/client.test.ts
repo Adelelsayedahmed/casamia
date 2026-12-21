@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { testBag } from "@/test/bag";
-import { addLine, changeQuantity, problemOf } from "./client";
+import { addLine, changeQuantity, problemOf, readBag } from "./client";
 
 // T016, contracts/routes.md: the page's calls to the bag's routes. Only the choice, a custom size's
 // measurements and a quantity are sent, never a price (SC-003); each answer is the whole bag.
@@ -93,6 +93,17 @@ describe("changeQuantity", () => {
         body: undefined,
       },
     ]);
+  });
+});
+
+describe("readBag", () => {
+  it("reads the bag as the shop has it now, and tells Bag (n)", async () => {
+    answers(200, testBag());
+    expect(await readBag("ar")).toEqual({ bag: testBag() });
+    expect(sent()).toEqual([
+      { url: "/api/bag?locale=ar", method: "GET", type: undefined, body: undefined },
+    ]);
+    expect(changed).toHaveBeenCalledTimes(1);
   });
 });
 

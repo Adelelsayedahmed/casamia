@@ -37,6 +37,9 @@ export const addLine = (
     ...(customSize === null ? {} : { customSize }),
   });
 
+/** The bag as the shop has it now, its prices and marks checked again. */
+export const readBag = (locale: Locale): Promise<BagAnswer> => call("/api/bag", "GET", locale);
+
 const linePath = (lineId: string) => `/api/bag/lines/${encodeURIComponent(lineId)}`;
 
 /** A line's new quantity; 0 removes it. */

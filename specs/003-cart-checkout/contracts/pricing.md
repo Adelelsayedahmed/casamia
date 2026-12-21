@@ -17,7 +17,10 @@ already.
 1. **Line total** = unit price × quantity. The unit price is:
    - the variant's calculated price (VAT included, the sale price while a sale runs), or
    - a custom size's price from its rule.
-2. **Pieces** (subtotal) = the sum of the line totals.
+2. **Pieces** (subtotal) = the sum of the line totals of the lines that can be ordered. A line
+   marked unavailable (FR-008: sold out, hidden or deleted product, custom size no longer allowed)
+   stays in the bag with its own line total, but adds nothing to the pieces, the discount, the
+   total or the VAT; it blocks checkout until it is removed, so the order never counts it.
 3. **Coupon discount** (D19), on the pieces only, sale prices included:
    - **percentage p**: discount = round(p / 100 × pieces);
    - **fixed amount F**: discount = min(F, pieces);

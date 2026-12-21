@@ -19,6 +19,14 @@ describe("lineTotal", () => {
     );
   });
 
+  it("refuses a line total too large to be exact (review finding 8)", () => {
+    const largest = Number.MAX_SAFE_INTEGER;
+    expect(lineTotal(Math.floor(largest / 99), 99)).toBe(Math.floor(largest / 99) * 99);
+    expect(() => lineTotal(Math.floor(largest / 2) + 1, 2)).toThrow(
+      "The line total is too large to work out exactly (got 9007199254740992)",
+    );
+  });
+
   it("refuses a quantity that is not a whole number from 1 to 99", () => {
     for (const quantity of [0, 100, 1.5, -1]) {
       expect(() => lineTotal(68_000, quantity)).toThrow(
@@ -36,6 +44,14 @@ describe("pieces", () => {
 
   it("is 0 for an empty bag", () => {
     expect(pieces([])).toBe(0);
+  });
+
+  it("refuses a sum too large to be exact (review finding 8)", () => {
+    const largest = Number.MAX_SAFE_INTEGER;
+    expect(pieces([largest - 1, 1])).toBe(largest);
+    expect(() => pieces([largest, 1])).toThrow(
+      "The pieces is too large to work out exactly (got 9007199254740992)",
+    );
   });
 
   it("refuses a line total that is negative or has piasters", () => {
@@ -72,6 +88,14 @@ describe("bagTotal", () => {
     );
     expect(() => bagTotal({ pieces: 100, deliveryFee: -1_500 })).toThrow(
       "The delivery fee must be a whole number of pounds, not negative (got -1500)",
+    );
+  });
+
+  it("refuses a total too large to be exact (review finding 8)", () => {
+    const largest = Number.MAX_SAFE_INTEGER;
+    expect(bagTotal({ pieces: largest - 1_500, deliveryFee: 1_500 })).toBe(largest);
+    expect(() => bagTotal({ pieces: largest, deliveryFee: 1 })).toThrow(
+      "The total is too large to work out exactly (got 9007199254740992)",
     );
   });
 

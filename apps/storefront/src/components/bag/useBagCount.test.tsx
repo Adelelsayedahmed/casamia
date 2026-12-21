@@ -30,4 +30,26 @@ describe("useBagCount", () => {
     });
     expect(result.current).toBe(3);
   });
+
+  it("reads the cookie again when the shopper comes back from another tab (review finding 6)", () => {
+    setCount("1");
+    const { result, unmount } = renderHook(() => useBagCount());
+    setCount("4"); // another tab added three pieces
+    act(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    expect(result.current).toBe(4);
+    setCount("6");
+    act(() => {
+      window.dispatchEvent(new Event("focus"));
+    });
+    expect(result.current).toBe(6);
+    unmount();
+    setCount("7");
+    act(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+      window.dispatchEvent(new Event("focus"));
+    });
+    expect(result.current).toBe(6);
+  });
 });

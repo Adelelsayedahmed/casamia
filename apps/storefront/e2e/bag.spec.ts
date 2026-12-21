@@ -195,13 +195,22 @@ test("changes a quantity, removes a line, refuses 100, and keeps the bag for the
   await typed.press("Enter");
   await expect(line(page, t.luxor)).toContainText(t.egp("29,800"));
 
-  // 0 removes the line.
-  await page.getByRole("button", { name: t.remove(t.swatches) }).click();
+  // A typed 0 removes the line (FR-004).
+  const swatches = line(page, t.swatches).getByRole("textbox");
+  await swatches.fill("0");
+  await swatches.press("Enter");
   await expect(lines(page)).toHaveCount(1);
   await expect(page.getByRole("link", { name: t.bagLink(2) })).toBeVisible();
 
-  // 100 cannot be pressed or typed (the stepper stops at 99, the box takes two digits), and the
-  // bag's route refuses it.
+  // A typed 100 is refused whole, never cut to 10, and the number stays.
+  await typed.fill("100");
+  await expect(typed).toHaveValue("100");
+  await typed.press("Enter");
+  await expect(page.getByRole("main").getByRole("alert")).toHaveText(t.tooMany);
+  await expect(typed).toHaveValue("2");
+  await expect(line(page, t.luxor)).toContainText(t.egp("29,800"));
+
+  // The stepper stops at 99, and the bag's route refuses 100 too.
   const bag = (await (await page.request.get(`/api/bag?locale=${siteLocale}`)).json()) as {
     lines: { id: string }[];
   };
@@ -235,6 +244,27 @@ test("changes a quantity, removes a line, refuses 100, and keeps the bag for the
   await expect(back.getByText(t.empty)).toBeVisible();
   await expect(back.getByRole("link", { name: t.bagLink(0) })).toBeVisible();
   await again.close();
+});
+
+test("the bag and its count follow a change made in another tab", async ({
+  page,
+  context,
+  siteLocale,
+}) => {
+  const t = words[siteLocale];
+  await addPiece(page, siteLocale, "luxor-coffee-table");
+  await openBag(page, siteLocale);
+  await expect(page.getByRole("link", { name: t.bagLink(1) })).toBeVisible();
+  const other = await context.newPage();
+  await addPiece(other, siteLocale, "fabric-swatches");
+  // Coming back to the first tab. A headless browser keeps every tab shown and focused, so this
+  // tells the page what a browser tells it when its tab is shown again.
+  await page.bringToFront();
+  await page.evaluate(() => {
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  await expect(lines(page)).toHaveCount(2);
+  await expect(page.getByRole("link", { name: t.bagLink(2) })).toBeVisible();
 });
 
 test("the added panel appears at once with less motion", async ({ page, siteLocale }) => {

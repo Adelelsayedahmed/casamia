@@ -146,6 +146,11 @@ medusaIntegrationTestRunner({
         expect(await items()).toEqual([expect.objectContaining({ quantity: 2 })]);
       });
 
+      it("added twice at once still gives one line with quantity 2 (review finding 4)", async () => {
+        await Promise.all([add({ variant_id: variant }), add({ variant_id: variant })]);
+        expect(await items()).toEqual([expect.objectContaining({ quantity: 2 })]);
+      });
+
       it("ignores a price, a discount or a total in the body (SC-003)", async () => {
         const bag = await add({
           variant_id: variant,
@@ -299,6 +304,26 @@ medusaIntegrationTestRunner({
         expect((await refused({ variant_id: oneOff.variantId })).data).toMatchObject({
           code: "sold_out",
         });
+      });
+
+      it("a one-off piece added twice at once goes in once (review finding 4)", async () => {
+        const oneOff = await addStocked(api, shop, "One-off chair", { stock: 1, backorder: false });
+        const post = () =>
+          api.post(
+            `/store/carts/${cartId}/bag-lines`,
+            { variant_id: oneOff.variantId },
+            shop.store(),
+          );
+        const answers = await Promise.allSettled([post(), post()]);
+        // Whichever reaches the bag first goes in; the other finds none left.
+        const codes = answers.map((answer) =>
+          answer.status === "fulfilled"
+            ? "added"
+            : (answer.reason as { response: HttpResponse<{ code: string }> }).response.data.code,
+        );
+        expect(codes).toHaveLength(2);
+        expect(codes).toEqual(expect.arrayContaining(["added", "sold_out"]));
+        expect(await items()).toEqual([expect.objectContaining({ quantity: 1 })]);
       });
 
       it("a custom size on a product without a rule", async () => {

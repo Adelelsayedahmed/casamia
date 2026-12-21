@@ -5,7 +5,11 @@
 // stays, faded, its price struck through, with what happened and Remove; a custom size no longer
 // allowed offers WhatsApp, as the product page does. The number counts every press at once and can
 // be typed; until the shop has answered, a thin line runs along the − n + box (Adel, 20 Dec 2026,
-// option C, then the usual way of shops: quick presses, a number to type).
+// option C, then the usual way of shops: quick presses, a number to type). A typed 0 removes the
+// piece (FR-004); 100 or more is refused with the page's message and the number stays as it was,
+// never cut to fewer digits. A typed 0 removes the
+// piece (FR-004); 100 or more is refused with the page's message and the number stays as it was,
+// never cut to fewer digits.
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { PieceTile } from "@/components/catalogue/PieceTile";
@@ -24,7 +28,7 @@ interface Props {
   whatsApp: string;
   /** Saves a line's quantity, 0 removing it; resolves once the shop has answered. */
   onQuantity: (lineId: string, quantity: number) => Promise<void>;
-  /** A typed number that is not from 1 to 99: the page says so ("quantity"). */
+  /** A typed number above 99: the page says so ("quantity"). */
   onProblem: (code: string) => void;
 }
 
@@ -39,14 +43,15 @@ function Line({ line, whatsApp, onQuantity, onProblem }: Omit<Props, "lines"> & 
   const { shown, waiting, step, saveNow } = useQuantity(line.quantity, (quantity) =>
     onQuantity(line.id, quantity),
   );
-  // What is being typed, until Enter or leaving the box: digits only, Arabic ones as Western.
+  // What is being typed, until Enter or leaving the box: digits only, Arabic ones as Western. An
+  // empty box goes back to the number.
   const [typing, setTyping] = useState<string | null>(null);
   const typed = () => {
     if (typing === null) return;
     setTyping(null);
     if (typing === "") return;
     const quantity = Number(typing);
-    if (quantity < 1) onProblem("quantity");
+    if (quantity > 99) onProblem("quantity");
     else if (quantity !== shown) saveNow(quantity);
   };
   const name = { name: line.title };
@@ -135,11 +140,10 @@ function Line({ line, whatsApp, onQuantity, onProblem }: Omit<Props, "lines"> & 
               <input
                 inputMode="numeric"
                 autoComplete="off"
-                maxLength={2}
                 aria-label={t("quantity", name)}
                 value={typing ?? String(shown)}
                 onChange={(event) => {
-                  setTyping(western(event.target.value).replace(/\D/g, "").slice(0, 2));
+                  setTyping(western(event.target.value).replace(/\D/g, ""));
                 }}
                 onBlur={typed}
                 onKeyDown={(event) => {

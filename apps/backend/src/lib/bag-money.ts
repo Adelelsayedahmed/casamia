@@ -1,12 +1,17 @@
 // The bag's money (feature 003, contracts/pricing.md "Amounts"): the backend works out every
 // amount and the storefront only formats it (constitution I). Prices, fees and discounts are whole
 // pounds, VAT included; the only amount worked out here with a fraction is the VAT line, rounded
-// once with `roundFraction`. Money code: 100% coverage (constitution V).
+// once with `roundFraction`. Every amount worked out here is checked again as a safe whole number,
+// so a price too large for exact sums is refused, never rounded. Money code: 100% coverage
+// (constitution V).
 import { roundFraction } from "./money";
 
 const VAT_PERCENT = 14n;
 
 function pounds(value: number, what: string): number {
+  if (Number.isInteger(value) && value > Number.MAX_SAFE_INTEGER) {
+    throw new RangeError(`${what} is too large to work out exactly (got ${String(value)})`);
+  }
   if (!Number.isSafeInteger(value) || value < 0) {
     throw new RangeError(
       `${what} must be a whole number of pounds, not negative (got ${String(value)})`,
@@ -23,12 +28,15 @@ export function lineTotal(unitPrice: number, quantity: number): number {
       `The quantity must be a whole number from 1 to 99 (got ${String(quantity)})`,
     );
   }
-  return unitPrice * quantity;
+  return pounds(unitPrice * quantity, "The line total");
 }
 
 /** The pieces (subtotal): the sum of the line totals (amount 2). */
 export function pieces(lineTotals: readonly number[]): number {
-  return lineTotals.reduce((sum, total) => sum + pounds(total, "A line total"), 0);
+  return lineTotals.reduce(
+    (sum, total) => pounds(sum + pounds(total, "A line total"), "The pieces"),
+    0,
+  );
 }
 
 /**
@@ -52,7 +60,7 @@ export function bagTotal({
       `The discount must not be more than the pieces (got ${String(discount)} off ${String(subtotal)})`,
     );
   }
-  return subtotal - discount + deliveryFee;
+  return pounds(subtotal - discount + deliveryFee, "The total");
 }
 
 /** The VAT line: round(total × 14 / 114), as "Includes EGP {vat} VAT (14%)" (amount 8). */

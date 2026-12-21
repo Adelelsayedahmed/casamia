@@ -242,20 +242,42 @@ describe("BagLines", () => {
     expect(input.value).toBe("7");
   });
 
-  it("says 0 is not a quantity, and leaves an emptied or unchanged box as it was", () => {
+  it("removes the line for a typed 0 (FR-004)", () => {
     const onQuantity = draw([cushions]);
     const input = box("Quantity of Damietta cushion");
     fireEvent.change(input, { target: { value: "0" } });
     fireEvent.blur(input);
-    expect(onQuantity.onProblem).toHaveBeenCalledWith("quantity");
+    expect(onQuantity.mock.calls).toEqual([["cali_cushion", 0]]);
+    expect(onQuantity.onProblem).not.toHaveBeenCalled();
+  });
+
+  it("refuses 100 or more whole, never cut to fewer digits (review findings 2 and 9)", () => {
+    const onQuantity = draw([cushions]);
+    const input = box("Quantity of Damietta cushion");
+    // Typed or pasted, every digit stays in the box until Enter or leaving it.
+    fireEvent.change(input, { target: { value: "100" } });
+    expect(input.value).toBe("100");
+    fireEvent.blur(input);
+    fireEvent.change(input, { target: { value: "١٢٣٤٥" } });
+    expect(input.value).toBe("12345");
+    fireEvent.blur(input);
+    expect(onQuantity).not.toHaveBeenCalled();
+    expect(onQuantity.onProblem.mock.calls).toEqual([["quantity"], ["quantity"]]);
+    expect(input.value).toBe("2");
+  });
+
+  it("leaves an emptied or unchanged box as it was", () => {
+    const onQuantity = draw([cushions]);
+    const input = box("Quantity of Damietta cushion");
     fireEvent.change(input, { target: { value: "" } });
     fireEvent.blur(input);
+    expect(input.value).toBe("2");
     fireEvent.change(input, { target: { value: "" } });
     fireEvent.change(input, { target: { value: "2" } });
     fireEvent.blur(input);
     fireEvent.blur(input);
     expect(onQuantity).not.toHaveBeenCalled();
-    expect(onQuantity.onProblem).toHaveBeenCalledTimes(1);
+    expect(onQuantity.onProblem).not.toHaveBeenCalled();
     expect(input.value).toBe("2");
   });
 

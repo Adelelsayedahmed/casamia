@@ -2,7 +2,10 @@
 // sizes are checked in one place. A standard choice goes in at Medusa's calculated price (the
 // sale's while a sale runs); a custom size at the price 002's rule gives (data-model.md
 // `LineItem.is_custom_price`), never a price from the browser (SC-003). A piece already in the bag
-// in the same size raises that line's quantity instead (FR-003).
+// in the same size raises that line's quantity instead (FR-003). Reading the bag, deciding and
+// writing all happen under the bag's lock, the one Medusa's own cart workflows take (they skip it
+// when run inside this one), so two adds at once both count and stock is checked against the
+// bag as it is (review finding 4).
 import type { MedusaContainer } from "@medusajs/framework/types";
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils";
 import {
@@ -13,7 +16,12 @@ import {
   when,
   WorkflowResponse,
 } from "@medusajs/framework/workflows-sdk";
-import { addToCartWorkflow, updateLineItemInCartWorkflow } from "@medusajs/medusa/core-flows";
+import {
+  acquireLockStep,
+  addToCartWorkflow,
+  releaseLockStep,
+  updateLineItemInCartWorkflow,
+} from "@medusajs/medusa/core-flows";
 import type { Refusal } from "../../lib/bag-answers";
 import { type CustomSize, matchingLine, soldOut } from "../../lib/bag-check";
 import {
@@ -131,6 +139,7 @@ export const planBagLineStep = createStep(
 
 /** Adds the piece, or raises its line, and answers the plan (its `refused` when nothing changed). */
 export const addBagLineWorkflow = createWorkflow("add-bag-line", (input: AddBagLineInput) => {
+  acquireLockStep({ key: input.cart_id, timeout: 2, ttl: 10 });
   const plan = planBagLineStep(input);
   when("raise-bag-line", { plan }, ({ plan }) => plan.merge !== null).then(() => {
     const update = transform({ input, plan }, ({ input, plan }) => {
@@ -153,5 +162,6 @@ export const addBagLineWorkflow = createWorkflow("add-bag-line", (input: AddBagL
     }));
     addToCartWorkflow.runAsStep({ input: add });
   });
+  releaseLockStep({ key: input.cart_id });
   return new WorkflowResponse(plan);
 });
