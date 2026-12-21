@@ -44,6 +44,10 @@ describe("a language's sitemap", () => {
       ]);
       expect(text).not.toContain("next-season"); // the hidden collection
       expect(text).not.toContain("coming-soon"); // only pages that are built
+      // Pages for one shopper are never listed (feature 003, FR-045).
+      for (const page of ["/bag", "/checkout", "/orders/", "/account", "/newsletter/"]) {
+        expect(text).not.toContain(`/${locale}${page}`);
+      }
     },
   );
 

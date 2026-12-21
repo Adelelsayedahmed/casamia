@@ -8,3 +8,24 @@ export const securityHeaders = [
   { key: "X-Frame-Options", value: "SAMEORIGIN" },
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
 ];
+
+/**
+ * The pages drawn for one shopper: the bag, checkout, orders, the account and unsubscribing
+ * (feature 003, FR-045, contracts/routes.md). No cache may keep them.
+ */
+export const privatePages = [
+  "/:locale(en|ar)/bag",
+  "/:locale(en|ar)/checkout",
+  "/:locale(en|ar)/orders/:rest*",
+  "/:locale(en|ar)/account/:rest*",
+  "/:locale(en|ar)/newsletter/unsubscribe",
+];
+
+/** Every response's headers, and the private pages' cache rule (next.config.ts). */
+export const responseHeaders = [
+  { source: "/:path*", headers: securityHeaders },
+  ...privatePages.map((source) => ({
+    source,
+    headers: [{ key: "Cache-Control", value: "private, no-store" }],
+  })),
+];

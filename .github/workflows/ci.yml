@@ -251,6 +251,13 @@ jobs:
         env:
           CI: "true"
 
+      # T018: a piece marked sold out, and one taken off the shop, in the admin: its page and a bag
+      # that held it say so, and the bag cannot go to checkout.
+      - name: Run the sold-out tests against the backend
+        run: pnpm --filter @casamia/storefront test:e2e --project=sold-out --no-deps
+        env:
+          CI: "true"
+
       # T144: a room added through the Admin API reaches the site; with the backend stopped the
       # site shows its saved copy, or leaves the category cards and links out. Runs last.
       - name: Run the catalogue tests against the backend

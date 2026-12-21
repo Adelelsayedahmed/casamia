@@ -454,6 +454,42 @@ From the samples page https://claude.ai/artifact/VdRa5fS2j9DACuk1Xbquy1.
   product (a link) and order. Waiting: Reject and Approve on the row. Approved: the "On homepage"
   switch and Reject. Rejected: Approve, so a wrong click can be undone (question 3, A).
 
+## The bag (Adel, 20 Dec 2026, from design samples)
+
+From the samples page https://claude.ai/artifact/WV4DriRRYD7e4bn5gTs54X (feature 003, T009).
+
+- **After "Add to bag": a panel from the side (A)**: it slides in from the right (from the left
+  in Arabic), like the booking drawer, over the dimmed page; on phones it covers the screen. Title
+  "Added to your bag" and Close; the piece on the shop's tile with its name, choice and price;
+  "In your bag: 1 piece, EGP 68,000"; the dark "View bag" button and "Keep shopping" under it.
+  Close, Escape and a click outside close it; focus stays inside. "Bag (n)" changes at once.
+- **The bag page: the summary beside the pieces (A)**: the title "Your bag" and the count, the
+  pieces on the left and, on computers, a summary panel on the right on the second background that
+  stays in view (Pieces, Delivery "Added at checkout", Total, "Includes EGP … VAT (14%)", the
+  dark "Checkout"). Each line: the photo on the shop's tile, the name in the serif, the choice or
+  custom measurements, "Made to order, ready in about N weeks" or "Ready to ship", − 1 + and
+  Remove, and the line total (with "… each" when there are several). On phones the summary
+  follows the pieces. The summary's small text is ink, not mute: mute on paper2 is 4.2:1 (Tokens).
+- **Changing a quantity: quick presses, a number to type, a line along the box** (Adel, 20 Dec
+  2026, https://claude.ai/artifact/SrRsnKXQqpgHeyXpL4HMDq: option C for the wait, then "the best
+  practice" for the presses): every press of − or + counts at once and the bag is saved once, half
+  a second after the last press; the number can also be typed (Arabic digits too) and is saved on
+  Enter or leaving the box; a typed 0 removes the piece (FR-004), and 100 or more is refused whole
+  with "Choose a quantity from 1 to 99.", the number staying as it was (never cut to two digits).
+  When the shop refuses a change, the bag is read again so every number is the shop's; it is read
+  again too each time its tab is shown, and "Bag (n)" follows other tabs the same way. Until
+  the shop has answered, a thin ink line runs along the bottom of the − n + box in the reading
+  direction; the prices and totals change only with the shop's answer. With reduced motion the
+  line stands still across the box. Remove saves at once.
+- **Pieces that changed**: a price change is said under the piece ("The price has changed since
+  you added it. It was …"). A piece that cannot be ordered stays faded, its price struck through
+  and left out of the totals, with "Sold out", "No longer available" or "This size can no longer
+  be ordered online" with "Ask on WhatsApp", and Remove; "Checkout" turns pale under "Remove the
+  pieces marked above to check out."
+- **The empty bag**: the title, "Your bag is empty." and the link "Explore the shop".
+- **"Sold out" on the product page: a pale button (A)**: "Add to bag" becomes a pale "Sold out"
+  that cannot be pressed, for the choice that sold out; the Making row is left out meanwhile.
+
 ## Booking drawer
 
 Opens from the right on any "Book a free consultation" link. Title "Book a free consultation",
@@ -470,5 +506,5 @@ the admin.
 ## Open design items
 
 - Eastern/Arab models in designer and showroom photos: revisit with the real photoshoot.
-- Product page, cart and checkout are not designed yet; they must follow these rules. The shop
-  pages are designed (above).
+- Checkout is not designed yet; it must follow these rules. The shop pages, the product page and
+  the bag are designed (above).

@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { CatalogueProduct } from "@/lib/catalog/snapshot";
-import { alternates, productJsonLd } from "./seo.ts";
+import { alternates, privatePage, productJsonLd } from "./seo.ts";
 
 // T061, FR-049, research R13: search engines' links between languages, and a product's data.
+// Feature 003 (FR-045): pages for one shopper are never indexed.
 const sofa = {
   name: "Nile sofa",
   description: "A curved three-seat sofa.",
@@ -11,7 +12,11 @@ const sofa = {
     { url: "https://files.example.test/room.jpg", alt: "Room", variantIds: [] },
   ],
 } as unknown as CatalogueProduct;
-const choice = { priceEgp: 68_000, readyToShip: false } as CatalogueProduct["variants"][number];
+const choice = {
+  priceEgp: 68_000,
+  readyToShip: false,
+  soldOut: false,
+} as CatalogueProduct["variants"][number];
 const url = "https://casamia.example/en/products/nile-sofa";
 
 describe("productJsonLd", () => {
@@ -42,6 +47,11 @@ describe("productJsonLd", () => {
     expect(data.offers.availability).toBe("https://schema.org/InStock");
     expect("description" in data).toBe(false);
   });
+
+  it("says sold out for a one-off piece with none left (feature 003)", () => {
+    const data = productJsonLd(sofa, { ...choice, soldOut: true }, url);
+    expect(data.offers.availability).toBe("https://schema.org/SoldOut");
+  });
 });
 
 describe("alternates", () => {
@@ -55,5 +65,11 @@ describe("alternates", () => {
       },
     });
     expect(alternates("/", "en").canonical).toBe("/en");
+  });
+});
+
+describe("privatePage", () => {
+  it("asks search engines not to index the page (FR-045)", () => {
+    expect(privatePage()).toEqual({ robots: { index: false } });
   });
 });

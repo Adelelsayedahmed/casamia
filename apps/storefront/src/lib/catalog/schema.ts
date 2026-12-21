@@ -94,6 +94,8 @@ export const storeProductSchema = z.object({
       width: size,
       height: size,
       manage_inventory: z.boolean(),
+      /** Whether it can be ordered with none in stock (made to order); false for a one-off piece. */
+      allow_backorder: z.boolean(),
       inventory_quantity: z.number().nullish(),
       options: z.array(z.object({ id: z.string().min(1) })),
       images: z.array(z.object({ id: z.string().min(1) })).nullish(),

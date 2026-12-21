@@ -19,6 +19,9 @@ export function alternates(path: string, locale: Locale): NonNullable<Metadata["
  * photos and one offer for the choice shown, in pounds, in stock when ready to ship and to order
  * otherwise. `url` is the page's full address.
  */
+const availability = (choice: Choice) =>
+  choice.soldOut ? "SoldOut" : choice.readyToShip ? "InStock" : "BackOrder";
+
 export function productJsonLd(product: CatalogueProduct, choice: Choice, url: string) {
   return {
     "@context": "https://schema.org",
@@ -32,7 +35,15 @@ export function productJsonLd(product: CatalogueProduct, choice: Choice, url: st
       url,
       priceCurrency: "EGP",
       price: String(choice.priceEgp),
-      availability: `https://schema.org/${choice.readyToShip ? "InStock" : "BackOrder"}`,
+      availability: `https://schema.org/${availability(choice)}`,
     },
   };
+}
+
+/**
+ * A page for one shopper (feature 003, FR-045): the bag, checkout, an order, the account or
+ * unsubscribing. Never indexed; it is also left out of the sitemaps and of every cache.
+ */
+export function privatePage(): Pick<Metadata, "robots"> {
+  return { robots: { index: false } };
 }

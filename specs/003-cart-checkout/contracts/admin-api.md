@@ -1,0 +1,42 @@
+# Contract: the back office (feature 003)
+
+Admin routes need the admin session, as in 002. Amounts are whole pounds, checked by 002's
+whole-pound middleware (research 002 R5), which is extended to these routes. Every page and panel
+is shown to Adel as samples before it is built (FR-044); their texts are English, as the rest of
+the admin.
+
+## Medusa's own screens, used as they are
+
+- **Orders**: the list with its status filters, and the order page (FR-020).
+- **On the order page**: "Capture payment", which records the cash taken on delivery so the order
+  shows paid, and "Cancel order" (FR-021).
+- **Customers**: the list and customer pages.
+
+## New pages
+
+| Page | Path | Routes |
+|---|---|---|
+| Delivery fees (phase 2) | `/app/delivery-fees` | `GET /admin/delivery-fees` → the 27 governorates `{ code, nameEn, nameAr, fee: number \| null }`; `POST /admin/delivery-fees` `{ fees: { code, fee: number \| null }[] }` makes, changes or removes the shipping options (D18) |
+| Codes and offers (phase 4) | `/app/codes-and-offers` | Coupon codes: `GET /admin/coupon-codes` → `{ id, code, kind: "percent" \| "amount", value, endsOn, minOrder, limit, used, status: "active" \| "ended" \| "used_up" }[]`; `POST /admin/coupon-codes` (new); `POST /admin/coupon-codes/:id` (change); `POST /admin/coupon-codes/:id/end`; `DELETE /admin/coupon-codes/:id` (D19). Free-delivery offers: `GET /admin/delivery-offers` → `{ id, name, code \| null, minOrder, governorates: string[], startsOn, endsOn, categoryIds: string[], collectionIds: string[], used, status: "scheduled" \| "active" \| "ended" }[]`; `POST /admin/delivery-offers`, `POST /admin/delivery-offers/:id`, `POST /admin/delivery-offers/:id/end`, `DELETE /admin/delivery-offers/:id` (D26) |
+| Newsletter (phase 6) | `/app/newsletter` | `GET /admin/newsletter?offset&limit` → `{ email, locale, createdAt, unsubscribedAt }[]`; `GET /admin/newsletter/export` → a CSV file (`email,language,date`) of the subscribed addresses (FR-040) |
+
+## New panels
+
+| Panel | Where | Routes |
+|---|---|---|
+| Casamia order (phases 2, 3, 4) | Order page | `GET /admin/orders/:id/casamia` → the address parts (D17), language, custom size lines (measurements and rule), coupon and discount, the free-delivery offer and the fee it waived, "to collect on delivery", the waiting cancellation request; `POST /admin/orders/:id/mark-delivered` (R16); `POST /admin/cancel-requests/:id/accept` (cancels the order with Medusa's cancel) and `…/decline` (D20) |
+| Casamia settings (phase 2) | Store page | `GET`, `POST /admin/casamia-settings` `{ ordersEmail }` (D24) |
+
+## Checks
+
+- Delivery fees: one of the 27 codes; a fee in whole pounds from 0 to 100,000, or `null`.
+- Coupon codes: the code is unique and its letters are made upper case; percent 1–100 or an
+  amount of at least 1; `endsOn` is a date (`YYYY-MM-DD`, Egypt time) or `null`; `minOrder` and
+  `limit` are whole numbers or `null`. Editing a used code can change its end date, minimum and
+  limit only.
+- Free-delivery offers: a name (for the team, 1–60 characters); every condition optional;
+  `minOrder` whole pounds; governorates among the 27 codes; `startsOn` on or before `endsOn`;
+  categories and collections that exist; a code unique among codes and offers.
+- Mark delivered: only for a placed order that is not cancelled. It delivers every line at once
+  (partial deliveries come with feature 005).
+- Accept or decline: only a waiting request.

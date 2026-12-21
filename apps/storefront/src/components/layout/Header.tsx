@@ -11,6 +11,7 @@
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { type MouseEvent, useEffect, useState } from "react";
+import { BagCount } from "@/components/bag/BagCount";
 import { Link } from "@/components/ui/Link";
 import type { SiteLink } from "@/content/source";
 import type { MenuCategory } from "@/lib/catalog/navigation";
@@ -65,7 +66,6 @@ export function Header({ categories, pieces, links, rooms, topBar = true }: Prop
   };
 
   const solid = scrolled || menuOpen || searching;
-  const bag = t("bag", { count: 0 });
 
   return (
     <header
@@ -87,9 +87,7 @@ export function Header({ categories, pieces, links, rooms, topBar = true }: Prop
           onSearch={search}
         />
         <Wordmark />
-        <Link href={paths.bag} className="justify-self-end">
-          {bag}
-        </Link>
+        <BagCount className="justify-self-end" />
       </div>
       <div className="mx-auto hidden max-w-content desktop:block">
         <div className="grid grid-cols-[1fr_auto_1fr] items-center text-[13.5px]">
@@ -108,7 +106,7 @@ export function Header({ categories, pieces, links, rooms, topBar = true }: Prop
           <Wordmark />
           <div className="flex justify-end gap-[26px]">
             <Link href={paths.account}>{t("account")}</Link>
-            <Link href={paths.bag}>{bag}</Link>
+            <BagCount />
           </div>
         </div>
         {/* Its menus would open over the search. */}

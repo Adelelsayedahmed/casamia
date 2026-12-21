@@ -27,6 +27,7 @@ const choice = (id: string, values: string[], priceEgp: number, change: Partial<
   regularPriceEgp: priceEgp,
   onSale: false,
   readyToShip: false,
+  soldOut: false,
   ...change,
 });
 

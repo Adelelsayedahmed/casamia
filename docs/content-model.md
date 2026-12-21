@@ -87,3 +87,13 @@ only new texts are the labels of the four back office panels, which live in thei
 | Product page, homepage | The reviews: name, text, language, date; which show, and which show on the homepage | Admin | Written by customers from a delivered order (feature 003); approved, rejected and switched "On homepage" on the "Reviews" page (D15) | 2026-12-19 |
 | Back office | Texts of the "Reviews" page (title, line, tabs, buttons, switch) | Code | In its code, English only, like the other admin pages (option A, Adel, 19 Dec 2026) | 2026-12-19 |
 | Back office | Labels of the Shop order page and the "% off" panel | Code | In their code, like PR 1's panels (`apps/backend/src/admin/README.md`) | 2026-12-16 |
+
+## Feature 003: cart and checkout
+
+Answers for the bag, checkout, order, account, wishlist and newsletter pages, the emails and the
+back office pages of feature 003 (`specs/003-cart-checkout/`), recorded as each phase asks them
+(FR-044).
+
+| Section | Item | Admin or code | Notes | Decided |
+|---|---|---|---|---|
+| Bag, product page | The bag's texts: "Your bag", "{n} pieces", "Added to your bag", "View bag", "Keep shopping", "Close", "Summary", "Pieces", "Delivery", "Added at checkout", "Total", "Includes EGP {vat} VAT (14%)", "Checkout", "Remove", "{price} each", "Made to order, ready in about {n} weeks", "Ready to ship", the notes on pieces that changed, "Your bag is empty.", "Explore the shop", "Sold out", and the short messages when something can't be done | Code | In `messages/*.json`, like the product page's other labels (option A, Adel, 20 Dec 2026, https://claude.ai/artifact/WV4DriRRYD7e4bn5gTs54X#questions) | 2026-12-20 |

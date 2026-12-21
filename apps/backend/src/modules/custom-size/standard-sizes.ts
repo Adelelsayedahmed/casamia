@@ -40,7 +40,7 @@ function groups<T>(choices: Choice[], of: (choice: Choice) => T): [T, Choice[]][
  * value, once its sizes differ. With one size there are none, and every option (firmness, fabric)
  * has to match.
  */
-function sizeOptions({ options, choices }: SizedProduct, measure: Measure): string[] {
+export function sizeOptions({ options, choices }: SizedProduct, measure: Measure): string[] {
   const oneSize = (some: Choice[]) => groups(some, (c) => sizeText(c, measure)).length === 1;
   if (oneSize(choices)) return [];
   return options

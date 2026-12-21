@@ -3,7 +3,8 @@ import { localHref, paths } from "./routes.ts";
 
 // FR-026, contracts/routes.md: built pages link to themselves; every other page links to the
 // branded "coming soon" page, so no link is dead. Feature 002 builds the shop, category,
-// collection, sale, product, search and looks pages; `/c/` is retired (FR-040).
+// collection, sale, product, search and looks pages; `/c/` is retired (FR-040). Feature 003 builds
+// the bag in its phase 1, the checkout in phase 2.
 describe("localHref", () => {
   it.each(["en", "ar"] as const)("links built pages to themselves in %s", (locale) => {
     expect(localHref(paths.home, locale)).toBe(`/${locale}`);
@@ -12,6 +13,7 @@ describe("localHref", () => {
     expect(localHref(paths.sale, locale)).toBe(`/${locale}/sale`);
     expect(localHref(paths.search, locale)).toBe(`/${locale}/search`);
     expect(localHref(paths.looks, locale)).toBe(`/${locale}/looks`);
+    expect(localHref(paths.bag, locale)).toBe(`/${locale}/bag`);
     expect(localHref(paths.category("living"), locale)).toBe(`/${locale}/shop/living`);
     expect(localHref(paths.collection("picked-for-you"), locale)).toBe(
       `/${locale}/collections/picked-for-you`,
@@ -26,7 +28,7 @@ describe("localHref", () => {
 
   it.each([
     paths.account,
-    paths.bag,
+    paths.checkout,
     paths.privacy,
     paths.terms,
     "/showroom",

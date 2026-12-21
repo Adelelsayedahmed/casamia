@@ -267,7 +267,7 @@ describe("a size without a price", () => {
       expect(links[0]?.getAttribute("href")).toBe(
         `https://wa.me/201234567890?text=${encodeURIComponent(text)}`,
       );
-      expect(screen.queryByRole("link", { name: "Add to bag" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "Add to bag" })).toBeNull();
       expect(price()).not.toMatch(/\d/);
     },
   );
@@ -287,7 +287,7 @@ describe("a size without a price", () => {
     answer = () => ({ status: "outside_limits" });
     await open("?l=340&w=100&h=85", { whatsApp: "" });
     expect(price()).toBe("We'll price this size for you");
-    expect(screen.getByRole("link", { name: "Add to bag" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Add to bag" })).toBeTruthy();
     expect(screen.queryByRole("link", { name: /WhatsApp/ })).toBeNull();
   });
 

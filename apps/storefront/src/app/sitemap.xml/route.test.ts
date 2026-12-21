@@ -21,5 +21,7 @@ describe("/sitemap.xml", () => {
       "https://staging.casamia.example/en/sitemap.xml",
       "https://staging.casamia.example/ar/sitemap.xml",
     ]);
+    // Only the two language sitemaps: no page for one shopper (feature 003, FR-045).
+    expect(text).not.toMatch(/\/(bag|checkout|orders|account|newsletter)\b/);
   });
 });

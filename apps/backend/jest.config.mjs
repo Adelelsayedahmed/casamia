@@ -39,6 +39,7 @@ export default {
   coverageThreshold: {
     global: { lines: 99, branches: 99, functions: 99, statements: 99 },
     "./src/lib/money.ts": { lines: 100, branches: 100, functions: 100, statements: 100 },
+    "./src/lib/bag-money.ts": { lines: 100, branches: 100, functions: 100, statements: 100 },
     "./src/modules/custom-size/pricing.ts": {
       lines: 100,
       branches: 100,
