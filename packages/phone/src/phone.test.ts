@@ -10,6 +10,7 @@ import {
   mobileMost,
   mobileNumber,
   otherDialCountries,
+  toE164,
 } from "./phone";
 
 // T121, research R14, data-model.md Consultation request.mobile: an Egyptian mobile is 10 digits
@@ -307,5 +308,46 @@ describe("mobileNumber", () => {
     ["966", "", "nothing"],
   ])("with +%s picked, rejects %j (%s)", (code, input) => {
     expect(mobileNumber(input, code)).toBeNull();
+  });
+});
+
+// Feature 003, FR-010, research R6: checkout's one mobile, kept in E.164. The backend checks it again
+// with the booking drawer's rules: an Egyptian mobile however it is written, and a number from
+// another country by its length, as the drawer's list and field give it ("+971 50 123 4567").
+describe("toE164", () => {
+  it.each([
+    "01012345678",
+    "1012345678",
+    "201012345678",
+    "00201012345678",
+    "+201012345678",
+    "010 1234 5678",
+    "+20 10 1234 5678",
+    "٠١٠١٢٣٤٥٦٧٨",
+  ])("gives +201012345678 for %s", async (input) => {
+    expect(await toE164(input)).toBe("+201012345678");
+  });
+
+  it.each([
+    ["+971 50 123 4567", "+971501234567"],
+    ["00971501234567", "+971501234567"],
+    ["+966512345678", "+966512345678"],
+    ["+٩٧١٥٠١٢٣٤٥٦٧", "+971501234567"],
+  ])("gives %s as %s", async (input, e164) => {
+    expect(await toE164(input)).toBe(e164);
+  });
+
+  it.each([
+    "12345",
+    "",
+    "01312345678",
+    "+20 13 1234 5678",
+    "+966512",
+    "+96651234",
+    "+9715012345678901",
+    "+0 1234 5678",
+    "mobile",
+  ])("refuses %j", async (input) => {
+    expect(await toE164(input)).toBeNull();
   });
 });

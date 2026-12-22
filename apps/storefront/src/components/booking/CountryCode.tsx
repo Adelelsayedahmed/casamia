@@ -6,7 +6,7 @@
 // in the page's language.
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
-import { type DialCountry, dialCountries, otherDialCountries } from "@/lib/phone";
+import { type DialCountry, dialCountries, otherDialCountries } from "@casamia/phone";
 
 interface Props {
   value: DialCountry;

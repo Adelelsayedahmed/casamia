@@ -1,0 +1,99 @@
+// @vitest-environment node
+import { NextRequest } from "next/server";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { testBag } from "@/test/bag";
+import { backendEnv } from "@/test/categories";
+import { POST } from "./route";
+
+// T046, contracts/routes.md: POST /api/checkout/place sends the total seen and the page's language
+// only. Placed, it answers the order page's address and both bag cookies go; refused, they stay.
+const fetchMock = vi.fn<typeof fetch>();
+const reply = (status: number, body: unknown) => Promise.resolve(Response.json(body, { status }));
+beforeEach(() => {
+  vi.stubEnv("SITE_URL", "https://shop.example");
+  for (const [name, value] of Object.entries(backendEnv)) vi.stubEnv(name, value);
+  vi.stubGlobal("fetch", fetchMock);
+  vi.spyOn(console, "error").mockImplementation(() => undefined);
+});
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+  fetchMock.mockReset();
+});
+
+const place = (
+  body: unknown,
+  headers: Record<string, string> = { cookie: "casamia_bag=cart_01" },
+) =>
+  POST(
+    new NextRequest("https://shop.example/api/checkout/place?locale=ar", {
+      method: "POST",
+      headers,
+      body: typeof body === "string" ? body : JSON.stringify(body),
+    }),
+  );
+
+describe("POST /api/checkout/place", () => {
+  it("sends the total and the language only, answers the order page and clears both cookies", async () => {
+    fetchMock.mockImplementation(() =>
+      reply(200, { orderId: "order_01", number: 1042, pageKey: "Zm9v_YmFy" }),
+    );
+    const response = await place(
+      { expectedTotal: 69_500, unitPrice: 1, locale: "en" },
+      { cookie: "casamia_bag=cart_01", "x-forwarded-for": "203.0.113.7, 10.0.0.2" },
+    );
+    expect(await response.json()).toEqual({ address: "/ar/orders/order_01/Zm9v_YmFy?placed=1" });
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe("http://localhost:9000/store/carts/cart_01/place");
+    expect(JSON.parse(init.body as string)).toEqual({ expected_total: 69_500, locale: "ar" });
+    expect(new Headers(init.headers).get("x-forwarded-for")).toBe("203.0.113.7");
+    const cookies = response.headers.getSetCookie();
+    expect(cookies).toContainEqual(
+      expect.stringMatching(/^casamia_bag=;.*Expires=Thu, 01 Jan 1970/),
+    );
+    expect(cookies).toContainEqual(
+      expect.stringMatching(/^casamia_bag_n=;.*Expires=Thu, 01 Jan 1970/),
+    );
+  });
+
+  it("passes a changed bag on with 409, and keeps the cookies", async () => {
+    const bag = testBag({ total: 70_500 });
+    fetchMock.mockImplementation(() => reply(409, { code: "changed", message: "m", bag }));
+    const response = await place({ expectedTotal: 69_500 });
+    expect(response.status).toBe(409);
+    expect(await response.json()).toEqual({ error: "changed", bag });
+    expect(response.headers.getSetCookie()).toEqual([]);
+    expect(new Headers(fetchMock.mock.calls[0]?.[1]?.headers).has("x-forwarded-for")).toBe(false);
+  });
+
+  it("passes the fields to fix on", async () => {
+    fetchMock.mockImplementation(() =>
+      reply(400, { code: "details", message: "m", fields: ["mobile", "building"] }),
+    );
+    const response = await place({ expectedTotal: 69_500 });
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({ error: "details", fields: ["mobile", "building"] });
+  });
+
+  it("says it could not be placed when the backend is down, and keeps the cookies", async () => {
+    fetchMock.mockImplementation(() => Promise.reject(new Error("down")));
+    const response = await place({ expectedTotal: 69_500 });
+    expect(response.status).toBe(503);
+    expect(await response.json()).toEqual({ error: "try_again" });
+    expect(response.headers.getSetCookie()).toEqual([]);
+  });
+
+  it("refuses a total that is not whole pounds, and a shopper without a bag", async () => {
+    for (const body of [{}, { expectedTotal: 1.5 }, { expectedTotal: -1 }, "{not json"]) {
+      const response = await place(body);
+      expect(response.status).toBe(400);
+      expect(await response.json()).toEqual({ error: "invalid" });
+    }
+    const response = await place({ expectedTotal: 69_500 }, {});
+    expect(response.status).toBe(404);
+    expect(await response.json()).toEqual({ error: "no_bag" });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});

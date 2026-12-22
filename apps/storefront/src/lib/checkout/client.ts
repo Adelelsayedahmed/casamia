@@ -1,0 +1,40 @@
+// Checkout's routes as the page calls them (feature 003, contracts/routes.md): saving the details
+// answers the whole bag with its fee; placing answers the order page's address, or what went wrong
+// ("try_again" when the shop could not be reached) with the changed bag or the fields to fix.
+import type { Locale } from "@/i18n/locales";
+import { bagChanged } from "@/lib/bag/count";
+import type { BagView } from "@/lib/bag/schema";
+import type { Details } from "./details";
+
+export type DetailsAnswer = { bag: BagView } | { error: string };
+export type PlaceAnswer = { address: string } | { error: string; bag?: BagView; fields?: string[] };
+
+async function post<T>(
+  path: string,
+  locale: Locale,
+  body: unknown,
+): Promise<T | { error: string }> {
+  try {
+    const response = await fetch(`${path}?locale=${locale}`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    return (await response.json()) as T | { error: string };
+  } catch {
+    return { error: "try_again" };
+  }
+}
+
+/** Saves the details on the bag; the bag comes back with the governorate's fee. */
+export async function saveDetails(locale: Locale, details: Details): Promise<DetailsAnswer> {
+  const answer = await post<BagView>("/api/checkout/details", locale, details);
+  return "error" in answer ? { error: answer.error } : { bag: answer };
+}
+
+/** Places the order if its total is still `expectedTotal`; "Bag (n)" is told once it is placed. */
+export async function placeOrder(locale: Locale, expectedTotal: number): Promise<PlaceAnswer> {
+  const answer = await post<PlaceAnswer>("/api/checkout/place", locale, { expectedTotal });
+  if ("address" in answer) bagChanged();
+  return answer;
+}

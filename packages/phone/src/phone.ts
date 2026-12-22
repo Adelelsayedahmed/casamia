@@ -175,3 +175,15 @@ export function formatMobile(input: string, code?: string): string {
   const found = codes.find((c) => input.startsWith(`+${c}`));
   return found === undefined ? input : `+${found} ${input.slice(found.length + 1)}`;
 }
+
+/**
+ * Checkout's one mobile in E.164 (feature 003, FR-010, research R6), as the backend checks it
+ * again: an Egyptian mobile however it is written (with or without its 0, 20, +20 or 0020), or a
+ * number with its own country code ("+971 50 123 4567") whose length its country uses. Arabic
+ * digits, spaces and dashes are accepted. Anything else gives null.
+ */
+export async function toE164(input: string): Promise<string | null> {
+  const e164 = mobileNumber(input, "20");
+  if (e164 === null || e164.startsWith("+20")) return e164;
+  return (await mobileLengthFits(e164)) ? e164 : null;
+}

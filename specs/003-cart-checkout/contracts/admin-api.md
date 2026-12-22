@@ -24,7 +24,7 @@ the admin.
 
 | Panel | Where | Routes |
 |---|---|---|
-| Casamia order (phases 2, 3, 4) | Order page | `GET /admin/orders/:id/casamia` → the address parts (D17), language, custom size lines (measurements and rule), coupon and discount, the free-delivery offer and the fee it waived, "to collect on delivery", the waiting cancellation request; `POST /admin/orders/:id/mark-delivered` (R16); `POST /admin/cancel-requests/:id/accept` (cancels the order with Medusa's cancel) and `…/decline` (D20) |
+| Casamia order (phases 2, 3, 4) | Order page | `GET /admin/orders/:id/casamia` → the address parts (D17), the mobile as people read it ("+20 10 1234 5678"), language, custom size lines (measurements and rule), coupon and discount, the free-delivery offer and the fee it waived, "to collect on delivery", the waiting cancellation request; `POST /admin/orders/:id/mark-delivered` (R16); `POST /admin/cancel-requests/:id/accept` (cancels the order with Medusa's cancel) and `…/decline` (D20) |
 | Casamia settings (phase 2) | Store page | `GET`, `POST /admin/casamia-settings` `{ ordersEmail }` (D24) |
 
 ## Checks

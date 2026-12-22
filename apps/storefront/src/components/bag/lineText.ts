@@ -15,7 +15,10 @@ export const customSizeText = (size: NonNullable<BagLine["customSize"]>): string
   );
 
 /** "220 cm · Linen", or "Custom size 242 × 100 × 85 cm · Velvet"; `custom` words the size. */
-export function choiceText(line: BagLine, custom: (size: string) => string): string {
+export function choiceText(
+  line: Pick<BagLine, "customSize" | "options">,
+  custom: (size: string) => string,
+): string {
   const size = line.customSize === null ? [] : [custom(customSizeText(line.customSize))];
   return [...size, ...line.options.map((option) => option.value)].join(" · ");
 }

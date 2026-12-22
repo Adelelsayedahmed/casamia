@@ -41,9 +41,8 @@ describe("BagTotals", () => {
     renderIn(locale, <BagTotals bag={testBag({ lines })} />);
     expect(rows()).toEqual(expected);
     expect(screen.getByText(vat)).toBeTruthy();
-    // The checkout is built in phase 2; until then the link leads to "coming soon".
     expect(screen.getByRole("link", { name: checkout }).getAttribute("href")).toBe(
-      `/${locale}/coming-soon`,
+      `/${locale}/checkout`,
     );
   });
 

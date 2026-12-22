@@ -14,6 +14,7 @@ import {
   type LineFacts,
   type Stock,
 } from "../../lib/bag-check";
+import type { SavedAddress } from "../../lib/checkout-details";
 import { PRODUCT_FIELDS, type ProductRecord, type VariantRecord } from "../../lib/sized-products";
 import { planCustomSizePrice } from "../custom-size-price/plan";
 
@@ -43,6 +44,9 @@ export interface CartRecord {
   email: string | null;
   completed_at: string | Date | null;
   items: ItemRecord[];
+  shipping_address: SavedAddress | null;
+  /** The delivery fee, once a governorate with one is chosen (research R5). */
+  shipping_methods: { id: string; shipping_option_id: string | null; amount: number }[];
 }
 
 /** A piece's product with what the bag needs of it. */
@@ -70,6 +74,17 @@ const CART_FIELDS = [
   "items.unit_price",
   "items.metadata",
   "items.created_at",
+  "shipping_address.first_name",
+  "shipping_address.last_name",
+  "shipping_address.phone",
+  "shipping_address.country_code",
+  "shipping_address.province",
+  "shipping_address.city",
+  "shipping_address.address_1",
+  "shipping_address.metadata",
+  "shipping_methods.id",
+  "shipping_methods.shipping_option_id",
+  "shipping_methods.amount",
 ];
 
 const PIECE_FIELDS = [

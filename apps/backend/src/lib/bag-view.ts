@@ -5,6 +5,7 @@ import type { MedusaContainer } from "@medusajs/framework/types";
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils";
 import { type CustomSize, customSizeOf, priceChangedFrom, type Unavailable } from "./bag-check";
 import { bagTotal, lineTotal, pieces, vatShown } from "./bag-money";
+import { addressView, type AddressView, type DetailField, wrongDetails } from "./checkout-details";
 import { type ProductRecord, toSizedProduct } from "./sized-products";
 import { sizeOptions } from "../modules/custom-size/standard-sizes";
 import type { LineCheck } from "../workflows/bag-check";
@@ -39,7 +40,7 @@ export interface BagView {
   vat: number;
   canPlace: boolean;
   email: string | null;
-  address: null;
+  address: AddressView | null;
 }
 
 /** A piece's product in the asked language, as the bag shows it. */
@@ -54,7 +55,7 @@ export interface ViewPiece extends ProductRecord {
   })[];
 }
 
-const VIEW_FIELDS = [
+export const VIEW_FIELDS = [
   "id",
   "title",
   "status",
@@ -108,17 +109,22 @@ function optionsOf(
     }));
 }
 
-/** One line: the live product when there is one, else what the line kept when it was added. */
-function lineView(item: ItemRecord, piece: ViewPiece | undefined, check: LineCheck): BagViewLine {
+/** What a bag or order line kept when it was added: Medusa's line fields. */
+export interface KeptLine {
+  variant_id: string | null;
+  product_handle: string | null;
+  product_title: string | null;
+  thumbnail: string | null;
+  metadata: Record<string, unknown> | null;
+}
+
+/**
+ * A line's piece as shown: the live product in the asked language when there is one, else what the
+ * line kept when it was added. Also the order page's (order-view.ts).
+ */
+export function pieceShown(item: KeptLine, piece: ViewPiece | undefined) {
   const variant = piece?.variants.find((v) => v.id === item.variant_id);
   const customSize = customSizeOf(item.metadata);
-  const from = priceChangedFrom({
-    id: item.id,
-    variantId: item.variant_id,
-    quantity: item.quantity,
-    unitPrice: item.unit_price,
-    metadata: item.metadata,
-  });
   const photos = [
     ...(variant?.images ?? []).map((image) => image.url),
     piece?.thumbnail,
@@ -126,14 +132,28 @@ function lineView(item: ItemRecord, piece: ViewPiece | undefined, check: LineChe
     item.thumbnail,
   ];
   return {
-    id: item.id,
-    productId: item.product_id,
-    variantId: item.variant_id,
     handle: piece?.handle ?? (item.product_handle as string),
     title: piece?.title ?? (item.product_title as string),
     thumbnail: photos.find((url): url is string => typeof url === "string" && url !== "") ?? null,
     options: variant === undefined ? [] : optionsOf(piece as ViewPiece, variant, customSize),
     customSize,
+  };
+}
+
+/** One line of the bag. */
+function lineView(item: ItemRecord, piece: ViewPiece | undefined, check: LineCheck): BagViewLine {
+  const from = priceChangedFrom({
+    id: item.id,
+    variantId: item.variant_id,
+    quantity: item.quantity,
+    unitPrice: item.unit_price,
+    metadata: item.metadata,
+  });
+  return {
+    id: item.id,
+    productId: item.product_id,
+    variantId: item.variant_id,
+    ...pieceShown(item, piece),
     quantity: item.quantity,
     unitPrice: item.unit_price,
     lineTotal: lineTotal(item.unit_price, item.quantity),
@@ -144,13 +164,15 @@ function lineView(item: ItemRecord, piece: ViewPiece | undefined, check: LineChe
 }
 
 /**
- * The bag from its lines, their products and the check's marks. The pieces, total and VAT count
- * only the lines that can be ordered: the others must be removed before checkout (FR-008).
+ * The bag from its lines, their products, the check's marks and the checkout's wrong fields. The
+ * pieces, total and VAT count only the lines that can be ordered: the others must be removed before
+ * checkout (FR-008). The fee is the bag's shipping method, kept by the check (research R5).
  */
 export function bagView(
   cart: CartRecord,
   products: Map<string, ViewPiece>,
   checks: Record<string, LineCheck>,
+  wrong: readonly DetailField[],
 ): BagView {
   const lines = [...cart.items]
     .sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime())
@@ -158,21 +180,36 @@ export function bagView(
   const subtotal = pieces(
     lines.filter((line) => line.unavailable === null).map((line) => line.lineTotal),
   );
-  const total = bagTotal({ pieces: subtotal });
+  const [method] = cart.shipping_methods;
+  const delivery =
+    method === undefined
+      ? null
+      : {
+          governorate: cart.shipping_address?.province as string,
+          fee: method.amount,
+          // Free-delivery offers come with US5.
+          waivedBy: null,
+        };
+  const total = bagTotal({ pieces: subtotal, deliveryFee: delivery?.fee ?? 0 });
   return {
     id: cart.id,
     lines,
     count: lines.reduce((sum, line) => sum + line.quantity, 0),
     pieces: subtotal,
-    // Codes come with US5, delivery and the details checkout needs with US2: until then nothing
-    // can be placed.
+    // Codes come with US5.
     coupon: null,
-    delivery: null,
+    delivery,
     total,
     vat: vatShown(total),
-    canPlace: false,
+    canPlace:
+      lines.length > 0 &&
+      lines.every((line) => line.unavailable === null) &&
+      delivery !== null &&
+      wrong.length === 0,
     email: cart.email,
-    address: null,
+    // Medusa gives a new bag an address holding only the region's one country: the shopper's
+    // address starts with the governorate checkout saves.
+    address: cart.shipping_address?.province ? addressView(cart.shipping_address) : null,
   };
 }
 
@@ -183,11 +220,23 @@ export async function readBagView(
   checks: Record<string, LineCheck>,
   locale: string | undefined,
 ): Promise<BagView> {
+  return (await readCheckedBag(container, cartId, checks, locale)).view;
+}
+
+/** The same, with the checkout's fields that are missing or wrong, for placing it. */
+export async function readCheckedBag(
+  container: MedusaContainer,
+  cartId: string,
+  checks: Record<string, LineCheck>,
+  locale: string | undefined,
+): Promise<{ view: BagView; wrong: DetailField[] }> {
   const cart = (await readCart(container, cartId)) as CartRecord;
   const ids = [...new Set(cart.items.map((item) => item.product_id))];
   const { data } = await container
     .resolve(ContainerRegistrationKeys.QUERY)
     .graph({ entity: "product", fields: VIEW_FIELDS, filters: { id: ids } }, { locale });
   const records: unknown[] = data;
-  return bagView(cart, new Map((records as ViewPiece[]).map((p) => [p.id, p])), checks);
+  const wrong = await wrongDetails(cart.email, cart.shipping_address);
+  const products = new Map((records as ViewPiece[]).map((p) => [p.id, p]));
+  return { view: bagView(cart, products, checks, wrong), wrong };
 }

@@ -21,7 +21,7 @@ jobs:
     name: ci
     runs-on: ubuntu-24.04
     timeout-minutes: 30
-    # The backend's integration tests need Postgres and Redis (same versions and logins as
+    # The backend's integration tests need Postgres, Redis and Mailpit (same versions and logins as
     # docker-compose.dev.yml; apps/backend/.env.test points the tests at them).
     services:
       postgres:
@@ -46,6 +46,12 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
+      # The emails the tests send (feature 003, research R17): SMTP on :1025, API on :8025.
+      mailpit:
+        image: axllent/mailpit:v1.35.1@sha256:1f1a10999bb1ff72519f4d2693b1e08d878dd90f3beeb6abb5ecf1889f960721
+        ports:
+          - 1025:1025
+          - 8025:8025
     steps:
       - name: Check out
         uses: actions/checkout@v7
@@ -139,6 +145,12 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
+      # The emails the tests send (feature 003, research R17): SMTP on :1025, API on :8025.
+      mailpit:
+        image: axllent/mailpit:v1.35.1@sha256:1f1a10999bb1ff72519f4d2693b1e08d878dd90f3beeb6abb5ecf1889f960721
+        ports:
+          - 1025:1025
+          - 8025:8025
     # The backend's settings (apps/backend/.env.example), with values for this job only. No
     # REDIS_URL: the backend keeps its events and cache in memory. No S3_*: photos go to its
     # local file storage, served at PHOTO_URL.
@@ -153,6 +165,11 @@ jobs:
       ADMIN_PASSWORD: ci-e2e-only-password
       MEDUSA_BACKEND_URL: http://localhost:9000
       PHOTO_URL: http://localhost:9000/static
+      # Emails go to Mailpit; the checkout tests read them through its API (research R17).
+      SMTP_HOST: localhost
+      SMTP_PORT: "1025"
+      EMAIL_FROM: Casamia <orders@casamia.test>
+      MAILPIT_URL: http://localhost:8025
     steps:
       - name: Check out
         uses: actions/checkout@v7
@@ -255,6 +272,13 @@ jobs:
       # that held it say so, and the bag cannot go to checkout.
       - name: Run the sold-out tests against the backend
         run: pnpm --filter @casamia/storefront test:e2e --project=sold-out --no-deps
+        env:
+          CI: "true"
+
+      # Feature 003 (T049): a guest checks out with cash on delivery in both languages, the fee
+      # for each governorate, a price changed while checking out, and the emails in Mailpit.
+      - name: Run the checkout tests against the backend
+        run: pnpm --filter @casamia/storefront test:e2e --project=checkout --no-deps
         env:
           CI: "true"
 

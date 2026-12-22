@@ -185,6 +185,41 @@ medusaIntegrationTestRunner({
       });
     });
 
+    // Feature 003, T036, research R7: cash on delivery is Medusa's manual payment provider on the
+    // Egypt region, also on a store seeded before feature 003.
+    describe("cash on delivery", () => {
+      const providersOf = async (container: MedusaContainer) =>
+        single(
+          await rows<{ payment_providers: Ref[] }>(container, "region", ["payment_providers.id"]),
+        ).payment_providers.map((provider) => provider.id);
+
+      it("gives the Egypt region the manual payment provider", async () => {
+        const container = getContainer();
+        await runSeed(container, OWNER_ENV);
+        expect(await providersOf(container)).toEqual(["pp_system_default"]);
+      });
+
+      it("adds it to a store seeded before feature 003, and nothing on a second run", async () => {
+        const container = getContainer();
+        await runSeed(container, OWNER_ENV);
+        // Feature 001 made the region without a payment provider.
+        const regionId = single(await rows<Ref>(container, "region", ["id"])).id;
+        await container.resolve(ContainerRegistrationKeys.LINK).dismiss({
+          [Modules.REGION]: { region_id: regionId },
+          [Modules.PAYMENT]: { payment_provider_id: "pp_system_default" },
+        });
+        expect(await providersOf(container)).toEqual([]);
+
+        const again = await runSeed(container, OWNER_ENV);
+        expect(await providersOf(container)).toEqual(["pp_system_default"]);
+        expect(again.created).toEqual(["cash on delivery for the Egypt region"]);
+
+        const third = await runSeed(container, OWNER_ENV);
+        expect(third.created).toEqual([]);
+        expect(await providersOf(container)).toEqual(["pp_system_default"]);
+      });
+    });
+
     describe("the medusa exec entry point", () => {
       const saved = { ...process.env };
       afterEach(() => {

@@ -45,6 +45,13 @@ x-backend-env: &backend-env
   S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:?set S3_ACCESS_KEY_ID in deploy/.env}
   S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:?set S3_SECRET_ACCESS_KEY in deploy/.env}
   S3_FILE_URL: ${S3_FILE_URL:?set S3_FILE_URL in deploy/.env}
+  # Emails (feature 003, research R9): Resend's SMTP once its key is in deploy/.env; left empty,
+  # the backend writes the emails to its log instead.
+  SMTP_HOST: ${SMTP_HOST:-}
+  SMTP_PORT: ${SMTP_PORT:-}
+  SMTP_USER: ${SMTP_USER:-}
+  SMTP_PASS: ${SMTP_PASS:-}
+  EMAIL_FROM: ${EMAIL_FROM:-}
 
 services:
   caddy:

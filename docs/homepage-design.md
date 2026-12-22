@@ -490,6 +490,48 @@ From the samples page https://claude.ai/artifact/WV4DriRRYD7e4bn5gTs54X (feature
 - **"Sold out" on the product page: a pale button (A)**: "Add to bag" becomes a pale "Sold out"
   that cannot be pressed, for the choice that sold out; the Making row is left out meanwhile.
 
+## Checkout and the order page (Adel, 22 Dec 2026, from design samples)
+
+From the samples page https://claude.ai/artifact/FdWrUhtRwVCRyhQMF9N8kQ (feature 003, T026–T028):
+A for every question.
+
+- **Checkout: two columns, like the bag (A)**: "Back to bag", the title "Checkout"; on the left
+  three parts divided by lines: Contact (Full name; Mobile with the booking drawer's country code
+  list, Egypt first; Email with "Your order's confirmation and its link come here."), Delivery
+  address (Governorate, a list of the 27 in the page's language; City or area, Street, Building,
+  Floor, Apartment and Landmark, the last three "optional") and Payment (one bordered choice,
+  "Cash on delivery", with the fixed note). Fields are the booking drawer's underlined ones. On the
+  right, the summary panel on the second background that stays in view: "Your order", each piece
+  on the shop's tile with its choice or measurements and making time, Pieces, Delivery, Total,
+  "Includes EGP … VAT (14%)" and the dark "Place order". On phones the summary follows the
+  details. One page, no steps.
+- **The fee and the messages (A, as shown)**: under the governorate, "Delivery to Alexandria:
+  EGP 1,500, once for the whole order." (0 shows "Free"). A governorate without a fee: a note on
+  the second background, "Delivery to Luxor can't be booked online yet. Message us on WhatsApp and
+  we'll arrange it." with "Order on WhatsApp", and the summary's delivery shows "—" with no Place
+  order. No governorate with a fee: "Online orders aren't open yet. Message us on WhatsApp to
+  order." Field messages under each field, the line turning #9a3b2b (booking drawer). "We couldn't
+  place your order…" and "The total has changed since you opened checkout…" in a bordered box
+  above the summary, the changed piece saying "The price has changed. It was …".
+  - As built: the bordered box sits inside the summary, just above "Place order", so on a phone
+    it is next to the button pressed. It names the piece when one price changed ("…: the Nile sofa
+    is now EGP 69,000."), and says it without a name when several did. Also in the box: "Delivery
+    to this governorate can't be booked online now…" and "Too many orders were placed from your
+    connection just now…". A piece that can no longer be ordered sends the shopper back to the bag,
+    which marks it. "Place order" says "Placing your order…" while it waits. Enter in a field
+    places nothing.
+- **The order page: a thank-you band, then the order (A)**: right after placing, a band on the
+  second background with "Thank you, Mona.", "Your order 1042 is placed. We've emailed the details
+  to …" and three short next steps, each under a thin ink line (made to order and when; the team
+  may call on the mobile, cash on delivery; keep this page's link). Below it, on every visit, the
+  order in two columns: "Order 1042" with a "Placed" badge and the date, then Delivery address,
+  Contact and Payment ("To pay on delivery: EGP …") on the left, the summary panel on the right.
+- **The emails: like the site, with photos (A)**: the paper background, the wordmark, a lighter
+  sheet 600 px wide; "Thank you, Mona", the lead, the dark "View your order" button, each piece
+  with its photo, the totals and VAT line, the address, the payment with its note, what happens
+  next, and a short footer. Right to left in Arabic. The team's "New order" email is plain, in
+  English: number, customer, mobile, governorate, total, language and "Open in the back office".
+
 ## Booking drawer
 
 Opens from the right on any "Book a free consultation" link. Title "Book a free consultation",
@@ -506,5 +548,4 @@ the admin.
 ## Open design items
 
 - Eastern/Arab models in designer and showroom photos: revisit with the real photoshoot.
-- Checkout is not designed yet; it must follow these rules. The shop pages, the product page and
-  the bag are designed (above).
+- The shop pages, the product page, the bag, checkout and the order page are designed (above).

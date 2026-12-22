@@ -1,0 +1,29 @@
+{
+  "orderPlaced": {
+    "subject": "Your order {number} is placed",
+    "hello": "Thank you, {name}",
+    "lead": "Your order {number} is placed, to pay in cash on delivery.",
+    "view": "View your order",
+    "lines": "Your order",
+    "quantity": "Quantity {count}",
+    "customSize": "Custom size {size} cm",
+    "pieces": "Pieces ({count})",
+    "delivery": "Delivery to {governorate}",
+    "free": "Free",
+    "total": "Total",
+    "vat": "Includes {vat} VAT (14%)",
+    "address": "Delivery to",
+    "building": "building {value}",
+    "floor": "floor {value}",
+    "apartment": "apartment {value}",
+    "comma": ", ",
+    "payment": "Payment",
+    "cod": "Cash on delivery",
+    "codNote": "In some cases, a payment is needed to proceed with your order. If this applies to yours, we will call you.",
+    "nextTitle": "What happens next",
+    "made": "Your {names} {count, plural, one {is} other {are}} made to order in our workshop, ready in {weeks, plural, =0 {less than a week} one {about # week} other {about # weeks}}.",
+    "prepared": "Our team prepares your order for delivery.",
+    "call": "Our team may call you about your order and its delivery.",
+    "foot": "Questions? Message us on WhatsApp. Casamia, furniture made in our own workshop."
+  }
+}

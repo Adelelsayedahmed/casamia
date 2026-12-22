@@ -24,6 +24,17 @@ const lineSchema = z.object({
   leadTimeWeeks: z.number().int().nullable(),
 });
 
+/** A delivery address as checkout saved it (contracts/store-api.md `Address`). */
+export const addressSchema = z.object({
+  governorate: z.string(),
+  city: z.string(),
+  street: z.string(),
+  building: z.string(),
+  floor: z.string().nullable(),
+  apartment: z.string().nullable(),
+  landmark: z.string().nullable(),
+});
+
 export const bagViewSchema = z.object({
   id: z.string(),
   lines: z.array(lineSchema),
@@ -37,12 +48,12 @@ export const bagViewSchema = z.object({
   vat: pounds,
   canPlace: z.boolean(),
   email: z.string().nullable(),
-  // The checkout's address comes with phase 2 (US2).
-  address: z.null(),
+  address: addressSchema.nullable(),
 });
 
 export type BagView = z.infer<typeof bagViewSchema>;
 export type BagLine = BagView["lines"][number];
+export type Address = z.infer<typeof addressSchema>;
 
 /** The bag, or null when the backend's answer is not one (said in the server's log). */
 export function parseBag(answer: unknown): BagView | null {

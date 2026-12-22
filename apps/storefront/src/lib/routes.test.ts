@@ -14,6 +14,7 @@ describe("localHref", () => {
     expect(localHref(paths.search, locale)).toBe(`/${locale}/search`);
     expect(localHref(paths.looks, locale)).toBe(`/${locale}/looks`);
     expect(localHref(paths.bag, locale)).toBe(`/${locale}/bag`);
+    expect(localHref(paths.checkout, locale)).toBe(`/${locale}/checkout`);
     expect(localHref(paths.category("living"), locale)).toBe(`/${locale}/shop/living`);
     expect(localHref(paths.collection("picked-for-you"), locale)).toBe(
       `/${locale}/collections/picked-for-you`,
@@ -28,7 +29,6 @@ describe("localHref", () => {
 
   it.each([
     paths.account,
-    paths.checkout,
     paths.privacy,
     paths.terms,
     "/showroom",

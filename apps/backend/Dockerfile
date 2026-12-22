@@ -16,6 +16,7 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc tsconfig.base.json .
 COPY scripts/check-node-version.mjs scripts/
 COPY apps/backend/package.json apps/backend/
 COPY packages/eslint-config/package.json packages/eslint-config/
+COPY packages/phone/package.json packages/phone/
 COPY packages/tsconfig/package.json packages/tsconfig/
 RUN --mount=type=cache,id=casamia-pnpm,target=/pnpm-store \
     pnpm install --frozen-lockfile --filter @casamia/backend...
@@ -23,8 +24,13 @@ RUN --mount=type=cache,id=casamia-pnpm,target=/pnpm-store \
 # The type check that `medusa build` runs also reads the lint config, so the shared lint package
 # comes in too.
 COPY packages/eslint-config packages/eslint-config
+COPY packages/phone packages/phone
 COPY packages/tsconfig packages/tsconfig
 COPY apps/backend apps/backend
+
+# The phone checks the backend shares with the storefront (feature 003, research R6), built to
+# JavaScript: the image runs without TypeScript.
+RUN pnpm --filter @casamia/phone build
 
 # `medusa build` loads medusa-config.ts, which refuses to start without these settings. Build-only
 # values: the build connects to nothing, and none of them is kept in the image. With no

@@ -19,12 +19,32 @@ export const REFUSALS = {
     code: "outside_limits",
     message: "This size is outside the piece's limits",
   },
+  // An order's page (contracts/store-api.md "Orders"): a wrong id and a wrong key alike.
+  no_order: { status: 404, code: "not_found", message: "This order was not found" },
+  // Placing the bag (contracts/store-api.md "Checkout").
+  unavailable: {
+    status: 409,
+    code: "unavailable",
+    message: "A piece in the bag can no longer be ordered",
+  },
+  details: { status: 400, code: "details", message: "Some details are missing or wrong" },
+  no_delivery: {
+    status: 400,
+    code: "no_delivery",
+    message: "Delivery to this governorate can't be booked online",
+  },
+  changed: { status: 409, code: "changed", message: "The total has changed" },
+  too_many: {
+    status: 429,
+    code: "too_many",
+    message: "Too many orders from this address; please try again later",
+  },
 } as const;
 
 export type Refusal = keyof typeof REFUSALS;
 
-/** Answers a refusal: nothing was changed. */
-export function refuse(res: MedusaResponse, refusal: Refusal): void {
+/** Answers a refusal, with what the storefront needs to show it: nothing was changed. */
+export function refuse(res: MedusaResponse, refusal: Refusal, extra: object = {}): void {
   const { status, code, message } = REFUSALS[refusal];
-  res.status(status).json({ code, message });
+  res.status(status).json({ code, message, ...extra });
 }

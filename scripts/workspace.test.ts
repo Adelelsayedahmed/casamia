@@ -72,12 +72,14 @@ describe("pnpm workspace", () => {
     expect(workspaceGlobs("publicHoistPattern:\n  - a\n")).toEqual([]);
   });
 
-  it("holds the five planned workspaces", () => {
+  // 001's five, and 003's shared phone rules (specs/003-cart-checkout/research.md R6).
+  it("holds the six planned workspaces", () => {
     const names = workspaceDirs().map((dir) => readJson(join(root, dir, "package.json")).name);
     expect(names.sort()).toEqual([
       "@casamia/backend",
       "@casamia/design-tokens",
       "@casamia/eslint-config",
+      "@casamia/phone",
       "@casamia/storefront",
       "@casamia/tsconfig",
     ]);

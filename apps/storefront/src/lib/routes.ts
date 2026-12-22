@@ -36,6 +36,7 @@ const BUILT: ReadonlySet<string> = new Set([
   paths.sale,
   paths.looks,
   paths.bag,
+  paths.checkout,
 ]);
 
 /** Pages built for any handle: a category's, a collection's or a product's. */

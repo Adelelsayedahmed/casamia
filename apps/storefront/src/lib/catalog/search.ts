@@ -4,7 +4,7 @@
 // was used. The Arabic site also looks in the English texts, so "Nile" finds the Nile sofa there.
 // Server-side only.
 import type { Locale } from "@/i18n/locales";
-import { western } from "@/lib/digits";
+import { western } from "@casamia/phone";
 import { sortProducts } from "./listing";
 import { getNavCategories, type NavCategory, sectionCards } from "./navigation";
 import { type CatalogueProduct, getCatalogue, pageCatalogue } from "./snapshot";
