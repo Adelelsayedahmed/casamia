@@ -20,7 +20,8 @@ jobs:
   ci:
     name: ci
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    # The tests took 22 to 28 minutes after feature 003's phase 2, depending on the machine.
+    timeout-minutes: 45
     # The backend's integration tests need Postgres, Redis and Mailpit (same versions and logins as
     # docker-compose.dev.yml; apps/backend/.env.test points the tests at them).
     services:
