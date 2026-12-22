@@ -1,12 +1,14 @@
 // An order's private page (feature 003, FR-024, FR-025; contracts/routes.md): its id and key are
 // its link, in the confirmation and the email. A wrong link shows the site's not-found page,
 // whichever part is wrong. The page is in the address bar's language; `?placed=1`, set right
-// after placing, adds the thank-you. Never indexed or cached (FR-045).
+// after placing, adds the thank-you. Never indexed or cached (FR-045). The shop's WhatsApp number
+// goes to the notes, and "Ask to cancel" sends to the route for the same link (FR-024).
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { useTranslations } from "next-intl";
 import { OrderView } from "@/components/order/OrderView";
+import { contentSource } from "@/content/source";
 import { pageLocale } from "@/i18n/segment";
 import { readFees, readOrderPage } from "@/lib/checkout/backend";
 import { privatePage } from "@/lib/seo";
@@ -34,7 +36,11 @@ function Unavailable() {
 export default async function OrderPage({ params, searchParams }: Props) {
   const { locale: segment, id, key } = await params;
   const locale = pageLocale(segment);
-  const [order, fees] = await Promise.all([readOrderPage(id, key, locale), readFees()]);
+  const [order, fees, { contact }] = await Promise.all([
+    readOrderPage(id, key, locale),
+    readFees(),
+    contentSource.getSiteContent(),
+  ]);
   if (order === "not_found") notFound();
   if (order === null) return <Unavailable />;
   const fee = fees?.find((row) => row.code === order.address.governorate);
@@ -45,6 +51,8 @@ export default async function OrderPage({ params, searchParams }: Props) {
       order={order}
       placed={(await searchParams).placed === "1"}
       governorate={governorate}
+      whatsApp={contact.whatsapp}
+      askPath={`/api/orders/${encodeURIComponent(id)}/${encodeURIComponent(key)}/cancel-request`}
     />
   );
 }

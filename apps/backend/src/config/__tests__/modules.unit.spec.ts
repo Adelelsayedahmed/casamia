@@ -18,10 +18,11 @@ const PRODUCT_DETAIL = "./src/modules/product-detail";
 const CUSTOM_SIZE = "./src/modules/custom-size";
 const LOOK = "./src/modules/look";
 const REVIEW = "./src/modules/review";
+const CANCEL_REQUEST = "./src/modules/cancel-request";
 /** Medusa's notification module, with its providers (feature 003, research R9). */
 const NOTIFICATION = "@medusajs/medusa/notification";
 /** The custom modules, registered after Medusa's own. */
-const CUSTOM = [CATEGORY_MEDIA, PRODUCT_DETAIL, CUSTOM_SIZE, LOOK, REVIEW];
+const CUSTOM = [CATEGORY_MEDIA, PRODUCT_DETAIL, CUSTOM_SIZE, LOOK, REVIEW, CANCEL_REQUEST];
 /** The modules every configuration has: the notification module, then the custom ones. */
 const ALWAYS = [NOTIFICATION, ...CUSTOM];
 

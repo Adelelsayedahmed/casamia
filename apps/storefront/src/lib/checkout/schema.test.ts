@@ -30,4 +30,21 @@ describe("checkout's answers", () => {
       }).success,
     ).toBe(false);
   });
+
+  it("takes an order's status, when it changed, and its latest request to cancel", () => {
+    const delivered = testOrder({
+      status: "delivered",
+      statusAt: "2027-02-01T22:30:00.000Z",
+      cancelRequest: { status: "declined", at: "2026-12-24T10:00:00.000Z" },
+    });
+    expect(orderViewSchema.parse(delivered)).toEqual(delivered);
+    for (const wrong of [
+      { status: "shipped" },
+      { statusAt: undefined },
+      { cancelRequest: { status: "maybe", at: "2026-12-24T10:00:00.000Z" } },
+      { cancelRequest: { status: "waiting" } },
+    ]) {
+      expect(orderViewSchema.safeParse({ ...testOrder(), ...wrong }).success).toBe(false);
+    }
+  });
 });

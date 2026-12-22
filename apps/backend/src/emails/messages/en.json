@@ -1,9 +1,12 @@
 {
+  "common": {
+    "view": "View your order",
+    "foot": "Questions? Message us on WhatsApp. Casamia, furniture made in our own workshop."
+  },
   "orderPlaced": {
     "subject": "Your order {number} is placed",
     "hello": "Thank you, {name}",
     "lead": "Your order {number} is placed, to pay in cash on delivery.",
-    "view": "View your order",
     "lines": "Your order",
     "quantity": "Quantity {count}",
     "customSize": "Custom size {size} cm",
@@ -23,7 +26,32 @@
     "nextTitle": "What happens next",
     "made": "Your {names} {count, plural, one {is} other {are}} made to order in our workshop, ready in {weeks, plural, =0 {less than a week} one {about # week} other {about # weeks}}.",
     "prepared": "Our team prepares your order for delivery.",
-    "call": "Our team may call you about your order and its delivery.",
-    "foot": "Questions? Message us on WhatsApp. Casamia, furniture made in our own workshop."
+    "call": "Our team may call you about your order and its delivery."
+  },
+  "orderDelivered": {
+    "subject": "Your order {number} is delivered",
+    "hello": "Enjoy your new pieces, {name}",
+    "lead": "Your order {number} was delivered on {date}. Thank you for choosing Casamia.",
+    "reviewTitle": "Tell others what you think",
+    "reviewText": "A few words about each piece help others choose.",
+    "write": "Write a review",
+    "returns": "For a return, or anything about your pieces, message us on WhatsApp."
+  },
+  "orderCancelled": {
+    "subject": "Your order {number} is cancelled",
+    "title": "Your order {number} is cancelled",
+    "asked": "As you asked, we've cancelled your order {number}. There is nothing to pay.",
+    "team": "We've cancelled your order {number}. There is nothing to pay. For any question, message us on WhatsApp."
+  },
+  "cancelReceived": {
+    "subject": "We've received your request to cancel order {number}",
+    "title": "We've received your request",
+    "lead": "You asked to cancel your order {number}. Our team will look at it and reply by email. Until then, your order goes on.",
+    "reason": "Your reason: {reason}"
+  },
+  "cancelDeclined": {
+    "subject": "About your request to cancel order {number}",
+    "title": "Your order goes on",
+    "lead": "We couldn't cancel your order {number}, so it goes on as planned. For any question, message us on WhatsApp."
   }
 }

@@ -53,7 +53,7 @@ medusaIntegrationTestRunner({
       orderId = (await placeBag(api, shop, cartId, total, "ar")).data.orderId;
     });
 
-    it("answers the address parts, the mobile, the language, the custom sizes and what to collect", async () => {
+    it("answers the address parts, the mobile, the language, the custom sizes, the status and what to collect", async () => {
       const { data } = await api.get(`/admin/orders/${orderId}/casamia`, shop.admin);
       expect(data).toEqual({
         name: "Mona Hassan",
@@ -78,7 +78,12 @@ medusaIntegrationTestRunner({
             rule: "Sofa",
           },
         ],
+        status: "placed",
+        statusAt: null,
+        paid: false,
+        total: 68_000 + 83_658 + 1_500,
         toCollect: 68_000 + 83_658 + 1_500,
+        cancelRequest: null,
       });
     });
 

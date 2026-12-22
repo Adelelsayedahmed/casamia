@@ -1,0 +1,66 @@
+// The backend's Admin API, for the tests that set things up there (feature 003): signed in as the
+// owner (ADMIN_EMAIL, ADMIN_PASSWORD) at MEDUSA_BACKEND_URL, as CI does.
+import { type APIRequestContext, expect, type PlaywrightWorkerArgs } from "@playwright/test";
+
+export function setting(name: string): string {
+  const value = process.env[name];
+  if (!value)
+    throw new Error(
+      `Set ${name} to run the tests against the backend (see .github/workflows/ci.yml).`,
+    );
+  return value;
+}
+
+export interface Admin {
+  api: APIRequestContext;
+  /** The owner's token, to spread into each call. */
+  owner: { headers: Record<string, string> };
+}
+
+export async function signIn(playwright: PlaywrightWorkerArgs["playwright"]): Promise<Admin> {
+  const api = await playwright.request.newContext({ baseURL: setting("MEDUSA_BACKEND_URL") });
+  const answer = await api.post("/auth/user/emailpass", {
+    data: { email: setting("ADMIN_EMAIL"), password: setting("ADMIN_PASSWORD") },
+  });
+  expect(answer.status()).toBe(200);
+  const { token } = (await answer.json()) as { token: string };
+  return { api, owner: { headers: { authorization: `Bearer ${token}` } } };
+}
+
+export interface Fee {
+  code: string;
+  fee: number | null;
+}
+
+/** The fees of these governorates now, to put back after. */
+export async function feesOf(admin: Admin, codes: string[]): Promise<Fee[]> {
+  const answer = await admin.api.get("/admin/delivery-fees", admin.owner);
+  expect(answer.status()).toBe(200);
+  return ((await answer.json()) as { fees: Fee[] }).fees
+    .filter((row) => codes.includes(row.code))
+    .map(({ code, fee }) => ({ code, fee }));
+}
+
+export async function setFees(admin: Admin, fees: Fee[]) {
+  const answer = await admin.api.post("/admin/delivery-fees", { ...admin.owner, data: { fees } });
+  expect(answer.status()).toBe(200);
+}
+
+/** The placeholder catalogue's Nile sofa, 220 cm in linen (EGP 68,000): its product and variant. */
+export async function nileSofa(admin: Admin): Promise<{ id: string; variant: string }> {
+  const answer = await admin.api.get("/admin/products", {
+    ...admin.owner,
+    params: { handle: "nile-sofa", fields: "id,variants.id,variants.options.value" },
+  });
+  const [product] = (
+    (await answer.json()) as {
+      products: { id: string; variants: { id: string; options: { value: string }[] }[] }[];
+    }
+  ).products;
+  const variant = product?.variants.find((v) => {
+    const values = v.options.map((o) => o.value);
+    return values.includes("220 cm") && values.includes("Linen");
+  });
+  expect(variant).toBeDefined();
+  return { id: product?.id ?? "", variant: variant?.id ?? "" };
+}

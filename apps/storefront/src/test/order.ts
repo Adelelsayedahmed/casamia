@@ -16,6 +16,8 @@ export function testOrder(changes: Partial<OrderView> = {}): OrderView {
     placedAt: "2026-12-22T09:30:00.000Z",
     locale: "en",
     status: "placed",
+    statusAt: null,
+    cancelRequest: null,
     lines: [
       {
         productId: "prod_sofa",

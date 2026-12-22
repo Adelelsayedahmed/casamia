@@ -50,6 +50,7 @@ medusaIntegrationTestRunner({
         placedAt: expect.any(String),
         locale: "ar",
         status: "placed",
+        statusAt: null,
         cancelRequest: null,
         lines: [
           {

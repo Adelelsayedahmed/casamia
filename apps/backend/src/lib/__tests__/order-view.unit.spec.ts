@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { type OrderRecord, orderTotals } from "../order-view";
+import { isPaid, latestRequest, type OrderRecord, orderStatus, orderTotals } from "../order-view";
 
 // An order's pieces, fee and total (contracts/pricing.md). Checkout's orders always carry their
 // delivery (store-place.spec.ts); an order the team makes in the back office may have none, and
@@ -27,6 +27,11 @@ const order = (shipping: { amount: number }[]): OrderRecord => ({
     },
   ],
   shipping_methods: shipping,
+  status: "pending",
+  canceled_at: null,
+  fulfillments: [],
+  payment_collections: [{ payments: [{ captured_at: null }] }],
+  cancel_requests: [],
 });
 
 describe("orderTotals", () => {
@@ -40,5 +45,77 @@ describe("orderTotals", () => {
 
   it("counts no fee for an order made without delivery", () => {
     expect(orderTotals(order([]))).toEqual({ subtotal: 136_000, deliveryFee: 0, total: 136_000 });
+  });
+});
+
+// Where an order is and whether it is paid (FR-021, FR-026, research R16), from Medusa's records.
+describe("orderStatus", () => {
+  const placed = order([{ amount: 1_500 }]);
+
+  it("is placed until delivered or cancelled", () => {
+    expect(orderStatus(placed)).toEqual({ status: "placed", at: null });
+  });
+
+  it("is delivered once a delivery is marked delivered, from that moment", () => {
+    expect(
+      orderStatus({
+        ...placed,
+        fulfillments: [{ delivered_at: "2027-02-01T22:30:00Z", canceled_at: null }],
+      }),
+    ).toEqual({ status: "delivered", at: "2027-02-01T22:30:00.000Z" });
+  });
+
+  it("does not count a delivery not yet delivered, or one cancelled", () => {
+    expect(
+      orderStatus({
+        ...placed,
+        fulfillments: [
+          { delivered_at: null, canceled_at: null },
+          { delivered_at: "2027-02-01T22:30:00Z", canceled_at: "2027-02-02T09:00:00Z" },
+        ],
+      }).status,
+    ).toBe("placed");
+  });
+
+  it("is cancelled once Medusa cancels it, from that moment", () => {
+    expect(
+      orderStatus({ ...placed, status: "canceled", canceled_at: "2026-12-24T09:00:00Z" }),
+    ).toEqual({ status: "cancelled", at: "2026-12-24T09:00:00.000Z" });
+  });
+});
+
+describe("isPaid", () => {
+  it("is paid once a payment is captured", () => {
+    const placed = order([]);
+    expect(isPaid(placed)).toBe(false);
+    expect(isPaid({ ...placed, payment_collections: [] })).toBe(false);
+    expect(
+      isPaid({ ...placed, payment_collections: [{ payments: [{ captured_at: "2027-02-01" }] }] }),
+    ).toBe(true);
+  });
+});
+
+describe("latestRequest", () => {
+  const request = (id: string, created_at: string) => ({
+    id,
+    reason: null,
+    status: "declined" as const,
+    answered_at: null,
+    created_at,
+  });
+
+  it("is the newest request, whatever order they come in", () => {
+    const placed = order([]);
+    expect(latestRequest(placed)).toBeNull();
+    expect(
+      latestRequest({
+        ...placed,
+        cancel_requests: [
+          request("creq_old", "2026-12-23T08:00:00Z"),
+          request("creq_new", "2026-12-25T08:00:00Z"),
+          request("creq_mid", "2026-12-24T08:00:00Z"),
+        ],
+      })?.id,
+    ).toBe("creq_new");
   });
 });

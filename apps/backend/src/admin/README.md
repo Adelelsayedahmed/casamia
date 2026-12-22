@@ -195,10 +195,27 @@ the street, city and governorate only. The **Casamia order** panel, under Medusa
 - the mobile;
 - the checkout's language (the customer's emails follow it);
 - each custom size line's measurements and the rule that priced it;
-- what is to collect on delivery.
+- the payment: what is to collect on delivery, "paid" once the cash is recorded, or nothing to
+  collect once cancelled;
+- the delivery: not delivered yet, or the day it was delivered or cancelled.
 
 Cash on delivery orders are "Authorized" until the cash is recorded with Medusa's **Capture
 payment**.
+
+Designs Adel picked from samples on 22 Dec 2026 (tasks T063, T071,
+https://claude.ai/artifact/85zeYSqt42d8y4e9mbKsUb#q3): option A, all in the one panel.
+
+- **Mark delivered**, at the panel's top beside the language: records one delivery of every piece
+  and marks it delivered in one step, in place of Medusa's three, and the customer gets the
+  "Order delivered" email. It asks to confirm first. Gone once the order is delivered or
+  cancelled, and while a cancellation request waits (answer the request first).
+- **A cancellation request**, as a tinted strip at the top of the panel: the day it was asked and
+  the customer's reason, with **Decline** and **Accept and cancel**, each asking to confirm.
+  Accept cancels the order with Medusa's own cancel: its stock comes back, the payment is voided,
+  and the customer gets the "Order cancelled" email ("as you asked"). Decline keeps the order
+  going and emails the customer, who may ask again. The team is emailed about each request.
+- Medusa's own **Cancel order** still works at any time before delivery; a waiting request is
+  then counted as accepted.
 
 ## Photos of the pieces
 

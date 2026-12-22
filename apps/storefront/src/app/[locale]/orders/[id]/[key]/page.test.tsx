@@ -1,6 +1,8 @@
 import { screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { renderIn } from "@/test/intl";
+import { contentSource } from "@/content/source";
+import { renderIn, testRouter } from "@/test/intl";
 import { testFees, testOrder } from "@/test/order";
 import { isNotFound, useTestShop } from "@/test/shop-page";
 import type { Locale } from "@/i18n/locales";
@@ -8,6 +10,7 @@ import OrderPage, { generateMetadata } from "./page";
 
 // T048, contracts/routes.md /orders/{id}/{key}: the order for its link, in the address bar's
 // language; `?placed=1` adds the thank-you; a wrong link shows the same not-found page.
+// T076: the shop's WhatsApp number for the notes, and "Ask to cancel" sent for the order's link.
 const answers = { order: { status: 200, body: testOrder() as unknown }, fees: 200 };
 const fetchMock = vi.fn<typeof fetch>((input) => {
   const url = input as string;
@@ -57,7 +60,7 @@ describe("an order's page", () => {
   it("shows the order alone when opened again, in the address bar's language", async () => {
     await draw("ar");
     expect(screen.queryByText(/شكرًا/)).toBeNull();
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("طلب 1042تم تسجيله");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("طلب 1042");
     expect(screen.getByText("Smouha، الإسكندرية")).toBeTruthy();
     const call = fetchMock.mock.calls.find(([u]) => (u as string).includes("order-pages"));
     expect(new Headers(call?.[1]?.headers).get("x-medusa-locale")).toBe("ar-EG");
@@ -80,5 +83,25 @@ describe("an order's page", () => {
     answers.fees = 500;
     await draw("en");
     expect(screen.getByText("Smouha, eg-alx")).toBeTruthy();
+  });
+
+  it("gives the notes the shop's WhatsApp number", async () => {
+    answers.order.body = testOrder({ status: "delivered", statusAt: "2027-02-01T22:30:00.000Z" });
+    await draw("en");
+    const { whatsapp } = (await contentSource.getSiteContent()).contact;
+    expect(screen.getByRole("link", { name: "message us on WhatsApp" }).getAttribute("href")).toBe(
+      `https://wa.me/${whatsapp}`,
+    );
+  });
+
+  it("sends a request to cancel for the order's own link", async () => {
+    const refresh = vi.fn();
+    renderIn("en", await OrderPage(props("en")), "/en", { ...testRouter(), refresh });
+    await userEvent.click(screen.getByRole("button", { name: "Ask to cancel this order" }));
+    await userEvent.click(screen.getByRole("button", { name: "Send request" }));
+    expect(fetchMock.mock.calls.at(-1)?.[0]).toBe(
+      "/api/orders/order_01/key_01/cancel-request?locale=en",
+    );
+    expect(refresh).toHaveBeenCalledOnce();
   });
 });

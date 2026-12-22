@@ -1,13 +1,16 @@
-// An order's private page (feature 003, FR-017, FR-025; docs/homepage-design.md "Checkout and the
-// order page", question 3 A). Just placed, a thank-you band opens it with the order's number, the
-// email the details went to and what happens next. Then the order: its number, status and day,
-// the delivery address, contact and payment, and beside them the pieces with their amounts.
+// An order's private page (feature 003, FR-017, FR-024, FR-025; docs/homepage-design.md "Checkout
+// and the order page", question 3 A, and "Following an order", questions 1 B and 2 B). Just
+// placed, a thank-you band opens it with the order's number, the email the details went to and
+// what happens next. Then the order: its number, its status line and note, the delivery address,
+// contact and payment, "Ask to cancel" while it can be asked, and beside them the pieces with
+// their amounts.
 import { useLocale, useTranslations } from "next-intl";
 import { OrderSummary } from "@/components/checkout/OrderSummary";
 import { formatPrice } from "@/lib/format/price";
 import type { OrderView as Order } from "@/lib/checkout/schema";
-import { reviewDate } from "@/lib/dates";
 import { formatMobile } from "@casamia/phone";
+import { AskToCancel } from "./AskToCancel";
+import { OrderStatus } from "./OrderStatus";
 
 interface Props {
   order: Order;
@@ -15,12 +18,16 @@ interface Props {
   placed: boolean;
   /** The governorate's name in the page's language. */
   governorate: string;
+  /** The shop's WhatsApp number, for the notes; "" when it has none. */
+  whatsApp: string;
+  /** The storefront's route for asking to cancel this order. */
+  askPath: string;
 }
 
 // A number reads left to right inside an Arabic line too (Unicode isolates).
 const ltr = (text: string) => `\u2066${text}\u2069`;
 
-export function OrderView({ order, placed, governorate }: Props) {
+export function OrderView({ order, placed, governorate, whatsApp, askPath }: Props) {
   const t = useTranslations("order");
   const locale = useLocale();
   const mobile = ltr(formatMobile(order.contact.mobile));
@@ -74,13 +81,8 @@ export function OrderView({ order, placed, governorate }: Props) {
           <div>
             <Heading className="font-serif text-[34px] leading-[1.1] font-light desktop:text-[40px]">
               {t("number", { number: order.number })}
-              <span className="ms-2.5 inline-block border border-ink px-2.5 align-[6px] font-sans text-[13px] leading-[1.5] font-normal">
-                {t("placed")}
-              </span>
             </Heading>
-            <p className="mt-2 text-[14px]">
-              {t("placedOn", { date: reviewDate(order.placedAt, locale) })}
-            </p>
+            <OrderStatus order={order} whatsApp={whatsApp} />
             <div className="mt-[26px] grid gap-x-10 gap-y-[26px] desktop:grid-cols-2">
               <div className={block}>
                 <h3 className={blockTitle}>{t("address")}</h3>
@@ -97,9 +99,18 @@ export function OrderView({ order, placed, governorate }: Props) {
               <div className={block}>
                 <h3 className={blockTitle}>{t("payment")}</h3>
                 <p>{t("cod")}</p>
-                <p>{t("toPay", { total: formatPrice(order.payment.toPay, locale) })}</p>
+                <p>
+                  {order.status === "cancelled"
+                    ? t("nothing")
+                    : order.payment.paid
+                      ? t("paid", { total: formatPrice(order.total, locale) })
+                      : t("toPay", { total: formatPrice(order.payment.toPay, locale) })}
+                </p>
               </div>
             </div>
+            {order.status === "placed" && order.cancelRequest?.status !== "waiting" && (
+              <AskToCancel path={askPath} />
+            )}
           </div>
           <aside>
             <OrderSummary

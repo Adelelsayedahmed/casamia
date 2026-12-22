@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { testBag } from "@/test/bag";
 import { backendEnv } from "@/test/categories";
 import { testFees, testOrder } from "@/test/order";
-import { placeOrder, readFees, readOrderPage, saveDetails } from "./backend";
+import { askToCancel, placeOrder, readFees, readOrderPage, saveDetails } from "./backend";
 import { EMPTY_DETAILS } from "./details";
 
 // T046, contracts/store-api.md: the storefront's server asking the backend about checkout.
@@ -173,5 +173,53 @@ describe("readOrderPage", () => {
     expect(await readOrderPage("order_1", "key", "en")).toBeNull();
     fetchMock.mockImplementationOnce(() => reply(200, { number: "1042" }));
     expect(await readOrderPage("order_1", "key", "en")).toBeNull();
+  });
+});
+
+// T076, contracts/store-api.md POST /store/order-pages/:id/:key/cancel-request.
+describe("askToCancel", () => {
+  const waiting = testOrder({
+    cancelRequest: { status: "waiting", at: "2026-12-23T08:00:00.000Z" },
+  });
+
+  it("sends the reason in the page's language and answers the order", async () => {
+    fetchMock.mockImplementation(() => reply(201, waiting));
+    expect(await askToCancel("order_1", "key/1", "We're moving.", "ar")).toEqual({
+      order: waiting,
+    });
+    expect(call()[0]).toBe(
+      "http://localhost:9000/store/order-pages/order_1/key%2F1/cancel-request",
+    );
+    expect(call()[1].method).toBe("POST");
+    expect(sent()).toEqual({ reason: "We're moving." });
+    expect(new Headers(call()[1].headers).get("x-medusa-locale")).toBe("ar-EG");
+    await askToCancel("order_1", "key", undefined, "en");
+    expect(sent(1)).toEqual({});
+  });
+
+  it("passes a refusal's code and status on", async () => {
+    fetchMock.mockImplementationOnce(() => reply(409, { code: "already_waiting", message: "m" }));
+    expect(await askToCancel("order_1", "key", undefined, "en")).toEqual({
+      refused: "already_waiting",
+      status: 409,
+    });
+    fetchMock.mockImplementationOnce(() => reply(404, { code: "not_found", message: "m" }));
+    expect(await askToCancel("order_1", "wrong", undefined, "en")).toEqual({
+      refused: "not_found",
+      status: 404,
+    });
+  });
+
+  it("says to try again when the shop is down or answers something else", async () => {
+    fetchMock.mockImplementationOnce(() => reply(502, {}));
+    expect(await askToCancel("order_1", "key", undefined, "en")).toEqual({
+      refused: "try_again",
+      status: 503,
+    });
+    fetchMock.mockImplementationOnce(() => reply(201, { number: "1042" }));
+    expect(await askToCancel("order_1", "key", undefined, "en")).toEqual({
+      refused: "try_again",
+      status: 503,
+    });
   });
 });

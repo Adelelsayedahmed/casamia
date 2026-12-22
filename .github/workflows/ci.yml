@@ -283,6 +283,13 @@ jobs:
         env:
           CI: "true"
 
+      # Feature 003 (T077): an order followed on its page in both languages: asking to cancel, the
+      # team declining and accepting, a paid order marked delivered, and their emails.
+      - name: Run the order page tests against the backend
+        run: pnpm --filter @casamia/storefront test:e2e --project=order-page --no-deps
+        env:
+          CI: "true"
+
       # T144: a room added through the Admin API reaches the site; with the backend stopped the
       # site shows its saved copy, or leaves the category cards and links out. Runs last.
       - name: Run the catalogue tests against the backend

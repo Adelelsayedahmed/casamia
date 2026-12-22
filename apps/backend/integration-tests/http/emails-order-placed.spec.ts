@@ -1,5 +1,4 @@
-import { createServer, connect, type Socket } from "node:net";
-import { afterAll, beforeAll, beforeEach, expect, it, jest } from "@jest/globals";
+import { beforeEach, expect, it, jest } from "@jest/globals";
 import { Modules } from "@medusajs/framework/utils";
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils";
 import resendFailedEmailsJob from "../../src/jobs/resend-failed-emails";
@@ -16,41 +15,14 @@ import {
   type Shop,
 } from "../helpers";
 import { type Email, emailsTo, freshAddress, waitForEmails } from "../mailpit";
+import { useGate } from "../smtp-gate";
 
 // T044: the emails of a placed order (contracts/emails.md, research R9, FR-027, FR-028, D24).
 jest.setTimeout(300_000);
 
 // The backend sends through a gate in front of Mailpit, which a test closes to make SMTP refuse
-// the emails and opens again for the retry job. Set before the test runner reads the settings.
-const MAILPIT_PORT = Number(process.env.SMTP_PORT);
-const GATE_PORT = 1027;
-process.env.SMTP_PORT = String(GATE_PORT);
-const gate = { open: true };
-const sockets = new Set<Socket>();
-const server = createServer((client) => {
-  if (!gate.open) {
-    client.destroy();
-    return;
-  }
-  const mailpit = connect(MAILPIT_PORT, process.env.SMTP_HOST);
-  for (const socket of [client, mailpit]) {
-    sockets.add(socket);
-    socket.on("close", () => sockets.delete(socket));
-    socket.on("error", () => {
-      client.destroy();
-      mailpit.destroy();
-    });
-  }
-  client.pipe(mailpit).pipe(client);
-});
-
-beforeAll(async () => {
-  await new Promise<void>((resolve) => server.listen(GATE_PORT, resolve));
-});
-afterAll(async () => {
-  for (const socket of sockets) socket.destroy();
-  await new Promise((resolve) => server.close(resolve));
-});
+// the emails and opens again for the retry job.
+const gate = useGate(1027);
 
 medusaIntegrationTestRunner({
   testSuite: ({ api: runnerApi, getContainer }) => {

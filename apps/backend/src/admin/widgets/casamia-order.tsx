@@ -1,12 +1,15 @@
 // The "Casamia order" panel (feature 003 D17, D25, option A "in the main column", Adel, 22 Dec
 // 2026), under Medusa's order summary: what Medusa's own page does not show. Every part of the
-// address, the mobile, the checkout's language, each custom size with the rule that priced it, and
-// what to collect on delivery.
+// address, the mobile, the checkout's language, each custom size with the rule that priced it,
+// the payment and the delivery. "Mark delivered" sits at its top, and a request to cancel that
+// waits shows as a strip above the rows with Decline and "Accept and cancel" (T063, T071, option
+// A "all in the one panel"). Each button asks to confirm first, in Medusa's own window.
 import { defineWidgetConfig } from "@medusajs/admin-sdk";
 import type { DetailWidgetProps, HttpTypes } from "@medusajs/framework/types";
-import { Badge, Container, Heading, Text } from "@medusajs/ui";
+import { Badge, Button, Container, Heading, Text, toast, usePrompt } from "@medusajs/ui";
+import { useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useEffect, useState } from "react";
-import { call } from "../lib/request";
+import { call, send } from "../lib/request";
 import { sizeText } from "../../lib/size-text";
 
 export interface CasamiaOrder {
@@ -30,11 +33,28 @@ export interface CasamiaOrder {
     heightCm: number | null;
     rule: string;
   }[];
+  status: "placed" | "delivered" | "cancelled";
+  /** When it was delivered or cancelled. */
+  statusAt: string | null;
+  paid: boolean;
+  total: number;
   toCollect: number;
+  /** The request to cancel that waits for the team's answer. */
+  cancelRequest: { id: string; reason: string | null; at: string } | null;
 }
 
 const LANGUAGES = { en: "English", ar: "Arabic" } as const;
 const egp = (amount: number) => `EGP ${amount.toLocaleString("en-US")}`;
+// "2 Feb 2027", in Egypt. "Africa/Cairo" is only the time zone's identifier.
+const DAY = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  timeZone: "Africa/Cairo",
+});
+const day = (iso: string) => DAY.format(new Date(iso));
+/** Where Medusa's own order page keeps the order it shows (its query keys). */
+const MEDUSA_KEYS = [["orders"]];
 
 const Row = ({ label, children }: { label: string; children: ReactNode }) => (
   <div className="grid grid-cols-[160px_1fr] gap-x-4 px-6 py-3">
@@ -47,9 +67,27 @@ const Row = ({ label, children }: { label: string; children: ReactNode }) => (
   </div>
 );
 
+function payment(order: CasamiaOrder): string {
+  if (order.status === "cancelled") return "Cancelled: nothing to collect";
+  return order.paid
+    ? `Cash on delivery: ${egp(order.total)}, paid`
+    : `Cash on delivery: ${egp(order.toCollect)} to collect`;
+}
+
+function delivery(order: CasamiaOrder): string {
+  if (order.status === "delivered") return `Delivered on ${day(order.statusAt as string)}`;
+  if (order.status === "cancelled") {
+    return `Not delivered: cancelled on ${day(order.statusAt as string)}`;
+  }
+  return "Not delivered yet";
+}
+
 const CasamiaOrderWidget = ({ data }: DetailWidgetProps<HttpTypes.AdminOrder>) => {
   const [order, setOrder] = useState<CasamiaOrder | null>(null);
   const [failed, setFailed] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const confirm = usePrompt();
+  const queryClient = useQueryClient();
 
   useEffect(() => {
     void call<CasamiaOrder>(`/admin/orders/${data.id}/casamia`).then(setOrder, () => {
@@ -69,6 +107,25 @@ const CasamiaOrderWidget = ({ data }: DetailWidgetProps<HttpTypes.AdminOrder>) =
     );
   }
 
+  /** Asks first; then does it, shows the answer and refreshes Medusa's own order page. */
+  const act = async (
+    question: { title: string; description: string; confirmText: string },
+    path: string,
+  ) => {
+    if (!(await confirm({ ...question, cancelText: "Cancel" }))) return;
+    setBusy(true);
+    try {
+      setOrder(await call<CasamiaOrder>(path, send({})));
+      for (const queryKey of MEDUSA_KEYS) void queryClient.invalidateQueries({ queryKey });
+    } catch (error) {
+      toast.error((error as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const number = String(data.display_id);
+  const request = order.cancelRequest;
+
   const a = order.address;
   const street = [
     a.street,
@@ -78,10 +135,88 @@ const CasamiaOrderWidget = ({ data }: DetailWidgetProps<HttpTypes.AdminOrder>) =
   ].join(", ");
   return (
     <Container className="divide-y p-0">
-      <div className="flex items-center justify-between px-6 py-4">
+      <div className="flex items-center justify-between gap-3 px-6 py-4">
         <Heading level="h2">Casamia order</Heading>
-        <Badge size="2xsmall">{`Language: ${LANGUAGES[order.locale]}`}</Badge>
+        <div className="flex items-center gap-2">
+          <Badge size="2xsmall">{`Language: ${LANGUAGES[order.locale]}`}</Badge>
+          {order.status === "placed" && request === null && (
+            <Button
+              size="small"
+              variant="primary"
+              disabled={busy}
+              onClick={() =>
+                void act(
+                  {
+                    title: `Mark order ${number} delivered?`,
+                    description:
+                      "This records the delivery of every piece and emails the customer, with an invitation to review.",
+                    confirmText: "Mark delivered",
+                  },
+                  `/admin/orders/${data.id}/mark-delivered`,
+                )
+              }
+            >
+              Mark delivered
+            </Button>
+          )}
+        </div>
       </div>
+      {request !== null && (
+        <div className="bg-ui-tag-orange-bg grid gap-1.5 px-6 py-4">
+          <Text size="small" weight="plus">
+            {`Cancellation requested on ${day(request.at)}`}
+          </Text>
+          <Text size="small" className="text-ui-fg-subtle">
+            {request.reason === null ? (
+              "No reason given"
+            ) : (
+              <>
+                {"Reason: “"}
+                <bdi>{request.reason}</bdi>
+                {"”"}
+              </>
+            )}
+          </Text>
+          <div className="mt-1 flex gap-2">
+            <Button
+              size="small"
+              variant="secondary"
+              disabled={busy}
+              onClick={() =>
+                void act(
+                  {
+                    title: "Decline the request?",
+                    description:
+                      "The order goes on, and the customer is emailed. They may ask again.",
+                    confirmText: "Decline",
+                  },
+                  `/admin/cancel-requests/${request.id}/decline`,
+                )
+              }
+            >
+              Decline
+            </Button>
+            <Button
+              size="small"
+              variant="danger"
+              disabled={busy}
+              onClick={() =>
+                void act(
+                  {
+                    title: `Accept and cancel order ${number}?`,
+                    description:
+                      "The order is cancelled, its stock comes back, and the customer is emailed.",
+                    confirmText: "Accept and cancel",
+                  },
+                  `/admin/cancel-requests/${request.id}/accept`,
+                )
+              }
+            >
+              Accept and cancel
+            </Button>
+          </div>
+        </div>
+      )}
       <Row label="Delivery address">
         {order.name}
         <br />
@@ -107,7 +242,8 @@ const CasamiaOrderWidget = ({ data }: DetailWidgetProps<HttpTypes.AdminOrder>) =
               </div>
             ))}
       </Row>
-      <Row label="Payment">{`Cash on delivery: ${egp(order.toCollect)} to collect`}</Row>
+      <Row label="Payment">{payment(order)}</Row>
+      <Row label="Delivery">{delivery(order)}</Row>
     </Container>
   );
 };

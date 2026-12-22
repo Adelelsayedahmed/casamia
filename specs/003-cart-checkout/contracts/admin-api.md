@@ -24,7 +24,7 @@ the admin.
 
 | Panel | Where | Routes |
 |---|---|---|
-| Casamia order (phases 2, 3, 4) | Order page | `GET /admin/orders/:id/casamia` → the address parts (D17), the mobile as people read it ("+20 10 1234 5678"), language, custom size lines (measurements and rule), coupon and discount, the free-delivery offer and the fee it waived, "to collect on delivery", the waiting cancellation request; `POST /admin/orders/:id/mark-delivered` (R16); `POST /admin/cancel-requests/:id/accept` (cancels the order with Medusa's cancel) and `…/decline` (D20) |
+| Casamia order (phases 2, 3, 4) | Order page | `GET /admin/orders/:id/casamia` → the address parts (D17), the mobile as people read it ("+20 10 1234 5678"), language, custom size lines (measurements and rule), coupon and discount, the free-delivery offer and the fee it waived, the order's status and when it changed, whether it is paid, its total, "to collect on delivery", the waiting cancellation request; `POST /admin/orders/:id/mark-delivered` (R16); `POST /admin/cancel-requests/:id/accept` (cancels the order with Medusa's cancel) and `…/decline` (D20) |
 | Casamia settings (phase 2) | Store page | `GET`, `POST /admin/casamia-settings` `{ ordersEmail }` (D24) |
 
 ## Checks
@@ -37,6 +37,7 @@ the admin.
 - Free-delivery offers: a name (for the team, 1–60 characters); every condition optional;
   `minOrder` whole pounds; governorates among the 27 codes; `startsOn` on or before `endsOn`;
   categories and collections that exist; a code unique among codes and offers.
-- Mark delivered: only for a placed order that is not cancelled. It delivers every line at once
-  (partial deliveries come with feature 005).
+- Mark delivered: only for a placed order that is not cancelled, and not while a cancellation
+  request waits (answer it first). It delivers every line at once (partial deliveries come with
+  feature 005).
 - Accept or decline: only a waiting request.
