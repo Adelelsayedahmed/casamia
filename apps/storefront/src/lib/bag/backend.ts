@@ -19,7 +19,7 @@ export interface NewLine {
   custom_size?: { length_cm: number; width_cm: number; height_cm?: number };
 }
 
-interface Reply {
+export interface Reply {
   status: number;
   answer: unknown;
 }
@@ -29,12 +29,16 @@ export const TRY_AGAIN = { refused: "try_again", status: 503 } as const;
 const refusalSchema = z.object({ code: z.string() });
 const cartSchema = z.object({ cart: z.object({ id: z.string() }) });
 
-/** One call to the backend; null when it is down or slower than 2.5 s. */
-async function send(
+/**
+ * One call to the backend; null when it is down or slower than 2.5 s. `headers` adds to the shop's
+ * key and the language.
+ */
+export async function send(
   path: string,
-  method: "POST" | "DELETE",
+  method: "GET" | "POST" | "DELETE",
   locale: Locale,
   body?: unknown,
+  headers: Record<string, string> = {},
 ): Promise<Reply | null> {
   const env = readEnv(process.env);
   try {
@@ -45,6 +49,7 @@ async function send(
           "content-type": "application/json",
           "x-publishable-api-key": env.medusaPublishableKey,
           "x-medusa-locale": medusaLocales[locale],
+          ...headers,
         },
         ...(body === undefined ? {} : { body: JSON.stringify(body) }),
         signal,
@@ -62,13 +67,13 @@ async function send(
  * A refusal's code: the bag routes' own, or for Medusa's routes, which answer `{ type, message }`,
  * "not_found" or "not_allowed".
  */
-const codeOf = ({ status, answer }: Reply) =>
+export const codeOf = ({ status, answer }: Reply) =>
   refusalSchema.safeParse(answer).data?.code ?? (status === 404 ? "not_found" : "not_allowed");
 
 /** A bag's address at the backend: the id comes from a cookie, which the shopper can change. */
-const cartPath = (id: string) => `/store/carts/${encodeURIComponent(id)}`;
+export const cartPath = (id: string) => `/store/carts/${encodeURIComponent(id)}`;
 
-function bagOf(reply: Reply | null): BagResult {
+export function bagOf(reply: Reply | null): BagResult {
   if (reply === null || reply.status >= 500) return TRY_AGAIN;
   if (reply.status >= 400) return { refused: codeOf(reply), status: reply.status };
   const bag = parseBag(reply.answer);

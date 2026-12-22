@@ -1,0 +1,15 @@
+{
+  "newOrder": {
+    "subject": "New order {number}: {total}",
+    "title": "New order {number}",
+    "customer": "Customer",
+    "mobile": "Mobile",
+    "governorate": "Governorate",
+    "total": "Total",
+    "totalValue": "{total}, cash on delivery",
+    "language": "Language",
+    "en": "English",
+    "ar": "Arabic",
+    "open": "Open in the back office"
+  }
+}

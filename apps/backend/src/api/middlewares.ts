@@ -2,8 +2,10 @@
 // shop closes or checks (contracts/store-api.md, contracts/admin-api.md, data-model.md D2, D7, D8,
 // D9, D11 to D15; feature 003 contracts/store-api.md).
 import { allowFields, defineMiddlewares, validateAndTransformBody } from "@medusajs/framework/http";
+import { SetCasamiaSettings } from "./admin/casamia-settings/validators";
 import { SetCategoryImage } from "./admin/category-images/validators";
 import { SetCustomSizeRule } from "./admin/custom-size-rules/validators";
+import { SetDeliveryFees } from "./admin/delivery-fees/validators";
 import { SetLook, SetLookOrder } from "./admin/looks/validators";
 import { SetPercentOff } from "./admin/price-lists/[id]/percent-off/validators";
 import { PickCustomSizeRule } from "./admin/products/[id]/custom-size-rule/validators";
@@ -121,6 +123,18 @@ export default defineMiddlewares({
       matcher: "/admin/reviews/:id",
       methods: ["POST"],
       middlewares: [validateAndTransformBody(ChangeReview)],
+    },
+    {
+      // The team's address for new orders (feature 003 D24).
+      matcher: "/admin/casamia-settings",
+      methods: ["POST"],
+      middlewares: [validateAndTransformBody(SetCasamiaSettings)],
+    },
+    {
+      // The governorates' delivery fees (feature 003 D18): whole pounds, 0 to 100,000, or none.
+      matcher: "/admin/delivery-fees",
+      methods: ["POST"],
+      middlewares: [validateAndTransformBody(SetDeliveryFees)],
     },
     {
       matcher: "/admin/price-lists/:id/percent-off",

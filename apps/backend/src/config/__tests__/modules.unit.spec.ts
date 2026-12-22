@@ -18,8 +18,12 @@ const PRODUCT_DETAIL = "./src/modules/product-detail";
 const CUSTOM_SIZE = "./src/modules/custom-size";
 const LOOK = "./src/modules/look";
 const REVIEW = "./src/modules/review";
+/** Medusa's notification module, with its providers (feature 003, research R9). */
+const NOTIFICATION = "@medusajs/medusa/notification";
 /** The custom modules, registered after Medusa's own. */
 const CUSTOM = [CATEGORY_MEDIA, PRODUCT_DETAIL, CUSTOM_SIZE, LOOK, REVIEW];
+/** The modules every configuration has: the notification module, then the custom ones. */
+const ALWAYS = [NOTIFICATION, ...CUSTOM];
 
 // Cloudflare R2 through Medusa's S3 file provider (D2, contracts/environment.md).
 const s3: Env = {
@@ -94,7 +98,7 @@ describe("buildMedusaConfig", () => {
         "@medusajs/medusa/event-bus-redis",
         "@medusajs/medusa/workflow-engine-redis",
         "@medusajs/medusa/locking",
-        ...CUSTOM,
+        ...ALWAYS,
       ]);
     });
 
@@ -118,8 +122,8 @@ describe("buildMedusaConfig", () => {
   });
 
   it("registers none of them without REDIS_URL, so Medusa uses its in-memory modules", () => {
-    expect(resolves(required)).toEqual(CUSTOM);
-    expect(resolves({ ...required, REDIS_URL: "" })).toEqual(CUSTOM);
+    expect(resolves(required)).toEqual(ALWAYS);
+    expect(resolves({ ...required, REDIS_URL: "" })).toEqual(ALWAYS);
     expect(buildMedusaConfig(required).projectConfig.redisUrl).toBeUndefined();
   });
 
@@ -221,5 +225,73 @@ describe("buildMedusaConfig", () => {
     const url = "https://api.example.test";
     expect(buildMedusaConfig({ ...required, MEDUSA_BACKEND_URL: url }).admin.backendUrl).toBe(url);
     expect(buildMedusaConfig(required).admin.backendUrl).toBe("/");
+  });
+
+  // Feature 003, research R9, contracts/environment.md.
+  describe("emails", () => {
+    const smtp: Env = {
+      SMTP_HOST: "smtp.resend.com",
+      SMTP_PORT: "587",
+      SMTP_USER: "resend",
+      SMTP_PASS: "re_key",
+      EMAIL_FROM: "Casamia <orders@casamia.example>",
+    };
+    const providersOf = (env: Env) =>
+      (
+        buildMedusaConfig(env).modules.find((m) => m.resolve === NOTIFICATION)?.options as {
+          providers: unknown[];
+        }
+      ).providers;
+    const local = (channels: string[]) => ({
+      resolve: "@medusajs/medusa/notification-local",
+      id: "local",
+      options: { channels },
+    });
+
+    it("sends through SMTP from EMAIL_FROM when SMTP_HOST is set; the feed stays local", () => {
+      expect(providersOf({ ...required, ...smtp })).toEqual([
+        local(["feed"]),
+        {
+          resolve: "./src/modules/smtp-email",
+          id: "smtp",
+          options: {
+            channels: ["email"],
+            host: "smtp.resend.com",
+            port: 587,
+            user: "resend",
+            pass: "re_key",
+            from: "Casamia <orders@casamia.example>",
+          },
+        },
+      ]);
+    });
+
+    it("uses port 587 when SMTP_PORT is blank, and no sign-in without SMTP_USER (Mailpit)", () => {
+      const mailpit = { SMTP_HOST: "localhost", SMTP_PORT: " ", EMAIL_FROM: "Casamia <o@c.test>" };
+      expect(providersOf({ ...required, ...mailpit })[1]).toEqual({
+        resolve: "./src/modules/smtp-email",
+        id: "smtp",
+        options: { channels: ["email"], host: "localhost", port: 587, from: "Casamia <o@c.test>" },
+      });
+      expect(providersOf({ ...required, ...smtp, SMTP_PASS: undefined })[1]).toMatchObject({
+        options: { user: "resend", pass: "" },
+      });
+    });
+
+    it("writes emails to the log with Medusa's local provider without SMTP_HOST", () => {
+      expect(providersOf(required)).toEqual([local(["feed", "email"])]);
+      expect(providersOf({ ...required, ...smtp, SMTP_HOST: " " })).toEqual([
+        local(["feed", "email"]),
+      ]);
+    });
+
+    it("stops when SMTP_HOST has no EMAIL_FROM, or SMTP_PORT is not a port", () => {
+      expect(() => buildMedusaConfig({ ...required, ...smtp, EMAIL_FROM: "" })).toThrow(
+        "SMTP_HOST needs EMAIL_FROM",
+      );
+      expect(() => buildMedusaConfig({ ...required, ...smtp, SMTP_PORT: "smtp" })).toThrow(
+        'SMTP_PORT must be a port number (got "smtp")',
+      );
+    });
   });
 });

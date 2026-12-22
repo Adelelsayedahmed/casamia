@@ -21,7 +21,7 @@ import {
   withoutFilters,
   writeQuery,
 } from "@/lib/catalog/listing";
-import { western } from "@/lib/digits";
+import { western } from "@casamia/phone";
 import { formatPrice } from "@/lib/format/price";
 import { box } from "./fields";
 import { SortChoices, SortSelect } from "./Sort";

@@ -16,6 +16,7 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc tsconfig.base.json v
 COPY scripts/check-node-version.mjs scripts/
 COPY apps/storefront/package.json apps/storefront/
 COPY packages/design-tokens/package.json packages/design-tokens/
+COPY packages/phone/package.json packages/phone/
 COPY packages/eslint-config/package.json packages/eslint-config/
 COPY packages/tsconfig/package.json packages/tsconfig/
 # The root's packages too: `next build` type-checks the test configs, which use the root's
@@ -24,6 +25,7 @@ RUN --mount=type=cache,id=casamia-pnpm,target=/pnpm-store \
     pnpm install --frozen-lockfile --filter casamia --filter @casamia/storefront...
 
 COPY packages/design-tokens packages/design-tokens
+COPY packages/phone packages/phone
 COPY packages/eslint-config packages/eslint-config
 COPY packages/tsconfig packages/tsconfig
 COPY apps/storefront apps/storefront

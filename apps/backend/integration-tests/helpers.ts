@@ -360,3 +360,179 @@ export async function setStock(
     await api.post(path, { location_id: locationId, stocked_quantity: stock }, shop.admin);
   }
 }
+
+/** A delivery fee for each governorate code ("eg-alx"); null removes it (feature 003, D18). */
+export async function setFees(
+  api: HttpClient,
+  shop: Shop,
+  fees: Record<string, number | null>,
+): Promise<void> {
+  await api.post(
+    "/admin/delivery-fees",
+    { fees: Object.entries(fees).map(([code, fee]) => ({ code, fee })) },
+    shop.admin,
+  );
+}
+
+/** The checkout's address as the storefront saves it on the bag (data-model.md D17). */
+export interface AddressBody {
+  first_name: string;
+  last_name: string;
+  phone: string;
+  country_code: string;
+  province: string;
+  city: string;
+  address_1: string;
+  metadata: { building: string; floor: string; apartment: string; landmark: string };
+}
+
+/** Mona's details, sent to Alexandria (quickstart Phase 2). */
+export const MONA: { email: string; shipping_address: AddressBody } = {
+  email: "mona@example.com",
+  shipping_address: {
+    first_name: "Mona Hassan",
+    last_name: "",
+    phone: "+201012345678",
+    country_code: "eg",
+    province: "eg-alx",
+    city: "Smouha",
+    address_1: "Fawzy Moaz Street",
+    metadata: { building: "12", floor: "4", apartment: "8", landmark: "Opposite Smouha Club" },
+  },
+};
+
+/** The checkout's contact and address saved on the bag, Mona's unless changed. */
+export async function fillDetails(
+  api: HttpClient,
+  shop: Shop,
+  cartId: string,
+  changes: { email?: string; shipping_address?: Partial<AddressBody> } = {},
+): Promise<void> {
+  await api.post(
+    `/store/carts/${cartId}`,
+    {
+      email: changes.email ?? MONA.email,
+      shipping_address: { ...MONA.shipping_address, ...changes.shipping_address },
+    },
+    shop.store(),
+  );
+}
+
+/** The bag as the storefront reads it (contracts/store-api.md `BagView`), the fields checkout uses. */
+export interface BagViewAnswer {
+  id: string;
+  lines: { id: string; unitPrice: number; quantity: number; unavailable: string | null }[];
+  count: number;
+  pieces: number;
+  delivery: { governorate: string; fee: number; waivedBy: string | null } | null;
+  total: number;
+  vat: number;
+  canPlace: boolean;
+  email: string | null;
+  address: {
+    governorate: string;
+    city: string;
+    street: string;
+    building: string;
+    floor: string | null;
+    apartment: string | null;
+    landmark: string | null;
+  } | null;
+}
+
+/** Add a piece to the bag through `bag-lines` (feature 003). */
+export async function addLine(
+  api: HttpClient,
+  shop: Shop,
+  cartId: string,
+  variantId: string,
+  body: Record<string, unknown> = {},
+): Promise<BagViewAnswer> {
+  const { data } = await api.post<BagViewAnswer>(
+    `/store/carts/${cartId}/bag-lines`,
+    { variant_id: variantId, ...body },
+    shop.store(),
+  );
+  return data;
+}
+
+/** The bag check, as the bag and checkout pages run it. */
+export async function checkBag(
+  api: HttpClient,
+  shop: Shop,
+  cartId: string,
+  locale?: string,
+): Promise<BagViewAnswer> {
+  const { data } = await api.post<BagViewAnswer>(
+    `/store/carts/${cartId}/check`,
+    {},
+    shop.store(locale),
+  );
+  return data;
+}
+
+/** The answer of `place` (contracts/store-api.md). */
+export interface PlacedAnswer {
+  orderId: string;
+  number: number;
+  pageKey: string;
+}
+
+/**
+ * Place the bag as an order, with the total the shopper saw. Each call comes from its own made-up
+ * address unless `headers` say otherwise, so the limit of 10 orders an address an hour (research
+ * R7) counts only the orders a test means it to.
+ */
+export function placeBag(
+  api: HttpClient,
+  shop: Shop,
+  cartId: string,
+  expected_total: number,
+  locale = "en",
+  headers: Record<string, string> = {
+    "x-forwarded-for": `198.51.${String(Math.floor(Math.random() * 250))}.${String(Math.floor(Math.random() * 250) + 1)}`,
+  },
+) {
+  const config = shop.store();
+  return api.post<PlacedAnswer>(
+    `/store/carts/${cartId}/place`,
+    { expected_total, locale },
+    { headers: { ...config.headers, ...headers } },
+  );
+}
+
+/** What a refusal answers: our routes' code, Medusa's message, and what some refusals add. */
+export interface Refused {
+  code: string;
+  message: string;
+  fields?: string[];
+  bag?: BagViewAnswer;
+}
+
+/** A refused request's status and body (`{ code, message, … }`). */
+export async function refusedWith(
+  request: Promise<HttpResponse<unknown>>,
+): Promise<{ status: number; data: Refused }> {
+  try {
+    await request;
+  } catch (error) {
+    return (error as { response: HttpResponse<Refused> }).response;
+  }
+  throw new Error("Expected the request to be refused");
+}
+
+/**
+ * A bag with the EGP 68,000 sofa and Mona's details to Alexandria (fee 1,500): what most checkout
+ * tests start from. The fees are set first.
+ */
+export async function readyBag(
+  api: HttpClient,
+  shop: Shop,
+  variantId: string,
+  changes: Parameters<typeof fillDetails>[3] = {},
+): Promise<{ cartId: string; bag: BagViewAnswer }> {
+  const cartId = await openBag(api, shop);
+  await addLine(api, shop, cartId, variantId);
+  await fillDetails(api, shop, cartId, changes);
+  return { cartId, bag: await checkBag(api, shop, cartId) };
+}

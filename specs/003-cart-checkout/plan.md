@@ -49,9 +49,10 @@ recommended option in each (https://claude.ai/artifact/KBY4hwuKtUs5ihDfhHb7bp).
   - Backend: Medusa 2.23.2 (cart, order, payment, fulfillment, promotion, customer, auth,
     notification modules), `@medusajs/ui` 4.3.2.
 - **New, pinned exactly when added**:
-  - Backend: `nodemailer` 10.6.8 (SMTP), `@react-email/components` 1.0.12 and
-    `@react-email/render` 2.3.2 (templates), `libphonenumber-js` 1.13.18 (through
-    `packages/phone`).
+  - Backend: `nodemailer` 10.6.8 (SMTP), `@react-email/render` 2.3.2 with `react` and
+    `react-dom` 19.3.1 (templates), `intl-messageformat` 12.2.1 (the emails' texts),
+    `libphonenumber-js` 1.13.18 (through `packages/phone`). `@react-email/components` was
+    planned and dropped in phase 2 (research R9).
   - A new workspace package `packages/phone` (`@casamia/phone`): the booking drawer's mobile
     checks, moved from the storefront (research R6).
 - **Tooling**: Mailpit (`axllent/mailpit`, pinned by digest) in `docker-compose.dev.yml`, CI's

@@ -51,8 +51,9 @@ A price in the body is ignored.
 
 ### `POST /store/carts/:id/check`
 
-No body. It refreshes prices, prices custom sizes again and marks unavailable lines (R4). Answer:
-`BagView`.
+No body. It refreshes prices, prices custom sizes again and marks unavailable lines (R4). With a
+governorate saved, it sets that governorate's delivery fee, or removes it when there is none
+(R5). It runs under the bag's lock. Answer: `BagView`.
 
 ```ts
 type BagView = {
@@ -111,12 +112,12 @@ The 27 governorates, in the order of 001's list:
 ### `POST /store/carts/:id/place`
 
 Body: `{ expected_total, locale: "en" | "ar" }`. It works as research R7. Answer:
-`{ orderId, number, pageKey }`.
+`{ orderId, number, pageKey }`. The limit counts the first address in `X-Forwarded-For`.
 
 Errors:
 - `changed`, with the new `BagView` (409): a price, the coupon, the fee or a line changed
   (FR-014);
-- `unavailable` (409);
+- `unavailable`, with the `BagView` (409);
 - `details`: a missing or wrong field, with `fields: string[]`;
 - `no_delivery`: no fee for that governorate;
 - `too_many`: the limit per address was reached.
@@ -139,6 +140,8 @@ type OrderView = {
     options: { name: string; value: string }[]
     customSize: { lengthCm: number; widthCm: number; heightCm: number | null } | null
     quantity: number; unitPrice: number; lineTotal: number
+    leadTimeWeeks: number | null                         // made to order: the weeks, for "what
+                                                         // happens next"; null when it was ready
     review: "can_write" | "written" | null              // only on a delivered order
   }[]
   contact: { name: string; mobile: string; email: string }

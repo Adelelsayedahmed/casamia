@@ -123,6 +123,56 @@ function fileModules(env: Env): ModuleEntry[] {
 }
 
 /**
+ * Emails (feature 003, research R9): with SMTP_HOST, sent through SMTP (Resend in production,
+ * Mailpit in development and tests) from EMAIL_FROM; without it, Medusa's local provider writes
+ * them to the log, so a developer needs nothing. The local provider also keeps the admin's feed.
+ */
+function notificationModule(env: Env): ModuleEntry {
+  const local = (channels: string[]) => ({
+    resolve: "@medusajs/medusa/notification-local",
+    id: "local",
+    options: { channels },
+  });
+  const host = read(env, "SMTP_HOST");
+  if (host === undefined) {
+    return {
+      resolve: "@medusajs/medusa/notification",
+      options: { providers: [local(["feed", "email"])] },
+    };
+  }
+  const from = read(env, "EMAIL_FROM");
+  if (from === undefined) {
+    throw new Error(
+      "SMTP_HOST needs EMAIL_FROM, the emails' sender. See apps/backend/.env.example.",
+    );
+  }
+  const port = read(env, "SMTP_PORT") ?? "587";
+  if (!/^\d{1,5}$/.test(port)) {
+    throw new Error(`SMTP_PORT must be a port number (got "${port}")`);
+  }
+  const user = read(env, "SMTP_USER");
+  return {
+    resolve: "@medusajs/medusa/notification",
+    options: {
+      providers: [
+        local(["feed"]),
+        {
+          resolve: "./src/modules/smtp-email",
+          id: "smtp",
+          options: {
+            channels: ["email"],
+            host,
+            port: Number(port),
+            ...(user === undefined ? {} : { user, pass: read(env, "SMTP_PASS") ?? "" }),
+            from,
+          },
+        },
+      ],
+    },
+  };
+}
+
+/**
  * Whether the database URL turns SSL off (`ssl_mode=disable` or `false`, or libpq's
  * `sslmode=disable`). Medusa 2.23.2 reads it for its own connection but not for the migration
  * lock and the modules' connections, which then try SSL with any host other than localhost; the
@@ -175,6 +225,7 @@ export function buildMedusaConfig(env: Env) {
     modules: [
       ...redisModules(redisUrl),
       ...fileModules(env),
+      notificationModule(env),
       // Category photos (data-model.md D2), also fabric photos (feature 002 D9).
       { resolve: "./src/modules/category-media" },
       // A product's lead time, delivery class and care notes (feature 002 D7).

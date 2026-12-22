@@ -144,6 +144,8 @@ Fill in `deploy/.env` (every setting is described there). For staging:
 - `S3_*`: the S3 endpoint, `store-media`, region `auto`, the key pair, and `S3_FILE_URL` = the
   same photo address as `PHOTO_URL`.
 - `BACKUP_S3_*`: the same endpoint and key pair, bucket `store-backups`.
+- `SMTP_*`, `EMAIL_FROM`: Resend's SMTP and the sender (feature 003). Empty until the Resend key
+  is there: the emails go to the backend's log.
 - `SITE_INDEXABLE=false`: staging stays out of search engines (FR-054).
 - `IMAGE_TAG`: empty (`main`), or a `sha-<short id>` to pin one change.
 

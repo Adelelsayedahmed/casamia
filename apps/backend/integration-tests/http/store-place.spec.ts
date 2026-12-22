@@ -1,0 +1,453 @@
+import { createHash } from "node:crypto";
+import { beforeEach, describe, expect, it, jest } from "@jest/globals";
+import {
+  ContainerRegistrationKeys,
+  getVariantAvailability,
+  Modules,
+} from "@medusajs/framework/utils";
+import { medusaIntegrationTestRunner } from "@medusajs/test-utils";
+import {
+  addLine,
+  addSized,
+  addStocked,
+  checkBag,
+  fillDetails,
+  type HttpClient,
+  MONA,
+  openBag,
+  openShop,
+  placeBag,
+  type PlacedAnswer,
+  productBody,
+  readyBag,
+  refusedWith,
+  ruleIds,
+  setFees,
+  type Shop,
+} from "../helpers";
+
+// T037: POST /store/carts/:id/place (contracts/store-api.md "Checkout", research R7, R8,
+// contracts/pricing.md examples 1 and 2): exactly one real order, checked again when it is placed.
+jest.setTimeout(300_000);
+
+interface OrderRecord {
+  id: string;
+  display_id: number;
+  email: string;
+  total: number;
+  tax_total: number;
+  shipping_total: number;
+  metadata: Record<string, unknown> | null;
+  shipping_address: {
+    first_name: string;
+    last_name: string | null;
+    phone: string;
+    country_code: string;
+    province: string;
+    city: string;
+    address_1: string;
+    metadata: Record<string, unknown> | null;
+  };
+  items: {
+    variant_id: string;
+    unit_price: number;
+    quantity: number;
+    metadata: Record<string, unknown> | null;
+  }[];
+  shipping_methods: { amount: number }[];
+  payment_collections: { status: string; payments: { captured_at: string | null }[] }[];
+}
+
+const ORDER_FIELDS = [
+  "id",
+  "display_id",
+  "email",
+  "total",
+  "tax_total",
+  "shipping_total",
+  "metadata",
+  "shipping_address.*",
+  "items.variant_id",
+  "items.unit_price",
+  "items.quantity",
+  "items.metadata",
+  "shipping_methods.amount",
+  "payment_collections.status",
+  "payment_collections.payments.captured_at",
+];
+
+/** The exact VAT of a total, as Medusa's tax lines keep it (contracts/pricing.md amount 8). */
+const exactVat = (total: number) => (total * 14) / 114;
+
+medusaIntegrationTestRunner({
+  testSuite: ({ api: runnerApi, getContainer }) => {
+    const api = runnerApi as HttpClient;
+    let shop: Shop;
+    let sofa: { productId: string; variantId: string };
+
+    // Medusa answers an order's amounts as its big numbers; read as JSON, as the routes answer
+    // them, they are plain numbers.
+    const order = async (id: string): Promise<OrderRecord> => {
+      const { data } = await getContainer()
+        .resolve(ContainerRegistrationKeys.QUERY)
+        .graph({ entity: "order", fields: ORDER_FIELDS, filters: { id } });
+      const records = JSON.parse(JSON.stringify(data)) as unknown[];
+      return (records as OrderRecord[])[0] as OrderRecord;
+    };
+    const orderCount = async () =>
+      (await getContainer().resolve(Modules.ORDER).listOrders({}, { take: null })).length;
+    const placed = async (cartId: string, total: number, locale = "en"): Promise<PlacedAnswer> =>
+      (await placeBag(api, shop, cartId, total, locale)).data;
+
+    beforeEach(async () => {
+      shop = await openShop(getContainer(), api);
+      // Made to order: tracked with no stock, orderable without it (002's default).
+      sofa = await addStocked(api, shop, "Nile sofa", { stock: 0, backorder: true });
+      await setFees(api, shop, { "eg-alx": 1_500, "eg-gz": 0 });
+    });
+
+    describe("an order placed", () => {
+      it("is pricing example 1: the sofa to Alexandria, 69,500 with its exact VAT", async () => {
+        const { cartId, bag } = await readyBag(api, shop, sofa.variantId);
+        expect(bag.total).toBe(69_500);
+        const answer = await placed(cartId, 69_500, "ar");
+
+        const record = await order(answer.orderId);
+        expect(answer.number).toBe(record.display_id);
+        expect(record.total).toBe(69_500);
+        expect(record.shipping_total).toBe(1_500);
+        expect(record.tax_total).toBeCloseTo(exactVat(69_500), 2);
+        expect(record.email).toBe("mona@example.com");
+        expect(record.items).toMatchObject([
+          { variant_id: sofa.variantId, unit_price: 68_000, quantity: 1 },
+        ]);
+        // D17: every part of the address, the mobile in E.164.
+        expect(record.shipping_address).toMatchObject({
+          first_name: "Mona Hassan",
+          phone: "+201012345678",
+          country_code: "eg",
+          province: "eg-alx",
+          city: "Smouha",
+          address_1: "Fawzy Moaz Street",
+          metadata: {
+            building: "12",
+            floor: "4",
+            apartment: "8",
+            landmark: "Opposite Smouha Club",
+          },
+        });
+        // D25 and D21: the checkout's language, and only the SHA-256 of the page's key.
+        expect(record.metadata).toEqual({
+          locale: "ar",
+          page_key_hash: createHash("sha256").update(answer.pageKey).digest("hex"),
+        });
+        expect(answer.pageKey).toMatch(/^[A-Za-z0-9_-]{43}$/);
+        expect(JSON.stringify(record)).not.toContain(answer.pageKey);
+
+        // Cash on delivery: authorized, not captured.
+        // One collection with one payment (Medusa answers their ids too).
+        expect(record.payment_collections).toMatchObject([
+          { status: "authorized", payments: [{ captured_at: null }] },
+        ]);
+      });
+
+      it("is pricing example 2: the custom sofa 242 × 100 × 85 cm, 85,158", async () => {
+        const custom = await addSized(api, shop, "Siwa sofa", [
+          {
+            options: { Size: "220 cm" },
+            sides: { length: 220, width: 95, height: 80 },
+            price: 68_000,
+          },
+        ]);
+        await api.post(
+          `/admin/products/${custom.id}/custom-size-rule`,
+          { rule_id: (await ruleIds(api, shop)).Sofa },
+          shop.admin,
+        );
+        const cartId = await openBag(api, shop);
+        await addLine(api, shop, cartId, custom.variants["220 cm"] as string, {
+          custom_size: { length_cm: 242, width_cm: 100, height_cm: 85 },
+        });
+        await fillDetails(api, shop, cartId);
+        expect((await checkBag(api, shop, cartId)).total).toBe(85_158);
+
+        const record = await order((await placed(cartId, 85_158)).orderId);
+        expect(record.total).toBe(85_158);
+        expect(record.tax_total).toBeCloseTo(exactVat(85_158), 2);
+        expect(record.items[0]?.unit_price).toBe(83_658);
+        expect(record.items[0]?.metadata).toMatchObject({
+          custom_size: { length_cm: 242, width_cm: 100, height_cm: 85 },
+        });
+        expect(record.metadata?.locale).toBe("en");
+      });
+
+      it("reserves a ready piece's stock and takes a made-to-order piece without stock", async () => {
+        const ready = await addStocked(api, shop, "Aswan armchair", { stock: 2, backorder: false });
+        const cartId = await openBag(api, shop);
+        await addLine(api, shop, cartId, ready.variantId);
+        await addLine(api, shop, cartId, sofa.variantId);
+        await fillDetails(api, shop, cartId);
+        const { total } = await checkBag(api, shop, cartId);
+        await placed(cartId, total);
+
+        const available = await getVariantAvailability(
+          getContainer().resolve(ContainerRegistrationKeys.QUERY),
+          { variant_ids: [ready.variantId], sales_channel_id: shop.channelId },
+        );
+        expect(available[ready.variantId]?.availability).toBe(1);
+      });
+
+      it("takes a made-to-order piece whose stock was never set: its record at the Workshop is made with none", async () => {
+        // As a piece made in the admin without typing any stock: tracked, orderable without stock
+        // (variant-defaults.ts), and no stock record at the Workshop.
+        const { data } = await api.post<{ product: { variants: { id: string }[] } }>(
+          "/admin/products",
+          productBody(shop, {
+            title: "Siwa bench",
+            variants: [
+              {
+                title: "220 cm",
+                options: { Size: "220 cm" },
+                manage_inventory: true,
+                prices: [{ currency_code: "egp", amount: 21_000 }],
+              },
+            ],
+          }),
+          shop.admin,
+        );
+        const variantId = (data.product.variants[0] as { id: string }).id;
+        const query = getContainer().resolve(ContainerRegistrationKeys.QUERY);
+        const levels = async () => {
+          const { data: variants } = await query.graph({
+            entity: "product_variant",
+            fields: [
+              "inventory_items.inventory.location_levels.location_id",
+              "inventory_items.inventory.location_levels.stocked_quantity",
+              "inventory_items.inventory.location_levels.reserved_quantity",
+            ],
+            filters: { id: variantId },
+          });
+          const [variant] = JSON.parse(JSON.stringify(variants)) as {
+            inventory_items: { inventory: { location_levels: object[] } }[];
+          }[];
+          return variant?.inventory_items[0]?.inventory.location_levels;
+        };
+        expect(await levels()).toEqual([]);
+        const cartId = await openBag(api, shop);
+        await addLine(api, shop, cartId, variantId);
+        await addLine(api, shop, cartId, sofa.variantId);
+        await fillDetails(api, shop, cartId);
+        const { total } = await checkBag(api, shop, cartId);
+        const { orderId } = await placed(cartId, total);
+
+        expect((await order(orderId)).items.map((item) => item.variant_id).sort()).toEqual(
+          [variantId, sofa.variantId].sort(),
+        );
+        const { data: locations } = await api.get<{ stock_locations: { id: string }[] }>(
+          "/admin/stock-locations",
+          shop.admin,
+        );
+        expect(await levels()).toEqual([
+          {
+            location_id: locations.stock_locations[0]?.id,
+            stocked_quantity: 0,
+            reserved_quantity: 1,
+          },
+        ]);
+      });
+
+      it("empties the bag: the same bag is not found by the bag check any more", async () => {
+        const { cartId } = await readyBag(api, shop, sofa.variantId);
+        await placed(cartId, 69_500);
+        const answer = await refusedWith(
+          api.post(`/store/carts/${cartId}/check`, {}, shop.store()),
+        );
+        expect(answer).toMatchObject({ status: 404, data: { code: "no_bag" } });
+      });
+    });
+
+    describe("exactly one order (SC-004)", () => {
+      it("sent twice, answers the same order and its key", async () => {
+        const { cartId } = await readyBag(api, shop, sofa.variantId);
+        const first = await placed(cartId, 69_500);
+        const second = await placed(cartId, 69_500);
+        expect(second).toEqual(first);
+        expect(await orderCount()).toBe(1);
+      });
+
+      it("sent twice at once, makes one order", async () => {
+        const { cartId } = await readyBag(api, shop, sofa.variantId);
+        const answers = await Promise.all([placed(cartId, 69_500), placed(cartId, 69_500)]);
+        expect(answers[1]).toEqual(answers[0]);
+        expect(await orderCount()).toBe(1);
+      });
+    });
+
+    describe("refused, nothing placed", () => {
+      const refusedPlace = async (cartId: string, total: number) =>
+        refusedWith(placeBag(api, shop, cartId, total));
+
+      it("a total that changed: 409 changed, with the new bag", async () => {
+        const { cartId } = await readyBag(api, shop, sofa.variantId);
+        await api.post(
+          `/admin/products/${sofa.productId}/variants/${sofa.variantId}`,
+          { prices: [{ currency_code: "egp", amount: 69_000 }] },
+          shop.admin,
+        );
+        const answer = await refusedPlace(cartId, 69_500);
+        expect(answer.status).toBe(409);
+        expect(answer.data.code).toBe("changed");
+        expect(answer.data.bag).toMatchObject({ total: 70_500, vat: 8_658 });
+        expect(await orderCount()).toBe(0);
+        // Placed again with the new total, it goes through.
+        expect((await placed(cartId, 70_500)).number).toBeGreaterThan(0);
+      });
+
+      it("a fee changed after it was chosen: 409 changed; a placed order keeps its fee", async () => {
+        const first = await readyBag(api, shop, sofa.variantId);
+        const kept = await placed(first.cartId, 69_500);
+        const { cartId } = await readyBag(api, shop, sofa.variantId);
+        await setFees(api, shop, { "eg-alx": 1_800 });
+
+        const answer = await refusedPlace(cartId, 69_500);
+        expect(answer).toMatchObject({ status: 409, data: { code: "changed" } });
+        expect(answer.data.bag?.delivery?.fee).toBe(1_800);
+        expect((await order(kept.orderId)).shipping_methods).toEqual([{ amount: 1_500 }]);
+      });
+
+      it("a piece that can no longer be ordered: 409 unavailable", async () => {
+        const oneOff = await addStocked(api, shop, "Karnak sideboard", {
+          stock: 1,
+          backorder: false,
+        });
+        const { cartId } = await readyBag(api, shop, oneOff.variantId);
+        await api.post(`/admin/products/${oneOff.productId}`, { status: "draft" }, shop.admin);
+        const answer = await refusedPlace(cartId, 69_500);
+        expect(answer).toMatchObject({ status: 409, data: { code: "unavailable" } });
+        expect(await orderCount()).toBe(0);
+      });
+
+      it.each([
+        ["name", { shipping_address: { first_name: "M" } }],
+        ["mobile", { shipping_address: { phone: "12345" } }],
+        ["governorate", { shipping_address: { province: "eg-xx" } }],
+        ["city", { shipping_address: { city: "  " } }],
+        ["street", { shipping_address: { address_1: "" } }],
+        [
+          "building",
+          {
+            shipping_address: {
+              metadata: { building: "", floor: "", apartment: "", landmark: "" },
+            },
+          },
+        ],
+        [
+          "landmark",
+          {
+            shipping_address: {
+              metadata: { building: "12", floor: "", apartment: "", landmark: "x".repeat(101) },
+            },
+          },
+        ],
+      ])("a wrong or missing %s: 400 details naming it", async (field, changes) => {
+        const { cartId } = await readyBag(api, shop, sofa.variantId, changes);
+        const answer = await refusedPlace(cartId, 69_500);
+        expect(answer).toMatchObject({ status: 400, data: { code: "details", fields: [field] } });
+        expect(await orderCount()).toBe(0);
+      });
+
+      // Medusa refuses to save a wrong email on the bag, so the one way to miss it is to save none.
+      it("a bag saved without an email: 400 details naming it", async () => {
+        const cartId = await openBag(api, shop);
+        await addLine(api, shop, cartId, sofa.variantId);
+        await api.post(
+          `/store/carts/${cartId}`,
+          { shipping_address: MONA.shipping_address },
+          shop.store(),
+        );
+        const answer = await refusedPlace(cartId, 69_500);
+        expect(answer).toMatchObject({ status: 400, data: { code: "details", fields: ["email"] } });
+      });
+
+      it("a bag without details: 400 details naming every one", async () => {
+        const cartId = await openBag(api, shop);
+        await addLine(api, shop, cartId, sofa.variantId);
+        const answer = await refusedPlace(cartId, 68_000);
+        expect(answer.data).toMatchObject({
+          code: "details",
+          fields: ["name", "mobile", "email", "governorate", "city", "street", "building"],
+        });
+      });
+
+      it("a governorate without a fee: 400 no_delivery", async () => {
+        const { cartId } = await readyBag(api, shop, sofa.variantId, {
+          shipping_address: { province: "eg-lx" },
+        });
+        const answer = await refusedPlace(cartId, 68_000);
+        expect(answer).toMatchObject({ status: 400, data: { code: "no_delivery" } });
+      });
+
+      it("the 11th order from one address in an hour: 429 too_many", async () => {
+        const from = { "x-forwarded-for": "203.0.113.7" };
+        for (let n = 0; n < 10; n++) {
+          const { cartId } = await readyBag(api, shop, sofa.variantId);
+          await placeBag(api, shop, cartId, 69_500, "en", from);
+        }
+        const { cartId } = await readyBag(api, shop, sofa.variantId);
+        const answer = await refusedWith(placeBag(api, shop, cartId, 69_500, "en", from));
+        expect(answer).toMatchObject({ status: 429, data: { code: "too_many" } });
+        expect(await orderCount()).toBe(10);
+        // Another address may still order.
+        await placeBag(api, shop, cartId, 69_500, "en", { "x-forwarded-for": "203.0.113.8" });
+        expect(await orderCount()).toBe(11);
+      });
+
+      it("a shop whose channel has lost its stock location: Medusa's own 404, nothing placed", async () => {
+        const { cartId } = await readyBag(api, shop, sofa.variantId);
+        const { data } = await api.get<{ stock_locations: { id: string }[] }>(
+          "/admin/stock-locations",
+          shop.admin,
+        );
+        const workshop = data.stock_locations[0]?.id as string;
+        await api.post(
+          `/admin/stock-locations/${workshop}/sales-channels`,
+          { remove: [shop.channelId] },
+          shop.admin,
+        );
+        // Placing gives no stock record without a location: Medusa refuses the order itself.
+        const answer = await refusedWith(placeBag(api, shop, cartId, 69_500));
+        expect(answer).toMatchObject({ status: 404, data: { type: "not_found" } });
+        expect(await orderCount()).toBe(0);
+      });
+
+      it("a bag that does not exist: 404 no_bag", async () => {
+        const answer = await refusedWith(placeBag(api, shop, "cart_unknown", 69_500));
+        expect(answer).toMatchObject({ status: 404, data: { code: "no_bag" } });
+      });
+
+      it.each([
+        ["no total", { locale: "en" }],
+        ["a total with piasters", { expected_total: 69_500.5, locale: "en" }],
+        ["another language", { expected_total: 69_500, locale: "fr" }],
+      ])("a body with %s: 400 invalid", async (_, body) => {
+        const { cartId } = await readyBag(api, shop, sofa.variantId);
+        const answer = await refusedWith(
+          api.post(`/store/carts/${cartId}/place`, body, shop.store()),
+        );
+        expect(answer).toMatchObject({ status: 400, data: { code: "invalid" } });
+      });
+    });
+
+    it("ignores amounts in the body (SC-003)", async () => {
+      const { cartId } = await readyBag(api, shop, sofa.variantId);
+      const { data } = await api.post<PlacedAnswer>(
+        `/store/carts/${cartId}/place`,
+        { expected_total: 69_500, locale: "en", total: 1, unit_price: 1, fee: 0, delivery_fee: 0 },
+        shop.store(),
+      );
+      const record = await order(data.orderId);
+      expect(record.total).toBe(69_500);
+      expect(record.items[0]?.unit_price).toBe(68_000);
+    });
+  },
+});

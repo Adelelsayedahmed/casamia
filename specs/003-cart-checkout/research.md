@@ -102,7 +102,13 @@ in each phase (FR-044); nothing here settles a look.
     changes or removes the options (FR-019, SC-007).
   - Checkout writes the chosen governorate on the cart's shipping address (`province` = the zone's
     code, e.g. `eg-gz`), lists the options for the cart, and sets the single one. Medusa adds it
-    to the total and works out its VAT.
+    to the total and works out its VAT. Built in phase 2: the bag check sets it (adds, changes or
+    removes the delivery), so the bag, checkout and placing agree; it runs under the bag's lock,
+    the key Medusa's own cart changes take, as two checks at once would each add the fee.
+    Saving the "Delivery fees" page changes a price through Medusa's `setShippingOptionsPricesStep`
+    alone, which finds each option by its id: `updateShippingOptionsWorkflow` pairs the new prices
+    with the options by their place in a list the database answers in its own order, and two fees
+    changed at once swapped (found by quickstart Phase 2, step 1).
 - **The governorate list**: checkout lists all 27 governorates, so shoppers always find their own.
   Picking one without a fee shows the message and WhatsApp (US3 scenario 2, FR-011). When no
   governorate has a fee, checkout says online orders are not open yet (edge cases).
@@ -151,13 +157,27 @@ in each phase (FR-044); nothing here settles a look.
 - **Payment and stock**: the payment is "to pay on delivery" (authorized, not captured) until the
   team records the cash. Stock is reserved when the order is placed, so ready-to-ship counts go
   down, and is released by a cancel (FR-018). These are Medusa's own reservations.
+- **Found while building phase 2** (Medusa's own records, no new fields):
+  - Medusa completes a cart only when each tracked piece has a shipping profile that matches the
+    delivery option. A hook on product creation (`src/workflows/hooks/product-defaults.ts`) gives
+    every new product the default shipping profile, and a seed step gives it to the products made
+    before.
+  - Medusa reserves a tracked piece only where it has a stock record. A made-to-order piece whose
+    stock was never typed has none (every new choice is tracked and orderable without stock,
+    002's `variant-defaults.ts`). Placing first gives such a piece an empty record (none in stock)
+    at the bag's stock location, and the order then reserves it as a backorder.
+  - The client's address for the limit is the first one in `X-Forwarded-For`, which the
+    storefront's handler passes on from the proxy; without it, the request's own address.
 - **Payments before delivery**: payments at the showroom and part payments are decided with
   feature 004 (Clarifications). Nothing here records them.
 
 ## R8. The order's private page
 
 - **Decision** (D21 A):
-  - When an order is placed, the backend makes a random key: 32 bytes, base64url.
+  - When an order is placed, the backend makes its key: HMAC-SHA256 of `casamia-order-page:<order
+    id>` under the server's `COOKIE_SECRET`, base64url (43 characters). Built in phase 2: the key
+    is the same each time it is made, so placing sent again answers the same key (FR-015)
+    without keeping the raw key anywhere; changing `COOKIE_SECRET` would change every link.
   - It keeps only the key's SHA-256 in `order.metadata.page_key_hash`. The raw key goes only into
     the confirmation page's answer and the emails.
   - The page's address is `/{locale}/orders/{order id}/{key}`. A wrong id or key gives the same
@@ -180,9 +200,13 @@ in each phase (FR-044); nothing here settles a look.
     - staging and production: Resend's SMTP (`smtp.resend.com`, port 587). Resend is in the stack
       (`docs/decisions.md`, Stack).
     - local development, CI and the deploy tests: Mailpit, a mail catcher in a container.
-  - **Templates**: React Email (`@react-email/components` 1.0.12, `@react-email/render` 2.3.2),
-    in `src/emails/`, one per message. Both languages, `dir="rtl"` in Arabic, prices "EGP 68,000"
-    / "68,000 ج.م".
+  - **Templates**: React components rendered to HTML and plain text by `@react-email/render`
+    2.3.2, in `src/emails/`, one per message, with `react` and `react-dom` 19.3.1. Both languages,
+    `dir="rtl"` in Arabic, prices "EGP 68,000" / "68,000 ج.م". Built in phase 2:
+    `@react-email/components` was dropped (its maintainers deprecated it); plain elements with
+    inline styles do the same. The texts live in `src/emails/messages/{en,ar,team}.json`, in
+    ICU format, read with `intl-messageformat` 12.2.1, an ES module the CommonJS backend loads with
+    a dynamic `import()`.
   - **Sending**: subscribers in the worker send on `order.placed`, `order.canceled`,
     `delivery.created` and on our own events (`casamia.cancel_request.*`, `casamia.sign_in_link`,
     `casamia.newsletter.signed_up`).

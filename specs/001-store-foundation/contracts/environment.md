@@ -17,6 +17,7 @@ missing variable.
 | `MEDUSA_BACKEND_URL` | no | the API's address for the admin, fixed when the admin is built; unset → the admin's own address (`/`), which the image keeps, as the admin and the API share the backend's address (option B) |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | seed only | owner account; seed stops without them |
 | `S3_ENDPOINT`, `S3_BUCKET`, `S3_REGION`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_FILE_URL` | all six or none (deploy: all) | Cloudflare R2 for uploaded photos (D2): `https://<account-id>.r2.cloudflarestorage.com`, region `auto`, `S3_FILE_URL` = the bucket's public address. None → Medusa's local file storage (development); some but not all stops start-up, naming the missing ones |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM` | no; on staging and production once Resend is set up | emails (feature 003, research R9): Resend's SMTP (`smtp.resend.com`, 587, user `resend`, the API key) on staging and production; Mailpit (`localhost`, 1025, no user) in development and tests. `EMAIL_FROM` such as `Casamia <orders@…>` is required with `SMTP_HOST`. No `SMTP_HOST` → emails are written to the log |
 
 ## Storefront (`apps/storefront/.env`, `deploy/.env`)
 

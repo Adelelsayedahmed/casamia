@@ -1,0 +1,146 @@
+import { act, fireEvent, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { testLine } from "@/test/bag";
+import { messages, renderIn } from "@/test/intl";
+import type { Locale } from "@/i18n/locales";
+import { Place } from "./Place";
+
+// T047, FR-013–FR-015, SC-004: "Your order" with "Place order", which waits while the shop answers
+// and sends one request on a double press; a changed total is shown with what went wrong.
+const rows = () =>
+  [...document.querySelectorAll("dl > div")].map((row) =>
+    [...row.children].map((cell) => cell.textContent),
+  );
+const sofa = { ...testLine({ leadTimeWeeks: 6 }), key: "cali_sofa" };
+
+function draw(
+  locale: Locale,
+  more: Partial<Parameters<typeof Place>[0]> = {},
+  onPlace: () => Promise<void> = () => Promise.resolve(),
+) {
+  return renderIn(
+    locale,
+    <Place
+      lines={[sofa]}
+      pieces={68_000}
+      deliveryFee={1_500}
+      total={69_500}
+      vat={8_535}
+      problem={null}
+      canPlace
+      onPlace={onPlace}
+      {...more}
+    />,
+  );
+}
+
+describe("Place", () => {
+  it.each([
+    [
+      "en",
+      [
+        ["Pieces (1)", "EGP 68,000"],
+        ["Delivery", "EGP 1,500"],
+        ["Total", "EGP 69,500"],
+      ],
+      "Includes EGP 8,535 VAT (14%)",
+      "Made to order, ready in about 6 weeks",
+    ],
+    [
+      "ar",
+      [
+        ["القطع (1)", "68,000 ج.م"],
+        ["التوصيل", "1,500 ج.م"],
+        ["الإجمالي", "69,500 ج.م"],
+      ],
+      "شامل ضريبة القيمة المضافة 8,535 ج.م (14%)",
+      null,
+    ],
+  ] as const)(
+    "shows the order, the fee, the total and its VAT (%s)",
+    (locale, expected, vat, made) => {
+      draw(locale);
+      const m = messages[locale].checkout;
+      expect(screen.getByRole("heading", { name: m.order })).toBeTruthy();
+      expect(screen.getByRole("heading", { name: "Nile sofa" })).toBeTruthy();
+      expect(rows()).toEqual(expected);
+      expect(screen.getByText(vat)).toBeTruthy();
+      if (made !== null) expect(screen.getByText(made)).toBeTruthy();
+      expect(screen.getByRole("button", { name: m.place })).toBeTruthy();
+    },
+  );
+
+  it("shows a dash until a governorate with a fee is picked, and Free for 0", () => {
+    const { unmount } = draw("en", { deliveryFee: null });
+    expect(rows()[1]).toEqual(["Delivery", "—"]);
+    unmount();
+    draw("en", { deliveryFee: 0 });
+    expect(rows()[1]).toEqual(["Delivery", "Free"]);
+  });
+
+  it("shows each line's choice, custom size, quantity and readiness", () => {
+    draw("en", {
+      lines: [
+        {
+          ...testLine({
+            id: "cali_bed",
+            title: "Nile mattress",
+            options: [],
+            customSize: { lengthCm: 200, widthCm: 170, heightCm: null },
+            quantity: 2,
+            lineTotal: 40_000,
+          }),
+          key: "cali_bed",
+        },
+      ],
+    });
+    expect(screen.getByText("Custom size 170 × 200 cm")).toBeTruthy();
+    expect(screen.getByText("Quantity 2")).toBeTruthy();
+    expect(screen.getByText("Ready to ship")).toBeTruthy();
+  });
+
+  it("waits while the shop answers, and sends one request on a double press", async () => {
+    let finish: () => void = () => undefined;
+    const onPlace = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          finish = resolve;
+        }),
+    );
+    draw("en", {}, onPlace);
+    const button = screen.getByRole("button", { name: "Place order" });
+    act(() => {
+      fireEvent.click(button);
+      fireEvent.click(button);
+    });
+    expect(onPlace).toHaveBeenCalledOnce();
+    expect(button.textContent).toBe("Placing your order…");
+    expect(button.hasAttribute("disabled")).toBe(true);
+    await act(async () => {
+      finish();
+      await Promise.resolve();
+    });
+    expect(button.textContent).toBe("Place order");
+    expect(button.hasAttribute("disabled")).toBe(false);
+  });
+
+  it("shows the changed total, the price before, and what went wrong", () => {
+    draw("en", {
+      lines: [{ ...sofa, lineTotal: 69_000, was: 68_000 }],
+      pieces: 69_000,
+      total: 70_500,
+      vat: 8_658,
+      problem: "The total has changed since you opened checkout.",
+    });
+    expect(rows()[2]).toEqual(["Total", "EGP 70,500"]);
+    expect(screen.getByText("The price has changed. It was EGP 68,000.")).toBeTruthy();
+    expect(screen.getByRole("alert").textContent).toBe(
+      "The total has changed since you opened checkout.",
+    );
+  });
+
+  it("holds Place order when delivery can't be booked online", () => {
+    draw("en", { canPlace: false });
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+});

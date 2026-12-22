@@ -1,0 +1,161 @@
+import { beforeEach, describe, expect, it, jest } from "@jest/globals";
+import { medusaIntegrationTestRunner } from "@medusajs/test-utils";
+import {
+  addLine,
+  addSized,
+  addStocked,
+  checkBag,
+  fillDetails,
+  type HttpClient,
+  openBag,
+  openShop,
+  placeBag,
+  type PlacedAnswer,
+  readyBag,
+  refusedWith,
+  setFees,
+  type Shop,
+  statusOf,
+} from "../helpers";
+
+// T038: the order's private page (contracts/store-api.md "Orders", research R8, D21, FR-024,
+// FR-025, SC-009): the order for its link, and the same "not found" for any wrong link.
+jest.setTimeout(240_000);
+
+medusaIntegrationTestRunner({
+  testSuite: ({ api: runnerApi, getContainer }) => {
+    const api = runnerApi as HttpClient;
+    let shop: Shop;
+    let placed: PlacedAnswer;
+    let productId: string;
+
+    const page = (id: string, key: string, locale?: string) =>
+      api.get<Record<string, unknown>>(`/store/order-pages/${id}/${key}`, shop.store(locale));
+
+    beforeEach(async () => {
+      shop = await openShop(getContainer(), api);
+      const sofa = await addStocked(api, shop, "Nile sofa", { stock: 0, backorder: true });
+      productId = sofa.productId;
+      await api.post(`/admin/products/${productId}/detail`, { lead_time_weeks: 6 }, shop.admin);
+      await setFees(api, shop, { "eg-alx": 1_500 });
+      const { cartId } = await readyBag(api, shop, sofa.variantId);
+      placed = (await placeBag(api, shop, cartId, 69_500, "ar")).data;
+    });
+
+    it("answers the order for its link (OrderView)", async () => {
+      const { data, status } = await page(placed.orderId, placed.pageKey);
+      expect(status).toBe(200);
+      expect(data).toEqual({
+        number: placed.number,
+        placedAt: expect.any(String),
+        locale: "ar",
+        status: "placed",
+        cancelRequest: null,
+        lines: [
+          {
+            productId,
+            handle: "nile-sofa",
+            title: "Nile sofa",
+            thumbnail: "http://localhost:9000/static/nile.jpg",
+            options: [{ name: "Size", value: "220 cm" }],
+            customSize: null,
+            quantity: 1,
+            unitPrice: 68_000,
+            lineTotal: 68_000,
+            leadTimeWeeks: 6,
+            review: null,
+          },
+        ],
+        contact: { name: "Mona Hassan", mobile: "+201012345678", email: "mona@example.com" },
+        address: {
+          governorate: "eg-alx",
+          city: "Smouha",
+          street: "Fawzy Moaz Street",
+          building: "12",
+          floor: "4",
+          apartment: "8",
+          landmark: "Opposite Smouha Club",
+        },
+        pieces: 68_000,
+        coupon: null,
+        deliveryFee: 1_500,
+        deliveryWaived: false,
+        total: 69_500,
+        vat: 8_535,
+        payment: { method: "cash_on_delivery", paid: false, toPay: 69_500 },
+      });
+    });
+
+    it("gives a lead time only to the pieces the workshop makes (FR-017)", async () => {
+      const ready = await addStocked(api, shop, "Aswan armchair", { stock: 2, backorder: false });
+      await api.post(
+        `/admin/products/${ready.productId}/detail`,
+        { lead_time_weeks: 4 },
+        shop.admin,
+      );
+      // Not tracked: made for each order.
+      const untracked = await addSized(api, shop, "Siwa bench", [
+        {
+          options: { Size: "120 cm" },
+          sides: { length: 120, width: 40, height: 45 },
+          price: 9_000,
+        },
+      ]);
+      await api.post(`/admin/products/${untracked.id}/detail`, { lead_time_weeks: 3 }, shop.admin);
+      const cartId = await openBag(api, shop);
+      await addLine(api, shop, cartId, ready.variantId);
+      await addLine(api, shop, cartId, untracked.variants["120 cm"] as string);
+      await fillDetails(api, shop, cartId);
+      const { total } = await checkBag(api, shop, cartId);
+      const order = (await placeBag(api, shop, cartId, total)).data;
+
+      const { data } = await page(order.orderId, order.pageKey);
+      expect(
+        (data.lines as { title: string; leadTimeWeeks: number | null }[]).map((line) => [
+          line.title,
+          line.leadTimeWeeks,
+        ]),
+      ).toEqual([
+        ["Aswan armchair", null],
+        ["Siwa bench", 3],
+      ]);
+      expect(data.locale).toBe("en");
+    });
+
+    it("is never cached", async () => {
+      const { headers } = (await page(placed.orderId, placed.pageKey)) as unknown as {
+        headers: Record<string, string>;
+      };
+      expect(headers["cache-control"]).toBe("no-store");
+    });
+
+    it("answers the same 404 for a key with one character changed, a made-up id or key", async () => {
+      const last = placed.pageKey.at(-1) === "A" ? "B" : "A";
+      const changed = `${placed.pageKey.slice(0, -1)}${last}`;
+      const answers = await Promise.all([
+        refusedWith(page(placed.orderId, changed)),
+        refusedWith(page("order_01JMADEUPMADEUPMADEUPMADE", placed.pageKey)),
+        refusedWith(page(placed.orderId, "x".repeat(43))),
+        refusedWith(page(placed.orderId, "short")),
+      ]);
+      for (const answer of answers) {
+        expect({ status: answer.status, data: answer.data }).toEqual({
+          status: 404,
+          data: { code: "not_found", message: "This order was not found" },
+        });
+      }
+    });
+
+    it("needs the publishable key", async () => {
+      expect(
+        await statusOf(api.get(`/store/order-pages/${placed.orderId}/${placed.pageKey}`)),
+      ).toBe(400);
+    });
+
+    describe("Medusa's own order route stays closed", () => {
+      it("answers 404 for the order's id", async () => {
+        expect(await statusOf(api.get(`/store/orders/${placed.orderId}`, shop.store()))).toBe(404);
+      });
+    });
+  },
+});

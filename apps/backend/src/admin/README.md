@@ -160,6 +160,46 @@ The bag (PR 1) adds nothing to the back office. Shoppers' bags are Medusa carts;
 setting for them. Prices in the bag are the shop's prices, worked out again whenever a bag opens,
 so a price the owner changes shows there at once, with a note that it changed.
 
+Designs Adel picked from samples on 22 Dec 2026 (tasks T027, T028,
+https://claude.ai/artifact/FdWrUhtRwVCRyhQMF9N8kQ): A for each.
+
+- "Delivery fees": option A, one table with one Save.
+- "Casamia order" (D17, D25): option A, in the main column under Medusa's order summary.
+- "Casamia settings" (D24) and the team's "New order" email: as shown.
+
+### Delivery fees (D18)
+
+A page of its own in the menu, "Delivery fees": the 27 governorates, each with its English and
+Arabic name and one box for its fee, in EGP including VAT, whole pounds from 0 to 100,000. Type
+the fees and press Save once; the page says how many governorates have a fee.
+
+- **Empty**: delivery there can't be booked online; checkout offers WhatsApp instead.
+- **0**: free delivery; checkout shows "Free".
+- One fee for each order, whatever it holds.
+- Save makes, changes or removes one shipping option per governorate ("Delivery, Alexandria") in
+  Medusa's Locations & Shipping. Change fees here, not there.
+- A new fee shows in checkout at once. An order already placed keeps the fee it was placed with.
+
+### Casamia settings (D24)
+
+A panel on the Store page (Settings → Store). **Email for orders**: new orders, and later
+cancellation requests, are emailed to this address. Empty: the owner's account email.
+
+### An order's page
+
+Medusa's own order page shows the pieces, totals, payment and customer. Its address card shows
+the street, city and governorate only. The **Casamia order** panel, under Medusa's summary, adds:
+
+- the whole delivery address: street, building, floor, apartment, city or area, governorate and
+  landmark;
+- the mobile;
+- the checkout's language (the customer's emails follow it);
+- each custom size line's measurements and the rule that priced it;
+- what is to collect on delivery.
+
+Cash on delivery orders are "Authorized" until the cash is recorded with Medusa's **Capture
+payment**.
+
 ## Photos of the pieces
 
 The shop shows a product's **first** photo on one solid warm background (`docs/homepage-design.md`

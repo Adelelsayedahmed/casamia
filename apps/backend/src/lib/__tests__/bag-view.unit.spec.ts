@@ -26,6 +26,8 @@ const cart = (items: ItemRecord[]): CartRecord => ({
   email: null,
   completed_at: null,
   items,
+  shipping_address: null,
+  shipping_methods: [],
 });
 const open = { unavailable: null, leadTimeWeeks: null };
 
@@ -59,7 +61,7 @@ const sofa: ViewPiece = {
 
 describe("bagView", () => {
   it("puts the shared option (fabrics) after the product's own", () => {
-    const view = bagView(cart([item()]), new Map([[sofa.id, sofa]]), { cali_1: open });
+    const view = bagView(cart([item()]), new Map([[sofa.id, sofa]]), { cali_1: open }, []);
     expect(view.lines[0]?.options).toEqual([
       { name: "Size", value: "220 cm" },
       { name: "Fabric", value: "Moss" },
@@ -67,9 +69,14 @@ describe("bagView", () => {
   });
 
   it("shows no photo for a deleted product whose line kept none", () => {
-    const view = bagView(cart([item({ thumbnail: null })]), new Map(), {
-      cali_1: { unavailable: "hidden", leadTimeWeeks: null },
-    });
+    const view = bagView(
+      cart([item({ thumbnail: null })]),
+      new Map(),
+      {
+        cali_1: { unavailable: "hidden", leadTimeWeeks: null },
+      },
+      [],
+    );
     expect(view.lines[0]).toMatchObject({ thumbnail: null, options: [], title: "Nile sofa" });
   });
 
@@ -81,7 +88,21 @@ describe("bagView", () => {
       ]),
       new Map([[sofa.id, sofa]]),
       { cali_late: open, cali_early: open },
+      [],
     );
     expect(view.lines.map((line) => line.id)).toEqual(["cali_early", "cali_late"]);
+  });
+
+  it("has no address until a governorate is saved, though Medusa gives a new bag the country", () => {
+    const country = { ...cart([item()]), shipping_address: { country_code: "eg", metadata: null } };
+    const fresh = bagView(country, new Map([[sofa.id, sofa]]), { cali_1: open }, []);
+    expect(fresh.address).toBeNull();
+    const saved = bagView(
+      { ...country, shipping_address: { country_code: "eg", province: "eg-alx", metadata: null } },
+      new Map([[sofa.id, sofa]]),
+      { cali_1: open },
+      [],
+    );
+    expect(saved.address).toMatchObject({ governorate: "eg-alx", city: "", building: "" });
   });
 });

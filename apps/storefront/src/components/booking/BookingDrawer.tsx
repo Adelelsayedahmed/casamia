@@ -22,7 +22,7 @@ import {
   mobileInput,
   mobileLengthFits,
   mobileNumber,
-} from "@/lib/phone";
+} from "@casamia/phone";
 import { CountryCode } from "./CountryCode";
 import { DayPicker } from "./DayPicker";
 import { chip, Choices, fieldLine, outlinedButton, TextField } from "./fields";

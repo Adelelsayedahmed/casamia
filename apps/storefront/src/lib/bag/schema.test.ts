@@ -29,4 +29,21 @@ describe("parseBag", () => {
     expect(log).toHaveBeenCalledTimes(4);
     expect(String(log.mock.calls[0]?.[0])).toContain("bag");
   });
+
+  it("takes the address checkout saved, its optional parts empty or not", () => {
+    const address = {
+      governorate: "eg-alx",
+      city: "Smouha",
+      street: "Fawzy Moaz Street",
+      building: "12",
+      floor: null,
+      apartment: "8",
+      landmark: null,
+    };
+    expect(parseBag({ ...testBag(), email: "mona@example.com", address })?.address).toEqual(
+      address,
+    );
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    expect(parseBag({ ...testBag(), address: { ...address, building: null } })).toBeNull();
+  });
 });

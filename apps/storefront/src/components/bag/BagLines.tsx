@@ -17,7 +17,7 @@ import { Link } from "@/components/ui/Link";
 import type { BagLine } from "@/lib/bag/schema";
 import { formatPrice } from "@/lib/format/price";
 import { paths } from "@/lib/routes";
-import { western } from "@/lib/digits";
+import { western } from "@casamia/phone";
 import { whatsAppHref } from "@/lib/whatsapp";
 import { choiceText } from "./lineText";
 import { useQuantity } from "./useQuantity";

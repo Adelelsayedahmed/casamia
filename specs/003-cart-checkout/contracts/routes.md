@@ -34,8 +34,8 @@ this site is dropped (no open redirect).
 | `PATCH /api/bag/lines/{lineId}` | `{ quantity }` (0 removes) |
 | `DELETE /api/bag/lines/{lineId}` | |
 | `POST /api/bag/coupon` · `DELETE /api/bag/coupon` | `{ code }` |
-| `POST /api/checkout/details` | Contact, address and "save for next time"; sets the fee; answers the `BagView` |
-| `POST /api/checkout/place` | `{ expectedTotal }`; answers the order page's address, empties the bag cookie |
+| `POST /api/checkout/details` | `{ name, mobile, email, governorate, city, street, building, floor, apartment, landmark }` (the mobile in E.164; "save for next time" comes with accounts); saves them on the bag, which sets the fee; answers the `BagView`. No bag: `404 no_bag` |
+| `POST /api/checkout/place` | `{ expectedTotal }`; answers `{ address }`, the order page's address with `?placed=1`, and clears both bag cookies. Refused: `{ error, bag?, fields? }` with the backend's status, the cookies kept |
 | `POST /api/orders/{id}/{key}/cancel-request` · `…/reviews` | As the backend routes |
 | `POST /api/account/sign-in-link` · `POST /api/account/sign-out` | |
 | `GET`, `POST`, `PATCH`, `DELETE /api/account/addresses…` | Saved addresses (FR-035) |

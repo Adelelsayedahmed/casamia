@@ -14,6 +14,7 @@ import { ensureOwner, type OwnerCredentials } from "../workflows/seed/ensure-own
 import { ensurePublishableKey } from "../workflows/seed/ensure-publishable-key";
 import { ensureRegion } from "../workflows/seed/ensure-region";
 import { ensureSalesChannel } from "../workflows/seed/ensure-sales-channel";
+import { ensureShippingProfiles } from "../workflows/seed/ensure-shipping-profiles";
 import { ensureSizeRules } from "../workflows/seed/ensure-size-rules";
 import { ensureStockLocation } from "../workflows/seed/ensure-stock-location";
 import { ensureStore } from "../workflows/seed/ensure-store";
@@ -78,6 +79,8 @@ export async function runSeed(
   await ensureFabricOption(container, report);
   // The Sofa and Mattress rules, once per database (ensure-size-rules.ts).
   await ensureSizeRules(container, report);
+  // Every product can be delivered, also those made before feature 003 (ensure-shipping-profiles.ts).
+  await ensureShippingProfiles(container, report);
   await ensureOwner(container, report, owner);
 
   if (report.created.length === 0) {

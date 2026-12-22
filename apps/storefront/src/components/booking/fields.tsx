@@ -84,8 +84,17 @@ interface FieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "prefix
 export const fieldLine =
   "w-full border-b border-line bg-transparent py-2 text-base text-ink transition-colors duration-400 ease-casamia placeholder:text-mute focus:border-ink aria-invalid:border-[#9a3b2b]";
 
-export function TextField({ id, label, error, prefix, ...input }: FieldProps) {
+export function TextField({
+  id,
+  label,
+  error,
+  prefix,
+  "aria-describedby": describedBy,
+  ...input
+}: FieldProps) {
   const errorId = `${id}-error`;
+  // A hint the field gives keeps its place before the message.
+  const described = [describedBy, error === undefined ? undefined : errorId].filter(Boolean);
   return (
     <div className="mb-[22px]">
       <label htmlFor={id} className="mb-1 block text-[12.5px] text-mute">
@@ -96,7 +105,7 @@ export function TextField({ id, label, error, prefix, ...input }: FieldProps) {
         <input
           id={id}
           aria-invalid={error !== undefined}
-          aria-describedby={error === undefined ? undefined : errorId}
+          aria-describedby={described.length === 0 ? undefined : described.join(" ")}
           className={fieldLine}
           {...input}
         />
