@@ -95,9 +95,18 @@ export function bagOf(reply: Reply | null): BagResult {
   return bag === null ? TRY_AGAIN : { bag };
 }
 
-/** A new, empty bag in the store's region (the key's channel); null when it cannot be made. */
-export async function createCart(): Promise<string | null> {
-  const reply = await send("/store/carts", "POST", "en", {});
+/**
+ * A new, empty bag in the store's region (the key's channel); null when it cannot be made. Made
+ * with a signed-in customer's token, it is the account's bag (research R11).
+ */
+export async function createCart(token?: string): Promise<string | null> {
+  const reply = await send(
+    "/store/carts",
+    "POST",
+    "en",
+    {},
+    token === undefined ? {} : { authorization: `Bearer ${token}` },
+  );
   return cartSchema.safeParse(reply?.answer).data?.cart.id ?? null;
 }
 

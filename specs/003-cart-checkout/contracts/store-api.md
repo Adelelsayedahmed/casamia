@@ -206,7 +206,7 @@ Errors:
 
 | Route | Body / answer |
 |---|---|
-| `POST /store/sign-in-links` | `{ email, locale, next? }` → 202, the same for any email; `too_many` past the limits (R10) |
+| `POST /store/sign-in-links` | `{ email, locale, next?, save? }` → 202, the same for any email; `next` kept only when it is a path on this site, `save` only when it is a product id; `email` for a wrong address, `too_many` past the limits (R10) |
 | `GET /store/customers/me/bag` | `{ cartId: string \| null }`: the account's open bag (R11) |
 | `POST /store/customers/me/bag/join` | `{ cart_id }` → `{ cartId }`: the device's bag joins the account's (R11) |
 | `GET /store/customers/me/orders-all` | The account's orders and the orders placed with its email, newest first: `{ id, number, placedAt, status, total }[]` (FR-034) |

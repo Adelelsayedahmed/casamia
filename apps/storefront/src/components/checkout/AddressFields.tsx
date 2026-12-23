@@ -1,8 +1,10 @@
 "use client";
 // Checkout's delivery address (feature 003, FR-009, D17 A): the governorate with its fee, then the
 // city or area, street and building, and the optional floor, apartment and landmark. Long names
-// and landmarks wrap on a phone.
+// and landmarks wrap on a phone. Signed in, the saved addresses come first, and a new one can be
+// kept for next time (FR-035).
 import { useTranslations } from "next-intl";
+import type { ReactNode } from "react";
 import { TextField } from "@/components/booking/fields";
 import type { Address } from "@/lib/bag/schema";
 import type { DetailField } from "@/lib/checkout/details";
@@ -18,6 +20,10 @@ interface Props {
   /** The address saved on the bag, if any. */
   saved: Address | null;
   whatsApp: string;
+  /** Signed in: the saved addresses to pick from, under the title. */
+  choice?: ReactNode;
+  /** Signed in, a new address: "Save this address for next time", under the fields. */
+  keep?: ReactNode;
 }
 
 const PARTS = [
@@ -36,6 +42,8 @@ export function AddressFields({
   errors,
   saved,
   whatsApp,
+  choice,
+  keep,
 }: Props) {
   const t = useTranslations("checkout");
   const error = (field: DetailField) =>
@@ -45,6 +53,7 @@ export function AddressFields({
       <h2 id="checkout-address" className={TITLE}>
         {t("address")}
       </h2>
+      {choice}
       <div className={GRID}>
         <GovernorateFee
           fees={fees}
@@ -67,6 +76,7 @@ export function AddressFields({
           </div>
         ))}
       </div>
+      {keep}
     </section>
   );
 }

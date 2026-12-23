@@ -33,6 +33,7 @@ import type { Fabric } from "@/lib/catalog/fabrics";
 import type { CatalogueProduct } from "@/lib/catalog/snapshot";
 import { whatsAppHref } from "@/lib/whatsapp";
 import { AddToBag, AskOnWhatsApp } from "./AddToBag";
+import { SaveToWishlist } from "./SaveToWishlist";
 import { CustomSize } from "./CustomSize";
 import { Delivery } from "./Delivery";
 import { Dimensions, sizeText } from "./Dimensions";
@@ -216,6 +217,7 @@ export function ProductView({ product, fabrics, path, swatches, whatsApp }: Prop
             soldOut={current.soldOut}
           />
         )}
+        <SaveToWishlist productId={product.id} />
         <dl className="mt-[30px] border-t border-line text-sm">
           {measured !== null && (
             <Row label={t("dimensions")}>

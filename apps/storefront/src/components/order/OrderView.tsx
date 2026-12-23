@@ -6,6 +6,7 @@
 // their amounts.
 import { useLocale, useTranslations } from "next-intl";
 import { OrderSummary } from "@/components/checkout/OrderSummary";
+import { Link } from "@/components/ui/Link";
 import { formatPrice } from "@/lib/format/price";
 import type { OrderView as Order } from "@/lib/checkout/schema";
 import { formatMobile } from "@casamia/phone";
@@ -22,12 +23,14 @@ interface Props {
   whatsApp: string;
   /** The storefront's route for asking to cancel this order. */
   askPath: string;
+  /** In the account: the way back to its orders. */
+  back?: { href: string; label: string };
 }
 
 // A number reads left to right inside an Arabic line too (Unicode isolates).
 const ltr = (text: string) => `\u2066${text}\u2069`;
 
-export function OrderView({ order, placed, governorate, whatsApp, askPath }: Props) {
+export function OrderView({ order, placed, governorate, whatsApp, askPath, back }: Props) {
   const t = useTranslations("order");
   const locale = useLocale();
   const mobile = ltr(formatMobile(order.contact.mobile));
@@ -77,6 +80,14 @@ export function OrderView({ order, placed, governorate, whatsApp, askPath }: Pro
         </section>
       )}
       <div className="mx-auto max-w-content px-gutter-mobile pt-12 pb-20 desktop:px-gutter desktop:pt-14 desktop:pb-[120px]">
+        {back !== undefined && (
+          <Link
+            href={back.href}
+            className="mb-[18px] inline-block border-b border-current pb-px text-[13.5px]"
+          >
+            {back.label}
+          </Link>
+        )}
         <div className="grid items-start gap-9 desktop:grid-cols-[minmax(0,1fr)_420px] desktop:gap-20">
           <div>
             <Heading className="font-serif text-[34px] leading-[1.1] font-light desktop:text-[40px]">

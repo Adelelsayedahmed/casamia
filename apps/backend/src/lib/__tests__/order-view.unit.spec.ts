@@ -19,6 +19,7 @@ const order = (
   id: "order_1",
   display_id: 1042,
   created_at: "2026-12-22T10:00:00.000Z",
+  customer_id: null,
   email: "mona@example.com",
   sales_channel_id: "sc_web",
   metadata: null,

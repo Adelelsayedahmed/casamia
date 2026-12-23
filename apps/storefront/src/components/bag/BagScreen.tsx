@@ -4,7 +4,8 @@
 // it follows the pieces. A change of quantity or a removal answers the whole bag as the backend now
 // has it; what could not be done is said under the title, and the bag is read again so each number
 // is the shop's (it may have changed in another tab). A code goes to the shop in the same line. The bag is read again too each time its tab
-// is shown. The last piece removed leaves the empty bag.
+// is shown, and on opening, signed in, when "Bag (n)" counts otherwise. The last piece removed
+// leaves the empty bag.
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import {
@@ -15,6 +16,8 @@ import {
   readBag,
   removeCode,
 } from "@/lib/bag/client";
+import { signedIn } from "@/lib/account/signed-in";
+import { readCount } from "@/lib/bag/count";
 import type { BagView } from "@/lib/bag/schema";
 import { BagLines } from "./BagLines";
 import { BagTotals } from "./BagTotals";
@@ -43,6 +46,9 @@ export function BagScreen({ bag: first, whatsApp }: Props) {
     });
   });
   useEffect(() => {
+    // "Bag (n)" counts what this browser last heard. Signed in, the bag may have changed on
+    // another device: read again, it counts the bag's pieces (research R11).
+    if (signedIn() && readCount() !== first.count) reread();
     const shown = () => {
       if (document.visibilityState === "visible") reread();
     };

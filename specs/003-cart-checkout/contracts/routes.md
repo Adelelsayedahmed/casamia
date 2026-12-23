@@ -15,7 +15,7 @@ Account links and the product page's "Add to bag" stop leading to "coming soon".
 | Checkout | `/checkout` | 2 | An empty bag goes to `/bag` |
 | Order (with the confirmation) | `/orders/{id}/{key}` | 2 | After placing, `?placed=1` adds the thank-you and what happens next above the order (FR-017) |
 | Sign in | `/account/sign-in` | 5 | `?next=` (a path on this site only) and `?save=` (a product id for the wishlist) |
-| Sign-in link | `/account/sign-in/link?e={email}&k={key}` | 5 | Signs in on the server, then goes to `next`; a bad link shows "this link has expired or was used" and offers a new one |
+| Sign-in link | `/account/sign-in/link?email={email}&key={key}&next=…&save=…` | 5 | The page signs in from the browser (`POST /api/account/sign-in`), then goes to `next`; a bad link shows "this link has expired or was used" and offers a new one |
 | Account: orders | `/account` | 5 | Newest first |
 | Account: one order | `/account/orders/{id}` | 5 | The same parts as the order page, checked by session |
 | Account: addresses | `/account/addresses` | 5 | |
@@ -35,11 +35,14 @@ this site is dropped (no open redirect).
 | `DELETE /api/bag/lines/{lineId}` | |
 | `POST /api/bag/coupon` · `DELETE /api/bag/coupon` | `{ code }` |
 | `POST /api/checkout/details` | `{ name, mobile, email, governorate, city, street, building, floor, apartment, landmark }` (the mobile in E.164; "save for next time" comes with accounts); saves them on the bag, which sets the fee; answers the `BagView`. No bag: `404 no_bag` |
-| `POST /api/checkout/place` | `{ expectedTotal }`; answers `{ address }`, the order page's address with `?placed=1`, and clears both bag cookies. Refused: `{ error, bag?, fields? }` with the backend's status, the cookies kept |
+| `POST /api/checkout/place` | `{ expectedTotal, saveAddress? }`; answers `{ address }`, the order page's address with `?placed=1`, and clears both bag cookies. Signed in, `saveAddress` (an address without the email, and `isDefault`) is saved to the account once the order is placed ("Save this address for next time"); one that can't be saved leaves the order placed. Refused: `{ error, bag?, fields? }` with the backend's status, the cookies kept |
 | `POST /api/orders/{id}/{key}/cancel-request` · `…/reviews` | As the backend routes |
-| `POST /api/account/sign-in-link` · `POST /api/account/sign-out` | |
-| `GET`, `POST`, `PATCH`, `DELETE /api/account/addresses…` | Saved addresses (FR-035) |
-| `POST /api/wishlist` · `DELETE /api/wishlist/{productId}` | A guest gets `401` with the sign-in address to go to |
+| `POST /api/account/sign-in-link` | `{ email, next?, save? }` in the page's language, with the shopper's address; `202`, the same for any email |
+| `POST /api/account/sign-in` | `{ email, key, next?, save? }`, sent by the link's page from the browser (a mail scanner opening the link uses nothing). The first sign-in makes the account; the device's bag joins the account's (research R11); `save` is saved to the wishlist; answers `{ address }`: `next` on this site, else `/account`. A wrong, expired or used link: `401 link` |
+| `POST /api/account/sign-out` | Drops the session's cookies and the bag's |
+| `POST /api/account/addresses` · `PATCH`, `DELETE /api/account/addresses/{id}` | Saved addresses (FR-035); each answers the account's addresses, the default first. Fields to fix: `400 details` with `fields`. Signed out: `401` |
+| `POST /api/account/orders/{id}/cancel-request` | As the order page's, checked by the session |
+| `GET /api/wishlist` · `POST /api/wishlist` · `DELETE /api/wishlist/{productId}` | The wishlist in the page's language; `POST { productId, next }`. A guest gets `401` with the sign-in address to go to (`?next=…&save=…`) |
 | `POST /api/newsletter` | The footer's sign-up, now saved (FR-038) |
 
 Every handler that changes the bag writes `casamia_bag_n`. Each handler answers in under 2.5 s, or
@@ -52,6 +55,6 @@ with a "try again" error; nothing is half done when the backend is down (US2 sce
 | `casamia_bag` | no | The cart id | 30 days, renewed on each change |
 | `casamia_bag_n` | yes | The number of pieces, for "Bag (n)" | as above |
 | `casamia_session` | no | The customer's token | 30 days |
-| `casamia_signed_in` | yes | `1` when signed in, for the header's Account link | 30 days |
+| `casamia_signed_in` | yes | `1` when signed in, for "Save to wishlist" and "Bag (n)" on pages that are the same for everyone | 30 days |
 
 All are `SameSite=Lax`, `Path=/`, and `Secure` on https.

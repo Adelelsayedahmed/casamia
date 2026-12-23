@@ -54,5 +54,13 @@
     "subject": "About your request to cancel order {number}",
     "title": "Your order goes on",
     "lead": "We couldn't cancel your order {number}, so it goes on as planned. For any question, message us on WhatsApp."
+  },
+  "signInLink": {
+    "subject": "Your link to sign in to Casamia",
+    "title": "Sign in to Casamia",
+    "lead": "Press the button to sign in. The link works once, within 30 minutes.",
+    "button": "Sign in",
+    "copy": "Or copy this link into your browser:",
+    "ignore": "If you didn't ask to sign in, you can ignore this email: nobody can sign in without this link."
   }
 }

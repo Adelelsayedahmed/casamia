@@ -7,7 +7,14 @@ export const paths = {
   home: "/",
   comingSoon: "/coming-soon",
   search: "/search",
+  /** The account's orders (feature 003, phase 5); signed out, it goes to sign in. */
   account: "/account",
+  signIn: "/account/sign-in",
+  signInLink: "/account/sign-in/link",
+  addresses: "/account/addresses",
+  wishlist: "/account/wishlist",
+  /** One of the account's orders. */
+  accountOrder: (id: string) => `/account/orders/${id}`,
   bag: "/bag",
   /** Checkout (feature 003, phase 2). */
   checkout: "/checkout",
@@ -37,10 +44,20 @@ const BUILT: ReadonlySet<string> = new Set([
   paths.looks,
   paths.bag,
   paths.checkout,
+  paths.account,
+  paths.signIn,
+  paths.signInLink,
+  paths.addresses,
+  paths.wishlist,
 ]);
 
 /** Pages built for any handle: a category's, a collection's or a product's. */
-const BUILT_UNDER = [paths.category(""), paths.collection(""), paths.product("")];
+const BUILT_UNDER = [
+  paths.category(""),
+  paths.collection(""),
+  paths.product(""),
+  paths.accountOrder(""),
+];
 
 /** A built page, or a handle's page under one: one more part, not empty. */
 const isBuilt = (path: string) =>
@@ -53,9 +70,10 @@ export function localHref(href: string, locale: Locale): string {
   if (!href.startsWith("/") || href.startsWith("//")) {
     throw new Error(`Not a link to this site or an https address: ${href || "Not a link"}`);
   }
-  const hashAt = href.indexOf("#");
-  const path = hashAt === -1 ? href : href.slice(0, hashAt);
-  const hash = hashAt === -1 ? "" : href.slice(hashAt);
+  // The path, then its query and hash as they are.
+  const cut = href.search(/[?#]/);
+  const path = cut === -1 ? href : href.slice(0, cut);
+  const rest = cut === -1 ? "" : href.slice(cut);
   if (!isBuilt(path)) return `/${locale}${paths.comingSoon}`;
-  return `/${locale}${path === "/" ? "" : path}${hash}`;
+  return `/${locale}${path === "/" ? "" : path}${rest}`;
 }

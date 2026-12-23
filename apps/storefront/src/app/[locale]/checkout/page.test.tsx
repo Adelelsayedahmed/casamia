@@ -1,6 +1,7 @@
 import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { medusaAddress, testAddress } from "@/test/account";
 import { testBag, testLine } from "@/test/bag";
 import { messages, renderIn, testRouter } from "@/test/intl";
 import { testFees } from "@/test/order";
@@ -13,12 +14,17 @@ import CheckoutPage, { generateMetadata } from "./page";
 // T048, contracts/routes.md /checkout: the bag with the governorates' fees; an empty bag goes to
 // /bag; the fee from the governorate picked; the fields checked before placing; one order placed
 // with the total shown, then its page; a changed total or a refusal said.
-const cookie = vi.hoisted(() => ({ value: undefined as string | undefined }));
+const cookie = vi.hoisted(() => ({
+  value: undefined as string | undefined,
+  session: undefined as string | undefined,
+}));
 vi.mock("next/headers", () => ({
   cookies: () =>
     Promise.resolve({
-      get: (name: string) =>
-        name === "casamia_bag" && cookie.value !== undefined ? { value: cookie.value } : undefined,
+      get: (name: string) => {
+        const value = { casamia_bag: cookie.value, casamia_session: cookie.session }[name];
+        return value === undefined ? undefined : { value };
+      },
     }),
 }));
 
@@ -39,6 +45,7 @@ const sentTo = (route: string) =>
 useTestShop();
 beforeEach(() => {
   cookie.value = "cart_01";
+  cookie.session = undefined;
   routes.clear();
   routes.set("/store/delivery-fees", { status: 200, body: { fees: testFees() } });
   routes.set("/store/carts/cart_01/check", { status: 200, body: testBag() });
@@ -448,5 +455,213 @@ describe("the checkout page", () => {
       screen.getByText("التوصيل إلى الإسكندرية: 1,500 ج.م، مرة واحدة للطلب كله."),
     ).toBeTruthy();
     expect(rows()[2]).toEqual(["الإجمالي", "69,500 ج.م"]);
+  });
+
+  it("offers a guest to sign in and come back", async () => {
+    await open();
+    const link = screen.getByRole("link", { name: "Sign in to use your saved details." });
+    expect(link.getAttribute("href")).toBe("/en/account/sign-in?next=%2Fen%2Fcheckout");
+    expect(link.parentElement?.textContent).toBe(
+      "Have an account? Sign in to use your saved details.",
+    );
+    expect(screen.queryByLabelText("Save this address for next time")).toBeNull();
+  });
+});
+
+describe("checkout, signed in (FR-035)", () => {
+  const giza = testAddress({
+    id: "cuaddr_gz",
+    name: "Omar Said",
+    mobile: "+971501234567",
+    governorate: "eg-gz",
+    city: "Mohandessin",
+    street: "Shehab Street",
+    building: "22",
+    floor: "",
+    apartment: "",
+    isDefault: false,
+  });
+  const signedIn = (addresses = [testAddress(), giza]) => {
+    cookie.session = "t0ken";
+    routes.set("/store/customers/me/addresses", {
+      status: 200,
+      body: { addresses: addresses.map((one) => medusaAddress(one)) },
+    });
+    routes.set("/store/customers/me", {
+      status: 200,
+      body: { customer: { email: "mona@example.com" } },
+    });
+    routes.set("/api/checkout/details", { status: 200, body: alexandria });
+  };
+  const m = messages.en.checkout;
+  const value = (label: string) => screen.getByLabelText<HTMLInputElement>(label).value;
+
+  it("fills every field from the default address, sets its fee, and offers the others", async () => {
+    signedIn();
+    await open();
+    expect(value(m.name)).toBe("Mona Hassan");
+    expect(value(m.mobile)).toBe("01012345678");
+    expect(value(m.email)).toBe("mona@example.com");
+    expect(value(m.governorate)).toBe("eg-alx");
+    expect(value(m.city)).toBe("Smouha");
+    expect(value(m.floor)).toBe("4");
+    expect(
+      [...screen.getByLabelText<HTMLSelectElement>(m.saved).options].map((o) => o.textContent),
+    ).toEqual([
+      "Fawzy Moaz Street 12, Smouha, Alexandria (default)",
+      "Shehab Street 22, Mohandessin, Giza",
+      "A new address",
+    ]);
+    expect(screen.queryByText("Have an account?", { exact: false })).toBeNull();
+    await waitFor(() => {
+      expect(sentTo("/api/checkout/details")).toHaveLength(1);
+    });
+    expect(sentTo("/api/checkout/details")[0]).toMatchObject({
+      name: "Mona Hassan",
+      mobile: "+201012345678",
+      governorate: "eg-alx",
+    });
+    expect(screen.queryByLabelText(m.keep)).toBeNull();
+  });
+
+  it("fills in another saved address, its mobile's country too, and saves it for its fee", async () => {
+    signedIn();
+    const { user } = await open();
+    await user.selectOptions(screen.getByLabelText(m.saved), "cuaddr_gz");
+    expect(value(m.name)).toBe("Omar Said");
+    expect(value(m.mobile)).toBe("501234567");
+    expect(value(m.city)).toBe("Mohandessin");
+    expect(value(m.floor)).toBe("");
+    await waitFor(() => {
+      expect(sentTo("/api/checkout/details").at(-1)).toMatchObject({
+        governorate: "eg-gz",
+        mobile: "+971501234567",
+      });
+    });
+  });
+
+  it("empties the address for a new one, and keeps it for next time once placed", async () => {
+    signedIn();
+    const { user, push } = await open();
+    await user.selectOptions(screen.getByLabelText(m.saved), "new");
+    expect(value(m.city)).toBe("");
+    expect(value(m.name)).toBe("Mona Hassan");
+    expect(screen.getByLabelText<HTMLInputElement>(m.keep).checked).toBe(true);
+    await user.type(screen.getByLabelText(m.city), "Sidi Gaber");
+    await user.type(screen.getByLabelText(m.street), "Port Said Street");
+    await user.type(screen.getByLabelText(m.building), "5");
+    routes.set("/api/checkout/place", {
+      status: 200,
+      body: { address: "/en/orders/o/k?placed=1" },
+    });
+    await press(user);
+    await waitFor(() => {
+      expect(push).toHaveBeenCalledWith("/en/orders/o/k?placed=1");
+    });
+    expect(sentTo("/api/checkout/place")).toEqual([
+      {
+        expectedTotal: 69_500,
+        saveAddress: {
+          name: "Mona Hassan",
+          mobile: "+201012345678",
+          governorate: "eg-alx",
+          city: "Sidi Gaber",
+          street: "Port Said Street",
+          building: "5",
+          floor: "",
+          apartment: "",
+          landmark: "",
+          isDefault: false,
+        },
+      },
+    ]);
+  });
+
+  it("keeps nothing when the box is cleared", async () => {
+    signedIn([]);
+    const { user } = await open();
+    expect(screen.queryByLabelText(m.saved)).toBeNull();
+    expect(value(m.email)).toBe("mona@example.com");
+    await fill(user);
+    await user.click(screen.getByLabelText(m.keep));
+    routes.set("/api/checkout/place", {
+      status: 200,
+      body: { address: "/en/orders/o/k?placed=1" },
+    });
+    await press(user);
+    await waitFor(() => {
+      expect(sentTo("/api/checkout/place")).toEqual([{ expectedTotal: 69_500 }]);
+    });
+  });
+
+  it("keeps the first address a new account saves as its default", async () => {
+    signedIn([]);
+    const { user } = await open();
+    await fill(user);
+    routes.set("/api/checkout/place", {
+      status: 200,
+      body: { address: "/en/orders/o/k?placed=1" },
+    });
+    await press(user);
+    await waitFor(() => {
+      expect(sentTo("/api/checkout/place")).toHaveLength(1);
+    });
+    expect(sentTo("/api/checkout/place")[0]).toMatchObject({ saveAddress: { isDefault: true } });
+  });
+
+  it("starts from the bag's own address: the saved one it is, or a new one", async () => {
+    signedIn();
+    const bagAddress = {
+      governorate: "eg-gz",
+      city: "Mohandessin",
+      street: "Shehab Street",
+      building: "22",
+      floor: null,
+      apartment: null,
+      landmark: null,
+    };
+    routes.set("/store/carts/cart_01/check", {
+      status: 200,
+      body: { ...alexandria, address: bagAddress },
+    });
+    const { unmount } = renderIn("en", await CheckoutPage(pageProps("en")), "/en/checkout");
+    expect(screen.getByLabelText<HTMLSelectElement>(m.saved).value).toBe("cuaddr_gz");
+    expect(value(m.name)).toBe("Omar Said");
+    await act(() => Promise.resolve());
+    expect(sentTo("/api/checkout/details")).toEqual([]);
+    unmount();
+    routes.set("/store/carts/cart_01/check", {
+      status: 200,
+      body: { ...alexandria, address: { ...bagAddress, building: "9" } },
+    });
+    renderIn("en", await CheckoutPage(pageProps("en")), "/en/checkout");
+    expect(screen.getByLabelText<HTMLSelectElement>(m.saved).value).toBe("new");
+    expect(value(m.building)).toBe("9");
+    expect(value(m.name)).toBe("Mona Hassan");
+  });
+
+  it("names the saved addresses in Arabic, a governorate it doesn't know by its code", async () => {
+    signedIn([
+      testAddress(),
+      testAddress({ id: "cuaddr_x", governorate: "eg-xx", isDefault: false }),
+    ]);
+    await open("ar");
+    expect(
+      [...screen.getByLabelText<HTMLSelectElement>(messages.ar.checkout.saved).options].map(
+        (o) => o.textContent,
+      ),
+    ).toEqual([
+      "Fawzy Moaz Street 12، Smouha، الإسكندرية (الافتراضي)",
+      "Fawzy Moaz Street 12، Smouha، eg-xx",
+      "عنوان جديد",
+    ]);
+  });
+
+  it("checks out as a guest when the account can't be read", async () => {
+    signedIn();
+    routes.set("/store/customers/me", { status: 401, body: {} });
+    await open();
+    expect(screen.getByRole("link", { name: "Sign in to use your saved details." })).toBeTruthy();
+    expect(value(m.name)).toBe("");
   });
 });

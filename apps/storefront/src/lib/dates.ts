@@ -45,7 +45,10 @@ const fullDay: Record<Locale, Intl.DateTimeFormat> = {
   ar: new Intl.DateTimeFormat("ar-EG-u-nu-latn", { dateStyle: "long", timeZone: EGYPT_TIME_ZONE }),
 };
 
-/** The day a review was written, in Egypt: "13 November 2026" / "13 نوفمبر 2026" (FR-046). */
+/**
+ * The day a review was written (FR-046) or an order placed (FR-034), in Egypt: "13 November 2026" /
+ * "13 نوفمبر 2026".
+ */
 export function reviewDate(iso: string, locale: Locale): string {
   return fullDay[locale].format(new Date(iso));
 }

@@ -6,6 +6,8 @@ import {
   type LimitCache,
   PLACE_ORDER,
   record,
+  SIGN_IN_LINKS_ADDRESS,
+  SIGN_IN_LINKS_EMAIL,
 } from "../limits";
 
 // T039, research R7, R18: limits against misuse, counted per key and hour in the cache module.
@@ -86,5 +88,21 @@ describe("the limits on codes tried", () => {
     const cache = memoryCache();
     for (let n = 0; n < 10; n++) await record(cache, CODE_TRIES_ADDRESS, "203.0.113.7", NOON);
     expect(await allows(cache, PLACE_ORDER, "203.0.113.7", NOON)).toBe(true);
+  });
+});
+
+describe("the limits on sign-in links", () => {
+  it("are 5 an email and 20 an address in an hour (research R10)", () => {
+    expect(SIGN_IN_LINKS_EMAIL).toEqual({ name: "sign-in-links-email", most: 5 });
+    expect(SIGN_IN_LINKS_ADDRESS).toEqual({ name: "sign-in-links-address", most: 20 });
+  });
+
+  it("say no to the 6th link for one email in an hour, whatever the others", async () => {
+    const cache = memoryCache();
+    for (let n = 0; n < 5; n++) await record(cache, SIGN_IN_LINKS_EMAIL, "mona@example.com", NOON);
+    expect(await allows(cache, SIGN_IN_LINKS_EMAIL, "mona@example.com", NOON)).toBe(false);
+    expect(await allows(cache, SIGN_IN_LINKS_EMAIL, "omar@example.com", NOON)).toBe(true);
+    expect(await allows(cache, SIGN_IN_LINKS_ADDRESS, "mona@example.com", NOON)).toBe(true);
+    expect(await allows(cache, SIGN_IN_LINKS_EMAIL, "mona@example.com", NOON + HOUR)).toBe(true);
   });
 });

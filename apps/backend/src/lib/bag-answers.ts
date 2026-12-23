@@ -56,6 +56,17 @@ export const REFUSALS = {
     code: "too_many",
     message: "Too many orders from this address; please try again later",
   },
+  bad_email: { status: 400, code: "email", message: "This is not an email address" },
+  not_signed_in_email: {
+    status: 400,
+    code: "email",
+    message: "An account is made with the email that signed in",
+  },
+  too_many_links: {
+    status: 429,
+    code: "too_many",
+    message: "Too many sign-in links asked for; please try again later",
+  },
   too_many_tries: {
     status: 429,
     code: "too_many_tries",

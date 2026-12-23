@@ -44,14 +44,24 @@ export const isOrderEmail = (text: string): boolean =>
  * up to 100 characters. The mobile is right when the page could make it E.164.
  */
 export function wrongDetails(details: Details): DetailField[] {
-  const text = (field: DetailField) => details[field].trim();
-  const fits = (field: DetailField, least: number) =>
+  const wrong = new Set<DetailField>(wrongAddress(details));
+  if (!isOrderEmail(details.email.trim())) wrong.add("email");
+  return DETAIL_FIELDS.filter((field) => wrong.has(field));
+}
+
+/** A saved address's parts: the checkout's without the email (FR-035). */
+export type AddressParts = Omit<Details, "email">;
+
+/** The address's fields to fix, in the page's order, as `wrongDetails` checks them. */
+export function wrongAddress(address: AddressParts): Exclude<DetailField, "email">[] {
+  type Part = Exclude<DetailField, "email">;
+  const text = (field: Part) => address[field].trim();
+  const fits = (field: Part, least: number) =>
     text(field).length >= least && text(field).length <= MOST;
-  const right: Record<DetailField, boolean> = {
+  const right: Record<Part, boolean> = {
     name: fits("name", 2),
-    mobile: details.mobile !== "",
-    email: isOrderEmail(text("email")),
-    governorate: details.governorate !== "",
+    mobile: address.mobile !== "",
+    governorate: address.governorate !== "",
     city: fits("city", 1),
     street: fits("street", 1),
     building: fits("building", 1),
@@ -59,5 +69,5 @@ export function wrongDetails(details: Details): DetailField[] {
     apartment: fits("apartment", 0),
     landmark: fits("landmark", 0),
   };
-  return DETAIL_FIELDS.filter((field) => !right[field]);
+  return DETAIL_FIELDS.filter((field): field is Part => field !== "email" && !right[field]);
 }

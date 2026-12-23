@@ -56,6 +56,10 @@ const required = (value: unknown, least = 1) => {
 const optional = (value: unknown) =>
   value === null || value === undefined || (text(value)?.length ?? MOST + 1) <= MOST;
 
+/** An email address: "@" and a dot after it, up to 254 characters (FR-010). */
+export const isEmail = (mail: string): boolean =>
+  mail.length <= EMAIL_MOST && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail);
+
 /** The fields that are missing or wrong, in the page's order; none when all are right. */
 export async function wrongDetails(
   email: string | null,
@@ -68,7 +72,7 @@ export async function wrongDetails(
   const right: Record<DetailField, boolean> = {
     name: required(a.first_name, 2),
     mobile: phone !== "" && (await toE164(phone)) === phone,
-    email: mail.length <= EMAIL_MOST && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail),
+    email: isEmail(mail),
     governorate: a.country_code === "eg" && CODES.has(a.province ?? ""),
     city: required(a.city),
     street: required(a.address_1),
@@ -78,6 +82,11 @@ export async function wrongDetails(
     landmark: optional(m.landmark),
   };
   return DETAIL_FIELDS.filter((field) => !right[field]);
+}
+
+/** The address's fields that are missing or wrong (a saved address has no email). */
+export async function wrongAddress(address: SavedAddress | null): Promise<DetailField[]> {
+  return (await wrongDetails(null, address)).filter((field) => field !== "email");
 }
 
 /** An optional part as shown: its text, or null when empty. */

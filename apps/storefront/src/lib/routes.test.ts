@@ -4,7 +4,7 @@ import { localHref, paths } from "./routes.ts";
 // FR-026, contracts/routes.md: built pages link to themselves; every other page links to the
 // branded "coming soon" page, so no link is dead. Feature 002 builds the shop, category,
 // collection, sale, product, search and looks pages; `/c/` is retired (FR-040). Feature 003 builds
-// the bag in its phase 1, the checkout in phase 2.
+// the bag in its phase 1, the checkout in phase 2, the account in phase 5.
 describe("localHref", () => {
   it.each(["en", "ar"] as const)("links built pages to themselves in %s", (locale) => {
     expect(localHref(paths.home, locale)).toBe(`/${locale}`);
@@ -20,6 +20,22 @@ describe("localHref", () => {
       `/${locale}/collections/picked-for-you`,
     );
     expect(localHref(paths.product("nile-sofa"), locale)).toBe(`/${locale}/products/nile-sofa`);
+    expect(localHref(paths.account, locale)).toBe(`/${locale}/account`);
+    expect(localHref(paths.signIn, locale)).toBe(`/${locale}/account/sign-in`);
+    expect(localHref(paths.signInLink, locale)).toBe(`/${locale}/account/sign-in/link`);
+    expect(localHref(paths.addresses, locale)).toBe(`/${locale}/account/addresses`);
+    expect(localHref(paths.wishlist, locale)).toBe(`/${locale}/account/wishlist`);
+    expect(localHref(paths.accountOrder("order_01"), locale)).toBe(
+      `/${locale}/account/orders/order_01`,
+    );
+  });
+
+  it("keeps a built page's query, and its hash after it", () => {
+    expect(localHref("/account/sign-in?next=%2Fen%2Fcheckout", "en")).toBe(
+      "/en/account/sign-in?next=%2Fen%2Fcheckout",
+    );
+    expect(localHref("/shop?sort=price#top", "ar")).toBe("/ar/shop?sort=price#top");
+    expect(localHref("/showroom?x=1", "en")).toBe("/en/coming-soon");
   });
 
   it("keeps a section anchor on a built page", () => {
@@ -28,7 +44,6 @@ describe("localHref", () => {
   });
 
   it.each([
-    paths.account,
     paths.privacy,
     paths.terms,
     "/showroom",
@@ -38,6 +53,8 @@ describe("localHref", () => {
     "/shop/living/sofas",
     "/collections/",
     "/products/",
+    "/account/orders/",
+    "/account/orders/a/b",
     "/c/living",
   ])("sends %s, not built yet, to the coming-soon page", (path) => {
     expect(localHref(path, "en")).toBe("/en/coming-soon");
