@@ -3,6 +3,8 @@
 import { type NextRequest, NextResponse } from "next/server";
 import type { Locale } from "@/i18n/locales";
 import { type BagResult, createCart, TRY_AGAIN } from "./backend";
+import { accountBag } from "@/lib/account/backend";
+import { tokenOf } from "@/lib/account/session";
 import { bagIdOf, keepBag } from "./cookies";
 
 /** The shopper's address as the proxy in front of the storefront saw it: the first one listed. */
@@ -15,7 +17,9 @@ export const localeOf = (request: NextRequest): Locale =>
 
 /**
  * Runs `work` on the shopper's bag. Without a bag, or when the cookie's bag is gone or was ordered
- * (`no_bag`), a new one is made first.
+ * (`no_bag`), a signed-in customer's goes to the account's open bag (research R11, which may have
+ * been made on another device), and otherwise a new one is made first, the account's when signed
+ * in.
  */
 export async function withBag(
   request: NextRequest,
@@ -26,7 +30,9 @@ export async function withBag(
     const result = await work(known);
     if (!("refused" in result) || result.refused !== "no_bag") return result;
   }
-  const id = await createCart();
+  const token = tokenOf(request);
+  const own = token === undefined ? null : await accountBag(token);
+  const id = own !== null && own !== known ? own : await createCart(token);
   return id === null ? TRY_AGAIN : work(id);
 }
 

@@ -22,10 +22,12 @@ import { NewOrderEmail, newOrderSubject } from "../emails/new-order";
 import { OrderCancelledEmail, orderCancelledSubject } from "../emails/order-cancelled";
 import { OrderDeliveredEmail, orderDeliveredSubject } from "../emails/order-delivered";
 import { OrderPlacedEmail, orderPlacedSubject } from "../emails/order-placed";
+import { SignInLinkEmail, signInLinkSubject } from "../emails/sign-in-link";
 import { GOVERNORATES, type Governorate, provinceCode } from "../scripts/seed-data/governorates";
 import { orderCodes } from "./casamia-panel";
-import { pageKeyFor } from "./order-key";
+import { keyHash, pageKeyFor } from "./order-key";
 import { ordersEmailOf, readStore } from "./orders-email";
+import { linkUrl, SIGN_IN_LINK_EVENT as SIGN_IN_LINK_EVENT_NAME } from "./sign-in-links";
 import {
   type CancelRequestRecord,
   type OrderRecord,
@@ -363,4 +365,51 @@ export async function resendFailedEmails(
     if (done) sent += 1;
   }
   return sent;
+}
+
+/** A sign-in link asked for (src/api/store/sign-in-links): the email, its page's language, the key. */
+export interface SignInLinkEvent {
+  email: string;
+  locale: Locale;
+  key: string;
+  next: string | null;
+  save: string | null;
+}
+
+/**
+ * The "Sign-in link" email (contracts/emails.md, FR-033). Its idempotency key is made from the
+ * key's hash, so a repeated event sends it once and the key itself is kept nowhere but the email.
+ * A failure is logged; it is not sent again later (src/subscribers/sign-in-link.ts).
+ */
+export async function sendSignInLink(
+  container: MedusaContainer,
+  link: SignInLinkEvent,
+): Promise<boolean> {
+  await loadTexts();
+  const props = {
+    locale: link.locale,
+    link: linkUrl(originOf(httpOf(container).storeCors), link),
+  };
+  const element = SignInLinkEmail(props);
+  try {
+    await container.resolve(Modules.NOTIFICATION).createNotifications({
+      to: link.email,
+      channel: "email",
+      template: "sign-in-link",
+      trigger_type: SIGN_IN_LINK_EVENT_NAME,
+      data: {},
+      idempotency_key: `${SIGN_IN_LINK_EVENT_NAME}:${keyHash(link.key)}`,
+      content: {
+        subject: signInLinkSubject(props),
+        html: await render(element),
+        text: await render(element, { plainText: true }),
+      },
+    });
+    return true;
+  } catch (error) {
+    container
+      .resolve<Logger>(ContainerRegistrationKeys.LOGGER)
+      .warn(`[emails] sign-in-link not sent: ${(error as Error).message}`);
+    return false;
+  }
 }

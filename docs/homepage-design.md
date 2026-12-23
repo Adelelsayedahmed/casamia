@@ -586,6 +586,44 @@ B, A, A, A, A.
 - **The messages, the order panel and the team email: as shown (A)**: the panel gets "Coupon code"
   and "Delivery fee" rows; "New order" gets "Coupon code" and "Delivery" lines.
 
+## Accounts and the wishlist (Adel, 23 Dec 2026, from design samples)
+
+Picked from https://claude.ai/artifact/PyyWG3FbfJsxoH8JMyjjr6 (all A).
+
+- **Signing in: one quiet column (A)**: like the shop's message pages: "Sign in", one line ("No
+  password needed. Enter your email and we'll send you a link to sign in."), the email, "Email me
+  a link", and "New to Casamia? Your account is made the first time you sign in." Each next
+  moment replaces the form in the same place: "Check your email" (the address, "works once,
+  within 30 minutes", spam folder, send again, another email); "Signing you in…" while the link
+  opens; "This link can't be used" with the email filled in and "Email me a new link"; the
+  "too many links" message under the button.
+- **The account: one area with its menu (A)**: "Account" opens the orders. "Your account" and
+  "Signed in as {email}" on top; a menu at the start of the page (Orders, Addresses, Wishlist,
+  Sign out), on a phone a row of words above. "Your orders": number, "Placed {day}", the status
+  with its dot, the total; newest first, guest orders with the same email included. One order
+  opens the order page (status line, Ask to cancel) inside the account, with "Your orders" to go
+  back.
+- **Saved addresses: cards, changed on the page (A)**: the default first, marked "Default"; "Edit",
+  "Delete", "Make default"; "Add an address" as a dashed card. Editing or adding opens the
+  checkout's fields in place of the card, with "Use as my default address", "Save address" and
+  "Cancel". Deleting asks "Delete this address?" on the card ("Delete", "Keep it").
+- **Checkout signed in: the fields filled in, a saved-address choice above them (A)**: contact
+  and the default address filled in; "Saved addresses" above the address switches between them
+  (each fills in its name and mobile too) or to "A new address", which empties the city, street,
+  building, floor, apartment and landmark (the name, mobile and governorate stay); a new address
+  shows "Save this address for next time", ticked to start with. A guest sees "Have an account? Sign in to use your saved details."
+  at the top.
+- **The header's "Account"**: the same word signed in or out; it leads to sign in or to the
+  account. On a phone it stays in the Menu.
+- **The "Sign-in link" email: like the order emails, with a button (A)**: the wordmark, "Sign in
+  to Casamia", one line, "Sign in" as a button, the link written out under it, and "If you didn't
+  ask to sign in, you can ignore this email…".
+- **"Save to wishlist": words with a small heart, under "Add to bag" (A)**: "Save to wishlist",
+  then "Saved to your wishlist" with the heart filled; pressing again removes. A guest goes to sign
+  in with "Sign in to save the {piece} to your wishlist. It's saved as soon as you're in."
+- **The wishlist page: a grid like the shop's (A)**: photo, name and today's price (a sale's old
+  price struck through), "Remove" under each, newest first; "Nothing saved yet…" when empty.
+
 ## Booking drawer
 
 Opens from the right on any "Book a free consultation" link. Title "Book a free consultation",
@@ -602,4 +640,5 @@ the admin.
 ## Open design items
 
 - Eastern/Arab models in designer and showroom photos: revisit with the real photoshoot.
-- The shop pages, the product page, the bag, checkout and the order page are designed (above).
+- The shop pages, the product page, the bag, checkout, the order page, the account and the wishlist
+  are designed (above).

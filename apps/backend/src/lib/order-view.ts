@@ -86,6 +86,8 @@ export interface OrderRecord {
   id: string;
   display_id: number;
   created_at: string;
+  /** The account it was placed from; a guest's checkout makes a guest customer (research R11). */
+  customer_id: string | null;
   email: string;
   sales_channel_id: string;
   /** Medusa's status: "canceled" once cancelled; deliveries are its fulfillments. */
@@ -125,6 +127,7 @@ const ORDER_FIELDS = [
   "id",
   "display_id",
   "created_at",
+  "customer_id",
   "email",
   "sales_channel_id",
   "metadata",
@@ -158,17 +161,24 @@ const ORDER_FIELDS = [
   "cancel_requests.created_at",
 ];
 
-/** The order with this id, its amounts as plain numbers; null when there is none. */
+/** The orders these filters find, their amounts as plain numbers. */
+export async function readOrders(
+  container: MedusaContainer,
+  filters: Record<string, unknown>,
+): Promise<OrderRecord[]> {
+  const { data } = await container
+    .resolve(ContainerRegistrationKeys.QUERY)
+    .graph({ entity: "order", fields: ORDER_FIELDS, filters });
+  // Medusa's amounts are big numbers; as JSON they are numbers.
+  return JSON.parse(JSON.stringify(data)) as OrderRecord[];
+}
+
+/** The order with this id; null when there is none. */
 export async function readOrder(
   container: MedusaContainer,
   orderId: string,
 ): Promise<OrderRecord | null> {
-  const { data } = await container
-    .resolve(ContainerRegistrationKeys.QUERY)
-    .graph({ entity: "order", fields: ORDER_FIELDS, filters: { id: orderId } });
-  // Medusa's amounts are big numbers; as JSON they are numbers.
-  const records = JSON.parse(JSON.stringify(data)) as OrderRecord[];
-  return records[0] ?? null;
+  return (await readOrders(container, { id: orderId }))[0] ?? null;
 }
 
 /**

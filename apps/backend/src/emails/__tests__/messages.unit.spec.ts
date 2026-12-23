@@ -37,6 +37,7 @@ describe("the emails' texts", () => {
       "order-cancelled.tsx",
       "order-delivered.tsx",
       "order-placed.tsx",
+      "sign-in-link.tsx",
       "team-layout.tsx",
     ]);
     for (const name of templates) {

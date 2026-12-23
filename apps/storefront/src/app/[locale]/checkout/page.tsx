@@ -1,6 +1,8 @@
 // Checkout (feature 003, US2; contracts/routes.md): the shopper's bag, checked, with the 27
 // governorates' fees. An empty bag, one with a piece that can no longer be ordered, or a shop that
-// cannot answer goes to the bag, which says why. Never indexed or cached (FR-045).
+// cannot answer goes to the bag, which says why. Signed in, the account's email and saved addresses
+// fill it in (FR-035); a session that has ended, or an account the shop cannot read, checks out as
+// a guest. Never indexed or cached (FR-045).
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -8,6 +10,8 @@ import { getTranslations } from "next-intl/server";
 import { CheckoutScreen } from "@/components/checkout/CheckoutScreen";
 import { contentSource } from "@/content/source";
 import { pageLocale } from "@/i18n/segment";
+import { readAddresses, readEmail } from "@/lib/account/backend";
+import { SESSION_COOKIE } from "@/lib/account/session";
 import { checkBag } from "@/lib/bag/backend";
 import { BAG_COOKIE } from "@/lib/bag/count";
 import { readFees } from "@/lib/checkout/backend";
@@ -27,12 +31,16 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function CheckoutPage({ params }: Props) {
   const locale = pageLocale((await params).locale);
   const toBag = `/${locale}${paths.bag}`;
-  const id = (await cookies()).get(BAG_COOKIE)?.value;
+  const jar = await cookies();
+  const id = jar.get(BAG_COOKIE)?.value;
   if (id === undefined) redirect(toBag);
-  const [result, fees, { contact }] = await Promise.all([
+  const token = jar.get(SESSION_COOKIE)?.value;
+  const [result, fees, { contact }, email, addresses] = await Promise.all([
     checkBag(id, locale),
     readFees(),
     contentSource.getSiteContent(),
+    token === undefined ? null : readEmail(token),
+    token === undefined ? null : readAddresses(token),
   ]);
   if (
     "refused" in result ||
@@ -42,5 +50,11 @@ export default async function CheckoutPage({ params }: Props) {
   ) {
     redirect(toBag);
   }
-  return <CheckoutScreen bag={result.bag} fees={fees} whatsApp={contact.whatsapp} />;
+  const account =
+    email !== null && email !== "signed_out" && Array.isArray(addresses)
+      ? { email, addresses }
+      : null;
+  return (
+    <CheckoutScreen bag={result.bag} fees={fees} whatsApp={contact.whatsapp} account={account} />
+  );
 }

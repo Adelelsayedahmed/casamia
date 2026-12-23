@@ -1,7 +1,12 @@
 // Extra fields Medusa's Store API may return, the checks on admin routes, and the store routes the
 // shop closes or checks (contracts/store-api.md, contracts/admin-api.md, data-model.md D2, D7, D8,
 // D9, D11 to D15; feature 003 contracts/store-api.md).
-import { allowFields, defineMiddlewares, validateAndTransformBody } from "@medusajs/framework/http";
+import {
+  allowFields,
+  authenticate,
+  defineMiddlewares,
+  validateAndTransformBody,
+} from "@medusajs/framework/http";
 import { SetCasamiaSettings } from "./admin/casamia-settings/validators";
 import { SetCategoryImage } from "./admin/category-images/validators";
 import { ChangeCouponCode, NewCouponCode } from "./admin/coupon-codes/validators";
@@ -17,7 +22,11 @@ import { ChangeReview } from "./admin/reviews/validators";
 import { SetShopOrder } from "./admin/shop-order/validators";
 import { bagFields } from "./checks/bag-fields";
 import { closed } from "./checks/closed";
+import { accountEmail } from "./checks/account-email";
+import { guestEmail } from "./checks/guest-email";
 import { lineQuantity } from "./checks/line-quantity";
+import { savedAddress } from "./checks/saved-address";
+import { oneSignInAtATime } from "./checks/one-sign-in";
 import { publishExisting, publishNew } from "./checks/publish";
 import { wholePoundFields, wholePounds } from "./checks/whole-pounds";
 import { AskCustomSizePrice } from "./store/custom-size-prices/validators";
@@ -30,9 +39,32 @@ export default defineMiddlewares({
     { matcher: "/store/carts/:id/promotions", middlewares: [closed("POST", "DELETE")] },
     { matcher: "/store/carts/:id/complete", middlewares: [closed("POST")] },
     { matcher: "/store/orders/:id", middlewares: [closed("GET")] },
-    // A bag's codes and metadata are the shop's to set (data-model.md D27).
-    { matcher: "/store/carts", middlewares: [bagFields] },
-    { matcher: "/store/carts/:id", middlewares: [bagFields] },
+    // A bag's codes and metadata are the shop's to set (data-model.md D27), and a guest's email
+    // keeps their bag their own (research R11).
+    { matcher: "/store/carts", middlewares: [bagFields, guestEmail] },
+    { matcher: "/store/carts/:id", middlewares: [bagFields, guestEmail] },
+    // A sign-in link works once, even opened twice at once (research R10).
+    {
+      matcher: "/auth/customer/email-link",
+      methods: ["POST"],
+      middlewares: [oneSignInAtATime],
+    },
+    // An account is made with the email that signed in (research R10).
+    {
+      matcher: "/store/customers",
+      methods: ["POST"],
+      middlewares: [
+        authenticate("customer", ["session", "bearer"], { allowUnregistered: true }),
+        accountEmail,
+      ],
+    },
+    // A saved address follows checkout's rules (data-model.md D17).
+    { matcher: "/store/customers/me/addresses", methods: ["POST"], middlewares: [savedAddress] },
+    {
+      matcher: "/store/customers/me/addresses/:address_id",
+      methods: ["POST"],
+      middlewares: [savedAddress],
+    },
     // A line's quantity: whole numbers 0–99 (feature 003, data-model.md `LineItem.quantity`).
     { matcher: "/store/carts/:id/line-items/:line_id", middlewares: [lineQuantity] },
     {

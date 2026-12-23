@@ -338,7 +338,13 @@
       "changedOne": "The total has changed since you opened checkout: the {name} is now {price}. Please check the order and place it again.",
       "noDelivery": "Delivery to this governorate can't be booked online now. Please choose another or message us on WhatsApp.",
       "tooMany": "Too many orders were placed from your connection just now. Please try again later or message us on WhatsApp."
-    }
+    },
+    "saved": "Saved addresses",
+    "newAddress": "A new address",
+    "defaultTag": "{address} (default)",
+    "keep": "Save this address for next time",
+    "guest": "Have an account? <link>Sign in to use your saved details.</link>",
+    "comma": ", "
   },
   "order": {
     "title": "Your order",
@@ -378,5 +384,78 @@
     "keepOrder": "Keep my order",
     "askFailed": "Your request couldn't be sent. Please try again in a moment.",
     "unavailable": "Your order can't be shown right now. Please try again in a moment."
+  },
+  "account": {
+    "signIn": {
+      "title": "Sign in",
+      "lead": "No password needed. Enter your email and we'll send you a link to sign in.",
+      "email": "Email",
+      "send": "Email me a link",
+      "sending": "Sending…",
+      "fresh": "New to Casamia? Your account is made the first time you sign in.",
+      "sentTitle": "Check your email",
+      "sent": "We've sent a link to {email}. It works once, within 30 minutes.",
+      "notThere": "Not there? Check your spam folder, <again>send it again</again> or <other>use another email</other>.",
+      "signing": "Signing you in…",
+      "expiredTitle": "This link can't be used",
+      "expired": "Sign-in links work once, within 30 minutes. This one has expired or was already used.",
+      "newLink": "Email me a new link",
+      "tooMany": "Too many links were asked for just now. Please wait a little and try again.",
+      "failed": "We couldn't send the link. Please try again.",
+      "notSignedIn": "We couldn't sign you in. Please try again.",
+      "tryAgain": "Try again",
+      "saveNote": "Sign in to save the {name} to your wishlist. It's saved as soon as you're in.",
+      "savePiece": "Sign in to save this piece to your wishlist. It's saved as soon as you're in.",
+      "signedOut": "You're signed out."
+    },
+    "title": "Your account",
+    "who": "Signed in as {email}",
+    "menu": "Your account",
+    "orders": "Orders",
+    "addresses": "Addresses",
+    "wishlist": "Wishlist",
+    "signOut": "Sign out",
+    "yourOrders": "Your orders",
+    "orderNo": "Order {number}",
+    "placedOn": "Placed {date}",
+    "status": {
+      "placed": "Placed",
+      "delivered": "Delivered",
+      "cancelled": "Cancelled"
+    },
+    "none": "You have no orders yet.",
+    "explore": "Explore the shop",
+    "unavailable": "Your account can't be shown right now. Please try again in a moment."
+  },
+  "addresses": {
+    "title": "Your addresses",
+    "default": "Default",
+    "edit": "Edit",
+    "delete": "Delete",
+    "makeDefault": "Make default",
+    "add": "Add an address",
+    "save": "Save address",
+    "saving": "Saving…",
+    "cancel": "Cancel",
+    "useDefault": "Use as my default address",
+    "ask": "Delete this address?",
+    "keep": "Keep it",
+    "none": "No saved addresses yet. Addresses you save at checkout appear here.",
+    "editTitle": "Edit address",
+    "newTitle": "New address",
+    "failed": "We couldn't save that. Please try again.",
+    "building": "building {building}",
+    "floor": "floor {floor}",
+    "apartment": "apartment {apartment}",
+    "comma": ", "
+  },
+  "wishlist": {
+    "save": "Save to wishlist",
+    "saved": "Saved to your wishlist",
+    "title": "Your wishlist",
+    "remove": "Remove",
+    "removeOne": "Remove {name} from your wishlist",
+    "none": "Nothing saved yet. Press \"Save to wishlist\" on any piece to keep it here.",
+    "failed": "We couldn't change your wishlist. Please try again."
   }
 }

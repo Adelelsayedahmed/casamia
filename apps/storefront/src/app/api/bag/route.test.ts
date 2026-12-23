@@ -6,7 +6,8 @@ import { backendEnv } from "@/test/categories";
 import { GET } from "./route";
 
 // T015, contracts/routes.md: GET /api/bag finds the shopper's bag by its cookie, or makes one, runs
-// the bag check, and answers the bag with both cookies renewed.
+// the bag check, and answers the bag with both cookies renewed. Signed in, a bag it has to find or
+// make is the account's (research R11).
 const fetchMock = vi.fn<typeof fetch>();
 const reply = (status: number, body: unknown) => Promise.resolve(Response.json(body, { status }));
 beforeEach(() => {
@@ -72,6 +73,43 @@ describe("GET /api/bag", () => {
       "POST http://localhost:9000/store/carts",
       "POST http://localhost:9000/store/carts/cart_new/check",
     ]);
+  });
+
+  it("signed in without a bag here, goes to the account's open bag (made on another device)", async () => {
+    fetchMock.mockImplementationOnce(() => reply(200, { cartId: "cart_acc" }));
+    fetchMock.mockImplementationOnce(() => reply(200, testBag({ id: "cart_acc" })));
+    const response = await asked("casamia_session=t0ken");
+    expect(urls()).toEqual([
+      "GET http://localhost:9000/store/customers/me/bag",
+      "POST http://localhost:9000/store/carts/cart_acc/check",
+    ]);
+    expect(new Headers(fetchMock.mock.calls[0]?.[1]?.headers).get("authorization")).toBe(
+      "Bearer t0ken",
+    );
+    expect(response.headers.getSetCookie()[0]).toContain("casamia_bag=cart_acc");
+  });
+
+  it("signed in, makes the account's bag when it has none, or when its bag is the one gone", async () => {
+    for (const [own, cookie] of [
+      [null, "casamia_session=t0ken"],
+      ["cart_ordered", "casamia_session=t0ken; casamia_bag=cart_ordered"],
+    ] as const) {
+      fetchMock.mockReset();
+      if (cookie.includes("casamia_bag=")) {
+        fetchMock.mockImplementationOnce(() => reply(404, { code: "no_bag", message: "gone" }));
+      }
+      fetchMock.mockImplementationOnce(() => reply(200, { cartId: own }));
+      fetchMock.mockImplementationOnce(() => reply(200, { cart: { id: "cart_new" } }));
+      fetchMock.mockImplementationOnce(() => reply(200, testBag({ id: "cart_new", lines: [] })));
+      const response = await asked(cookie);
+      expect(urls().slice(-2)).toEqual([
+        "POST http://localhost:9000/store/carts",
+        "POST http://localhost:9000/store/carts/cart_new/check",
+      ]);
+      const made = fetchMock.mock.calls.at(-2)?.[1]?.headers;
+      expect(new Headers(made).get("authorization")).toBe("Bearer t0ken");
+      expect(response.headers.getSetCookie()[0]).toContain("casamia_bag=cart_new");
+    }
   });
 
   it("asks in the page's language", async () => {

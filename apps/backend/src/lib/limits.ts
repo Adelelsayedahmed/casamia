@@ -27,6 +27,12 @@ export const CODE_TRIES_BAG: Limit = { name: "code-tries-bag", most: 10, seconds
  */
 export const CODE_TRIES_ADDRESS: Limit = { name: "code-tries-address", most: 50, seconds: 600 };
 
+/** Sign-in links: 5 an hour for one email (research R10). */
+export const SIGN_IN_LINKS_EMAIL: Limit = { name: "sign-in-links-email", most: 5 };
+
+/** Sign-in links: 20 an hour from one address, whatever the email (research R10). */
+export const SIGN_IN_LINKS_ADDRESS: Limit = { name: "sign-in-links-address", most: 20 };
+
 const HOUR_S = 3_600;
 
 const keyOf = (limit: Limit, who: string, now: number) =>

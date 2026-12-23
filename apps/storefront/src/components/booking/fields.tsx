@@ -1,7 +1,7 @@
 // The booking drawer's form pieces (homepage-design.md "Booking drawer", as in the mockup): a
 // question whose answers are radio buttons drawn as chips or photos, and a text field with the
 // message that explains a missing or wrong answer.
-import type { InputHTMLAttributes, ReactNode } from "react";
+import type { InputHTMLAttributes, ReactNode, Ref } from "react";
 
 /** The outlined button of the mockup (`.btn`): "Book a free consultation", Close on the thanks. */
 export const outlinedButton =
@@ -78,6 +78,7 @@ interface FieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "prefix
   error: string | undefined;
   /** Shown before the field, left to right in both languages (the mobile's country code). */
   prefix?: ReactNode;
+  ref?: Ref<HTMLInputElement>;
 }
 
 /** The underlined field of the mockup (`.bk-f`); a wrong answer turns its line red-brown. */

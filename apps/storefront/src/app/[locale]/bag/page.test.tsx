@@ -82,6 +82,25 @@ describe("the bag page", () => {
     },
   );
 
+  it("signed in, reads the bag again when Bag (n) counts otherwise: it changed on another device", async () => {
+    document.cookie = "casamia_signed_in=1";
+    document.cookie = "casamia_bag_n=1";
+    fetchMock.mockImplementation(() => reply(200, twoLines));
+    await drawPage("en", BagPage(pageProps("en")));
+    await act(() => Promise.resolve());
+    expect(called()).toEqual([
+      "POST http://localhost:9000/store/carts/cart_01/check",
+      "GET /api/bag?locale=en",
+    ]);
+    fetchMock.mockClear();
+    document.cookie = "casamia_bag_n=3";
+    await drawPage("en", BagPage(pageProps("en")));
+    await act(() => Promise.resolve());
+    expect(called()).toEqual(["POST http://localhost:9000/store/carts/cart_01/check"]);
+    document.cookie = "casamia_signed_in=; max-age=0";
+    document.cookie = "casamia_bag_n=; max-age=0";
+  });
+
   it("shows the empty bag without asking the shop when there is no bag", async () => {
     cookie.value = undefined;
     await drawPage("en", BagPage(pageProps("en")));

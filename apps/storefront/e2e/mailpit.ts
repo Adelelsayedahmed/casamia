@@ -56,3 +56,10 @@ export async function htmlOf(api: APIRequestContext, email: Email): Promise<stri
   expect(answer.status()).toBe(200);
   return ((await answer.json()) as { HTML: string }).HTML;
 }
+
+/** An email's words without markup. */
+export async function textOf(api: APIRequestContext, email: Email): Promise<string> {
+  const answer = await api.get(`${mailpitUrl()}/api/v1/message/${email.ID}`);
+  expect(answer.status()).toBe(200);
+  return ((await answer.json()) as { Text: string }).Text;
+}

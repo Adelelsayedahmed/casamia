@@ -416,6 +416,20 @@ jobs:
         env:
           CI: "true"
 
+      # Feature 003 (T112, T122): signing in with the emailed link, the account's orders,
+      # addresses, bag and checkout, and the wishlist, in both languages, with axe. One after the
+      # other, as the projects' dependency says: a wishlist test takes a piece off sale for a
+      # moment, which the account tests' checkouts would see.
+      - name: Run the account tests against the backend
+        run: pnpm --filter @casamia/storefront test:e2e --project=account --no-deps
+        env:
+          CI: "true"
+
+      - name: Run the wishlist tests against the backend
+        run: pnpm --filter @casamia/storefront test:e2e --project=wishlist --no-deps
+        env:
+          CI: "true"
+
       # T144: a room added through the Admin API reaches the site; with the backend stopped the
       # site shows its saved copy, or leaves the category cards and links out. Runs last.
       - name: Run the catalogue tests against the backend

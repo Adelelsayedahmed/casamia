@@ -6,29 +6,36 @@
 // checks the fields here first, saves them, and places the order only if its total is still the
 // one shown (FR-014). Placed, the order's page opens with the thank-you. The code field opens "Your
 // order"; a code goes to the shop after the details saved before it (US5).
+// Signed in (FR-035; docs/homepage-design.md "Accounts and the wishlist", question 4 A), every field
+// is filled in from a saved address, the default first, with "Saved addresses" to pick another; a
+// new address can be kept for next time. A guest is offered to sign in.
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CouponField } from "@/components/bag/CouponField";
 import { Link } from "@/components/ui/Link";
+import { mobileParts } from "@/lib/account/mobile";
+import type { SavedAddress } from "@/lib/account/schema";
 import { applyCode, type BagAnswer, removeCode } from "@/lib/bag/client";
-import type { BagView } from "@/lib/bag/schema";
+import type { Address, BagView } from "@/lib/bag/schema";
 import { type DetailsAnswer, placeOrder, saveDetails } from "@/lib/checkout/client";
 import {
   DETAIL_FIELDS,
   type DetailField,
+  type AddressParts,
   type Details,
   wrongDetails,
 } from "@/lib/checkout/details";
 import type { GovernorateFee as Fee } from "@/lib/checkout/schema";
 import { formatPrice } from "@/lib/format/price";
 import { paths } from "@/lib/routes";
-import { type DialCountry, dialCountries, mobileLengthFits, mobileNumber } from "@casamia/phone";
+import { type DialCountry, mobileLengthFits, mobileNumber } from "@casamia/phone";
 import { AddressFields } from "./AddressFields";
 import { CashNote } from "./CashNote";
 import { ContactFields } from "./ContactFields";
 import type { FieldErrors } from "./fields";
 import { canOrderTo } from "./GovernorateFee";
+import { fieldLine } from "@/components/booking/fields";
 import { Place } from "./Place";
 
 interface Props {
@@ -36,16 +43,50 @@ interface Props {
   fees: Fee[];
   /** The shop's WhatsApp number (digits), or "" for none. */
   whatsApp: string;
+  /** Signed in: the account's email and saved addresses, the default first. */
+  account: { email: string; addresses: SavedAddress[] } | null;
 }
 
-export function CheckoutScreen({ bag: first, fees, whatsApp }: Props) {
+/** "A new address" in "Saved addresses". */
+const NEW = "new";
+/** The parts of an address the fields show, in their order. */
+const PARTS = ["city", "street", "building", "floor", "apartment", "landmark"] as const;
+
+/** A saved address as the bag keeps one. */
+const asBagAddress = (saved: SavedAddress): Address => ({
+  governorate: saved.governorate,
+  city: saved.city,
+  street: saved.street,
+  building: saved.building,
+  floor: saved.floor,
+  apartment: saved.apartment,
+  landmark: saved.landmark,
+});
+
+/** The saved address the bag's is, if any. */
+const sameAs = (saved: SavedAddress[], address: Address) =>
+  saved.find((one) =>
+    (["governorate", ...PARTS] as const).every((part) => one[part] === (address[part] ?? "")),
+  );
+
+export function CheckoutScreen({ bag: first, fees, whatsApp, account }: Props) {
   const t = useTranslations("checkout");
   const locale = useLocale();
   const router = useRouter();
   const form = useRef<HTMLFormElement>(null);
+  const addresses = account?.addresses ?? [];
+  // The bag's own address when it has one, else the default saved address.
+  const [firstChoice] = useState(() =>
+    first.address === null ? addresses[0] : sameAs(addresses, first.address),
+  );
+  const [choice, setChoice] = useState(firstChoice?.id ?? NEW);
+  const person = firstChoice ?? addresses[0];
+  const [firstMobile] = useState(() => mobileParts(person?.mobile ?? ""));
   const [bag, setBag] = useState(first);
-  const [governorate, setGovernorate] = useState(first.address?.governorate ?? "");
-  const [country, setCountry] = useState(dialCountries[0] as DialCountry);
+  const [governorate, setGovernorate] = useState(
+    first.address?.governorate ?? firstChoice?.governorate ?? "",
+  );
+  const [country, setCountry] = useState<DialCountry>(firstMobile.country);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [problem, setProblem] = useState<string | null>(null);
   // The lines whose price changed when placing was refused: their price before (FR-014).
@@ -58,11 +99,11 @@ export function CheckoutScreen({ bag: first, fees, whatsApp }: Props) {
   const toBag = `/${locale}${paths.bag}`;
 
   /** The form's details; the mobile in E.164, or "" while it is not a number. */
-  async function read(): Promise<Details> {
+  async function read(code = country.code): Promise<Details> {
     const elements = (form.current as HTMLFormElement).elements;
     const value = (name: DetailField) => (elements.namedItem(name) as HTMLInputElement).value;
     const details = Object.fromEntries(DETAIL_FIELDS.map((f) => [f, value(f)])) as Details;
-    let mobile = mobileNumber(details.mobile.trim(), country.code);
+    let mobile = mobileNumber(details.mobile.trim(), code);
     // A number from outside Egypt must also have a length its country uses (as booking's).
     if (mobile !== null && !mobile.startsWith("+20") && !(await mobileLengthFits(mobile))) {
       mobile = null;
@@ -94,11 +135,39 @@ export function CheckoutScreen({ bag: first, fees, whatsApp }: Props) {
     return answer;
   }
 
-  async function pick(code: string) {
+  async function pick(code: string, dial = country.code) {
     setGovernorate(code);
     const turn = ++asked.current;
-    const answer = await save(read().then((details) => ({ ...details, governorate: code })));
+    const answer = await save(read(dial).then((details) => ({ ...details, governorate: code })));
     if (turn === asked.current && "bag" in answer) setBag(answer.bag);
+  }
+
+  // A saved address picked before the bag had one: the shop sets its fee once the page is shown.
+  const filled = useRef(false);
+  useEffect(() => {
+    if (filled.current) return;
+    filled.current = true;
+    if (first.address === null && firstChoice !== undefined) void pick(firstChoice.governorate);
+  });
+
+  /** Another saved address fills in the fields; "A new address" empties the address's parts. */
+  function choose(id: string) {
+    setChoice(id);
+    const elements = (form.current as HTMLFormElement).elements;
+    const fill = (name: string, value: string) => {
+      (elements.namedItem(name) as HTMLInputElement).value = value;
+    };
+    const picked = addresses.find((one) => one.id === id);
+    if (picked === undefined) {
+      for (const part of PARTS) fill(part, "");
+      return;
+    }
+    const mobile = mobileParts(picked.mobile);
+    setCountry(mobile.country);
+    fill("name", picked.name);
+    fill("mobile", mobile.digits);
+    for (const part of PARTS) fill(part, picked[part]);
+    void pick(picked.governorate, mobile.country.code);
   }
 
   async function place() {
@@ -114,7 +183,17 @@ export function CheckoutScreen({ bag: first, fees, whatsApp }: Props) {
       else setProblem(t("problems.failed"));
       return;
     }
-    const answer = await placeOrder(locale, shown.total);
+    const keep = (form.current as HTMLFormElement).elements.namedItem("keep");
+    const address = Object.fromEntries(
+      Object.entries(details).filter(([field]) => field !== "email"),
+    ) as AddressParts;
+    const answer = await placeOrder(
+      locale,
+      shown.total,
+      keep instanceof HTMLInputElement && keep.checked
+        ? { ...address, isDefault: addresses.length === 0 }
+        : undefined,
+    );
     if ("address" in answer) {
       router.push(answer.address);
       return;
@@ -169,6 +248,20 @@ export function CheckoutScreen({ bag: first, fees, whatsApp }: Props) {
       <h1 className="mt-[18px] font-serif text-[40px] leading-none font-light desktop:text-[56px]">
         {t("title")}
       </h1>
+      {account === null && (
+        <p className="mt-6 bg-paper2 px-4 py-3 text-[14px]">
+          {t.rich("guest", {
+            link: (words) => (
+              <Link
+                href={`${paths.signIn}?next=${encodeURIComponent(`/${locale}${paths.checkout}`)}`}
+                className="border-b border-current"
+              >
+                {words}
+              </Link>
+            ),
+          })}
+        </p>
+      )}
       <div className="mt-8 grid items-start gap-9 desktop:mt-11 desktop:grid-cols-[minmax(0,1fr)_420px] desktop:gap-20">
         {/* No submit button: Enter in a field places nothing; "Place order" does. */}
         <form ref={form} noValidate>
@@ -176,7 +269,9 @@ export function CheckoutScreen({ bag: first, fees, whatsApp }: Props) {
             errors={errors}
             country={country}
             onCountry={setCountry}
-            email={first.email ?? ""}
+            email={first.email ?? account?.email ?? ""}
+            name={person?.name}
+            mobile={firstMobile.digits}
           />
           <AddressFields
             fees={fees}
@@ -185,8 +280,49 @@ export function CheckoutScreen({ bag: first, fees, whatsApp }: Props) {
               void pick(code);
             }}
             errors={errors}
-            saved={first.address}
+            saved={first.address ?? (firstChoice === undefined ? null : asBagAddress(firstChoice))}
             whatsApp={whatsApp}
+            choice={
+              addresses.length > 0 && (
+                <div className="mt-5">
+                  <label htmlFor="checkout-saved" className="mb-1 block text-[12.5px] text-mute">
+                    {t("saved")}
+                  </label>
+                  <select
+                    id="checkout-saved"
+                    value={choice}
+                    onChange={(event) => {
+                      choose(event.target.value);
+                    }}
+                    className={fieldLine}
+                  >
+                    {addresses.map((one) => {
+                      const words = `${one.street} ${one.building}${t("comma")}${one.city}${t("comma")}${fees.find((fee) => fee.code === one.governorate)?.[locale === "ar" ? "nameAr" : "nameEn"] ?? one.governorate}`;
+                      return (
+                        <option key={one.id} value={one.id}>
+                          {one.isDefault ? t("defaultTag", { address: words }) : words}
+                        </option>
+                      );
+                    })}
+                    <option value={NEW}>{t("newAddress")}</option>
+                  </select>
+                </div>
+              )
+            }
+            keep={
+              account !== null &&
+              choice === NEW && (
+                <label className="mb-[22px] flex items-start gap-2.5 text-[14.5px]">
+                  <input
+                    type="checkbox"
+                    name="keep"
+                    defaultChecked
+                    className="mt-0.5 size-[18px] flex-none accent-ink"
+                  />
+                  {t("keep")}
+                </label>
+              )
+            }
           />
           <CashNote />
         </form>

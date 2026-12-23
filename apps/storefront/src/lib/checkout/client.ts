@@ -2,6 +2,7 @@
 // answers the whole bag with its fee; placing answers the order page's address, or what went wrong
 // ("try_again" when the shop could not be reached) with the changed bag or the fields to fix.
 import type { Locale } from "@/i18n/locales";
+import type { AddressInputWithDefault } from "@/lib/account/schema";
 import { bagChanged } from "@/lib/bag/count";
 import type { BagView } from "@/lib/bag/schema";
 import type { Details } from "./details";
@@ -32,9 +33,19 @@ export async function saveDetails(locale: Locale, details: Details): Promise<Det
   return "error" in answer ? { error: answer.error } : { bag: answer };
 }
 
-/** Places the order if its total is still `expectedTotal`; "Bag (n)" is told once it is placed. */
-export async function placeOrder(locale: Locale, expectedTotal: number): Promise<PlaceAnswer> {
-  const answer = await post<PlaceAnswer>("/api/checkout/place", locale, { expectedTotal });
+/**
+ * Places the order if its total is still `expectedTotal`; "Bag (n)" is told once it is placed.
+ * Signed in, `saveAddress` is saved to the account with it ("Save this address for next time").
+ */
+export async function placeOrder(
+  locale: Locale,
+  expectedTotal: number,
+  saveAddress?: AddressInputWithDefault,
+): Promise<PlaceAnswer> {
+  const answer = await post<PlaceAnswer>("/api/checkout/place", locale, {
+    expectedTotal,
+    ...(saveAddress === undefined ? {} : { saveAddress }),
+  });
   if ("address" in answer) bagChanged();
   return answer;
 }

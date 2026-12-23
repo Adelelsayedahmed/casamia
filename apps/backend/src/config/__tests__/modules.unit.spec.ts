@@ -19,12 +19,23 @@ const CUSTOM_SIZE = "./src/modules/custom-size";
 const LOOK = "./src/modules/look";
 const REVIEW = "./src/modules/review";
 const CANCEL_REQUEST = "./src/modules/cancel-request";
+const WISHLIST = "./src/modules/wishlist";
 /** Medusa's notification module, with its providers (feature 003, research R9). */
 const NOTIFICATION = "@medusajs/medusa/notification";
 /** The custom modules, registered after Medusa's own. */
-const CUSTOM = [CATEGORY_MEDIA, PRODUCT_DETAIL, CUSTOM_SIZE, LOOK, REVIEW, CANCEL_REQUEST];
-/** The modules every configuration has: the notification module, then the custom ones. */
-const ALWAYS = [NOTIFICATION, ...CUSTOM];
+const CUSTOM = [
+  CATEGORY_MEDIA,
+  PRODUCT_DETAIL,
+  CUSTOM_SIZE,
+  LOOK,
+  REVIEW,
+  CANCEL_REQUEST,
+  WISHLIST,
+];
+/** Medusa's auth module, with the password and email-link providers (research R10). */
+const AUTH = "@medusajs/medusa/auth";
+/** The modules every configuration has: notifications, sign-in, then the custom ones. */
+const ALWAYS = [NOTIFICATION, AUTH, ...CUSTOM];
 
 // Cloudflare R2 through Medusa's S3 file provider (D2, contracts/environment.md).
 const s3: Env = {
@@ -48,6 +59,20 @@ describe("buildMedusaConfig", () => {
         adminCors: "http://localhost:9000",
         authCors: "http://localhost:9000,http://localhost:3000",
       },
+    });
+  });
+
+  it("signs customers in with an emailed link for 30 days, and the team with a password", () => {
+    const { projectConfig, modules } = buildMedusaConfig(required);
+    expect(projectConfig.http).toMatchObject({
+      jwtExpiresIn: "30d",
+      authMethodsPerActor: { user: ["emailpass"], customer: ["email-link"] },
+    });
+    expect(modules.find((m) => m.resolve === AUTH)?.options).toEqual({
+      providers: [
+        { resolve: "@medusajs/medusa/auth-emailpass", id: "emailpass" },
+        { resolve: "./src/modules/email-link-auth", id: "email-link" },
+      ],
     });
   });
 

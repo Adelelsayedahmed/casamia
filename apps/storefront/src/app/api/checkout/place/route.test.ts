@@ -1,12 +1,14 @@
 // @vitest-environment node
 import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { addressInput } from "@/test/account";
 import { testBag } from "@/test/bag";
 import { backendEnv } from "@/test/categories";
 import { POST } from "./route";
 
 // T046, contracts/routes.md: POST /api/checkout/place sends the total seen and the page's language
 // only. Placed, it answers the order page's address and both bag cookies go; refused, they stay.
+// Signed in, "Save this address for next time" saves the address to the account once placed.
 const fetchMock = vi.fn<typeof fetch>();
 const reply = (status: number, body: unknown) => Promise.resolve(Response.json(body, { status }));
 beforeEach(() => {
@@ -35,6 +37,50 @@ const place = (
   );
 
 describe("POST /api/checkout/place", () => {
+  const saveAddress = addressInput({ isDefault: false });
+  const placed = () => reply(200, { orderId: "order_01", number: 1042, pageKey: "k" });
+
+  it("signed in, saves the address kept for next time once the order is placed", async () => {
+    fetchMock.mockImplementationOnce(placed).mockImplementationOnce(() => reply(200, {}));
+    const response = await place(
+      { expectedTotal: 69_500, saveAddress },
+      { cookie: "casamia_bag=cart_01; casamia_session=t0ken" },
+    );
+    expect(await response.json()).toEqual({ address: "/ar/orders/order_01/k?placed=1" });
+    const [url, init] = fetchMock.mock.calls[1] as [string, RequestInit];
+    expect(url).toBe("http://localhost:9000/store/customers/me/addresses");
+    expect(new Headers(init.headers).get("authorization")).toBe("Bearer t0ken");
+    expect(JSON.parse(init.body as string)).toMatchObject({
+      first_name: "Mona Hassan",
+      province: "eg-alx",
+      is_default_shipping: false,
+    });
+    expect(
+      JSON.parse((fetchMock.mock.calls[0] as [string, RequestInit])[1].body as string),
+    ).toEqual({ expected_total: 69_500, locale: "ar" });
+  });
+
+  it("leaves the order placed when the address can't be saved, and saves nothing signed out", async () => {
+    fetchMock.mockImplementationOnce(placed).mockImplementationOnce(() => reply(500, {}));
+    let response = await place(
+      { expectedTotal: 69_500, saveAddress },
+      { cookie: "casamia_bag=cart_01; casamia_session=t0ken" },
+    );
+    expect(response.status).toBe(200);
+    expect(console.error).toHaveBeenCalledWith("The address was not saved: try_again");
+    fetchMock.mockReset();
+    fetchMock.mockImplementationOnce(placed);
+    response = await place({ expectedTotal: 69_500, saveAddress });
+    expect(response.status).toBe(200);
+    expect(fetchMock).toHaveBeenCalledOnce();
+  });
+
+  it("refuses an address it can't read, and places nothing", async () => {
+    const response = await place({ expectedTotal: 69_500, saveAddress: { name: "Mona" } });
+    expect(response.status).toBe(400);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it("sends the total and the language only, answers the order page and clears both cookies", async () => {
     fetchMock.mockImplementation(() =>
       reply(200, { orderId: "order_01", number: 1042, pageKey: "Zm9v_YmFy" }),

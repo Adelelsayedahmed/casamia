@@ -173,6 +173,21 @@ function notificationModule(env: Env): ModuleEntry {
 }
 
 /**
+ * Signing in (feature 003, research R10): the owner and team with their password, as Medusa's own
+ * default, and customers with a link the shop emails. Listing the auth module replaces Medusa's
+ * default entry, so its password provider is listed again here.
+ */
+const AUTH_MODULE: ModuleEntry = {
+  resolve: "@medusajs/medusa/auth",
+  options: {
+    providers: [
+      { resolve: "@medusajs/medusa/auth-emailpass", id: "emailpass" },
+      { resolve: "./src/modules/email-link-auth", id: "email-link" },
+    ],
+  },
+};
+
+/**
  * Whether the database URL turns SSL off (`ssl_mode=disable` or `false`, or libpq's
  * `sslmode=disable`). Medusa 2.23.2 reads it for its own connection but not for the migration
  * lock and the modules' connections, which then try SSL with any host other than localhost; the
@@ -215,6 +230,10 @@ export function buildMedusaConfig(env: Env) {
         authCors: setting("AUTH_CORS"),
         jwtSecret: setting("JWT_SECRET"),
         cookieSecret: setting("COOKIE_SECRET"),
+        // Customers stay signed in for 30 days (research R10); Medusa's default is a day.
+        jwtExpiresIn: "30d",
+        // Customers sign in only with an emailed link, the team only with a password.
+        authMethodsPerActor: { user: ["emailpass"], customer: ["email-link"] },
       },
     },
     admin: {
@@ -226,6 +245,7 @@ export function buildMedusaConfig(env: Env) {
       ...redisModules(redisUrl),
       ...fileModules(env),
       notificationModule(env),
+      AUTH_MODULE,
       // Category photos (data-model.md D2), also fabric photos (feature 002 D9).
       { resolve: "./src/modules/category-media" },
       // A product's lead time, delivery class and care notes (feature 002 D7).
@@ -238,6 +258,8 @@ export function buildMedusaConfig(env: Env) {
       { resolve: "./src/modules/review" },
       // Customers' requests to cancel an order, answered by the team (feature 003 D20).
       { resolve: "./src/modules/cancel-request" },
+      // The pieces signed-in customers save to their wishlist (feature 003 D22).
+      { resolve: "./src/modules/wishlist" },
     ],
   } satisfies InputConfig;
 }

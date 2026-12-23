@@ -39,6 +39,8 @@ export default defineConfig<SiteOptions>({
         "**/checkout.spec.ts",
         "**/order-page.spec.ts",
         "**/coupons.spec.ts",
+        "**/account.spec.ts",
+        "**/wishlist.spec.ts",
         "**/errors.spec.ts",
       ],
       use: { siteLocale: "en" },
@@ -54,6 +56,8 @@ export default defineConfig<SiteOptions>({
         "**/checkout.spec.ts",
         "**/order-page.spec.ts",
         "**/coupons.spec.ts",
+        "**/account.spec.ts",
+        "**/wishlist.spec.ts",
         "**/errors.spec.ts",
       ],
       use: { siteLocale: "ar" },
@@ -73,12 +77,27 @@ export default defineConfig<SiteOptions>({
     // US5: makes codes and a free-delivery offer through the Admin API and deletes them after, and
     // sets Alexandria's fee. After the order pages, as they set fees too.
     { name: "coupons", testMatch: "**/coupons.spec.ts", dependencies: ["order-page"] },
+    // US6: signs in with links read in Mailpit, places orders and sets Alexandria's fee; after
+    // the codes, as they set it too.
+    { name: "account", testMatch: "**/account.spec.ts", dependencies: ["coupons"] },
+    // US7: saves pieces signed in, and takes one off the shop through the Admin API for a moment.
+    { name: "wishlist", testMatch: "**/wishlist.spec.ts", dependencies: ["account"] },
     // T144: adds a room through the backend's Admin API and starts storefronts of its own, then
     // stops the backend, so it runs last.
     {
       name: "catalogue",
       testMatch: "**/catalogue.spec.ts",
-      dependencies: ["en", "ar", "reviews", "sold-out", "checkout", "order-page", "coupons"],
+      dependencies: [
+        "en",
+        "ar",
+        "reviews",
+        "sold-out",
+        "checkout",
+        "order-page",
+        "coupons",
+        "account",
+        "wishlist",
+      ],
     },
     // The quiet error page, on a storefront of its own with an invalid setting: once per language,
     // one after the other, as both use the same port.
