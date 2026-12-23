@@ -209,9 +209,12 @@ export const readCodesStep = createStep(
     const { data } = await container
       .resolve(ContainerRegistrationKeys.QUERY)
       .graph({ entity: "cart", fields: ["promotions.code"], filters: { id: input.cart_id } });
-    const carts = data as { promotions: ({ code: string } | null | undefined)[] }[];
+    // Found: the bag is there, under its lock.
+    const [cart] = data as { promotions: ({ code: string } | null | undefined)[] }[];
     // A deleted one counts as a code to drop: Medusa then takes its discount off with the rest.
-    const now = (carts[0]?.promotions ?? []).map((promotion) => promotion?.code ?? null).sort();
+    const now = (cart as NonNullable<typeof cart>).promotions
+      .map((promotion) => promotion?.code ?? null)
+      .sort();
     const wanted = [...input.codes].sort();
     return new StepResponse(JSON.stringify(now) !== JSON.stringify(wanted));
   },

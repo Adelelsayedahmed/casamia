@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
-import { ContainerRegistrationKeys } from "@medusajs/framework/utils";
+import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils";
+import { createStep, createWorkflow, WorkflowResponse } from "@medusajs/framework/workflows-sdk";
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils";
+import { roundCouponStep } from "../../src/workflows/hooks/round-coupon";
 import {
   addCode,
   addLine,
@@ -26,6 +28,16 @@ import {
 // 6, 7 and 9, FR-029 to FR-031): one code a bag, its discount in whole pounds on every line, and
 // the reasons a code is refused, which leave the bag as it was.
 jest.setTimeout(240_000);
+
+/** The rounding, then a change that fails: a workflow failing after its rounding undoes it. */
+const failingStep = createStep("fail-after-rounding", () => {
+  throw new Error("A later change failed");
+});
+const roundThenFailWorkflow = createWorkflow("round-then-fail", (input: { cart_id: string }) => {
+  roundCouponStep(input);
+  failingStep();
+  return new WorkflowResponse(input.cart_id);
+});
 
 medusaIntegrationTestRunner({
   testSuite: ({ api: runnerApi, getContainer }) => {
@@ -261,6 +273,36 @@ medusaIntegrationTestRunner({
           delivery: { governorate: "eg-gz", fee: 1_000 },
           total: 149_584 - 14_958 + 1_000,
         });
+      });
+
+      it("a change that fails after the rounding puts the amounts back, or leaves them", async () => {
+        const { variantId } = await addPriced(api, shop, "Oak table", 30_000);
+        const cartId = await bagWith(variantId);
+        await apply(cartId, "SHOWROOM10");
+        const cart = getContainer().resolve(Modules.CART);
+        const [item] = await cart.listLineItems(
+          { cart_id: cartId },
+          { relations: ["adjustments"] },
+        );
+        const found = item?.adjustments?.[0];
+        const setAmount = (amount: number) =>
+          cart.upsertLineItemAdjustments([{ id: found?.id, item_id: item?.id as string, amount }]);
+        const failed = async () => {
+          const error = await roundThenFailWorkflow(getContainer())
+            .run({ input: { cart_id: cartId } })
+            .then(
+              () => null,
+              (thrown: unknown) => thrown as Error,
+            );
+          expect(error?.message).toBe("A later change failed");
+          return (await adjustments(cartId)).items[variantId];
+        };
+        // Rounded to 3,000, then put back as it was.
+        await setAmount(2_999.5);
+        expect(await failed()).toEqual([{ code: "SHOWROOM10", amount: 2_999.5 }]);
+        // Already whole: nothing to put back.
+        await setAmount(3_000);
+        expect(await failed()).toEqual([{ code: "SHOWROOM10", amount: 3_000 }]);
       });
 
       it("a bag that falls below the minimum loses the code at the next check, with its reason", async () => {

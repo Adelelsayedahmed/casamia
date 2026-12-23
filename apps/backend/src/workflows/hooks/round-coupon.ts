@@ -43,7 +43,8 @@ export async function roundCoupon(container: MedusaContainer, cartId: string): P
   });
   const carts: unknown[] = data;
   const byCode = new Map<string, { adjustment: Adjusted; total: number }[]>();
-  for (const item of (carts as CartLines[])[0]?.items ?? []) {
+  // The bag is there: the bag check found it, and Medusa is refreshing it.
+  for (const item of (carts[0] as CartLines).items) {
     for (const adjustment of item.adjustments) {
       const code = String(adjustment.code);
       const lines = byCode.get(code) ?? [];
