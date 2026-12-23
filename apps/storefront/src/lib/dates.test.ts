@@ -2,12 +2,14 @@ import { describe, expect, it } from "vitest";
 import {
   bookingDays,
   bookingTimes,
+  dayAndMonth,
   egyptToday,
   formatDay,
   formatTime,
   formatWeekday,
   reviewDate,
   saleShowing,
+  shortDay,
 } from "./dates";
 
 // T095, FR-029, research R13: the sale shows through its end date and is gone from 00:00 the
@@ -75,6 +77,21 @@ describe("reviewDate", () => {
     ["2026-07-31T21:30:00.000Z", "ar", "1 أغسطس 2026"],
   ] as const)("writes %s in %s as %s", (iso, locale, words) => {
     expect(reviewDate(iso, locale)).toBe(words);
+  });
+});
+
+// T076, FR-024: an order's status line ("Placed 22 Dec") and its notes ("on 23 December"), the
+// day in Egypt, with Western digits.
+describe("shortDay and dayAndMonth", () => {
+  it.each([
+    ["2026-12-22T09:30:00.000Z", "en", "22 Dec", "22 December"],
+    ["2026-12-22T09:30:00.000Z", "ar", "22 ديسمبر", "22 ديسمبر"],
+    // 00:30 on 2 February in Egypt, still the 1st in UTC.
+    ["2027-02-01T22:30:00.000Z", "en", "2 Feb", "2 February"],
+    ["2027-02-01T22:30:00.000Z", "ar", "2 فبراير", "2 فبراير"],
+  ] as const)("writes %s in %s as %s and %s", (iso, locale, short, long) => {
+    expect(shortDay(iso, locale)).toBe(short);
+    expect(dayAndMonth(iso, locale)).toBe(long);
   });
 });
 

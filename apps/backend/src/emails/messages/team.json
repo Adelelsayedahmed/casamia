@@ -11,5 +11,18 @@
     "en": "English",
     "ar": "Arabic",
     "open": "Open in the back office"
+  },
+  "newCancelRequest": {
+    "subject": "Cancellation request for order {number}",
+    "title": "Cancellation request for order {number}",
+    "customer": "Customer",
+    "mobile": "Mobile",
+    "reason": "Reason",
+    "noReason": "None given",
+    "total": "Total",
+    "totalValue": "{total}, cash on delivery",
+    "language": "Language",
+    "note": "Nothing is cancelled until you accept it on the order.",
+    "open": "Open in the back office"
   }
 }

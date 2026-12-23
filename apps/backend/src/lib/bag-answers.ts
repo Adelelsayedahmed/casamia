@@ -21,6 +21,14 @@ export const REFUSALS = {
   },
   // An order's page (contracts/store-api.md "Orders"): a wrong id and a wrong key alike.
   no_order: { status: 404, code: "not_found", message: "This order was not found" },
+  // Asking to cancel it (contracts/store-api.md "Orders", research R15).
+  delivered: { status: 409, code: "delivered", message: "This order is already delivered" },
+  cancelled: { status: 409, code: "cancelled", message: "This order is cancelled" },
+  already_waiting: {
+    status: 409,
+    code: "already_waiting",
+    message: "A request to cancel this order is already waiting",
+  },
   // Placing the bag (contracts/store-api.md "Checkout").
   unavailable: {
     status: 409,

@@ -16,7 +16,7 @@ the admin.
 
 | Page | Path | Routes |
 |---|---|---|
-| Delivery fees (phase 2) | `/app/delivery-fees` | `GET /admin/delivery-fees` → the 27 governorates `{ code, nameEn, nameAr, fee: number \| null }`; `POST /admin/delivery-fees` `{ fees: { code, fee: number \| null }[] }` makes, changes or removes the shipping options (D18) |
+| Delivery fees (phase 2) | `/app/delivery-fees` | `GET /admin/delivery-fees` → the 27 governorates `{ code, nameEn, nameAr, fee: number \| null }`; `POST /admin/delivery-fees` `{ fees: { code, fee: number \| null }[] }` makes or changes the shipping options, and turns off (never deletes) the option of a fee left empty (D18) |
 | Codes and offers (phase 4) | `/app/codes-and-offers` | Coupon codes: `GET /admin/coupon-codes` → `{ id, code, kind: "percent" \| "amount", value, endsOn, minOrder, limit, used, status: "active" \| "ended" \| "used_up" }[]`; `POST /admin/coupon-codes` (new); `POST /admin/coupon-codes/:id` (change); `POST /admin/coupon-codes/:id/end`; `DELETE /admin/coupon-codes/:id` (D19). Free-delivery offers: `GET /admin/delivery-offers` → `{ id, name, code \| null, minOrder, governorates: string[], startsOn, endsOn, categoryIds: string[], collectionIds: string[], used, status: "scheduled" \| "active" \| "ended" }[]`; `POST /admin/delivery-offers`, `POST /admin/delivery-offers/:id`, `POST /admin/delivery-offers/:id/end`, `DELETE /admin/delivery-offers/:id` (D26) |
 | Newsletter (phase 6) | `/app/newsletter` | `GET /admin/newsletter?offset&limit` → `{ email, locale, createdAt, unsubscribedAt }[]`; `GET /admin/newsletter/export` → a CSV file (`email,language,date`) of the subscribed addresses (FR-040) |
 
@@ -24,7 +24,7 @@ the admin.
 
 | Panel | Where | Routes |
 |---|---|---|
-| Casamia order (phases 2, 3, 4) | Order page | `GET /admin/orders/:id/casamia` → the address parts (D17), the mobile as people read it ("+20 10 1234 5678"), language, custom size lines (measurements and rule), coupon and discount, the free-delivery offer and the fee it waived, "to collect on delivery", the waiting cancellation request; `POST /admin/orders/:id/mark-delivered` (R16); `POST /admin/cancel-requests/:id/accept` (cancels the order with Medusa's cancel) and `…/decline` (D20) |
+| Casamia order (phases 2, 3, 4) | Order page | `GET /admin/orders/:id/casamia` → the address parts (D17), the mobile as people read it ("+20 10 1234 5678"), language, custom size lines (measurements and rule), coupon and discount, the free-delivery offer and the fee it waived, the order's status and when it changed, whether it is paid, its total, "to collect on delivery", the waiting cancellation request (only while the order is placed); `POST /admin/orders/:id/mark-delivered` (R16); `POST /admin/cancel-requests/:id/accept` (cancels the order with Medusa's cancel) and `…/decline` (D20) |
 | Casamia settings (phase 2) | Store page | `GET`, `POST /admin/casamia-settings` `{ ordersEmail }` (D24) |
 
 ## Checks
@@ -37,6 +37,10 @@ the admin.
 - Free-delivery offers: a name (for the team, 1–60 characters); every condition optional;
   `minOrder` whole pounds; governorates among the 27 codes; `startsOn` on or before `endsOn`;
   categories and collections that exist; a code unique among codes and offers.
-- Mark delivered: only for a placed order that is not cancelled. It delivers every line at once
-  (partial deliveries come with feature 005).
-- Accept or decline: only a waiting request.
+- Mark delivered: only for a placed order that is not cancelled, not while a cancellation
+  request waits (answer it first), and not once Medusa's own Fulfill items was used ("This order
+  was fulfilled in Medusa: use Mark as delivered on its fulfillment"). It delivers every line at once (partial deliveries come with
+  feature 005).
+- Accept or decline: only a waiting request, on an order still placed ("This order is already
+  delivered" / "This order is cancelled" otherwise: Medusa's own buttons may have delivered or
+  cancelled it meanwhile).

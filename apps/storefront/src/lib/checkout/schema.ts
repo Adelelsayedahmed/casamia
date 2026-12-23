@@ -32,6 +32,12 @@ export const orderViewSchema = z.object({
   placedAt: z.string(),
   locale: z.enum(["en", "ar"]),
   status: z.enum(["placed", "delivered", "cancelled"]),
+  /** When it was delivered or cancelled; null while placed. */
+  statusAt: z.string().nullable(),
+  /** The latest request to cancel: `at` is when it was answered, else when it was asked. */
+  cancelRequest: z
+    .object({ status: z.enum(["waiting", "accepted", "declined"]), at: z.string() })
+    .nullable(),
   lines: z.array(
     z.object({
       productId: z.string(),

@@ -1,0 +1,87 @@
+import { beforeAll, describe, expect, it } from "@jest/globals";
+import { render } from "@react-email/render";
+import { loadTexts } from "../format";
+import {
+  OrderDeliveredEmail,
+  type OrderDeliveredProps,
+  orderDeliveredSubject,
+} from "../order-delivered";
+import { delivered, sofa, wordsOf } from "./example-order";
+
+// T066, US3, contracts/emails.md "Order delivered", Adel's pick A (22 Dec 2026): the thanks, the
+// day, "Write a review" for each piece with its photo, "View your order" and WhatsApp for returns.
+// Until reviews come (part 6), every "Write a review" opens the order's page.
+const LINK = "http://localhost:3000/en/orders/order_1/key";
+const props = (changes: Partial<OrderDeliveredProps> = {}): OrderDeliveredProps => ({
+  locale: "en",
+  order: delivered,
+  link: LINK,
+  ...changes,
+});
+const html = (p: OrderDeliveredProps) => render(<OrderDeliveredEmail {...p} />);
+
+describe("Order delivered, in English", () => {
+  beforeAll(loadTexts);
+
+  it("has the order's number in its subject", () => {
+    expect(orderDeliveredSubject(props())).toBe("Your order 1042 is delivered");
+  });
+
+  it("thanks the customer by first name, with the day it was delivered in Egypt", async () => {
+    const page = await html(props());
+    expect(page).toMatch(/<html lang="en" dir="ltr"/);
+    const words = wordsOf(page);
+    expect(words).toContain("Enjoy your new pieces, Mona");
+    expect(words).toContain(
+      "Your order 1042 was delivered on 2 February. Thank you for choosing Casamia.",
+    );
+  });
+
+  it("asks for a review of each piece, each with its photo and a link to the order's page", async () => {
+    const bench = {
+      ...sofa,
+      productId: "prod_siwa",
+      title: "Siwa bench",
+      thumbnail: null,
+      options: [{ name: "Size", value: "160 cm" }],
+    };
+    const page = await html(props({ order: { ...delivered, lines: [sofa, bench] } }));
+    const words = wordsOf(page);
+    expect(words).toContain("Tell others what you think");
+    expect(words).toContain("A few words about each piece help others choose.");
+    expect(words).toContain("Nile sofa 220 cm, Linen Write a review");
+    expect(words).toContain("Siwa bench 160 cm Write a review");
+    expect(page).toContain('src="http://localhost:9000/static/nile.jpg"');
+    expect(page.match(/>Write a review</g)).toHaveLength(2);
+    // Two reviews and "View your order", all to the order's page.
+    expect(page.match(new RegExp(`href="${LINK}"`, "g"))).toHaveLength(3);
+    expect(words).toContain("View your order");
+  });
+
+  it("points to WhatsApp for a return, and ends with the footer", async () => {
+    const words = wordsOf(await html(props()));
+    expect(words).toContain("For a return, or anything about your pieces, message us on WhatsApp.");
+    expect(words).toContain(
+      "Questions? Message us on WhatsApp. Casamia, furniture made in our own workshop.",
+    );
+  });
+});
+
+describe("Order delivered, in Arabic", () => {
+  beforeAll(loadTexts);
+  const arabic = props({ locale: "ar", link: "http://localhost:3000/ar/orders/order_1/key" });
+
+  it("runs right to left, in Arabic, with Western digits", async () => {
+    expect(orderDeliveredSubject(arabic)).toBe("تم توصيل طلبك رقم 1042");
+    const page = await html(arabic);
+    expect(page).toMatch(/<html lang="ar" dir="rtl"/);
+    const words = wordsOf(page);
+    expect(words).toContain("نتمنى لك الاستمتاع بقطعك الجديدة، Mona");
+    expect(words).toContain("تم توصيل طلبك رقم 1042 في 2 فبراير. شكرًا لاختيارك كازاميا.");
+    expect(words).toContain("شارك رأيك");
+    expect(words).toContain("اكتب تقييمًا");
+    expect(words).toContain("عرض طلبك");
+    expect(words).toContain("للإرجاع أو لأي شيء يخص قطعك، راسلنا على واتساب.");
+    expect(words).not.toMatch(/[٠-٩]/);
+  });
+});

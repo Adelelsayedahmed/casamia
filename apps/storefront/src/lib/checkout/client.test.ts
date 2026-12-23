@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { testBag } from "@/test/bag";
-import { placeOrder, saveDetails } from "./client";
+import { askToCancel, placeOrder, saveDetails } from "./client";
 import { EMPTY_DETAILS } from "./details";
 
 // T046, contracts/routes.md: checkout's routes as the page calls them.
@@ -45,5 +45,20 @@ describe("checkout's calls", () => {
     fetchMock.mockImplementation(() => Promise.reject(new TypeError("offline")));
     expect(await placeOrder("en", 1)).toEqual({ error: "try_again" });
     expect(await saveDetails("en", EMPTY_DETAILS)).toEqual({ error: "try_again" });
+  });
+
+  it("asks to cancel with the reason; only an unreachable shop asks to try again", async () => {
+    fetchMock.mockImplementation(() => reply(201, {}));
+    expect(await askToCancel("/api/orders/o/k/cancel-request", "ar", "Moving")).toBe("done");
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe("/api/orders/o/k/cancel-request?locale=ar");
+    expect(JSON.parse(init.body as string)).toEqual({ reason: "Moving" });
+    // Refused (asked already, delivered, cancelled): the page, shown again, says why.
+    fetchMock.mockImplementation(() => reply(409, { error: "already_waiting" }));
+    expect(await askToCancel("/api/orders/o/k/cancel-request", "en", "")).toBe("done");
+    fetchMock.mockImplementation(() => reply(503, { error: "try_again" }));
+    expect(await askToCancel("/api/orders/o/k/cancel-request", "en", "")).toBe("try_again");
+    fetchMock.mockImplementation(() => Promise.reject(new TypeError("offline")));
+    expect(await askToCancel("/api/orders/o/k/cancel-request", "en", "")).toBe("try_again");
   });
 });

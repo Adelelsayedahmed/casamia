@@ -176,8 +176,10 @@ the fees and press Save once; the page says how many governorates have a fee.
 - **Empty**: delivery there can't be booked online; checkout offers WhatsApp instead.
 - **0**: free delivery; checkout shows "Free".
 - One fee for each order, whatever it holds.
-- Save makes, changes or removes one shipping option per governorate ("Delivery, Alexandria") in
-  Medusa's Locations & Shipping. Change fees here, not there.
+- Save makes or changes one shipping option per governorate ("Delivery, Alexandria") in Medusa's
+  Locations & Shipping. Emptying a box turns that option off in the store instead of deleting it,
+  so orders already placed there can still be marked delivered; a fee typed again turns it back
+  on. Change fees here, not there, and don't delete these options.
 - A new fee shows in checkout at once. An order already placed keeps the fee it was placed with.
 
 ### Casamia settings (D24)
@@ -195,10 +197,27 @@ the street, city and governorate only. The **Casamia order** panel, under Medusa
 - the mobile;
 - the checkout's language (the customer's emails follow it);
 - each custom size line's measurements and the rule that priced it;
-- what is to collect on delivery.
+- the payment: what is to collect on delivery, "paid" once the cash is recorded, or nothing to
+  collect once cancelled;
+- the delivery: not delivered yet, or the day it was delivered or cancelled.
 
 Cash on delivery orders are "Authorized" until the cash is recorded with Medusa's **Capture
 payment**.
+
+Designs Adel picked from samples on 22 Dec 2026 (tasks T063, T071,
+https://claude.ai/artifact/85zeYSqt42d8y4e9mbKsUb#q3): option A, all in the one panel.
+
+- **Mark delivered**, at the panel's top beside the language: records one delivery of every piece
+  and marks it delivered in one step, in place of Medusa's three, and the customer gets the
+  "Order delivered" email. It asks to confirm first. Gone once the order is delivered or
+  cancelled, and while a cancellation request waits (answer the request first).
+- **A cancellation request**, as a tinted strip at the top of the panel: the day it was asked and
+  the customer's reason, with **Decline** and **Accept and cancel**, each asking to confirm.
+  Accept cancels the order with Medusa's own cancel: its stock comes back, the payment is voided,
+  and the customer gets the "Order cancelled" email ("as you asked"). Decline keeps the order
+  going and emails the customer, who may ask again. The team is emailed about each request.
+- Medusa's own **Cancel order** still works at any time before delivery; a waiting request is
+  then counted as accepted.
 
 ## Photos of the pieces
 

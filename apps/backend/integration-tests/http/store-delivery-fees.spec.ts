@@ -137,7 +137,7 @@ medusaIntegrationTestRunner({
         expect(bag.address?.governorate).toBe("eg-lx");
       });
 
-      it("follows a fee the owner changes, and one taken away", async () => {
+      it("follows a fee the owner changes, one taken away, and one given back", async () => {
         const { cartId } = await readyBag(api, shop, sofa);
         await setFees(api, shop, { "eg-alx": 1_800 });
         expect(await checkBag(api, shop, cartId)).toMatchObject({
@@ -149,6 +149,12 @@ medusaIntegrationTestRunner({
           delivery: null,
           total: 68_000,
           canPlace: false,
+        });
+        await setFees(api, shop, { "eg-alx": 1_500 });
+        expect(await checkBag(api, shop, cartId)).toMatchObject({
+          delivery: { fee: 1_500 },
+          total: 69_500,
+          canPlace: true,
         });
       });
 

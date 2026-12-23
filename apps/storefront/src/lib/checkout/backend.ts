@@ -113,3 +113,27 @@ export async function readOrderPage(
   }
   return order.data;
 }
+
+export type AskResult = { order: OrderView } | { refused: string; status: number };
+
+/**
+ * Asks to cancel an order from its private page (FR-024), with the reason if one was given. The
+ * backend refuses a delivered or cancelled order, and a second request while one waits.
+ */
+export async function askToCancel(
+  id: string,
+  key: string,
+  reason: string | undefined,
+  locale: Locale,
+): Promise<AskResult> {
+  const path = `/store/order-pages/${encodeURIComponent(id)}/${encodeURIComponent(key)}/cancel-request`;
+  const reply = await send(path, "POST", locale, reason === undefined ? {} : { reason });
+  if (reply === null || reply.status >= 500) return TRY_AGAIN;
+  if (reply.status >= 400) return { refused: codeOf(reply), status: reply.status };
+  const order = orderViewSchema.safeParse(reply.answer);
+  if (!order.success) {
+    console.error("The backend's order is not as expected:", order.error.issues);
+    return TRY_AGAIN;
+  }
+  return { order: order.data };
+}

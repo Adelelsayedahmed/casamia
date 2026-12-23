@@ -43,6 +43,9 @@ export default {
     global: { lines: 99, branches: 99, functions: 99, statements: 99 },
     "./src/lib/money.ts": { lines: 100, branches: 100, functions: 100, statements: 100 },
     "./src/lib/bag-money.ts": { lines: 100, branches: 100, functions: 100, statements: 100 },
+    // What is left to pay on the order's page (toPay) and to collect on the panel (toCollect).
+    "./src/lib/order-view.ts": { lines: 100, branches: 100, functions: 100, statements: 100 },
+    "./src/lib/casamia-panel.ts": { lines: 100, branches: 100, functions: 100, statements: 100 },
     "./src/modules/custom-size/pricing.ts": {
       lines: 100,
       branches: 100,

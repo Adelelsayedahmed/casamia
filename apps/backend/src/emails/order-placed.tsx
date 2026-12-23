@@ -5,8 +5,8 @@
 import { formatMobile } from "@casamia/phone";
 import type { OrderView } from "../lib/order-view";
 import { sizeText } from "../lib/size-text";
-import { customerText, direction, listOf, type Locale, money } from "./format";
-import { h2, INK, Layout, LINE, MUTE, PAPER, rule, SERIF, small, TILE } from "./layout";
+import { customerText, listOf, type Locale, money } from "./format";
+import { Button, Foot, h2, Layout, LINE, rule, SERIF, small, TILE } from "./layout";
 
 export interface OrderPlacedProps {
   locale: Locale;
@@ -69,22 +69,7 @@ export function OrderPlacedEmail({ locale, order, governorate, link }: OrderPlac
         {t("orderPlaced.hello", { name: order.contact.name })}
       </h1>
       <p>{t("orderPlaced.lead", { number: order.number })}</p>
-      <a
-        href={link}
-        style={{
-          display: "inline-block",
-          background: INK,
-          color: PAPER,
-          padding: "14px 26px",
-          fontSize: locale === "ar" ? "14px" : "12.5px",
-          letterSpacing: locale === "ar" ? 0 : "0.12em",
-          textTransform: "uppercase",
-          textDecoration: "none",
-          margin: "20px 0 8px",
-        }}
-      >
-        {t("orderPlaced.view")}
-      </a>
+      <Button locale={locale} href={link} label={t("common.view")} />
       <hr style={rule} />
       <h2 style={h2}>{t("orderPlaced.lines")}</h2>
       <table role="presentation" width="100%" cellPadding={0} cellSpacing={0}>
@@ -179,12 +164,7 @@ export function OrderPlacedEmail({ locale, order, governorate, link }: OrderPlac
       <p style={{ margin: 0 }}>
         {madeText({ locale, order })} {t("orderPlaced.call")}
       </p>
-      <p
-        dir={direction(locale)}
-        style={{ fontSize: "12.5px", color: MUTE, textAlign: "center", marginTop: "30px" }}
-      >
-        {t("orderPlaced.foot")}
-      </p>
+      <Foot locale={locale} text={t("common.foot")} />
     </Layout>
   );
 }

@@ -50,6 +50,28 @@ export function reviewDate(iso: string, locale: Locale): string {
   return fullDay[locale].format(new Date(iso));
 }
 
+// An order's status line and notes (FR-024): day and month in Egypt, with Western digits.
+const inEgypt = (month: "short" | "long") => ({
+  en: new Intl.DateTimeFormat("en-GB", { day: "numeric", month, timeZone: EGYPT_TIME_ZONE }),
+  ar: new Intl.DateTimeFormat("ar-EG-u-nu-latn", {
+    day: "numeric",
+    month,
+    timeZone: EGYPT_TIME_ZONE,
+  }),
+});
+const shortDays = inEgypt("short");
+const longDays = inEgypt("long");
+
+/** "22 Dec" / "22 ديسمبر", for the status line. */
+export function shortDay(iso: string, locale: Locale): string {
+  return shortDays[locale].format(new Date(iso));
+}
+
+/** "23 December" / "23 ديسمبر", for the notes under it. */
+export function dayAndMonth(iso: string, locale: Locale): string {
+  return longDays[locale].format(new Date(iso));
+}
+
 // Booking a consultation (FR-033, data-model.md Consultation request): the next 14 days from
 // tomorrow, Egypt time, Fridays included (the showroom opens seven days a week), shown as two
 // full weeks, and five times (Adel, 13 Dec 2026).

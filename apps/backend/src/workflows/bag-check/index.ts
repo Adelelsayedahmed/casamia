@@ -63,9 +63,11 @@ async function planDelivery(container: MedusaContainer, cart: CartRecord): Promi
   const province = cart.shipping_address?.province ?? null;
   const fees =
     province === null || cart.items.length === 0 ? [] : await readGovernorateFees(container);
-  const option = fees
-    .find((g) => g.code === province)
-    ?.options.find((o): o is { id: string; amount: number } => o.amount !== null);
+  const row = fees.find((g) => g.code === province);
+  // The governorate's own option, while it is on and has a fee (its first, as the fee reads it).
+  const fee = row?.fee ?? null;
+  const option =
+    fee === null ? undefined : { id: (row?.options[0] as { id: string }).id, amount: fee };
   const methods = cart.shipping_methods;
   if (option === undefined) return { ...NOTHING, remove: methods.map((m) => m.id) };
   const kept = methods.find((m) => m.shipping_option_id === option.id);

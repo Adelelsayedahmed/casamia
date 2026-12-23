@@ -37,6 +37,7 @@ export default defineConfig<SiteOptions>({
         "**/reviews.spec.ts",
         "**/sold-out.spec.ts",
         "**/checkout.spec.ts",
+        "**/order-page.spec.ts",
         "**/errors.spec.ts",
       ],
       use: { siteLocale: "en" },
@@ -50,6 +51,7 @@ export default defineConfig<SiteOptions>({
         "**/reviews.spec.ts",
         "**/sold-out.spec.ts",
         "**/checkout.spec.ts",
+        "**/order-page.spec.ts",
         "**/errors.spec.ts",
       ],
       use: { siteLocale: "ar" },
@@ -63,12 +65,15 @@ export default defineConfig<SiteOptions>({
     { name: "sold-out", testMatch: "**/sold-out.spec.ts", dependencies: ["en", "ar"] },
     // Changes the fees and a price in the admin, and reads the emails in Mailpit.
     { name: "checkout", testMatch: "**/checkout.spec.ts", dependencies: ["en", "ar"] },
+    // T077: follows orders on their pages: asks to cancel, then the team's answers, capture and
+    // delivery through the Admin API, and the emails in Mailpit. After checkout, as both set fees.
+    { name: "order-page", testMatch: "**/order-page.spec.ts", dependencies: ["checkout"] },
     // T144: adds a room through the backend's Admin API and starts storefronts of its own, then
     // stops the backend, so it runs last.
     {
       name: "catalogue",
       testMatch: "**/catalogue.spec.ts",
-      dependencies: ["en", "ar", "reviews", "sold-out", "checkout"],
+      dependencies: ["en", "ar", "reviews", "sold-out", "checkout", "order-page"],
     },
     // The quiet error page, on a storefront of its own with an invalid setting: once per language,
     // one after the other, as both use the same port.

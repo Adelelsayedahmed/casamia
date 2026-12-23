@@ -522,6 +522,13 @@ any payment, and a 30% deposit paid online or after a review call.
 - Payments taken before delivery (at the showroom, part payments) and how the team records them:
   decided with feature 004's payments (Adel, 20 Dec 2026: "Don't focus on this until we complete
   the payment in feature 4"). Feature 003 records only the cash taken on delivery.
+  - For feature 004: cancelling an order already marked paid (Medusa's "Capture payment") makes
+    Medusa record a full refund by itself, though no money moved, while the order page, the panel
+    and the "cancelled" email say only "nothing to pay". This clashes with Orders and money 11
+    (up to 30% kept once production started, the rest returned by bank transfer). In feature 003
+    the team records cash only on delivery, and a delivered order can't be cancelled, so it
+    doesn't arise there; feature 004 must decide what is kept, refunded and said (PR #32 code
+    review, finding 2, 23 Dec 2026).
 - Domain name (before production) and the showroom's address (the placeholder "Your showroom
   address" stays for now: Adel, 13 Dec 2026). The showroom opens every day, 11 am to 9 pm, and
   the WhatsApp number is in (Adel, 13 Dec 2026; he will change it later).

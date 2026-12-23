@@ -236,6 +236,8 @@ export function buildMedusaConfig(env: Env) {
       { resolve: "./src/modules/look" },
       // Customers' reviews, approved in the back office (feature 002 D15).
       { resolve: "./src/modules/review" },
+      // Customers' requests to cancel an order, answered by the team (feature 003 D20).
+      { resolve: "./src/modules/cancel-request" },
     ],
   } satisfies InputConfig;
 }

@@ -1,6 +1,7 @@
 // An order as its private page shows it (contracts/store-api.md `OrderView`, FR-025): the lines as
 // they were ordered, in the asked language, with the frozen prices, the contact and address, the
-// fee, the total and its VAT, and the payment. Amounts are whole pounds.
+// fee, the total and its VAT, the payment, where it is (placed, delivered or cancelled, FR-026) and
+// the latest request to cancel it. Amounts are whole pounds.
 import type { MedusaContainer } from "@medusajs/framework/types";
 import { ContainerRegistrationKeys, getVariantAvailability } from "@medusajs/framework/utils";
 import { type CustomSize, madeToOrder } from "./bag-check";
@@ -24,12 +25,23 @@ export interface OrderViewLine {
   review: null;
 }
 
+/** Where an order is (FR-026): delivered once the team marked it, cancelled by the team. */
+export type OrderStatus = "placed" | "delivered" | "cancelled";
+
+/** A request to cancel, as the order's page shows it: `at` is when it was answered, or asked. */
+export interface CancelRequestView {
+  status: "waiting" | "accepted" | "declined";
+  at: string;
+}
+
 export interface OrderView {
   number: number;
   placedAt: string;
   locale: "en" | "ar";
-  status: "placed";
-  cancelRequest: null;
+  status: OrderStatus;
+  /** When it was delivered or cancelled; null while placed. */
+  statusAt: string | null;
+  cancelRequest: CancelRequestView | null;
   lines: OrderViewLine[];
   contact: { name: string; mobile: string; email: string };
   address: AddressView;
@@ -51,16 +63,31 @@ interface OrderItem extends KeptLine {
   created_at: string;
 }
 
+/** A request to cancel the order (data-model.md D20), as the order's records hold it. */
+export interface CancelRequestRecord {
+  id: string;
+  reason: string | null;
+  status: CancelRequestView["status"];
+  answered_at: string | null;
+  created_at: string;
+}
+
 export interface OrderRecord {
   id: string;
   display_id: number;
   created_at: string;
   email: string;
   sales_channel_id: string;
+  /** Medusa's status: "canceled" once cancelled; deliveries are its fulfillments. */
+  status: string;
+  canceled_at: string | null;
   metadata: Record<string, unknown> | null;
   shipping_address: SavedAddress;
   items: OrderItem[];
   shipping_methods: { amount: number }[];
+  fulfillments: { delivered_at: string | null; canceled_at: string | null }[];
+  payment_collections: { payments: { captured_at: string | null }[] }[];
+  cancel_requests: CancelRequestRecord[];
 }
 
 /** What the lead time needs of a piece: its tracking and lead time. */
@@ -88,6 +115,16 @@ const ORDER_FIELDS = [
   "items.metadata",
   "items.created_at",
   "shipping_methods.amount",
+  "status",
+  "canceled_at",
+  "fulfillments.delivered_at",
+  "fulfillments.canceled_at",
+  "payment_collections.payments.captured_at",
+  "cancel_requests.id",
+  "cancel_requests.reason",
+  "cancel_requests.status",
+  "cancel_requests.answered_at",
+  "cancel_requests.created_at",
 ];
 
 /** The order with this id, its amounts as plain numbers; null when there is none. */
@@ -144,6 +181,36 @@ async function leadTimes(
   );
 }
 
+/** Where the order is, and since when: cancelled by Medusa's cancel, delivered by "Mark delivered". */
+export function orderStatus(order: OrderRecord): { status: OrderStatus; at: string | null } {
+  if (order.status === "canceled") {
+    return { status: "cancelled", at: new Date(order.canceled_at as string).toISOString() };
+  }
+  const delivery = order.fulfillments.find(
+    (f) => f.delivered_at !== null && f.canceled_at === null,
+  );
+  return delivery === undefined
+    ? { status: "placed", at: null }
+    : { status: "delivered", at: new Date(delivery.delivered_at as string).toISOString() };
+}
+
+/** Whether the team recorded the cash (Medusa's "Capture payment"). */
+export const isPaid = (order: OrderRecord): boolean =>
+  order.payment_collections.some((c) => c.payments.some((p) => p.captured_at !== null));
+
+/** The order's latest request to cancel, or null. */
+export function latestRequest(order: OrderRecord): CancelRequestRecord | null {
+  return (
+    [...order.cancel_requests].sort(
+      (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),
+    )[0] ?? null
+  );
+}
+
+/** The request waiting for the team's answer, or null (at most one waits). */
+export const waitingRequest = (order: OrderRecord): CancelRequestRecord | null =>
+  order.cancel_requests.find((r) => r.status === "waiting") ?? null;
+
 /** The order's pieces, fee and total, from its frozen prices. */
 export function orderTotals(order: OrderRecord) {
   const subtotal = pieces(order.items.map((item) => lineTotal(item.unit_price, item.quantity)));
@@ -181,13 +248,22 @@ export async function orderView(
     }));
   const { subtotal, deliveryFee, total } = orderTotals(order);
   const address = order.shipping_address;
+  const { status, at } = orderStatus(order);
+  const paid = isPaid(order);
+  const request = latestRequest(order);
   return {
     number: order.display_id,
     placedAt: new Date(order.created_at).toISOString(),
     locale: order.metadata?.locale === "ar" ? "ar" : "en",
-    // Delivered and cancelled come with US3 and US4.
-    status: "placed",
-    cancelRequest: null,
+    status,
+    statusAt: at,
+    cancelRequest:
+      request === null
+        ? null
+        : {
+            status: request.status,
+            at: new Date(request.answered_at ?? request.created_at).toISOString(),
+          },
     lines,
     contact: {
       name: address.first_name as string,
@@ -202,6 +278,10 @@ export async function orderView(
     deliveryWaived: false,
     total,
     vat: vatShown(total),
-    payment: { method: "cash_on_delivery", paid: false, toPay: total },
+    payment: {
+      method: "cash_on_delivery",
+      paid,
+      toPay: paid || status === "cancelled" ? 0 : total,
+    },
   };
 }

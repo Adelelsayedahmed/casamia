@@ -28,7 +28,17 @@ describe("the emails' texts", () => {
   it("are not in the templates, save the CASAMIA wordmark", () => {
     const dir = join(__dirname, "..");
     const templates = readdirSync(dir).filter((name) => name.endsWith(".tsx"));
-    expect(templates).toEqual(["layout.tsx", "new-order.tsx", "order-placed.tsx"]);
+    expect(templates).toEqual([
+      "cancel-declined.tsx",
+      "cancel-request-received.tsx",
+      "layout.tsx",
+      "new-cancel-request.tsx",
+      "new-order.tsx",
+      "order-cancelled.tsx",
+      "order-delivered.tsx",
+      "order-placed.tsx",
+      "team-layout.tsx",
+    ]);
     for (const name of templates) {
       const source = readFileSync(join(dir, name), "utf8").replace(/\/\/.*$/gm, "");
       // JSX text: what follows a tag, up to the next tag or expression.

@@ -536,3 +536,98 @@ export async function readyBag(
   await fillDetails(api, shop, cartId, changes);
   return { cartId, bag: await checkBag(api, shop, cartId) };
 }
+
+/** An order's page as the customer reads it (contracts/store-api.md `OrderView`), the parts tests check. */
+export interface OrderViewAnswer {
+  number: number;
+  status: "placed" | "delivered" | "cancelled";
+  statusAt: string | null;
+  cancelRequest: { status: "waiting" | "accepted" | "declined"; at: string } | null;
+  total: number;
+  payment: { method: "cash_on_delivery"; paid: boolean; toPay: number };
+}
+
+/**
+ * Mona's order to Alexandria (fee 1,500, set first) of these pieces, placed at the total the bag
+ * shows, in `locale`.
+ */
+export async function placeLines(
+  api: HttpClient,
+  shop: Shop,
+  lines: { variantId: string; quantity?: number }[],
+  { locale = "en", email }: { locale?: string; email?: string } = {},
+): Promise<PlacedAnswer> {
+  const cartId = await openBag(api, shop);
+  for (const { variantId, quantity } of lines) {
+    await addLine(api, shop, cartId, variantId, quantity === undefined ? {} : { quantity });
+  }
+  await fillDetails(api, shop, cartId, email === undefined ? {} : { email });
+  const { total } = await checkBag(api, shop, cartId);
+  return (await placeBag(api, shop, cartId, total, locale)).data;
+}
+
+/** The order's private page. */
+export async function orderPage(
+  api: HttpClient,
+  shop: Shop,
+  { orderId, pageKey }: PlacedAnswer,
+): Promise<OrderViewAnswer> {
+  return (await api.get<OrderViewAnswer>(`/store/order-pages/${orderId}/${pageKey}`, shop.store()))
+    .data;
+}
+
+/** Medusa's "Capture payment": the cash taken on delivery is recorded. */
+export async function capturePayment(api: HttpClient, shop: Shop, orderId: string): Promise<void> {
+  const { data } = await api.get<{
+    order: { payment_collections: { payments: { id: string }[] }[] };
+  }>(`/admin/orders/${orderId}?fields=payment_collections.payments.id`, shop.admin);
+  const payment = single(single(data.order.payment_collections).payments);
+  await api.post(`/admin/payments/${payment.id}/capture`, {}, shop.admin);
+}
+
+/** A tracked choice's stock records: what the Workshop holds and what orders keep of it. */
+export async function stockOf(
+  container: MedusaContainer,
+  variantId: string,
+): Promise<{ stocked_quantity: number; reserved_quantity: number }[]> {
+  const { data } = await container.resolve(ContainerRegistrationKeys.QUERY).graph({
+    entity: "product_variant",
+    fields: [
+      "inventory_items.inventory.location_levels.stocked_quantity",
+      "inventory_items.inventory.location_levels.reserved_quantity",
+    ],
+    filters: { id: variantId },
+  });
+  const [variant] = JSON.parse(JSON.stringify(data)) as {
+    inventory_items: {
+      inventory: { location_levels: { stocked_quantity: number; reserved_quantity: number }[] };
+    }[];
+  }[];
+  return single(defined(variant, "variant").inventory_items).inventory.location_levels;
+}
+
+/** The customer's "Ask to cancel" on the order's page (contracts/store-api.md). */
+export function askToCancel(
+  api: HttpClient,
+  shop: Shop,
+  { orderId, pageKey }: PlacedAnswer,
+  body: Record<string, unknown> = {},
+) {
+  return api.post<OrderViewAnswer>(
+    `/store/order-pages/${orderId}/${pageKey}/cancel-request`,
+    body,
+    shop.store(),
+  );
+}
+
+/** The request waiting on the order, as the "Casamia order" panel shows it, or null. */
+export async function waitingRequest(
+  api: HttpClient,
+  shop: Shop,
+  orderId: string,
+): Promise<{ id: string; reason: string | null; at: string } | null> {
+  const { data } = await api.get<{
+    cancelRequest: { id: string; reason: string | null; at: string } | null;
+  }>(`/admin/orders/${orderId}/casamia`, shop.admin);
+  return data.cancelRequest;
+}

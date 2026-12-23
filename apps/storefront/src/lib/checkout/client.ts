@@ -38,3 +38,16 @@ export async function placeOrder(locale: Locale, expectedTotal: number): Promise
   if ("address" in answer) bagChanged();
   return answer;
 }
+
+/**
+ * Asks to cancel the order at `path`. "done" once the shop has answered, even with a refusal (asked
+ * already, delivered, cancelled), as the page shown again says why; "try_again" when it couldn't.
+ */
+export async function askToCancel(
+  path: string,
+  locale: Locale,
+  reason: string,
+): Promise<"done" | "try_again"> {
+  const answer = await post<unknown>(path, locale, { reason });
+  return (answer as { error?: unknown }).error === "try_again" ? "try_again" : "done";
+}

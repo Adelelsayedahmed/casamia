@@ -98,8 +98,10 @@ in each phase (FR-044); nothing here settles a look.
     provider, default shipping profile, price in EGP including VAT.
   - A governorate without an option has no fee and cannot be ordered online (FR-011).
   - The owner types the fees on one back-office page, "Delivery fees": 27 rows (English and
-    Arabic name) with one amount box each. An empty box means no fee; 0 means Free. Save creates,
-    changes or removes the options (FR-019, SC-007).
+    Arabic name) with one amount box each. An empty box means no fee; 0 means Free. Save creates
+    or changes the options, and turns an emptied one off in the store (its `enabled_in_store`
+    rule) rather than deleting it: Medusa's fulfillment of an order placed with it needs it (PR 3
+    review, finding 1). A fee typed again turns the same option back on (FR-019, SC-007).
   - Checkout writes the chosen governorate on the cart's shipping address (`province` = the zone's
     code, e.g. `eg-gz`), lists the options for the cart, and sets the single one. Medusa adds it
     to the total and works out its VAT. Built in phase 2: the bag check sets it (adds, changes or

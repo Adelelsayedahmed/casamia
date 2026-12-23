@@ -1,22 +1,50 @@
-// Sends the emails about an order (contracts/emails.md, research R9). Each one is made from the
-// order as it is when it is sent, in its language, and given to Medusa's notification module with
-// an idempotency key `<event>:<id>`, so a repeated event sends nothing twice. A refused send is
+// Sends the emails about an order (contracts/emails.md, research R9): placed, delivered, cancelled,
+// and a request to cancel it received or declined. Each one is made from the order as it is when
+// it is sent, in its language, and given to Medusa's notification module with an idempotency key
+// `<event>:<id>`, so a repeated event sends nothing twice. A refused send is
 // marked `failure` and sent again by the retry job (jobs/resend-failed-emails.ts, FR-028); it is
-// logged here and never stops the order.
+// logged here and never stops the order. One that cannot be made now (the database answering
+// late) is given without its content, which the SMTP provider refuses: it is kept as `failure`
+// too, and the job makes it again.
 import { formatMobile } from "@casamia/phone";
 import { render } from "@react-email/render";
 import type { ConfigModule, Logger, MedusaContainer } from "@medusajs/framework/types";
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils";
+import type { ReactElement } from "react";
+import { CancelDeclinedEmail, cancelDeclinedSubject } from "../emails/cancel-declined";
+import {
+  CancelRequestReceivedEmail,
+  cancelRequestReceivedSubject,
+} from "../emails/cancel-request-received";
 import { type Locale, loadTexts } from "../emails/format";
+import { NewCancelRequestEmail, newCancelRequestSubject } from "../emails/new-cancel-request";
 import { NewOrderEmail, newOrderSubject } from "../emails/new-order";
+import { OrderCancelledEmail, orderCancelledSubject } from "../emails/order-cancelled";
+import { OrderDeliveredEmail, orderDeliveredSubject } from "../emails/order-delivered";
 import { OrderPlacedEmail, orderPlacedSubject } from "../emails/order-placed";
 import { GOVERNORATES, type Governorate, provinceCode } from "../scripts/seed-data/governorates";
 import { pageKeyFor } from "./order-key";
 import { ordersEmailOf, readStore } from "./orders-email";
-import { type OrderRecord, orderTotals, orderView, readOrder } from "./order-view";
+import {
+  type CancelRequestRecord,
+  type OrderRecord,
+  orderTotals,
+  orderView,
+  readOrder,
+} from "./order-view";
 
-/** The emails sent when an order is placed: to the customer, and to the team. */
-export type OrderTemplate = "order-placed" | "new-order";
+/** Every email about an order: to the customer, and the team's "new-…" ones. */
+export const ORDER_TEMPLATES = [
+  "order-placed",
+  "new-order",
+  "order-delivered",
+  "order-cancelled",
+  "cancel-request-received",
+  "new-cancel-request",
+  "cancel-declined",
+] as const;
+
+export type OrderTemplate = (typeof ORDER_TEMPLATES)[number];
 
 /** Products' Arabic names are Medusa translations in the store's Arabic (001, ensure-translations). */
 const PRODUCT_LOCALE: Record<Locale, string | undefined> = { en: undefined, ar: "ar-EG" };
@@ -34,44 +62,94 @@ export async function orderEmail(
   container: MedusaContainer,
   template: OrderTemplate,
   orderId: string,
+  /** The request to cancel it, for the request's emails. */
+  requestId?: string,
 ): Promise<{ subject: string; html: string; text: string }> {
   await loadTexts();
   // Orders are never deleted, so the order an email is about is there.
   const order = (await readOrder(container, orderId)) as OrderRecord;
   const locale: Locale = order.metadata?.locale === "ar" ? "ar" : "en";
   const http = httpOf(container);
+  const number = order.display_id;
+  const pageLink = `${originOf(http.storeCors)}/${locale}/orders/${order.id}/${pageKeyFor(order.id, http.cookieSecret)}`;
+  const adminLink = `${originOf(http.adminCors)}/app/orders/${order.id}`;
   // Placing checks the governorate, so it is one of the 27.
   const governorate = GOVERNORATES.find(
     (g) => provinceCode(g.isoCode) === order.shipping_address.province,
   ) as Governorate;
-  if (template === "new-order") {
-    const props = {
-      number: order.display_id,
-      name: order.shipping_address.first_name as string,
-      mobile: formatMobile(order.shipping_address.phone as string),
-      governorate: governorate.name,
-      total: orderTotals(order).total,
-      locale,
-      link: `${originOf(http.adminCors)}/app/orders/${order.id}`,
-    };
-    const element = NewOrderEmail(props);
-    return {
-      subject: newOrderSubject(props),
-      html: await render(element),
-      text: await render(element, { plainText: true }),
-    };
-  }
-  const view = await orderView(container, order, PRODUCT_LOCALE[locale]);
-  const key = pageKeyFor(order.id, http.cookieSecret);
-  const props = {
-    locale,
-    order: view,
-    governorate: locale === "ar" ? governorate.nameAr : governorate.name,
-    link: `${originOf(http.storeCors)}/${locale}/orders/${order.id}/${key}`,
+  // A request's email is sent for a request of this order.
+  const request = () =>
+    order.cancel_requests.find((r) => r.id === requestId) as CancelRequestRecord;
+  const view = () => orderView(container, order, PRODUCT_LOCALE[locale]);
+
+  const made = async (): Promise<{ subject: string; element: ReactElement }> => {
+    switch (template) {
+      case "new-order": {
+        const props = {
+          number,
+          name: order.shipping_address.first_name as string,
+          mobile: formatMobile(order.shipping_address.phone as string),
+          governorate: governorate.name,
+          total: orderTotals(order).total,
+          locale,
+          link: adminLink,
+        };
+        return { subject: newOrderSubject(props), element: NewOrderEmail(props) };
+      }
+      case "new-cancel-request": {
+        const props = {
+          number,
+          name: order.shipping_address.first_name as string,
+          mobile: formatMobile(order.shipping_address.phone as string),
+          reason: request().reason,
+          total: orderTotals(order).total,
+          locale,
+          link: adminLink,
+        };
+        return {
+          subject: newCancelRequestSubject(props),
+          element: NewCancelRequestEmail(props),
+        };
+      }
+      case "cancel-request-received": {
+        const props = { locale, number, reason: request().reason, link: pageLink };
+        return {
+          subject: cancelRequestReceivedSubject(props),
+          element: CancelRequestReceivedEmail(props),
+        };
+      }
+      case "cancel-declined": {
+        const props = { locale, number, link: pageLink };
+        return { subject: cancelDeclinedSubject(props), element: CancelDeclinedEmail(props) };
+      }
+      case "order-delivered": {
+        const props = { locale, order: await view(), link: pageLink };
+        return { subject: orderDeliveredSubject(props), element: OrderDeliveredEmail(props) };
+      }
+      case "order-cancelled": {
+        const props = {
+          locale,
+          order: await view(),
+          link: pageLink,
+          // A cancel answers a waiting request: accepted (hooks/cancel-request-accepted.ts).
+          asked: order.cancel_requests.some((r) => r.status === "accepted"),
+        };
+        return { subject: orderCancelledSubject(props), element: OrderCancelledEmail(props) };
+      }
+      case "order-placed": {
+        const props = {
+          locale,
+          order: await view(),
+          governorate: locale === "ar" ? governorate.nameAr : governorate.name,
+          link: pageLink,
+        };
+        return { subject: orderPlacedSubject(props), element: OrderPlacedEmail(props) };
+      }
+    }
   };
-  const element = OrderPlacedEmail(props);
+  const { subject, element } = await made();
   return {
-    subject: orderPlacedSubject(props),
+    subject,
     html: await render(element),
     text: await render(element, { plainText: true }),
   };
@@ -91,6 +169,10 @@ export interface EmailToSend {
   to: string;
   template: OrderTemplate;
   orderId: string;
+  /** The request to cancel it, for the request's emails. */
+  requestId?: string;
+  /** The event that sends it, e.g. "order.placed". */
+  event: string;
   /** `<event>:<id>`, the same each time this email is sent. */
   key: string;
 }
@@ -100,25 +182,35 @@ export async function sendOrderEmail(
   container: MedusaContainer,
   email: EmailToSend,
 ): Promise<boolean> {
+  const logger = container.resolve<Logger>(ContainerRegistrationKeys.LOGGER);
+  const content = await orderEmail(container, email.template, email.orderId, email.requestId).catch(
+    (error: unknown) => {
+      logger.warn(
+        `[emails] ${email.template} for ${email.orderId} not made: ${(error as Error).message}`,
+      );
+      return undefined;
+    },
+  );
   try {
     await container.resolve(Modules.NOTIFICATION).createNotifications({
       to: email.to,
       channel: "email",
       template: email.template,
-      trigger_type: "order.placed",
+      trigger_type: email.event,
       resource_id: email.orderId,
       resource_type: "order",
-      data: { order_id: email.orderId },
+      data: {
+        order_id: email.orderId,
+        ...(email.requestId === undefined ? {} : { request_id: email.requestId }),
+      },
       idempotency_key: email.key,
-      content: await orderEmail(container, email.template, email.orderId),
+      ...(content === undefined ? {} : { content }),
     });
     return true;
   } catch (error) {
-    container
-      .resolve<Logger>(ContainerRegistrationKeys.LOGGER)
-      .warn(
-        `[emails] ${email.template} for ${email.orderId} not sent: ${(error as Error).message}`,
-      );
+    logger.warn(
+      `[emails] ${email.template} for ${email.orderId} not sent: ${(error as Error).message}`,
+    );
     return false;
   }
 }
@@ -126,17 +218,110 @@ export async function sendOrderEmail(
 /** "Order placed" to the customer and "New order" to the team (FR-027, D24). */
 export async function sendOrderPlaced(container: MedusaContainer, orderId: string): Promise<void> {
   const order = (await readOrder(container, orderId)) as OrderRecord;
+  const event = "order.placed";
   await sendOrderEmail(container, {
     to: order.email,
     template: "order-placed",
     orderId,
-    key: `order.placed:${orderId}`,
+    event,
+    key: `${event}:${orderId}`,
   });
   await sendOrderEmail(container, {
     to: await teamAddress(container),
     template: "new-order",
     orderId,
-    key: `order.placed:${orderId}:team`,
+    event,
+    key: `${event}:${orderId}:team`,
+  });
+}
+
+/** The order a delivery or a request to cancel belongs to. */
+async function orderOf(
+  container: MedusaContainer,
+  entity: "fulfillment" | "cancel_request",
+  id: string,
+): Promise<OrderRecord> {
+  const { data } = await container.resolve(ContainerRegistrationKeys.QUERY).graph({
+    entity,
+    fields: ["order.id"],
+    filters: { id },
+  });
+  // Both are linked to their order when they are made.
+  const [{ order }] = data as unknown as [{ order: { id: string } }];
+  return (await readOrder(container, order.id)) as OrderRecord;
+}
+
+/** "Order delivered" to the customer, once per delivery (`delivery.created`, FR-027). */
+export async function sendOrderDelivered(
+  container: MedusaContainer,
+  fulfillmentId: string,
+): Promise<void> {
+  const order = await orderOf(container, "fulfillment", fulfillmentId);
+  const event = "delivery.created";
+  await sendOrderEmail(container, {
+    to: order.email,
+    template: "order-delivered",
+    orderId: order.id,
+    event,
+    key: `${event}:${fulfillmentId}`,
+  });
+}
+
+/** "Order cancelled" to the customer (`order.canceled`, FR-023, FR-027). */
+export async function sendOrderCancelled(
+  container: MedusaContainer,
+  orderId: string,
+): Promise<void> {
+  const order = (await readOrder(container, orderId)) as OrderRecord;
+  const event = "order.canceled";
+  await sendOrderEmail(container, {
+    to: order.email,
+    template: "order-cancelled",
+    orderId,
+    event,
+    key: `${event}:${orderId}`,
+  });
+}
+
+/** A request to cancel: "received" to the customer and the request to the team (FR-022). */
+export async function sendCancelRequested(
+  container: MedusaContainer,
+  requestId: string,
+): Promise<void> {
+  const order = await orderOf(container, "cancel_request", requestId);
+  const event = "casamia.cancel_request.created";
+  await sendOrderEmail(container, {
+    to: order.email,
+    template: "cancel-request-received",
+    orderId: order.id,
+    requestId,
+    event,
+    key: `${event}:${requestId}`,
+  });
+  await sendOrderEmail(container, {
+    to: await teamAddress(container),
+    template: "new-cancel-request",
+    orderId: order.id,
+    requestId,
+    event,
+    key: `${event}:${requestId}:team`,
+  });
+}
+
+/** A request declined: "your order goes on" to the customer (FR-023). */
+export async function sendCancelDeclined(
+  container: MedusaContainer,
+  requestId: string,
+): Promise<void> {
+  const order = await orderOf(container, "cancel_request", requestId);
+  const event = "casamia.cancel_request.declined";
+  await sendOrderEmail(container, {
+    to: order.email,
+    template: "cancel-declined",
+    orderId: order.id,
+    requestId,
+    event,
+    key: `${event}:${requestId}`,
   });
 }
 
@@ -155,19 +340,22 @@ export async function resendFailedEmails(
   const filters = {
     status: "failure",
     channel: "email",
-    template: ["order-placed", "new-order"],
+    template: [...ORDER_TEMPLATES],
     created_at: { $gte: new Date(now - DAY_MS).toISOString() },
   } as Parameters<typeof notifications.listNotifications>[0];
   const failed = await notifications.listNotifications(filters, {
-    select: ["id", "to", "template", "data", "idempotency_key"],
+    select: ["id", "to", "template", "trigger_type", "data", "idempotency_key"],
     take: null,
   });
   let sent = 0;
   for (const notification of failed) {
+    const data = notification.data as { order_id: string; request_id?: string };
     const done = await sendOrderEmail(container, {
       to: notification.to,
       template: notification.template as OrderTemplate,
-      orderId: (notification.data as { order_id: string }).order_id,
+      orderId: data.order_id,
+      ...(data.request_id === undefined ? {} : { requestId: data.request_id }),
+      event: notification.trigger_type as string,
       key: (notification as unknown as { idempotency_key: string }).idempotency_key,
     });
     if (done) sent += 1;

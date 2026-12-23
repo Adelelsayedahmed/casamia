@@ -532,6 +532,39 @@ A for every question.
   next, and a short footer. Right to left in Arabic. The team's "New order" email is plain, in
   English: number, customer, mobile, governorate, total, language and "Open in the back office".
 
+## Following an order (Adel, 22 Dec 2026, from design samples)
+
+From the samples page https://claude.ai/artifact/85zeYSqt42d8y4e9mbKsUb (feature 003, T063, T071):
+B, B, A, A, A, A.
+
+- **The order page's status: two steps on a line (B)**: under "Order 1042", in place of the badge
+  and the date, a thin line from "Placed 22 Dec" to "Delivered" (grey until it happens, then with
+  its day) or to "Cancelled 24 Dec". Under it, a note on the second background when there is
+  something to say: a request waiting ("You asked to cancel this order on 23 December. Our team
+  will reply by email."), declined ("…declined on 24 December, so your order goes on…"),
+  delivered ("For a return, or anything about your pieces, message us on WhatsApp.", with the
+  link) and cancelled ("This order is cancelled. There is nothing to pay."). Payment says "To pay
+  on delivery: …", "Paid: …" or "Nothing to pay".
+- **"Ask to cancel": a window over the page (B)**: a quiet underlined link, "Ask to cancel this
+  order", under the details while the order is placed and no request waits. It opens a window over
+  the dimmed page: "Ask to cancel", "Our team will look at your request and reply by email.
+  Nothing is cancelled until they do.", "Reason, optional" (up to 1,000 characters), the dark
+  "Send request" and the link-style "Keep my order". Sent, the window closes and the page shows
+  the waiting note.
+- **The back office panel: all in the one panel (A)**: see `apps/backend/src/admin/README.md`,
+  "An order's page".
+- **"Order delivered" and "Order cancelled": like "Order placed", with the photos (A)**: delivered
+  says "Enjoy your new pieces, Mona", the day, "Tell others what you think" with each piece's
+  photo and its own "Write a review" (the order page until reviews come, part 6), "View your
+  order" and WhatsApp for returns. Cancelled says "As you asked, we've cancelled your order 1042"
+  after a request, or "We've cancelled your order 1042" when the team cancelled it, "There is
+  nothing to pay", and "View your order".
+- **The request's emails: short letters (A)**: "We've received your request" with the reason the
+  customer gave, and "Your order goes on" when declined, each with "View your order". The team's
+  "Cancellation request for order 1042" is plain, in English, like "New order": customer, mobile,
+  reason, total, language, "Nothing is cancelled until you accept it on the order." and "Open in
+  the back office".
+
 ## Booking drawer
 
 Opens from the right on any "Book a free consultation" link. Title "Book a free consultation",

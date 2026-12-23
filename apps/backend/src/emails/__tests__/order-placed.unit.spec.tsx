@@ -8,52 +8,9 @@ import {
   type OrderPlacedProps,
   orderPlacedSubject,
 } from "../order-placed";
+import { example1, sofa } from "./example-order";
 
 // T043: "Order placed" (contracts/emails.md, contracts/pricing.md example 1, FR-017, FR-027).
-const sofa: OrderViewLine = {
-  productId: "prod_nile",
-  handle: "nile-sofa",
-  title: "Nile sofa",
-  thumbnail: "http://localhost:9000/static/nile.jpg",
-  options: [
-    { name: "Size", value: "220 cm" },
-    { name: "Fabric", value: "Linen" },
-  ],
-  customSize: null,
-  quantity: 1,
-  unitPrice: 68_000,
-  lineTotal: 68_000,
-  leadTimeWeeks: 6,
-  review: null,
-};
-
-/** Pricing example 1: the sofa to Alexandria, 69,500 with VAT 8,535. */
-const example1: OrderView = {
-  number: 1042,
-  placedAt: "2026-12-22T10:00:00.000Z",
-  locale: "en",
-  status: "placed",
-  cancelRequest: null,
-  lines: [sofa],
-  contact: { name: "Mona Hassan", mobile: "+201012345678", email: "mona@example.com" },
-  address: {
-    governorate: "eg-alx",
-    city: "Smouha",
-    street: "Fawzy Moaz Street",
-    building: "12",
-    floor: "4",
-    apartment: "8",
-    landmark: "Opposite Smouha Club",
-  },
-  pieces: 68_000,
-  coupon: null,
-  deliveryFee: 1_500,
-  deliveryWaived: false,
-  total: 69_500,
-  vat: 8_535,
-  payment: { method: "cash_on_delivery", paid: false, toPay: 69_500 },
-};
-
 const LINK = "http://localhost:3000/en/orders/order_1/key";
 const props = (changes: Partial<OrderPlacedProps> = {}, order: Partial<OrderView> = {}) => ({
   locale: "en" as const,

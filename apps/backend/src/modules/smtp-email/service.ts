@@ -1,7 +1,8 @@
 // Sends Medusa's email notifications through SMTP (research R9): Resend's SMTP on staging and in
 // production, Mailpit in development, CI and the deploy tests. The email arrives rendered, in the
 // notification's `content` (src/lib/send-email.ts). A refused send throws, so Medusa marks the
-// notification `failure` and the retry job sends it again (FR-028).
+// notification `failure` and the retry job sends it again (FR-028); so does one without content,
+// which is how an email that could not be made is kept for the job to make again.
 import type {
   ProviderSendNotificationDTO,
   ProviderSendNotificationResultsDTO,
@@ -39,7 +40,10 @@ export default class SmtpEmailService extends AbstractNotificationProviderServic
   override async send(
     notification: ProviderSendNotificationDTO,
   ): Promise<ProviderSendNotificationResultsDTO> {
-    const content = notification.content ?? {};
+    const content = notification.content;
+    if (!content) {
+      throw new Error("Nothing to send: the email could not be made");
+    }
     const sent = await this.transport.sendMail({
       from: notification.from ?? this.from,
       to: notification.to,

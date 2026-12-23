@@ -1,15 +1,35 @@
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { messages, renderIn } from "@/test/intl";
 import { testOrder } from "@/test/order";
 import { OrderView } from "./OrderView";
 
 // T047, FR-017, FR-025: the order's page; just placed, with the thank-you and what happens next.
+// T076, FR-024: its status line and notes (OrderStatus.test.tsx), what is left to pay, and "Ask to
+// cancel" while it can be asked (docs/homepage-design.md "Following an order", B and B).
 const text = (element: Element) => element.textContent.replace(/[\u2066\u2069]/g, "");
 const rows = () =>
   [...document.querySelectorAll("dl > div")].map((row) =>
     [...row.children].map((cell) => cell.textContent),
   );
+const ASK = "/api/orders/order_01/Zm9v_YmFy/cancel-request";
+const draw = (
+  locale: "en" | "ar",
+  order: ReturnType<typeof testOrder>,
+  placed: boolean,
+  governorate: string,
+) =>
+  renderIn(
+    locale,
+    <OrderView
+      order={order}
+      placed={placed}
+      governorate={governorate}
+      whatsApp="201120324907"
+      askPath={ASK}
+    />,
+  );
+const askLink = () => screen.queryByRole("button", { name: "Ask to cancel this order" });
 const chair = {
   ...(testOrder().lines[0] as ReturnType<typeof testOrder>["lines"][number]),
   productId: "prod_chair",
@@ -19,7 +39,7 @@ const chair = {
 
 describe("OrderView", () => {
   it("thanks the shopper just after placing, and says what happens next", () => {
-    renderIn("en", <OrderView order={testOrder()} placed governorate="Alexandria" />);
+    draw("en", testOrder(), true, "Alexandria");
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Thank you, Mona.");
     expect(
       screen.getByText("Your order 1042 is placed. We've emailed the details to mona@example.com."),
@@ -34,10 +54,13 @@ describe("OrderView", () => {
   });
 
   it("shows the order, its address, contact and payment, and its amounts", () => {
-    renderIn("en", <OrderView order={testOrder()} placed={false} governorate="Alexandria" />);
+    draw("en", testOrder(), false, "Alexandria");
     expect(screen.queryByText(/Thank you/)).toBeNull();
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Order 1042Placed");
-    expect(screen.getByText("Placed on 22 December 2026")).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Order 1042");
+    expect(
+      within(screen.getByRole("list", { name: "Order status" })).getAllByRole("listitem")[0]
+        ?.textContent,
+    ).toBe("Placed 22 Dec");
     for (const line of [
       "Fawzy Moaz Street, building 12, floor 4, apartment 8",
       "Smouha, Alexandria",
@@ -63,7 +86,7 @@ describe("OrderView", () => {
       address: { ...testOrder().address, floor: null, apartment: null, landmark: null },
       lines: [...testOrder().lines, chair],
     });
-    renderIn("en", <OrderView order={order} placed governorate="Alexandria" />);
+    draw("en", order, true, "Alexandria");
     expect(screen.getByText("Fawzy Moaz Street, building 12")).toBeTruthy();
     expect(screen.queryByText("Opposite Smouha Club")).toBeNull();
     expect(
@@ -75,13 +98,13 @@ describe("OrderView", () => {
 
   it("says the team prepares an order of ready pieces", () => {
     const order = testOrder({ lines: [{ ...chair, leadTimeWeeks: null }] });
-    renderIn("en", <OrderView order={order} placed governorate="Alexandria" />);
+    draw("en", order, true, "Alexandria");
     expect(screen.getByText("Our team prepares your order for delivery.")).toBeTruthy();
   });
 
   it("is in Arabic on an Arabic page", () => {
     const m = messages.ar.order;
-    renderIn("ar", <OrderView order={testOrder()} placed governorate="الإسكندرية" />);
+    draw("ar", testOrder(), true, "الإسكندرية");
     expect(
       screen.getByText("تم تسجيل طلبك رقم 1042. أرسلنا التفاصيل إلى mona@example.com."),
     ).toBeTruthy();
@@ -89,8 +112,68 @@ describe("OrderView", () => {
       screen.getByText("شارع Fawzy Moaz Street، عمارة 12، الدور 4، شقة 8".replace("شارع ", "")),
     ).toBeTruthy();
     expect(screen.getByText("Smouha، الإسكندرية")).toBeTruthy();
-    expect(screen.getByText("تاريخ الطلب 22 ديسمبر 2026")).toBeTruthy();
+    expect(screen.getByRole("list", { name: "حالة الطلب" })).toBeTruthy();
     expect(screen.getByText("المتبقي للدفع عند الاستلام: 69,500 ج.م")).toBeTruthy();
     expect(screen.getByText(m.keep)).toBeTruthy();
+  });
+
+  it("offers to ask to cancel while placed, and again after a declined request", () => {
+    let view = draw("en", testOrder(), false, "Alexandria");
+    expect(askLink()).toBeTruthy();
+    view.unmount();
+    view = draw(
+      "en",
+      testOrder({ cancelRequest: { status: "declined", at: "2026-12-24T10:00:00.000Z" } }),
+      false,
+      "Alexandria",
+    );
+    expect(askLink()).toBeTruthy();
+    view.unmount();
+    draw(
+      "en",
+      testOrder({ cancelRequest: { status: "waiting", at: "2026-12-23T08:00:00.000Z" } }),
+      false,
+      "Alexandria",
+    );
+    expect(askLink()).toBeNull();
+  });
+
+  it("says a delivered order is paid, and a cancelled one has nothing to pay; neither offers to cancel", () => {
+    let view = draw(
+      "en",
+      testOrder({
+        status: "delivered",
+        statusAt: "2027-02-01T22:30:00.000Z",
+        payment: { method: "cash_on_delivery", paid: true, toPay: 0 },
+      }),
+      false,
+      "Alexandria",
+    );
+    expect(screen.getByText("Paid: EGP 69,500")).toBeTruthy();
+    expect(screen.queryByText(/To pay on delivery/)).toBeNull();
+    expect(askLink()).toBeNull();
+    view.unmount();
+    view = draw(
+      "en",
+      testOrder({
+        status: "cancelled",
+        statusAt: "2026-12-24T10:00:00.000Z",
+        payment: { method: "cash_on_delivery", paid: false, toPay: 0 },
+      }),
+      false,
+      "Alexandria",
+    );
+    expect(screen.getByText("Nothing to pay")).toBeTruthy();
+    expect(askLink()).toBeNull();
+    view.unmount();
+    // Paid before delivery (the cash taken early): paid, and still open to a request.
+    draw(
+      "ar",
+      testOrder({ payment: { method: "cash_on_delivery", paid: true, toPay: 0 } }),
+      false,
+      "الإسكندرية",
+    );
+    expect(screen.getByText("تم الدفع: 69,500 ج.م")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "طلب إلغاء هذا الطلب" })).toBeTruthy();
   });
 });

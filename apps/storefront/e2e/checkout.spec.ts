@@ -1,4 +1,5 @@
-import { type APIRequestContext, type Page } from "@playwright/test";
+import { type Page } from "@playwright/test";
+import { type Admin, type Fee, feesOf, nileSofa, setFees, signIn } from "./admin";
 import { expect, type Locale, seriousA11yIssues, test, widths } from "./fixtures";
 import { htmlOf, oneEmailAbout } from "./mailpit";
 
@@ -10,13 +11,6 @@ import { htmlOf, oneEmailAbout } from "./mailpit";
 // emails are read in Mailpit (MAILPIT_URL). Signs in as the owner (ADMIN_EMAIL, ADMIN_PASSWORD),
 // as CI does.
 test.describe.configure({ mode: "serial" });
-
-function setting(name: string): string {
-  const value = process.env[name];
-  if (!value)
-    throw new Error(`Set ${name} to run the checkout tests (see .github/workflows/ci.yml).`);
-  return value;
-}
 
 const words = {
   en: {
@@ -93,17 +87,7 @@ const words = {
   },
 } as const;
 
-interface Fee {
-  code: string;
-  fee: number | null;
-}
-interface AdminVariant {
-  id: string;
-  options: { value: string }[];
-}
-
-let admin: APIRequestContext;
-let owner: { headers: Record<string, string> };
+let admin: Admin;
 let feesBefore: Fee[];
 let sofa: { id: string; variant: string };
 /** The English order's page, opened again by the accessibility test. */
@@ -114,20 +98,16 @@ const FEES: Fee[] = [
   { code: "eg-lx", fee: null },
 ];
 
-const setFees = async (fees: Fee[]) => {
-  const answer = await admin.post("/admin/delivery-fees", { ...owner, data: { fees } });
-  expect(answer.status()).toBe(200);
-};
 const setSofaPrice = async (amount: number) => {
-  const answer = await admin.post(`/admin/products/${sofa.id}/variants/${sofa.variant}`, {
-    ...owner,
+  const answer = await admin.api.post(`/admin/products/${sofa.id}/variants/${sofa.variant}`, {
+    ...admin.owner,
     data: { prices: [{ currency_code: "egp", amount }] },
   });
   expect(answer.status()).toBe(200);
 };
 const ordersTo = async (email: string) => {
-  const answer = await admin.get("/admin/orders", {
-    ...owner,
+  const answer = await admin.api.get("/admin/orders", {
+    ...admin.owner,
     params: { q: email, fields: "id,display_id,email", limit: "20" },
   });
   expect(answer.status()).toBe(200);
@@ -137,39 +117,20 @@ const ordersTo = async (email: string) => {
 };
 
 test.beforeAll(async ({ playwright }) => {
-  admin = await playwright.request.newContext({ baseURL: setting("MEDUSA_BACKEND_URL") });
-  const signIn = await admin.post("/auth/user/emailpass", {
-    data: { email: setting("ADMIN_EMAIL"), password: setting("ADMIN_PASSWORD") },
-  });
-  expect(signIn.status()).toBe(200);
-  owner = {
-    headers: { authorization: `Bearer ${((await signIn.json()) as { token: string }).token}` },
-  };
-  const fees = await admin.get("/admin/delivery-fees", owner);
-  feesBefore = ((await fees.json()) as { fees: Fee[] }).fees
-    .filter((row) => FEES.some((f) => f.code === row.code))
-    .map(({ code, fee }) => ({ code, fee }));
-  await setFees(FEES);
-  const products = await admin.get("/admin/products", {
-    ...owner,
-    params: { handle: "nile-sofa", fields: "id,variants.id,variants.options.value" },
-  });
-  const [product] = (
-    (await products.json()) as { products: { id: string; variants: AdminVariant[] }[] }
-  ).products;
-  const variant = product?.variants.find((v) => {
-    const values = v.options.map((o) => o.value);
-    return values.includes("220 cm") && values.includes("Linen");
-  });
-  sofa = { id: product?.id ?? "", variant: variant?.id ?? "" };
-  expect(sofa.variant).not.toBe("");
+  admin = await signIn(playwright);
+  feesBefore = await feesOf(
+    admin,
+    FEES.map((row) => row.code),
+  );
+  await setFees(admin, FEES);
+  sofa = await nileSofa(admin);
 });
 
 test.afterAll(async () => {
   // Back as they were, even when a test failed half-way.
   await setSofaPrice(68_000);
-  await setFees(feesBefore);
-  await admin.dispose();
+  await setFees(admin, feesBefore);
+  await admin.api.dispose();
 });
 
 const addSofa = async (page: Page, locale: Locale) => {

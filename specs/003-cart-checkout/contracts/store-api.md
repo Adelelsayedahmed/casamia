@@ -134,7 +134,11 @@ Answer: `OrderView`. A wrong id or key gives `not_found` (404), the same for bot
 type OrderView = {
   number: number; placedAt: string; locale: "en" | "ar"
   status: "placed" | "delivered" | "cancelled"
+  statusAt: string | null                               // when it was delivered or cancelled
+                                                        // (the status line); null while placed
   cancelRequest: { status: "waiting" | "accepted" | "declined"; at: string } | null
+                                                        // the latest request; `at` is when it
+                                                        // was answered, else when it was asked
   lines: {
     productId: string; handle: string | null; title: string; thumbnail: string | null
     options: { name: string; value: string }[]
@@ -163,10 +167,9 @@ type Address = {
 Body: `{ reason? }` (up to 1,000 characters). Answer: `OrderView` (201).
 
 Errors:
-- `not_found`
-- `delivered`
-- `cancelled`
-- `already_waiting`
+- `not_found` (404)
+- `delivered`, `cancelled`, `already_waiting` (409)
+- `invalid` (400): a reason over 1,000 characters, or not a text
 
 ### `POST /store/order-pages/:id/:key/reviews`
 

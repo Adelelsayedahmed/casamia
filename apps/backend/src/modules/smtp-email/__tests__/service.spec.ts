@@ -3,7 +3,8 @@ import { emailsTo, freshAddress, waitForEmails } from "../../../../integration-t
 import SmtpEmailService from "../service";
 
 // T042, research R9: the provider sends through SMTP to Mailpit (MAILPIT_URL, SMTP_* in
-// apps/backend/.env.test); a refused send throws, so Medusa marks the notification `failure`.
+// apps/backend/.env.test); a refused send throws, so Medusa marks the notification `failure`, and
+// so does an email without its content (one that could not be made).
 const smtp = (port = Number(process.env.SMTP_PORT)) =>
   new SmtpEmailService(
     {},
@@ -62,10 +63,11 @@ describe("the SMTP email provider", () => {
     expect(await emailsTo(to)).toEqual([]);
   });
 
-  it("sends an email without content as an empty one", async () => {
+  it("refuses an email that could not be made, so Medusa keeps it as failure", async () => {
     const to = freshAddress("empty");
-    await smtp().send({ to, channel: "email", template: "none" });
-    const [sent] = await waitForEmails(to);
-    expect(sent?.Subject).toBe("");
+    await expect(smtp().send({ to, channel: "email", template: "none" })).rejects.toThrow(
+      "Nothing to send: the email could not be made",
+    );
+    expect(await emailsTo(to)).toEqual([]);
   });
 });

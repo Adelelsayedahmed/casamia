@@ -118,7 +118,7 @@ medusaIntegrationTestRunner({
         expect(await options()).toHaveLength(2);
       });
 
-      it("changes a fee and removes one left empty, and changes nothing else", async () => {
+      it("changes a fee and turns off one left empty, and changes nothing else", async () => {
         await setFees(api, shop, { "eg-alx": 1_500, "eg-gz": 0 });
         const [before] = await optionOf("EG-GZ");
 
@@ -130,10 +130,80 @@ medusaIntegrationTestRunner({
         expect((await optionOf("EG-GZ"))[0]?.id).toBe(before?.id);
 
         await setFees(api, shop, { "eg-alx": null });
-        expect(await optionOf("EG-ALX")).toEqual([]);
+        expect((await list()).find((row) => row.code === "eg-alx")?.fee).toBeNull();
+        // Turned off in the store, not deleted: orders that used it can still be delivered.
+        const [alexandria] = await optionOf("EG-ALX");
+        expect(alexandria?.rules).toEqual(
+          expect.arrayContaining([{ attribute: "enabled_in_store", value: "false" }]),
+        );
         // A governorate left out of the list keeps its fee.
         expect((await optionOf("EG-GZ"))[0]?.id).toBe(before?.id);
-        expect(await options()).toHaveLength(1);
+        expect((await list()).filter((row) => row.fee !== null)).toHaveLength(1);
+      });
+
+      it("turns the same option back on when a removed fee is set again", async () => {
+        await setFees(api, shop, { "eg-alx": 1_500 });
+        const [made] = await optionOf("EG-ALX");
+        await setFees(api, shop, { "eg-alx": null });
+        await setFees(api, shop, { "eg-alx": 1_800 });
+
+        expect((await list()).find((row) => row.code === "eg-alx")?.fee).toBe(1_800);
+        const again = await optionOf("EG-ALX");
+        expect(again).toHaveLength(1);
+        expect(again[0]).toMatchObject({
+          id: made?.id,
+          prices: [{ currency_code: "egp", amount: 1_800 }],
+        });
+        expect(again[0]?.rules).toEqual(
+          expect.arrayContaining([{ attribute: "enabled_in_store", value: "true" }]),
+        );
+      });
+
+      it("set again to its old amount, only turns it back on", async () => {
+        await setFees(api, shop, { "eg-alx": 1_500 });
+        await setFees(api, shop, { "eg-alx": null });
+        await setFees(api, shop, { "eg-alx": 1_500 });
+        expect((await list()).find((row) => row.code === "eg-alx")?.fee).toBe(1_500);
+        expect(await optionOf("EG-ALX")).toHaveLength(1);
+      });
+
+      it("turns off a second option turned on in Medusa's screens, and one without the rule", async () => {
+        await setFees(api, shop, { "eg-alx": 1_500 });
+        const [own] = await optionOf("EG-ALX");
+        const zone = (
+          await getContainer().resolve(Modules.FULFILLMENT).listServiceZones({ name: "Alexandria" })
+        )[0];
+        const second = (
+          name: string,
+          rules: { attribute: string; operator: "eq"; value: string }[],
+        ) => ({
+          name,
+          service_zone_id: zone?.id as string,
+          shipping_profile_id: own?.shipping_profile_id as string,
+          provider_id: "manual_manual",
+          price_type: "flat" as const,
+          type: { label: "Other", description: "", code: "other" },
+          prices: [{ currency_code: "egp", amount: 99 }],
+          rules,
+        });
+        await createShippingOptionsWorkflow(getContainer()).run({
+          input: [
+            second("Turned on", [{ attribute: "enabled_in_store", operator: "eq", value: "true" }]),
+            second("Without the rule", []),
+          ],
+        });
+
+        await setFees(api, shop, { "eg-alx": 1_800 });
+        const after = await optionOf("EG-ALX");
+        expect(after).toHaveLength(3);
+        const storeRule = (option: OptionRecord | undefined) =>
+          option?.rules.find((rule) => rule.attribute === "enabled_in_store")?.value;
+        expect(after.map((option) => [option.name, storeRule(option)]).sort()).toEqual([
+          ["Delivery, Alexandria", "true"],
+          ["Turned on", "false"],
+          ["Without the rule", "false"],
+        ]);
+        expect((await list()).find((row) => row.code === "eg-alx")?.fee).toBe(1_800);
       });
 
       it("changes several fees at once, each on its own governorate", async () => {
@@ -251,8 +321,11 @@ medusaIntegrationTestRunner({
         const [made] = await fulfillment.listShippingProfiles({ type: "default" });
         expect((await optionOf("EG-GZ"))[0]?.shipping_profile_id).toBe(made?.id);
 
-        // Without a profile again, and Alexandria without its zone: nothing is kept.
-        await setFees(api, shop, { "eg-gz": null });
+        // Without a profile again, and Alexandria without its zone: nothing is kept. (A removed fee
+        // only turns its option off, so the option goes first, as Medusa's screens would do.)
+        await fulfillment.deleteShippingOptions(
+          (await optionOf("EG-GZ")).map((option) => option.id),
+        );
         await fulfillment.deleteShippingProfiles(made?.id as string);
         const zone = (await fulfillment.listServiceZones({ name: "Alexandria" }))[0];
         await fulfillment.deleteServiceZones(zone?.id as string);

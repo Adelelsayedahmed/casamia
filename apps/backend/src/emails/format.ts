@@ -47,3 +47,21 @@ export const teamText = (key: string, values?: Values): string => format(team, "
 /** A list of names: "the sofa and the bench", "الكنبة والمقعد". */
 export const listOf = (names: string[], locale: Locale): string =>
   new Intl.ListFormat(locale, { type: "conjunction" }).format(names);
+
+// Day and month in Egypt, with Western digits in both languages, as the shop writes dates.
+// "Africa/Cairo" is only the time zone's identifier here, never brand copy.
+const DAY_MONTH: Record<Locale, Intl.DateTimeFormat> = {
+  en: new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", timeZone: "Africa/Cairo" }),
+  ar: new Intl.DateTimeFormat("ar-EG-u-nu-latn", {
+    day: "numeric",
+    month: "long",
+    timeZone: "Africa/Cairo",
+  }),
+};
+
+/** A moment's day in Egypt: "2 February" / "2 فبراير". */
+export const dayMonth = (iso: string, locale: Locale): string =>
+  DAY_MONTH[locale].format(new Date(iso));
+
+/** The first word of a name, as the site greets: "Mona Hassan" → "Mona". */
+export const firstName = (name: string): string => name.trim().split(/\s+/)[0] as string;

@@ -65,3 +65,37 @@ export function Layout({
     </html>
   );
 }
+
+/** The dark button every customer email ends its lead with: "View your order", "Write a review". */
+export function Button({ locale, href, label }: { locale: Locale; href: string; label: string }) {
+  return (
+    <a
+      href={href}
+      style={{
+        display: "inline-block",
+        background: INK,
+        color: PAPER,
+        padding: "14px 26px",
+        fontSize: locale === "ar" ? "14px" : "12.5px",
+        letterSpacing: locale === "ar" ? 0 : "0.12em",
+        textTransform: "uppercase",
+        textDecoration: "none",
+        margin: "20px 0 8px",
+      }}
+    >
+      {label}
+    </a>
+  );
+}
+
+/** The short line that ends every customer email. */
+export function Foot({ locale, text }: { locale: Locale; text: string }) {
+  return (
+    <p
+      dir={direction(locale)}
+      style={{ fontSize: "12.5px", color: MUTE, textAlign: "center", marginTop: "30px" }}
+    >
+      {text}
+    </p>
+  );
+}
