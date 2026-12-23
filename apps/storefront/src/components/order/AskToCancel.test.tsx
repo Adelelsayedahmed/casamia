@@ -3,7 +3,9 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Locale } from "@/i18n/locales";
 import { renderIn, testRouter } from "@/test/intl";
+import { testOrder } from "@/test/order";
 import { AskToCancel } from "./AskToCancel";
+import { ORDER_NOTE, OrderStatus } from "./OrderStatus";
 
 // T076, FR-024; docs/homepage-design.md "Following an order", question 2 B (Adel, 22 Dec 2026):
 // a quiet link opens a window over the page, the reason optional. Sent, the window closes and the
@@ -93,6 +95,25 @@ describe("AskToCancel", () => {
     await userEvent.click(screen.getByRole("button", { name: "Send request" }));
     expect(window()).toBeNull();
     expect(refresh).toHaveBeenCalledOnce();
+  });
+
+  it("moves focus to the order's note once sent or refused, where the page then says why", async () => {
+    for (const status of [201, 409]) {
+      fetchMock.mockImplementation(() => reply(status, { error: "already_waiting" }));
+      const { unmount } = renderIn(
+        "en",
+        <>
+          <OrderStatus order={testOrder()} whatsApp="" />
+          <AskToCancel path={PATH} />
+        </>,
+        "/en",
+        { ...testRouter(), refresh },
+      );
+      await open();
+      await userEvent.click(screen.getByRole("button", { name: "Send request" }));
+      expect(document.activeElement).toBe(document.getElementById(ORDER_NOTE));
+      unmount();
+    }
   });
 
   it("can't send twice while the first is on its way", async () => {

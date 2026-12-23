@@ -1,6 +1,11 @@
 import { beforeEach, expect, it, jest } from "@jest/globals";
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils";
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils";
+import { createStep, createWorkflow, WorkflowResponse } from "@medusajs/framework/workflows-sdk";
+import { underOrderLock } from "../../src/lib/order-lock";
+import { CANCEL_REQUEST_MODULE } from "../../src/modules/cancel-request";
+import type CancelRequestModuleService from "../../src/modules/cancel-request/service";
+import { askToCancelWorkflow } from "../../src/workflows/cancel-request";
 import {
   addStocked,
   askToCancel,
@@ -135,6 +140,56 @@ medusaIntegrationTestRunner({
           data: { code: "not_found" },
         });
       }
+      expect((await requestsOf(placed.orderId)).cancel_requests).toEqual([]);
+    });
+
+    it("checks the key before waiting for the order's lock", async () => {
+      let release: () => void = () => undefined;
+      const held = underOrderLock(
+        getContainer(),
+        placed.orderId,
+        () =>
+          new Promise<void>((resolve) => {
+            release = resolve;
+          }),
+      );
+      try {
+        const key = placed.pageKey;
+        const changed = `${key.slice(0, -1)}${key.endsWith("A") ? "B" : "A"}`;
+        // Answered while another change holds the lock; waiting would fail this test.
+        expect(
+          (await refusedWith(askToCancel(api, shop, { ...placed, pageKey: changed }))).status,
+        ).toBe(404);
+      } finally {
+        release();
+        await held;
+      }
+    });
+
+    it("leaves no request behind when a step after it fails", async () => {
+      const later = createStep("fail-after-asking", () =>
+        Promise.reject(new Error("A later step failed")),
+      );
+      const askThenFail = createWorkflow(
+        "ask-to-cancel-then-fail",
+        (input: { order_id: string; reason: string | null }) => {
+          askToCancelWorkflow.runAsStep({ input });
+          later();
+          return new WorkflowResponse(null);
+        },
+      );
+      const { errors } = await askThenFail(getContainer()).run({
+        input: { order_id: placed.orderId, reason: "We're moving house." },
+        throwOnError: false,
+      });
+      expect(errors.map((error) => (error.error as Error).message)).toEqual([
+        "A later step failed",
+      ]);
+      expect(
+        await getContainer()
+          .resolve<CancelRequestModuleService>(CANCEL_REQUEST_MODULE)
+          .listCancelRequests(),
+      ).toEqual([]);
       expect((await requestsOf(placed.orderId)).cancel_requests).toEqual([]);
     });
 

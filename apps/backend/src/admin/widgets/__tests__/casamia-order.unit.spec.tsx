@@ -123,6 +123,66 @@ describe("the Casamia order panel", () => {
     ).toBeTruthy();
   });
 
+  describe("after Medusa's own buttons change the order", () => {
+    const placedOrder = {
+      id: ID,
+      display_id: 1042,
+      status: "pending",
+      payment_status: "authorized",
+      fulfillment_status: "not_fulfilled",
+    } as HttpTypes.AdminOrder;
+    const panel = (data: HttpTypes.AdminOrder) => (
+      <QueryClientProvider client={medusaQueries}>
+        <CasamiaOrderWidget data={data} />
+      </QueryClientProvider>
+    );
+
+    it("loads again after Capture payment, Cancel order or a fulfillment", async () => {
+      let answer: CasamiaOrder = mona;
+      const server = fakeBackend(({ path }) =>
+        path === PATH ? { status: 200, body: answer } : undefined,
+      );
+      globalThis.fetch = server.fetch;
+      const { rerender } = render(panel(placedOrder));
+      expect(await screen.findByText("Cash on delivery: EGP 153,158 to collect")).toBeTruthy();
+
+      answer = { ...mona, paid: true, toCollect: 0 };
+      rerender(panel({ ...placedOrder, payment_status: "captured" }));
+      expect(await screen.findByText("Cash on delivery: EGP 153,158, paid")).toBeTruthy();
+
+      answer = { ...mona, status: "cancelled", statusAt: "2026-12-24T09:00:00.000Z", toCollect: 0 };
+      rerender(panel({ ...placedOrder, payment_status: "captured", status: "canceled" }));
+      expect(await screen.findByText("Cancelled: nothing to collect")).toBeTruthy();
+
+      answer = { ...mona, status: "delivered", statusAt: DELIVERED };
+      rerender(panel({ ...placedOrder, fulfillment_status: "delivered" }));
+      expect(await screen.findByText("Delivered on 2 Feb 2027")).toBeTruthy();
+      expect(server.calls.filter((call) => call.path === PATH)).toHaveLength(4);
+    });
+
+    it("keeps the newer details when an older answer comes late", async () => {
+      let late: (value: Response) => void = () => undefined;
+      const reply = (body: CasamiaOrder) =>
+        ({ ok: true, status: 200, json: () => Promise.resolve(body) }) as Response;
+      let first = true;
+      globalThis.fetch = () => {
+        if (!first) return Promise.resolve(reply({ ...mona, paid: true, toCollect: 0 }));
+        first = false;
+        return new Promise<Response>((resolve) => {
+          late = resolve;
+        });
+      };
+      const { rerender } = render(panel(placedOrder));
+      rerender(panel({ ...placedOrder, payment_status: "captured" }));
+      expect(await screen.findByText("Cash on delivery: EGP 153,158, paid")).toBeTruthy();
+
+      late(reply(mona));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(text()).toContain("Cash on delivery: EGP 153,158, paid");
+      expect(text()).not.toContain("to collect");
+    });
+  });
+
   it("says paid once the cash is recorded", async () => {
     open({ ...mona, paid: true, toCollect: 0 });
     await screen.findByText("Language: Arabic");

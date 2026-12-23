@@ -135,11 +135,63 @@ medusaIntegrationTestRunner({
       ).toBe(200);
     });
 
+    it("answers no request on an order Medusa's own buttons delivered, and hides it", async () => {
+      const { data } = await api.get<{ order: { items: { id: string; quantity: number }[] } }>(
+        `/admin/orders/${placed.orderId}?fields=items.id,items.quantity`,
+        shop.admin,
+      );
+      await api.post(
+        `/admin/orders/${placed.orderId}/fulfillments`,
+        { items: data.order.items.map((item) => ({ id: item.id, quantity: item.quantity })) },
+        shop.admin,
+      );
+      const { data: fulfilled } = await api.get<{ order: { fulfillments: { id: string }[] } }>(
+        `/admin/orders/${placed.orderId}?fields=fulfillments.id`,
+        shop.admin,
+      );
+      const [delivery] = fulfilled.order.fulfillments as [{ id: string }];
+      await api.post(
+        `/admin/orders/${placed.orderId}/fulfillments/${delivery.id}/mark-as-delivered`,
+        {},
+        shop.admin,
+      );
+
+      for (const how of ["accept", "decline"] as const) {
+        const refused = await refusedWith(answer(requestId, how));
+        expect(refused.status).toBe(400);
+        expect(refused.data.message).toBe("This order is already delivered");
+      }
+      expect((await requests()).map((r) => r.status)).toEqual(["waiting"]);
+      expect(await waitingRequest(api, shop, placed.orderId)).toBeNull();
+    });
+
+    it("answers no request left waiting on a cancelled order, and hides it", async () => {
+      await answer(requestId, "accept");
+      // The state a request made at the same moment as Medusa's own Cancel order could leave.
+      const [late] = await getContainer()
+        .resolve<CancelRequestModuleService>(CANCEL_REQUEST_MODULE)
+        .createCancelRequests([{ reason: null, status: "waiting" }]);
+      await getContainer()
+        .resolve(ContainerRegistrationKeys.LINK)
+        .create({
+          [Modules.ORDER]: { order_id: placed.orderId },
+          [CANCEL_REQUEST_MODULE]: { cancel_request_id: late?.id as string },
+        });
+
+      for (const how of ["accept", "decline"] as const) {
+        const refused = await refusedWith(answer(late?.id as string, how));
+        expect(refused.status).toBe(400);
+        expect(refused.data.message).toBe("This order is cancelled");
+      }
+      expect((await requests()).map((r) => r.status)).toEqual(["accepted", "waiting"]);
+      expect(await waitingRequest(api, shop, placed.orderId)).toBeNull();
+    });
+
     it("answers 404 for a request that does not exist", async () => {
       expect((await refusedWith(answer("creq_unknown", "accept"))).status).toBe(404);
     });
 
-    it("removes the order's requests with the order", async () => {
+    it("removes the order's requests when its links go, as Medusa does when the order goes", async () => {
       await getContainer()
         .resolve(ContainerRegistrationKeys.LINK)
         .delete({ [Modules.ORDER]: { order_id: placed.orderId } });

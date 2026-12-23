@@ -81,6 +81,19 @@ medusaIntegrationTestRunner({
       expect(page).toMatchObject({ status: "delivered", statusAt: delivery.delivered_at });
     });
 
+    it("delivers an order whose governorate's fee was removed after it was placed", async () => {
+      await setFees(api, shop, { "eg-alx": null });
+      const { status, data } = await markDelivered(placed.orderId);
+      expect(status).toBe(200);
+      expect(data).toMatchObject({ status: "delivered" });
+    });
+
+    it("delivers it too when the fee was set again in between", async () => {
+      await setFees(api, shop, { "eg-alx": null });
+      await setFees(api, shop, { "eg-alx": 1_800 });
+      expect((await markDelivered(placed.orderId)).data).toMatchObject({ status: "delivered" });
+    });
+
     it("takes the delivered pieces out of the Workshop's stock", async () => {
       expect(await stockOf(getContainer(), ready.variantId)).toEqual([
         { stocked_quantity: 2, reserved_quantity: 1 },
@@ -105,6 +118,40 @@ medusaIntegrationTestRunner({
       expect(refused.status).toBe(400);
       expect(refused.data.message).toBe("This order is cancelled");
       expect((await fulfillmentsOf(placed.orderId)).fulfillments).toEqual([]);
+    });
+
+    it("refuses an order fulfilled with Medusa's own Fulfill items, saying what to do", async () => {
+      const { items } = await fulfillmentsOf(placed.orderId);
+      await api.post(
+        `/admin/orders/${placed.orderId}/fulfillments`,
+        { items: items.map((item) => ({ id: item.id, quantity: item.quantity })) },
+        shop.admin,
+      );
+      const refused = await refusedWith(markDelivered(placed.orderId));
+      expect(refused.status).toBe(400);
+      expect(refused.data.message).toBe(
+        "This order was fulfilled in Medusa: use Mark as delivered on its fulfillment",
+      );
+      expect((await fulfillmentsOf(placed.orderId)).fulfillments).toHaveLength(1);
+    });
+
+    it("delivers again after Medusa's own fulfillment was cancelled", async () => {
+      const { items } = await fulfillmentsOf(placed.orderId);
+      await api.post(
+        `/admin/orders/${placed.orderId}/fulfillments`,
+        { items: items.map((item) => ({ id: item.id, quantity: item.quantity })) },
+        shop.admin,
+      );
+      const { data } = await api.get<{ order: { fulfillments: { id: string }[] } }>(
+        `/admin/orders/${placed.orderId}?fields=fulfillments.id`,
+        shop.admin,
+      );
+      await api.post(
+        `/admin/orders/${placed.orderId}/fulfillments/${(data.order.fulfillments[0] as { id: string }).id}/cancel`,
+        {},
+        shop.admin,
+      );
+      expect((await markDelivered(placed.orderId)).data).toMatchObject({ status: "delivered" });
     });
 
     it("makes one delivery when pressed twice at once", async () => {

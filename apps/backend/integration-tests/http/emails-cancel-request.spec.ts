@@ -1,8 +1,10 @@
 import { beforeEach, expect, it, jest } from "@jest/globals";
-import { Modules } from "@medusajs/framework/utils";
+import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils";
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils";
 import { pageKeyFor } from "../../src/lib/order-key";
-import { resendFailedEmails } from "../../src/lib/send-email";
+import { resendFailedEmails, sendOrderEmail } from "../../src/lib/send-email";
+import { CANCEL_REQUEST_MODULE } from "../../src/modules/cancel-request";
+import type CancelRequestModuleService from "../../src/modules/cancel-request/service";
 import {
   addStocked,
   askToCancel,
@@ -113,6 +115,48 @@ medusaIntegrationTestRunner({
         Email,
       ];
       expect(email.Text).toContain("As you asked");
+    });
+
+    it("keeps an email that could not be made as failure, and the job makes and sends it", async () => {
+      // A request the order does not have yet: its email cannot be made now.
+      const later = "creq_made_later";
+      const event = "casamia.cancel_request.created";
+      const email = {
+        to: customer,
+        template: "cancel-request-received" as const,
+        orderId: placed.orderId,
+        requestId: later,
+        event,
+        key: `${event}:${later}`,
+      };
+      expect(await sendOrderEmail(getContainer(), email)).toBe(false);
+      const [kept] = (await getContainer()
+        .resolve(Modules.NOTIFICATION)
+        .listNotifications(
+          { resource_id: placed.orderId, template: "cancel-request-received" },
+          { select: ["status", "data", "idempotency_key"] },
+        )) as unknown as { status: string; data: unknown; idempotency_key: string }[];
+      expect(kept).toMatchObject({
+        status: "failure",
+        data: { order_id: placed.orderId, request_id: later },
+        idempotency_key: email.key,
+      });
+
+      const [request] = await getContainer()
+        .resolve<CancelRequestModuleService>(CANCEL_REQUEST_MODULE)
+        .createCancelRequests([{ id: later, reason: "We're moving house." }]);
+      await getContainer()
+        .resolve(ContainerRegistrationKeys.LINK)
+        .create({
+          [Modules.ORDER]: { order_id: placed.orderId },
+          [CANCEL_REQUEST_MODULE]: { cancel_request_id: request?.id as string },
+        });
+      expect(await resendFailedEmails(getContainer())).toBe(1);
+      const [received] = (await emailsAbout(
+        customer,
+        `We've received your request to cancel order ${number()}`,
+      )) as [Email];
+      expect(received.Text).toContain("We're moving house.");
     });
 
     it("sends the request's emails again once SMTP is back", async () => {

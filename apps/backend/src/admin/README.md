@@ -176,8 +176,10 @@ the fees and press Save once; the page says how many governorates have a fee.
 - **Empty**: delivery there can't be booked online; checkout offers WhatsApp instead.
 - **0**: free delivery; checkout shows "Free".
 - One fee for each order, whatever it holds.
-- Save makes, changes or removes one shipping option per governorate ("Delivery, Alexandria") in
-  Medusa's Locations & Shipping. Change fees here, not there.
+- Save makes or changes one shipping option per governorate ("Delivery, Alexandria") in Medusa's
+  Locations & Shipping. Emptying a box turns that option off in the store instead of deleting it,
+  so orders already placed there can still be marked delivered; a fee typed again turns it back
+  on. Change fees here, not there, and don't delete these options.
 - A new fee shows in checkout at once. An order already placed keeps the fee it was placed with.
 
 ### Casamia settings (D24)

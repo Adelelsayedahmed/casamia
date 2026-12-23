@@ -1,7 +1,9 @@
 // Saves the "Delivery fees" page (data-model.md D18, FR-019): for each governorate sent, its flat
-// shipping option is made, its price changed, or removed when its fee is empty. Governorates not
-// sent, and options whose fee is unchanged, are left as they are. Every option is on the manual
-// provider and the default shipping profile; the Workshop is linked to the manual provider first.
+// shipping option is made, its price changed, or turned off in the store when its fee is empty.
+// An option is never deleted: orders that used it are delivered with it, and Medusa's fulfillment
+// cannot read a deleted one. A fee set again turns the same option back on. Governorates not sent,
+// and options whose fee is unchanged, are left as they are. Every option is on the manual provider
+// and the default shipping profile; the Workshop is linked to the manual provider first.
 // A changed fee goes through Medusa's price step alone, which finds each option by its id:
 // `updateShippingOptionsWorkflow` pairs prices with options by their place in a list the database
 // answers in its own order, so two fees changed at once could swap.
@@ -16,11 +18,11 @@ import {
   WorkflowResponse,
 } from "@medusajs/framework/workflows-sdk";
 import {
+  batchShippingOptionRulesWorkflow,
   createShippingOptionsWorkflow,
-  deleteShippingOptionsWorkflow,
   setShippingOptionsPricesStep,
 } from "@medusajs/medusa/core-flows";
-import { readGovernorateFees } from "../../lib/delivery-fees";
+import { type GovernorateOption, readGovernorateFees } from "../../lib/delivery-fees";
 import { ensureDefaultProfile } from "../../lib/shipping-profile";
 
 export const MANUAL_PROVIDER = "manual_manual";
@@ -82,7 +84,9 @@ const ensureBasicsStep = createStep(
   },
 );
 
-/** What to make, change and remove. */
+const STORE_RULE = "enabled_in_store" as const;
+
+/** What to make, change, and turn on or off in the store. */
 export interface FeesPlan {
   create: {
     name: string;
@@ -95,22 +99,50 @@ export interface FeesPlan {
     rules: { attribute: string; operator: "eq"; value: string }[];
   }[];
   update: { id: string; prices: { currency_code: string; amount: number }[] }[];
-  remove: string[];
+  /** The `enabled_in_store` rules to add or change (Medusa wants the whole rule each time). */
+  rules: {
+    create: (StoreRule & { shipping_option_id: string })[];
+    update: (StoreRule & { id: string })[];
+  };
 }
+
+interface StoreRule {
+  attribute: typeof STORE_RULE;
+  operator: "eq";
+  value: "true" | "false";
+}
+const storeRule = (on: boolean): StoreRule => ({
+  attribute: STORE_RULE,
+  operator: "eq",
+  value: on ? "true" : "false",
+});
+
+/** Turns an option off in the store, through its rule or a new one. */
+const turnOff = (plan: FeesPlan, option: GovernorateOption) => {
+  if (option.ruleId === null) {
+    plan.rules.create.push({ ...storeRule(false), shipping_option_id: option.id });
+  } else {
+    plan.rules.update.push({ ...storeRule(false), id: option.ruleId });
+  }
+};
 
 const planFeesStep = createStep(
   "plan-delivery-fees",
   async (input: { fees: DeliveryFeesInput["fees"]; profileId: string }, { container }) => {
     const current = await readGovernorateFees(container);
-    const plan: FeesPlan = { create: [], update: [], remove: [] };
+    const plan: FeesPlan = { create: [], update: [], rules: { create: [], update: [] } };
     for (const { code, fee } of input.fees) {
       // The route lets only the 27 codes through, and every one of them is listed.
       const row = current.find((g) => g.code === code) as (typeof current)[number];
+      // Those turned on come first: the first is the governorate's own, any other turned on goes off.
       const [kept, ...extra] = row.options;
-      plan.remove.push(...extra.map((option) => option.id));
+      for (const option of extra.filter((o) => o.enabled)) turnOff(plan, option);
       if (fee === null) {
-        if (kept !== undefined) plan.remove.push(kept.id);
+        if (kept?.enabled === true) turnOff(plan, kept);
       } else if (kept !== undefined) {
+        // Off means it has its rule, saying something other than "true".
+        if (!kept.enabled)
+          plan.rules.update.push({ ...storeRule(true), id: kept.ruleId as string });
         if (kept.amount !== fee) {
           plan.update.push({ id: kept.id, prices: [{ currency_code: "egp", amount: fee }] });
         }
@@ -157,9 +189,13 @@ export const setDeliveryFeesWorkflow = createWorkflow(
     when("change-delivery-fees", { plan }, ({ plan }) => plan.update.length > 0).then(() => {
       setShippingOptionsPricesStep(transform({ plan }, ({ plan }) => plan.update));
     });
-    when("remove-delivery-options", { plan }, ({ plan }) => plan.remove.length > 0).then(() => {
-      deleteShippingOptionsWorkflow.runAsStep({
-        input: transform({ plan }, ({ plan }) => ({ ids: plan.remove })),
+    when(
+      "switch-delivery-options",
+      { plan },
+      ({ plan }) => plan.rules.create.length + plan.rules.update.length > 0,
+    ).then(() => {
+      batchShippingOptionRulesWorkflow.runAsStep({
+        input: transform({ plan }, ({ plan }) => plan.rules),
       });
     });
     return new WorkflowResponse(plan);

@@ -3,12 +3,14 @@
 // B): a quiet link opens a native <dialog> over the dimmed page, the reason optional (up to 1,000
 // characters), with "Send request" and "Keep my order". Sent, the window closes and the page is
 // read again, with the note that the request waits; refused (asked already, delivered,
-// cancelled), the page read again says why. Only a shop that can't be reached keeps the window
-// open, with a message. Escape closes it and focus goes back, as the browser's dialog does.
+// cancelled), the page read again says why; either way focus goes to the order's note. Only a
+// shop that can't be reached keeps the window open, with a message. Escape closes it and focus
+// goes back, as the browser's dialog does.
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { type SyntheticEvent, useId, useRef, useState } from "react";
 import { askToCancel } from "@/lib/checkout/client";
+import { ORDER_NOTE } from "./OrderStatus";
 
 interface Props {
   /** The storefront's route for this order's request (contracts/routes.md). */
@@ -36,6 +38,9 @@ export function AskToCancel({ path }: Props) {
       return;
     }
     dialog.current?.close();
+    // "Ask to cancel" goes with the refresh: focus waits on the order's note, which then says the
+    // request waits (or why it was refused), rather than falling to the page.
+    document.getElementById(ORDER_NOTE)?.focus();
     router.refresh();
   }
 

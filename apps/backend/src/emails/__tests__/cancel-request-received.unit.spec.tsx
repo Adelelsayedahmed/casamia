@@ -19,6 +19,8 @@ const props = (changes: Partial<CancelRequestReceivedProps> = {}): CancelRequest
   ...changes,
 });
 const html = (p: CancelRequestReceivedProps) => render(<CancelRequestReceivedEmail {...p} />);
+// The reason keeps its own direction inside the sentence (U+2068 first strong isolate … U+2069).
+const isolated = (text: string) => `\u2068${text}\u2069`;
 
 describe("Cancellation request received", () => {
   beforeAll(loadTexts);
@@ -41,7 +43,7 @@ describe("Cancellation request received", () => {
     expect(words).toContain(
       "You asked to cancel your order 1042. Our team will look at it and reply by email. Until then, your order goes on.",
     );
-    expect(words).toContain("Your reason: We're moving house sooner than planned.");
+    expect(words).toContain(`Your reason: ${isolated("We're moving house sooner than planned.")}`);
     expect(words).toContain("View your order");
   });
 
@@ -57,7 +59,14 @@ describe("Cancellation request received", () => {
     expect(words).toContain(
       "طلبت إلغاء طلبك رقم 1042. سيراجعه فريقنا ويرد عليك بالبريد الإلكتروني، وحتى ذلك الحين يستمر طلبك.",
     );
-    expect(words).toContain("السبب: سننتقل إلى بيت جديد.");
+    expect(words).toContain(`السبب: ${isolated("سننتقل إلى بيت جديد.")}`);
     expect(words).toContain("عرض طلبك");
+  });
+
+  it("keeps a reason written in the other language in its own direction", async () => {
+    const arabic = wordsOf(await html(props({ locale: "ar", reason: "Moving house." })));
+    expect(arabic).toContain(`السبب: ${isolated("Moving house.")}`);
+    const english = wordsOf(await html(props({ reason: "سننتقل." })));
+    expect(english).toContain(`Your reason: ${isolated("سننتقل.")}`);
   });
 });

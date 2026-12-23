@@ -30,8 +30,15 @@ const requests = (container: MedusaContainer) =>
 
 const createRequestStep = createStep(
   "create-cancel-request",
-  async ({ reason }: { reason: string | null }, { container }) =>
-    new StepResponse(await requests(container).createCancelRequests({ reason })),
+  async ({ reason }: { reason: string | null }, { container }) => {
+    const request = await requests(container).createCancelRequests({ reason });
+    return new StepResponse(request, request.id);
+  },
+  // Undone when a later step fails, so no request is left without its order. Medusa runs it only
+  // after the step succeeded, so the id is there.
+  async (id, { container }) => {
+    await requests(container).deleteCancelRequests(id as string);
+  },
 );
 
 export const askToCancelWorkflow = createWorkflow(

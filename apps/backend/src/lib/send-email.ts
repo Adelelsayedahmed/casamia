@@ -3,7 +3,9 @@
 // it is sent, in its language, and given to Medusa's notification module with an idempotency key
 // `<event>:<id>`, so a repeated event sends nothing twice. A refused send is
 // marked `failure` and sent again by the retry job (jobs/resend-failed-emails.ts, FR-028); it is
-// logged here and never stops the order.
+// logged here and never stops the order. One that cannot be made now (the database answering
+// late) is given without its content, which the SMTP provider refuses: it is kept as `failure`
+// too, and the job makes it again.
 import { formatMobile } from "@casamia/phone";
 import { render } from "@react-email/render";
 import type { ConfigModule, Logger, MedusaContainer } from "@medusajs/framework/types";
@@ -180,6 +182,15 @@ export async function sendOrderEmail(
   container: MedusaContainer,
   email: EmailToSend,
 ): Promise<boolean> {
+  const logger = container.resolve<Logger>(ContainerRegistrationKeys.LOGGER);
+  const content = await orderEmail(container, email.template, email.orderId, email.requestId).catch(
+    (error: unknown) => {
+      logger.warn(
+        `[emails] ${email.template} for ${email.orderId} not made: ${(error as Error).message}`,
+      );
+      return undefined;
+    },
+  );
   try {
     await container.resolve(Modules.NOTIFICATION).createNotifications({
       to: email.to,
@@ -193,15 +204,13 @@ export async function sendOrderEmail(
         ...(email.requestId === undefined ? {} : { request_id: email.requestId }),
       },
       idempotency_key: email.key,
-      content: await orderEmail(container, email.template, email.orderId, email.requestId),
+      ...(content === undefined ? {} : { content }),
     });
     return true;
   } catch (error) {
-    container
-      .resolve<Logger>(ContainerRegistrationKeys.LOGGER)
-      .warn(
-        `[emails] ${email.template} for ${email.orderId} not sent: ${(error as Error).message}`,
-      );
+    logger.warn(
+      `[emails] ${email.template} for ${email.orderId} not sent: ${(error as Error).message}`,
+    );
     return false;
   }
 }

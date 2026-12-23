@@ -34,7 +34,9 @@ export function CancelRequestReceivedEmail(props: CancelRequestReceivedProps) {
             fontStyle: "italic",
           }}
         >
-          {t("cancelReceived.reason", { reason })}
+          {/* In its own direction (U+2068 … U+2069): an English reason in an Arabic email keeps
+          its full stop at its end, as the team's email does with its own span. */}
+          {t("cancelReceived.reason", { reason: `\u2068${reason}\u2069` })}
         </p>
       )}
       <Button locale={locale} href={link} label={t("common.view")} />

@@ -89,11 +89,25 @@ const CasamiaOrderWidget = ({ data }: DetailWidgetProps<HttpTypes.AdminOrder>) =
   const confirm = usePrompt();
   const queryClient = useQueryClient();
 
+  // Loaded again whenever Medusa's own buttons change the order (Capture payment, Cancel order, a
+  // fulfillment), so the panel never shows what was before. An older answer that comes after a
+  // newer one is dropped.
   useEffect(() => {
-    void call<CasamiaOrder>(`/admin/orders/${data.id}/casamia`).then(setOrder, () => {
-      setFailed(true);
-    });
-  }, [data.id]);
+    let current = true;
+    void call<CasamiaOrder>(`/admin/orders/${data.id}/casamia`)
+      .then(
+        (answer) => ({ answer }),
+        () => null,
+      )
+      .then((result) => {
+        if (!current) return;
+        if (result === null) setFailed(true);
+        else setOrder(result.answer);
+      });
+    return () => {
+      current = false;
+    };
+  }, [data.id, data.status, data.payment_status, data.fulfillment_status]);
 
   if (order === null) {
     return (

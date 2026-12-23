@@ -123,6 +123,30 @@ medusaIntegrationTestRunner({
       expect(data.locale).toBe("en");
     });
 
+    it("gives the lead time to an order of pieces that are not tracked alone", async () => {
+      const bench = await addSized(api, shop, "Siwa bench", [
+        {
+          options: { Size: "120 cm" },
+          sides: { length: 120, width: 40, height: 45 },
+          price: 9_000,
+        },
+      ]);
+      await api.post(`/admin/products/${bench.id}/detail`, { lead_time_weeks: 3 }, shop.admin);
+      const cartId = await openBag(api, shop);
+      await addLine(api, shop, cartId, bench.variants["120 cm"] as string);
+      await fillDetails(api, shop, cartId);
+      const { total } = await checkBag(api, shop, cartId);
+      const order = (await placeBag(api, shop, cartId, total)).data;
+
+      const { data } = await page(order.orderId, order.pageKey);
+      expect(
+        (data.lines as { title: string; leadTimeWeeks: number | null }[]).map((line) => [
+          line.title,
+          line.leadTimeWeeks,
+        ]),
+      ).toEqual([["Siwa bench", 3]]);
+    });
+
     it("is never cached", async () => {
       const { headers } = (await page(placed.orderId, placed.pageKey)) as unknown as {
         headers: Record<string, string>;

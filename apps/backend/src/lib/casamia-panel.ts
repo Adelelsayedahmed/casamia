@@ -1,7 +1,8 @@
 // The "Casamia order" panel's answer (contracts/admin-api.md "New panels", data-model.md D17, D25,
 // research R16): what Medusa's own order page does not show. Every part of the address, the
 // mobile, the checkout's language, each custom size with the rule that priced it, the payment,
-// where the order is, and the request to cancel it that waits for the team.
+// where the order is, and the request to cancel it that waits for the team (only while the order
+// is placed: Medusa's own buttons may have delivered or cancelled it meanwhile).
 import { formatMobile } from "@casamia/phone";
 import type { MedusaContainer } from "@medusajs/framework/types";
 import { CUSTOM_SIZE_MODULE } from "../modules/custom-size";
@@ -36,7 +37,7 @@ export async function casamiaPanel(container: MedusaContainer, order: OrderRecor
   const { status, at } = orderStatus(order);
   const paid = isPaid(order);
   const { total } = orderTotals(order);
-  const request = waitingRequest(order);
+  const request = status === "placed" ? waitingRequest(order) : null;
   return {
     name: order.shipping_address.first_name as string,
     // As people read it: "+20 10 1234 5678".

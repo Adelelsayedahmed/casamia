@@ -58,7 +58,7 @@ models, used as they are (facts in `research.md`).
 
 | Option | How | Good | Less good |
 |---|---|---|---|
-| **A (recommended)** | Medusa's shipping options: one flat-rate option per governorate's zone ("Delivery, Giza"), price in EGP including VAT, manual provider, default shipping profile. No option means no fee (not orderable online). A "Delivery fees" page lists the 27 governorates with one amount box each and saves them all at once | Medusa chooses the fee by the address, taxes it and copies it onto the order; nothing new to store | 27 shipping options to keep in step, which the page does |
+| **A (recommended)** | Medusa's shipping options: one flat-rate option per governorate's zone ("Delivery, Giza"), price in EGP including VAT, manual provider, default shipping profile. No option, or one turned off in the store (its `enabled_in_store` rule; how an emptied fee is saved, so orders placed with it can still be delivered), means no fee (not orderable online). A "Delivery fees" page lists the 27 governorates with one amount box each and saves them all at once | Medusa chooses the fee by the address, taxes it and copies it onto the order; nothing new to store | 27 shipping options to keep in step, which the page does |
 | B | Our own table `delivery_fee` (`province_code`, `amount`) and one shipping option whose price is worked out from it by code | One row per governorate | A pricing provider of our own; the fee lives outside Medusa's screens |
 
 ### D19. Coupon codes

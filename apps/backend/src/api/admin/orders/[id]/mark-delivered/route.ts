@@ -14,9 +14,9 @@ const refused = (message: string) => new MedusaError(MedusaError.Types.NOT_ALLOW
 
 /**
  * "Mark delivered" on the "Casamia order" panel (contracts/admin-api.md, research R16): only for an
- * order neither delivered nor cancelled, and not while a request to cancel it waits (a delivered
- * order can no longer be cancelled). Checked again under the order's lock, so pressed twice it
- * delivers once. Answers the panel.
+ * order neither delivered nor cancelled, not while a request to cancel it waits (a delivered order
+ * can no longer be cancelled), and not once Medusa's own Fulfill items was used. Checked again
+ * under the order's lock, so pressed twice it delivers once. Answers the panel.
  */
 export async function POST(req: AuthenticatedMedusaRequest, res: MedusaResponse): Promise<void> {
   const orderId = req.params.id as string;
@@ -29,6 +29,11 @@ export async function POST(req: AuthenticatedMedusaRequest, res: MedusaResponse)
     if (status === "cancelled") throw refused("This order is cancelled");
     if (status === "delivered") throw refused("This order is already delivered");
     if (waitingRequest(order) !== null) throw refused("Answer the cancellation request first");
+    // Placed, so any fulfillment not cancelled is one made with Medusa's own Fulfill items and not
+    // delivered yet: its pieces are no longer reserved, so it is finished there.
+    if (order.fulfillments.some((f) => f.canceled_at === null)) {
+      throw refused("This order was fulfilled in Medusa: use Mark as delivered on its fulfillment");
+    }
     await markDeliveredWorkflow(req.scope).run({
       input: {
         order_id: orderId,

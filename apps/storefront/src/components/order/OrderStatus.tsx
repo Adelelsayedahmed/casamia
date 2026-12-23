@@ -18,6 +18,9 @@ interface Props {
 const dot = (on: boolean) =>
   `size-2.5 shrink-0 rounded-full border border-ink ${on ? "bg-ink" : ""}`;
 
+/** The note's id: "Ask to cancel" puts focus there once sent, where the page then says why. */
+export const ORDER_NOTE = "order-note";
+
 export function OrderStatus({ order, whatsApp }: Props) {
   const t = useTranslations("order");
   const locale = useLocale();
@@ -71,7 +74,7 @@ export function OrderStatus({ order, whatsApp }: Props) {
           )}
         </li>
       </ol>
-      <div aria-live="polite">
+      <div id={ORDER_NOTE} tabIndex={-1} aria-live="polite" className="outline-none">
         {note !== null && (
           <p className="mt-[22px] bg-paper2 px-[18px] py-4 text-[14.5px] break-words">{note}</p>
         )}

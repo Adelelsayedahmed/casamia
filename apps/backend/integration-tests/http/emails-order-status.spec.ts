@@ -109,7 +109,9 @@ medusaIntegrationTestRunner({
     it("sends the delivered email again once SMTP is back", async () => {
       const customer = freshAddress("mona");
       const placed = await place(customer);
+      // Both placed emails go first (the team's after the customer's), so only the delivered fails.
       await settled(placed.orderId, "order-placed", "success");
+      await settled(placed.orderId, "new-order", "success");
       gate.open = false;
       await api.post(`/admin/orders/${placed.orderId}/mark-delivered`, {}, shop.admin);
       const [failed] = await settled(placed.orderId, "order-delivered", "failure");
