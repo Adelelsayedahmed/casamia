@@ -14,6 +14,7 @@ const code = (changes: Partial<CodeFacts> = {}): CodeFacts => ({
   used: 0,
   minOrder: null,
   offer: false,
+  paused: false,
   ...changes,
 });
 
@@ -33,6 +34,12 @@ describe("codeRefusal", () => {
     expect(codeRefusal(code({ endsAt: new Date("2027-01-03T22:00:00Z") }), 47_990, NOW)).toBe(
       "ended",
     );
+  });
+
+  // Review of PR #34, finding 4: Medusa applies only promotions that are on.
+  it("ended: turned off in Medusa's own Promotions page", () => {
+    expect(codeRefusal(code({ paused: true }), 47_990, NOW)).toBe("ended");
+    expect(codeStatus(code({ paused: true, limit: 1, used: 1 }), NOW)).toBe("ended");
   });
 
   it("used_up: placed orders reached its limit", () => {

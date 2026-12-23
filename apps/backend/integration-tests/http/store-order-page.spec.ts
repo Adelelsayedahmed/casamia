@@ -123,6 +123,25 @@ medusaIntegrationTestRunner({
       expect(data.locale).toBe("en");
     });
 
+    // Adel's pick A (23 Dec 2026, D28): the pieces in the order they went into the bag.
+    it("lists the pieces in the order they went into the bag", async () => {
+      const cartId = await openBag(api, shop);
+      for (const title of ["Siwa bench", "Aswan armchair", "Karnak table", "Dahab lamp"]) {
+        const piece = await addStocked(api, shop, title, { stock: 2, backorder: false });
+        await addLine(api, shop, cartId, piece.variantId);
+      }
+      await fillDetails(api, shop, cartId);
+      const { total } = await checkBag(api, shop, cartId);
+      const order = (await placeBag(api, shop, cartId, total)).data;
+      const { data } = await page(order.orderId, order.pageKey);
+      expect((data.lines as { title: string }[]).map((line) => line.title)).toEqual([
+        "Siwa bench",
+        "Aswan armchair",
+        "Karnak table",
+        "Dahab lamp",
+      ]);
+    });
+
     it("gives the lead time to an order of pieces that are not tracked alone", async () => {
       const bench = await addSized(api, shop, "Siwa bench", [
         {

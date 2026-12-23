@@ -14,9 +14,12 @@ import {
   medusaTotals,
   openBag,
   openShop,
+  placeBag,
+  readyBag,
   refusedWith,
   setFees,
   type Shop,
+  statusOf,
 } from "../helpers";
 
 // T089: the shopper's code (contracts/store-api.md "coupon", contracts/pricing.md examples 3, 5,
@@ -313,6 +316,136 @@ medusaIntegrationTestRunner({
           codeRemoved: { code: "WINTER", reason: "ended", minOrder: null },
           total: 30_000,
         });
+      });
+    });
+
+    // Review of PR #34, findings 1, 4, 7, 10 and 5.
+    describe("codes changed outside the bag", () => {
+      it("a code deleted while a bag holds it: the bag says why, and is placed at full price", async () => {
+        const id = await addCode(api, shop, "GONE10");
+        const { variantId } = await addPriced(api, shop, "Oak table", 30_000);
+        const { cartId } = await readyBag(api, shop, variantId);
+        await apply(cartId, "GONE10");
+        await api.delete(`/admin/coupon-codes/${id}`, shop.admin);
+        const bag = await checkBag(api, shop, cartId);
+        expect(bag).toMatchObject({
+          code: null,
+          coupon: null,
+          codeRemoved: { code: "GONE10", reason: "unknown", minOrder: null },
+          total: 31_500,
+        });
+        expect((await placeBag(api, shop, cartId, bag.total)).status).toBe(200);
+      });
+
+      it("a bag whose code was deleted can take it off or take another", async () => {
+        const id = await addCode(api, shop, "GONE10");
+        const { variantId } = await addPriced(api, shop, "Oak table", 30_000);
+        const cartId = await bagWith(variantId);
+        await apply(cartId, "GONE10");
+        await api.delete(`/admin/coupon-codes/${id}`, shop.admin);
+        const { data } = await api.delete<BagViewAnswer>(
+          `/store/carts/${cartId}/coupon`,
+          shop.store(),
+        );
+        expect(data).toMatchObject({ code: null, total: 30_000 });
+        expect(await apply(cartId, "SHOWROOM10")).toMatchObject({
+          coupon: { code: "SHOWROOM10", discount: 3_000 },
+          total: 27_000,
+        });
+      });
+
+      it("a code turned off in Medusa's own Promotions page counts as ended", async () => {
+        const id = await addCode(api, shop, "PAUSE10");
+        const { variantId } = await addPriced(api, shop, "Oak table", 30_000);
+        const cartId = await bagWith(variantId);
+        await apply(cartId, "PAUSE10");
+        await api.post(`/admin/promotions/${id}`, { status: "inactive" }, shop.admin);
+        expect(await checkBag(api, shop, cartId)).toMatchObject({
+          coupon: null,
+          codeRemoved: { code: "PAUSE10", reason: "ended" },
+          total: 30_000,
+        });
+        expect((await medusaTotals(api, shop, cartId)).total).toBe(30_000);
+        expect(await refusedWith(applyCode(api, shop, cartId, "PAUSE10"))).toMatchObject({
+          status: 400,
+          data: { code: "ended" },
+        });
+      });
+
+      it("a bag already ordered with a code answers no_bag", async () => {
+        const { variantId } = await addPriced(api, shop, "Oak table", 30_000);
+        const { cartId } = await readyBag(api, shop, variantId);
+        const { total } = await apply(cartId, "SHOWROOM10");
+        await placeBag(api, shop, cartId, total);
+        expect(
+          await refusedWith(api.post(`/store/carts/${cartId}/check`, {}, shop.store())),
+        ).toMatchObject({ status: 404, data: { code: "no_bag" } });
+        expect(await refusedWith(applyCode(api, shop, cartId, "SHOWROOM10"))).toMatchObject({
+          status: 404,
+          data: { code: "no_bag" },
+        });
+      });
+    });
+
+    describe("Medusa's own bag routes", () => {
+      it("refuse codes and the bag's metadata; the shop's own fields still save", async () => {
+        expect(
+          await statusOf(
+            api.post(
+              "/store/carts",
+              { region_id: shop.regionId, promo_codes: ["SHOWROOM10"] },
+              shop.store(),
+            ),
+          ),
+        ).toBe(400);
+        expect(
+          await statusOf(
+            api.post("/store/carts", { region_id: shop.regionId, metadata: {} }, shop.store()),
+          ),
+        ).toBe(400);
+        const cartId = await openBag(api, shop);
+        for (const body of [
+          { promo_codes: ["SHOWROOM10"] },
+          { metadata: { code: "SHOWROOM10" } },
+        ]) {
+          expect(await statusOf(api.post(`/store/carts/${cartId}`, body, shop.store()))).toBe(400);
+        }
+        expect(
+          await statusOf(
+            api.post(`/store/carts/${cartId}`, { email: "mona@example.com" }, shop.store()),
+          ),
+        ).toBe(200);
+        expect((await checkBag(api, shop, cartId)).code).toBeNull();
+      });
+    });
+
+    describe("tries", () => {
+      it("a bag gets 10 tries in 10 minutes; the 11th is refused, even a good code", async () => {
+        const { variantId } = await addPriced(api, shop, "Oak table", 30_000);
+        const cartId = await bagWith(variantId);
+        for (let i = 0; i < 10; i += 1) {
+          expect((await refusedWith(applyCode(api, shop, cartId, "NOPE"))).status).toBe(400);
+        }
+        expect(await refusedWith(applyCode(api, shop, cartId, "SHOWROOM10"))).toMatchObject({
+          status: 429,
+          data: { code: "too_many_tries" },
+        });
+        expect((await checkBag(api, shop, cartId)).code).toBeNull();
+      });
+
+      it("one address gets 50 tries in 10 minutes, whatever the bag", async () => {
+        const { variantId } = await addPriced(api, shop, "Oak table", 30_000);
+        for (let bag = 0; bag < 5; bag += 1) {
+          const cartId = await bagWith(variantId);
+          for (let i = 0; i < 10; i += 1) {
+            await refusedWith(applyCode(api, shop, cartId, "NOPE", "203.0.113.7"));
+          }
+        }
+        const cartId = await bagWith(variantId);
+        expect(
+          await refusedWith(applyCode(api, shop, cartId, "SHOWROOM10", "203.0.113.7")),
+        ).toMatchObject({ status: 429, data: { code: "too_many_tries" } });
+        expect((await applyCode(api, shop, cartId, "SHOWROOM10")).data.code).toBe("SHOWROOM10");
       });
     });
   },

@@ -118,7 +118,9 @@ medusaIntegrationTestRunner({
           unit_price: 68_000,
           is_custom_price: false,
         });
-        expect(line?.metadata).toEqual({ price_when_added: 68_000 });
+        // D25: when it went into the bag, for the order's list (Adel's pick A, 23 Dec 2026).
+        expect(line?.metadata).toEqual({ price_when_added: 68_000, added_at: expect.any(String) });
+        expect(Date.now() - Date.parse(line?.metadata?.added_at as string)).toBeLessThan(60_000);
       });
 
       it("is added at the sale price while a sale runs", async () => {
@@ -135,7 +137,10 @@ medusaIntegrationTestRunner({
         );
         const bag = await add({ variant_id: variant, quantity: 2 });
         expect(bag.lines[0]).toMatchObject({ quantity: 2, unitPrice: 60_000, lineTotal: 120_000 });
-        expect((await items())[0]?.metadata).toEqual({ price_when_added: 60_000 });
+        expect((await items())[0]?.metadata).toEqual({
+          price_when_added: 60_000,
+          added_at: expect.any(String),
+        });
       });
 
       it("twice gives one line with quantity 2", async () => {
@@ -178,6 +183,7 @@ medusaIntegrationTestRunner({
         expect(line).toMatchObject({ unit_price: 83_658, is_custom_price: true });
         expect(line?.metadata).toEqual({
           price_when_added: 83_658,
+          added_at: expect.any(String),
           custom_size: {
             length_cm: 242,
             width_cm: 100,

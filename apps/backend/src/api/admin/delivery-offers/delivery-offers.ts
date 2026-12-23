@@ -7,11 +7,12 @@ import {
   offerOf,
   offerRow,
   readPromotions,
+  withUses,
 } from "../../../lib/codes-and-offers";
 
-/** The offer with this id, or 404. */
+/** The offer with this id, with its uses, or 404. */
 export async function findOffer(container: MedusaContainer, id: string): Promise<Offer> {
-  const [record] = await readPromotions(container, { id });
+  const [record] = await withUses(container, await readPromotions(container, { id }));
   const offer = record === undefined ? null : offerOf(record);
   if (offer === null) {
     throw new MedusaError(MedusaError.Types.NOT_FOUND, "This free-delivery offer was not found");

@@ -1,4 +1,5 @@
 import { act, fireEvent, screen } from "@testing-library/react";
+import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import type { BagAnswer } from "@/lib/bag/client";
 import type { BagView } from "@/lib/bag/schema";
@@ -85,6 +86,7 @@ describe("CouponField", () => {
     ["below_minimum", 50_000, "This code works on orders of EGP 50,000 or more."],
     ["try_again", undefined, "We couldn't reach the shop. Please try again."],
     ["invalid", undefined, "This code isn't valid. Please check it and try again."],
+    ["too_many_tries", undefined, "Too many tries. Please wait a few minutes and try again."],
   ] as const)("says why %s was refused, keeping what was typed", async (error, minOrder, words) => {
     draw("en", testBag(), () =>
       Promise.resolve(minOrder === undefined ? { error } : { error, minOrder }),
@@ -94,10 +96,75 @@ describe("CouponField", () => {
     expect(field().value).toBe("MIN50K");
   });
 
-  it("says why in Arabic", async () => {
-    draw("ar", testBag(), () => Promise.resolve({ error: "below_minimum", minOrder: 50_000 }));
+  // Review of PR #34, finding 12: only a code that is wrong marks the field.
+  it.each([
+    ["unknown", "true"],
+    ["below_minimum", "true"],
+    ["try_again", "false"],
+    ["too_many_tries", "false"],
+  ] as const)("a refusal %s marks the field wrong: %s", async (error, invalid) => {
+    draw("en", testBag(), () => Promise.resolve({ error, minOrder: 50_000 }));
+    await send("MIN50K");
+    expect(field().getAttribute("aria-invalid")).toBe(invalid);
+    expect(field().getAttribute("aria-describedby")).toBe(screen.getByRole("status").id);
+  });
+
+  it.each([
+    ["below_minimum", "يسري هذا الكود على الطلبات من 50,000 ج.م فأكثر."],
+    ["too_many_tries", "محاولات كثيرة. انتظر بضع دقائق ثم حاول مرة أخرى."],
+  ] as const)("says why in Arabic: %s", async (error, words) => {
+    draw("ar", testBag(), () => Promise.resolve({ error, minOrder: 50_000 }));
     await send("MIN50K", "تطبيق");
-    expect(message()).toBe("يسري هذا الكود على الطلبات من 50,000 ج.م فأكثر.");
+    expect(message()).toBe(words);
+  });
+
+  // Review of PR #34, finding 11: focus follows the change, so a screen reader reads it.
+  describe("focus", () => {
+    function Bag({ answer }: { answer?: BagAnswer }) {
+      const [bag, setBag] = useState(testBag());
+      const change = (next: BagView) => {
+        const reply = answer ?? { bag: next };
+        if ("bag" in reply) setBag(reply.bag);
+        return Promise.resolve(reply);
+      };
+      return (
+        <CouponField bag={bag} onApply={() => change(applied)} onRemove={() => change(testBag())} />
+      );
+    }
+
+    it("moves to the code applied after Apply, and back to the field after Remove", async () => {
+      renderIn("en", <Bag />);
+      await send("showroom10");
+      expect(document.activeElement?.textContent).toBe("SHOWROOM10 applied");
+      expect(document.activeElement?.getAttribute("tabindex")).toBe("-1");
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: "Remove the code SHOWROOM10" }));
+        await Promise.resolve();
+      });
+      expect(document.activeElement).toBe(field());
+    });
+
+    it("stays where it was when the code is refused", async () => {
+      renderIn("en", <Bag answer={{ error: "unknown" }} />);
+      const apply = screen.getByRole("button", { name: "Apply" });
+      apply.focus();
+      await send("NOPE");
+      expect(document.activeElement).toBe(apply);
+    });
+
+    it("is not moved by a bag that changes by itself", () => {
+      const { rerender } = draw("en");
+      const apply = screen.getByRole("button", { name: "Apply" });
+      apply.focus();
+      rerender(
+        <CouponField
+          bag={applied}
+          onApply={() => Promise.resolve({ bag: applied })}
+          onRemove={() => Promise.resolve({ bag: testBag() })}
+        />,
+      );
+      expect(document.activeElement).toBe(document.body);
+    });
   });
 
   it.each([
@@ -152,7 +219,7 @@ describe("CouponField", () => {
       "en",
       "Code GIZAFREE is applied. Delivery becomes free once your order meets the offer's conditions.",
     ],
-    ["ar", "تم تطبيق الكود GIZAFREE. يصبح التوصيل مجانيًا عندما يستوفي طلبك شروط العرض."],
+    ["ar", "تم تطبيق الكود GIZAFREE. يصبح التوصيل مجانًا عندما يستوفي طلبك شروط العرض."],
   ] as const)("an offer's code waiting for its conditions says so (%s)", (locale, words) => {
     draw(locale, waiting(null));
     expect(message()).toBe(words);

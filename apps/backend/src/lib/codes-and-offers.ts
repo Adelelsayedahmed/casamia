@@ -1,6 +1,7 @@
 // Coupon codes and free-delivery offers as the shop keeps them (feature 003, data-model.md D19,
 // D26, D26a): Medusa promotions written by the "Codes and offers" page. A promotion of another
-// shape (made in Medusa's own Promotions screens) is neither: no shopper can apply it.
+// shape (made in Medusa's own Promotions screens) is neither: no shopper can apply it. One turned
+// off there has ended: Medusa applies only promotions that are on.
 import { z } from "@medusajs/framework/zod";
 import type { MedusaContainer } from "@medusajs/framework/types";
 import { ContainerRegistrationKeys, MedusaError } from "@medusajs/framework/utils";
@@ -15,6 +16,7 @@ export const INTERNAL_CODE = "OFFER-";
 export const PROMOTION_FIELDS = [
   "id",
   "code",
+  "status",
   "is_automatic",
   "limit",
   "used",
@@ -32,6 +34,8 @@ export const PROMOTION_FIELDS = [
 export interface PromotionRecord {
   id: string;
   code: string;
+  /** "active", or "draft" or "inactive" when turned off in Medusa's own Promotions page. */
+  status: string;
   is_automatic: boolean;
   limit: number | null;
   used: number;
@@ -103,6 +107,7 @@ export function couponOf(record: PromotionRecord): CouponCode | null {
     used: record.used,
     minOrder: minimum.data.min_order ?? null,
     offer: false,
+    paused: record.status !== "active",
   };
 }
 
@@ -135,6 +140,7 @@ export function offerOf(record: PromotionRecord): Offer | null {
     governorates: offer.province_codes,
     categoryIds: offer.category_ids,
     collectionIds: offer.collection_ids,
+    paused: record.status !== "active",
   };
 }
 
@@ -148,12 +154,17 @@ export const offerCodeFacts = (offer: Offer): CodeFacts => ({
   used: offer.used,
   minOrder: null,
   offer: true,
+  paused: offer.paused,
 });
 
-/** The shop's promotions, newest first, optionally only some codes or ids, or deleted ones too. */
+/** The shop's promotions, newest first, optionally only some, or deleted ones too. */
 export async function readPromotions(
   container: MedusaContainer,
-  filters: { code?: string[]; id?: string | string[] } = {},
+  filters: {
+    code?: string[];
+    id?: string | string[];
+    application_method?: { target_type: "shipping_methods" };
+  } = {},
   withDeleted = false,
 ): Promise<PromotionRecord[]> {
   const { data } = await container.resolve(ContainerRegistrationKeys.QUERY).graph({
@@ -168,9 +179,49 @@ export async function readPromotions(
   );
 }
 
-/** The coupon codes and the free-delivery offers, newest first. */
-export async function readCodesAndOffers(container: MedusaContainer) {
-  const records = await readPromotions(container);
+/**
+ * These promotions with their uses: the placed orders that used them, cancelled ones too (FR-032).
+ * Medusa counts a promotion's uses only while it has a limit, so the orders linked to it count too;
+ * Medusa's own count can be ahead of them while an order is being placed.
+ */
+export async function withUses(
+  container: MedusaContainer,
+  records: PromotionRecord[],
+): Promise<PromotionRecord[]> {
+  if (records.length === 0) return records;
+  const { data } = await container.resolve(ContainerRegistrationKeys.QUERY).graph({
+    entity: "order_promotion",
+    fields: ["promotion_id"],
+    filters: { promotion_id: records.map((record) => record.id) },
+  });
+  const orders = new Map<string, number>();
+  for (const { promotion_id: id } of data as { promotion_id: string }[]) {
+    orders.set(id, (orders.get(id) ?? 0) + 1);
+  }
+  return records.map((record) => ({
+    ...record,
+    used: Math.max(record.used, orders.get(record.id) ?? 0),
+  }));
+}
+
+/**
+ * The coupon codes and the free-delivery offers, newest first, with their uses. Given `codes`, only
+ * the coupons among them are read, and every offer (the bag check needs no others).
+ */
+export async function readCodesAndOffers(container: MedusaContainer, codes?: string[]) {
+  const found =
+    codes === undefined
+      ? await readPromotions(container)
+      : [
+          ...(codes.length === 0 ? [] : await readPromotions(container, { code: codes })),
+          ...(await readPromotions(container, {
+            application_method: { target_type: "shipping_methods" },
+          })),
+        ];
+  const records = await withUses(
+    container,
+    found.filter((record, i) => found.findIndex((other) => other.id === record.id) === i),
+  );
   return {
     coupons: records.map(couponOf).filter((code) => code !== null),
     offers: records.map(offerOf).filter((offer) => offer !== null),
@@ -217,25 +268,32 @@ export async function existingGroups(
 
 /**
  * An offer as the back office lists it (contracts/admin-api.md). A category or collection the shop
- * no longer has is dropped from the list (data-model.md "Validation rules").
+ * no longer has is dropped from the list (data-model.md "Validation rules"); `groupsDeleted` says
+ * when that leaves none of the offer's, so it fits no order.
  */
 export const offerRow = (
   offer: Offer,
   now: Date,
   existing: { categories: ReadonlySet<string>; collections: ReadonlySet<string> },
-) => ({
-  id: offer.id,
-  name: offer.name,
-  code: offer.code,
-  minOrder: offer.minOrder,
-  governorates: [...offer.governorates],
-  startsOn: offer.startsAt === null ? null : egyptDay(offer.startsAt),
-  endsOn: offer.endsAt === null ? null : lastEgyptDay(offer.endsAt),
-  categoryIds: offer.categoryIds.filter((id) => existing.categories.has(id)),
-  collectionIds: offer.collectionIds.filter((id) => existing.collections.has(id)),
-  used: offer.used,
-  status: offerStatus(offer, now),
-});
+) => {
+  const categoryIds = offer.categoryIds.filter((id) => existing.categories.has(id));
+  const collectionIds = offer.collectionIds.filter((id) => existing.collections.has(id));
+  const hadGroups = offer.categoryIds.length + offer.collectionIds.length > 0;
+  return {
+    id: offer.id,
+    name: offer.name,
+    code: offer.code,
+    minOrder: offer.minOrder,
+    governorates: [...offer.governorates],
+    startsOn: offer.startsAt === null ? null : egyptDay(offer.startsAt),
+    endsOn: offer.endsAt === null ? null : lastEgyptDay(offer.endsAt),
+    categoryIds,
+    collectionIds,
+    groupsDeleted: hadGroups && categoryIds.length + collectionIds.length === 0,
+    used: offer.used,
+    status: offerStatus(offer, now),
+  };
+};
 
 export type OfferRow = ReturnType<typeof offerRow>;
 

@@ -572,9 +572,11 @@ B, A, A, A, A.
 
 - **The code field: always open (B)**: at the top of the bag's "Summary" and of checkout's "Your
   order", a "Code" label over a field and a quiet "Apply" button beside it. Refused, one short
-  line under it with a red dot ("This code has ended.", "Add EGP 2,000 more to use this code."…),
-  and the amounts stay as they were. Applied, the field gives way to "SHOWROOM10 applied" and a
-  "Remove" link. A code the shop took off later says so once, with its reason.
+  line under it with a red dot ("This code has ended.", "This code works on orders of EGP 50,000
+  or more."…), and the amounts stay as they were. Applied, the field gives way to "SHOWROOM10
+  applied" and a "Remove" link. A code the shop took off later says so once, with its reason.
+  After Apply, focus moves to "SHOWROOM10 applied", so it is read out; after Remove, back to the
+  field. Past 10 tries in 10 minutes: "Too many tries. Please wait a few minutes and try again."
 - **The discount and free delivery in the amounts: on their own lines (A)**: "Code SHOWROOM10" on
   its own line with "− EGP 2,580", after "Pieces"; a fee an offer waives is crossed out, then
   "Free". No "You save" line. The same lines show in the bag, at checkout, on the order page and

@@ -31,6 +31,7 @@ const offer = (changes: Partial<DeliveryOffer> = {}): DeliveryOffer => ({
   governorates: [],
   categoryIds: [],
   collectionIds: [],
+  paused: false,
   ...changes,
 });
 
@@ -59,6 +60,10 @@ const fits = (o: DeliveryOffer, b: OfferBag, now = NOW) => offerFits(o, b, now, 
 describe("offerFits", () => {
   it("example 11: throws and cushions of EGP 6,200 and 'Textiles from 5,000'", () => {
     expect(fits(TEXTILES, bag())).toBe(true);
+  });
+
+  it("never fits once turned off in Medusa's own Promotions page", () => {
+    expect(fits({ ...TEXTILES, paused: true }, bag())).toBe(false);
   });
 
   it("example 12: a sofa is not a textile, so the fee stays", () => {
@@ -199,9 +204,15 @@ describe("offerToApply", () => {
 });
 
 describe("offerStatus", () => {
-  const dates = (startsAt: string | null, endsAt: string | null) => ({
+  const dates = (startsAt: string | null, endsAt: string | null, paused = false) => ({
     startsAt: startsAt === null ? null : new Date(startsAt),
     endsAt: endsAt === null ? null : new Date(endsAt),
+    paused,
+  });
+
+  it("is ended once turned off in Medusa's own Promotions page, whatever its dates", () => {
+    expect(offerStatus(dates(null, null, true), NOW)).toBe("ended");
+    expect(offerStatus(dates("2027-01-05T00:00:00Z", null, true), NOW)).toBe("ended");
   });
 
   it("is scheduled before its start, active from it, ended from its end", () => {

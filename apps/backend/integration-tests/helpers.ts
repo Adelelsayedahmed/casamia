@@ -493,7 +493,7 @@ export function placeBag(
   expected_total: number,
   locale = "en",
   headers: Record<string, string> = {
-    "x-forwarded-for": `198.51.${String(Math.floor(Math.random() * 250))}.${String(Math.floor(Math.random() * 250) + 1)}`,
+    "x-forwarded-for": someAddress(),
   },
 ) {
   const config = shop.store();
@@ -664,9 +664,39 @@ export async function addOffer(
   return data.offer.id;
 }
 
-/** The shopper's code applied to the bag (contracts/store-api.md "coupon"). */
-export function applyCode(api: HttpClient, shop: Shop, cartId: string, code: string) {
-  return api.post<BagViewAnswer>(`/store/carts/${cartId}/coupon`, { code }, shop.store());
+/** A made-up shopper's address, so the limits per address count only what a test means them to. */
+export const someAddress = () =>
+  `198.51.${String(Math.floor(Math.random() * 250))}.${String(Math.floor(Math.random() * 250) + 1)}`;
+
+/**
+ * The shopper's code applied to the bag (contracts/store-api.md "coupon"), from its own made-up
+ * address unless `address` says otherwise.
+ */
+export function applyCode(
+  api: HttpClient,
+  shop: Shop,
+  cartId: string,
+  code: string,
+  address = someAddress(),
+) {
+  const config = shop.store();
+  return api.post<BagViewAnswer>(
+    `/store/carts/${cartId}/coupon`,
+    { code },
+    { headers: { ...config.headers, "x-forwarded-for": address } },
+  );
+}
+
+/** Mona's order to Alexandria of this piece with `code` applied (or none), at the bag's total. */
+export async function placeWithCode(
+  api: HttpClient,
+  shop: Shop,
+  variantId: string,
+  code: string | null,
+): Promise<PlacedAnswer> {
+  const { cartId, bag } = await readyBag(api, shop, variantId);
+  const total = code === null ? bag.total : (await applyCode(api, shop, cartId, code)).data.total;
+  return (await placeBag(api, shop, cartId, total)).data;
 }
 
 /** A published piece at this price, in these categories, ready to ship from stock. */

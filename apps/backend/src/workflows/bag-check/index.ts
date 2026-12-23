@@ -60,10 +60,14 @@ export interface BagCheck {
   metadata: Record<string, unknown> | null;
 }
 
-/** The bag check's input: the bag, and a code the shopper asks for (null removes theirs). */
+/**
+ * The bag check's input: the bag, a code the shopper asks for (null removes theirs), and the plan
+ * when the caller has just made it under the bag's lock (the code route), so it is made once.
+ */
 export interface BagCheckInput {
   cart_id: string;
   coupon?: string | null;
+  plan?: BagCheck;
 }
 
 /** How the bag's shipping method follows its governorate's fee. */
@@ -164,13 +168,19 @@ export async function planBagCheck(
       orderable.push({ total: lineTotal(fact.price as number, item.quantity), group: fact.group });
     }
   }
-  const [{ coupons, offers }, parents] = await Promise.all([
-    readCodesAndOffers(container),
-    readCategoryParents(container),
-  ]);
   const kept = cart.metadata?.code;
+  const current = cart.promotions.map((promotion) => promotion.code);
+  // Only the codes this bag holds or asks for, and the offers (review of PR #34, finding 5).
+  const { coupons, offers } = await readCodesAndOffers(container, [
+    ...current,
+    ...(typeof kept === "string" ? [kept] : []),
+    ...(typeof asked === "string" ? [asked] : []),
+  ]);
+  const parents = offers.some((offer) => offer.categoryIds.length > 0)
+    ? await readCategoryParents(container)
+    : new Map<string, string | null>();
   check.codes = planCodes({
-    current: cart.promotions.map((promotion) => promotion.code),
+    current,
     kept: typeof kept === "string" ? kept : null,
     asked,
     coupons,
@@ -187,24 +197,30 @@ export async function planBagCheck(
   return check;
 }
 
-/** The bag's codes now, after its delivery was kept: whether they are the ones planned. */
+/**
+ * The bag's codes now, after its delivery was kept: whether they are not the ones planned. A bag
+ * not found or already ordered has none to change. A code or offer deleted while the bag held it
+ * is read as nothing: its link is then dropped with the rest.
+ */
 export const readCodesStep = createStep(
   "read-bag-codes",
-  async (input: { cart_id: string; codes: string[] }, { container }) => {
+  async (input: { cart_id: string; codes: string[]; found: boolean }, { container }) => {
+    if (!input.found) return new StepResponse(false);
     const { data } = await container
       .resolve(ContainerRegistrationKeys.QUERY)
       .graph({ entity: "cart", fields: ["promotions.code"], filters: { id: input.cart_id } });
-    const carts = data as { promotions: { code: string }[] }[];
-    const now = (carts[0]?.promotions ?? []).map((promotion) => promotion.code).sort();
+    const carts = data as { promotions: ({ code: string } | null | undefined)[] }[];
+    // A deleted one counts as a code to drop: Medusa then takes its discount off with the rest.
+    const now = (carts[0]?.promotions ?? []).map((promotion) => promotion?.code ?? null).sort();
     const wanted = [...input.codes].sort();
-    return new StepResponse(now.join(" ") !== wanted.join(" "));
+    return new StepResponse(JSON.stringify(now) !== JSON.stringify(wanted));
   },
 );
 
 export const planBagCheckStep = createStep(
   "plan-bag-check",
   async (input: BagCheckInput, { container }) =>
-    new StepResponse(await planBagCheck(container, input.cart_id, input.coupon)),
+    new StepResponse(input.plan ?? (await planBagCheck(container, input.cart_id, input.coupon))),
 );
 
 /** Checks the bag, gives its lines today's prices, keeps its delivery and codes, answers it all. */
@@ -242,6 +258,7 @@ export const bagCheckWorkflow = createWorkflow("bag-check", (input: BagCheckInpu
     transform({ check, input }, ({ check, input }) => ({
       cart_id: input.cart_id,
       codes: check.codes.promoCodes,
+      found: check.found,
     })),
   );
   when("apply-codes", { changeCodes }, ({ changeCodes }) => changeCodes).then(() => {
@@ -253,6 +270,8 @@ export const bagCheckWorkflow = createWorkflow("bag-check", (input: BagCheckInpu
       })),
     });
   });
-  roundCouponStep({ cart_id: input.cart_id });
+  when("round-codes", { check }, ({ check }) => check.found).then(() => {
+    roundCouponStep({ cart_id: input.cart_id });
+  });
   return new WorkflowResponse(check);
 });

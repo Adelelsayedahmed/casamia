@@ -19,6 +19,16 @@ export const coverageThreshold = {
   "./src/lib/coupons.ts": { lines: 100, branches: 100, functions: 100, statements: 100 },
   "./src/lib/delivery-offers.ts": { lines: 100, branches: 100, functions: 100, statements: 100 },
   "./src/lib/egypt-days.ts": { lines: 100, branches: 100, functions: 100, statements: 100 },
+  // Which codes and offers a bag holds, with their uses, and the bag's amounts as the shopper sees
+  // them (review of PR #34, finding 12).
+  "./src/lib/codes-and-offers.ts": {
+    lines: 100,
+    branches: 100,
+    functions: 100,
+    statements: 100,
+  },
+  "./src/lib/bag-view.ts": { lines: 100, branches: 100, functions: 100, statements: 100 },
+  "./src/workflows/bag-check/": { lines: 100, branches: 100, functions: 100, statements: 100 },
   "./src/modules/custom-size/pricing.ts": {
     lines: 100,
     branches: 100,

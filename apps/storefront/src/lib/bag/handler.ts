@@ -5,6 +5,10 @@ import type { Locale } from "@/i18n/locales";
 import { type BagResult, createCart, TRY_AGAIN } from "./backend";
 import { bagIdOf, keepBag } from "./cookies";
 
+/** The shopper's address as the proxy in front of the storefront saw it: the first one listed. */
+export const clientOf = (request: NextRequest): string | null =>
+  request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || null;
+
 /** The page's language, sent as `?locale=`; English otherwise. */
 export const localeOf = (request: NextRequest): Locale =>
   request.nextUrl.searchParams.get("locale") === "ar" ? "ar" : "en";

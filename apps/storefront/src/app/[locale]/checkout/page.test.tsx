@@ -81,7 +81,7 @@ async function fill(user: ReturnType<typeof userEvent.setup>, bag: BagView = ale
   await user.type(screen.getByLabelText(m.building), "12");
   await user.selectOptions(screen.getByLabelText(m.governorate), "eg-alx");
   await waitFor(() => {
-    expect(rows()[2]).toEqual(["Total", `EGP ${bag.total.toLocaleString("en")}`]);
+    expect(rows().at(-1)).toEqual(["Total", `EGP ${bag.total.toLocaleString("en")}`]);
   });
 }
 
@@ -316,6 +316,37 @@ describe("the checkout page", () => {
     ).toBeTruthy();
     expect(screen.getByText("The price has changed. It was EGP 68,000.")).toBeTruthy();
     expect(rows()[2]).toEqual(["Total", "EGP 70,500"]);
+  });
+
+  // Review of PR #34, finding 6: the check that saved the details took the code off and said why;
+  // placing then finds the total changed, and both are said.
+  it("keeps saying why a code was taken off when placing finds the total changed", async () => {
+    const withCode = testBag({
+      code: "ONCE",
+      coupon: { code: "ONCE", discount: 500 },
+      delivery: alexandria.delivery,
+      total: 69_000,
+      vat: 8_474,
+    });
+    routes.set("/store/carts/cart_01/check", { status: 200, body: withCode });
+    const { user } = await open();
+    await fill(user, withCode);
+    const lost = testBag({ delivery: alexandria.delivery, total: 69_500, vat: 8_535 });
+    routes.set("/api/checkout/details", {
+      status: 200,
+      body: { ...lost, codeRemoved: { code: "ONCE", reason: "used_up", minOrder: null } },
+    });
+    routes.set("/api/checkout/place", { status: 409, body: { error: "changed", bag: lost } });
+    await press(user);
+    expect(
+      await screen.findByText(
+        "The total has changed since you opened checkout. Please check the order and place it again.",
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.getByText("Code ONCE was removed: it has reached its limit of uses."),
+    ).toBeTruthy();
+    expect(rows().at(-1)).toEqual(["Total", "EGP 69,500"]);
   });
 
   it("says the total changed without naming a piece when none or several changed", async () => {

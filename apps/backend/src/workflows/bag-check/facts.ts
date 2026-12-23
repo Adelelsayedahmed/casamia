@@ -126,7 +126,13 @@ export async function readCart(
   // Read as unknown first: Medusa's generated types (.medusa/types) are not there on every computer.
   const carts: unknown[] = data;
   const cart = (carts as CartRecord[])[0];
-  return cart === undefined || cart.completed_at !== null ? null : cart;
+  if (cart === undefined || cart.completed_at !== null) return null;
+  // A code or offer deleted while the bag holds it is read as nothing (review of PR #34, finding 1).
+  const promotions = cart.promotions as ({ code: string } | null | undefined)[];
+  return {
+    ...cart,
+    promotions: promotions.filter((promotion) => promotion !== null && promotion !== undefined),
+  };
 }
 
 /** The products of these pieces, at the bag's prices (the sale's included), by product id. */

@@ -4,16 +4,12 @@
 // changed bag or the fields to fix come back with the code. Never cached.
 import { type NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { localeOf } from "@/lib/bag/handler";
+import { clientOf, localeOf } from "@/lib/bag/handler";
 import { BAG_COOKIE, bagIdOf, COUNT_COOKIE } from "@/lib/bag/cookies";
 import { placeOrder } from "@/lib/checkout/backend";
 
 const asked = z.object({ expectedTotal: z.number().int().min(0) });
 const headers = { "cache-control": "no-store" };
-
-/** The shopper's address as the proxy in front of the storefront saw it: the first one listed. */
-const clientOf = (request: NextRequest): string | null =>
-  request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || null;
 
 export async function POST(request: NextRequest): Promise<Response> {
   const body = asked.safeParse(await request.json().catch(() => null));

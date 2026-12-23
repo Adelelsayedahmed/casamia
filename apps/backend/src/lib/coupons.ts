@@ -14,11 +14,14 @@ export interface CodeFacts {
   minOrder: number | null;
   /** An offer's code: its conditions are the offer's (delivery-offers.ts). */
   offer: boolean;
+  /** Turned off in Medusa's own Promotions page: Medusa no longer applies it, so it has ended. */
+  paused: boolean;
 }
 
 export type CodeRefusal = "unknown" | "ended" | "used_up" | "below_minimum";
 
-const ended = (facts: CodeFacts, now: Date) => facts.endsAt !== null && facts.endsAt <= now;
+const ended = (facts: CodeFacts, now: Date) =>
+  facts.paused || (facts.endsAt !== null && facts.endsAt <= now);
 const usedUp = (facts: CodeFacts) => facts.limit !== null && facts.used >= facts.limit;
 
 /** Why the code cannot be applied to pieces worth `pieces`, or null when it can. */

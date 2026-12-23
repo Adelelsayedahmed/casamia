@@ -8,6 +8,16 @@ import { type BagCheck, bagCheckWorkflow } from "../../../../workflows/bag-check
 export const BAG_WAIT = 30;
 
 /**
+ * The shopper's address: the first one in X-Forwarded-For, which Caddy sets on every request it
+ * passes on and the storefront sends on (research R7), else the connection's.
+ */
+export function clientAddress(req: MedusaStoreRequest): string {
+  // Node joins a repeated X-Forwarded-For into one header, in order.
+  const first = req.get("x-forwarded-for")?.split(",")[0]?.trim();
+  return first === undefined || first === "" ? (req.ip as string) : first;
+}
+
+/**
  * Checks the bag and answers it (contracts/store-api.md `BagView`), in the asked language; a bag
  * that does not exist or was ordered answers `not_found`. The check changes the bag (prices, its
  * delivery fee), so it runs under the bag's lock, the key Medusa's own cart changes and placing
@@ -27,10 +37,22 @@ export async function answerBag(
   await answerChecked(req, res, cartId, result);
 }
 
-/** Runs the bag check; with `coupon`, the shopper's code is set (null removes it). */
-export const checkBag = (req: MedusaStoreRequest, cartId: string, coupon?: string | null) =>
+/**
+ * Runs the bag check; with `coupon`, the shopper's code is set (null removes it). With `plan`, the
+ * plan just made under the bag's lock is used.
+ */
+export const checkBag = (
+  req: MedusaStoreRequest,
+  cartId: string,
+  coupon?: string | null,
+  plan?: BagCheck,
+) =>
   bagCheckWorkflow(req.scope).run({
-    input: { cart_id: cartId, ...(coupon === undefined ? {} : { coupon }) },
+    input: {
+      cart_id: cartId,
+      ...(coupon === undefined ? {} : { coupon }),
+      ...(plan === undefined ? {} : { plan }),
+    },
   });
 
 /** Answers a checked bag: its view, or `no_bag`. Never cached. */

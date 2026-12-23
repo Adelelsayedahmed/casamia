@@ -15,6 +15,7 @@ import { SetProductDetail } from "./admin/products/[id]/detail/validators";
 import { SetImageTexts } from "./admin/products/[id]/image-texts/validators";
 import { ChangeReview } from "./admin/reviews/validators";
 import { SetShopOrder } from "./admin/shop-order/validators";
+import { bagFields } from "./checks/bag-fields";
 import { closed } from "./checks/closed";
 import { lineQuantity } from "./checks/line-quantity";
 import { publishExisting, publishNew } from "./checks/publish";
@@ -29,6 +30,9 @@ export default defineMiddlewares({
     { matcher: "/store/carts/:id/promotions", middlewares: [closed("POST", "DELETE")] },
     { matcher: "/store/carts/:id/complete", middlewares: [closed("POST")] },
     { matcher: "/store/orders/:id", middlewares: [closed("GET")] },
+    // A bag's codes and metadata are the shop's to set (data-model.md D27).
+    { matcher: "/store/carts", middlewares: [bagFields] },
+    { matcher: "/store/carts/:id", middlewares: [bagFields] },
     // A line's quantity: whole numbers 0–99 (feature 003, data-model.md `LineItem.quantity`).
     { matcher: "/store/carts/:id/line-items/:line_id", middlewares: [lineQuantity] },
     {

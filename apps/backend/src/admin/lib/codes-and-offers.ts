@@ -26,6 +26,8 @@ export interface OfferRow {
   endsOn: string | null;
   categoryIds: string[];
   collectionIds: string[];
+  /** All its categories and collections were deleted: it fits no order. */
+  groupsDeleted: boolean;
   used: number;
   status: "scheduled" | "active" | "ended";
 }
@@ -74,7 +76,10 @@ export const STATUS: Record<
   scheduled: { label: "Scheduled", color: "blue" },
 };
 
-/** An offer's conditions in a line: minimum, groups and governorates; "Any order" without any. */
+/**
+ * An offer's conditions in a line: minimum, groups and governorates; "Any order" without any. One
+ * whose categories and collections were all deleted says so: it fits no order.
+ */
 export function conditionsText(
   offer: OfferRow,
   names: { categories: Named[]; collections: Named[]; governorates: Named[] },
@@ -86,7 +91,11 @@ export function conditionsText(
     ...offer.categoryIds.map((id) => nameOf(names.categories, id)),
     ...offer.collectionIds.map((id) => nameOf(names.collections, id)),
   ];
-  if (groups.length > 0) parts.push(`Only ${groups.join(", ")}`);
+  if (offer.groupsDeleted) {
+    parts.push("Its categories and collections were deleted: it fits no order");
+  } else if (groups.length > 0) {
+    parts.push(`Only ${groups.join(", ")}`);
+  }
   if (offer.governorates.length > 0) {
     parts.push(offer.governorates.map((id) => nameOf(names.governorates, id)).join(", "));
   }
@@ -160,16 +169,24 @@ export const offerDraftOf = (row: OfferRow | null): OfferDraft => ({
   endsOn: row?.endsOn ?? "",
 });
 
-export const offerBody = (draft: OfferDraft) => ({
-  name: draft.name.trim(),
-  code: draft.code.trim() === "" ? null : draft.code.trim(),
-  minOrder: orNull(draft.minOrder),
-  categoryIds: draft.categoryIds,
-  collectionIds: draft.collectionIds,
-  governorates: draft.governorates,
-  startsOn: draft.startsOn === "" ? null : draft.startsOn,
-  endsOn: draft.endsOn === "" ? null : draft.endsOn,
-});
+/**
+ * An offer as the form sends it. The categories and collections of one whose groups were all
+ * deleted are left out until new ones are ticked: sent empty, it would fit any order.
+ */
+export const offerBody = (draft: OfferDraft) => {
+  const keepGroups =
+    draft.row?.groupsDeleted === true &&
+    draft.categoryIds.length + draft.collectionIds.length === 0;
+  return {
+    name: draft.name.trim(),
+    code: draft.code.trim() === "" ? null : draft.code.trim(),
+    minOrder: orNull(draft.minOrder),
+    ...(keepGroups ? {} : { categoryIds: draft.categoryIds, collectionIds: draft.collectionIds }),
+    governorates: draft.governorates,
+    startsOn: draft.startsOn === "" ? null : draft.startsOn,
+    endsOn: draft.endsOn === "" ? null : draft.endsOn,
+  };
+};
 
 /** A list with an id added or taken out. */
 export const toggled = (list: string[], id: string, on: boolean) =>

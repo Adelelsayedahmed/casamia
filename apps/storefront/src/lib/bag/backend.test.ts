@@ -154,6 +154,15 @@ describe("applyCode", () => {
       body: { code: "showroom10" },
       locale: "ar-EG",
     });
+    expect(new Headers(fetchMock.mock.calls[0]?.[1]?.headers).has("x-forwarded-for")).toBe(false);
+  });
+
+  it("sends the shopper's address on, for the limit of tries", async () => {
+    fetchMock.mockImplementation(() => reply(200, testBag()));
+    await applyCode("cart_01", "showroom10", "en", "203.0.113.7");
+    expect(new Headers(fetchMock.mock.calls[0]?.[1]?.headers).get("x-forwarded-for")).toBe(
+      "203.0.113.7",
+    );
   });
 
   it("passes on why a code was refused, with its minimum when that is why", async () => {

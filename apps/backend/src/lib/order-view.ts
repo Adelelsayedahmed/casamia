@@ -106,6 +106,21 @@ type LeadPiece = Omit<ViewPiece, "variants"> & {
   variants: (ViewPiece["variants"][number] & { manage_inventory: boolean })[];
 };
 
+/**
+ * An order's lines in the order their pieces went into the bag (Adel's pick A, 23 Dec 2026,
+ * data-model.md D28). Medusa makes every line of an order at the same moment, so each keeps the
+ * moment it was added (`metadata.added_at`); a line from before then goes by its own, then its id.
+ */
+export function inBagOrder<
+  T extends { id: string; created_at: string; metadata: Record<string, unknown> | null },
+>(items: readonly T[]): T[] {
+  const at = (item: T) => {
+    const added = item.metadata?.added_at;
+    return Date.parse(typeof added === "string" ? added : item.created_at);
+  };
+  return [...items].sort((a, b) => at(a) - at(b) || a.id.localeCompare(b.id));
+}
+
 const ORDER_FIELDS = [
   "id",
   "display_id",
@@ -265,17 +280,15 @@ export async function orderView(
   );
   const products = new Map((data as LeadPiece[]).map((p) => [p.id, p]));
   const weeks = await leadTimes(container, order, products);
-  const lines = [...order.items]
-    .sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime())
-    .map((item) => ({
-      productId: item.product_id,
-      ...pieceShown(item, products.get(item.product_id)),
-      quantity: item.quantity,
-      unitPrice: item.unit_price,
-      lineTotal: lineTotal(item.unit_price, item.quantity),
-      leadTimeWeeks: weeks.get(item.id) as number | null,
-      review: null,
-    }));
+  const lines = inBagOrder(order.items).map((item) => ({
+    productId: item.product_id,
+    ...pieceShown(item, products.get(item.product_id)),
+    quantity: item.quantity,
+    unitPrice: item.unit_price,
+    lineTotal: lineTotal(item.unit_price, item.quantity),
+    leadTimeWeeks: weeks.get(item.id) as number | null,
+    review: null,
+  }));
   const { subtotal, coupon, deliveryFee, deliveryWaived, total } = orderTotals(order);
   const address = order.shipping_address;
   const { status, at } = orderStatus(order);

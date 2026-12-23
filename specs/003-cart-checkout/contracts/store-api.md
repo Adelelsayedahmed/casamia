@@ -21,6 +21,8 @@ mistake, never the shopper's), and a bag that does not exist or was ordered answ
 - `POST /store/carts`: a new bag, in the Egypt region.
 - `GET /store/carts/:id`: not used for showing the bag. `check` answers instead.
 - `POST /store/carts/:id`: `email`, `shipping_address` (D17), `locale`.
+- On both, a body with `promo_codes` or `metadata` is refused (400 `invalid`): codes go only through
+  `coupon`, and the bag's metadata keeps the shopper's code (D27).
 - `POST /store/carts/:id/line-items/:line_id`: a new quantity. A middleware allows only whole
   numbers 1–99, and 0 removes the line.
 - `DELETE /store/carts/:id/line-items/:line_id`.
@@ -97,9 +99,11 @@ code is applied the same way and counts as the one code (FR-048). Answer: `BagVi
 
 Errors (FR-031):
 - `unknown`
-- `ended`
+- `ended` (also a code turned off in Medusa's own Promotions page)
 - `used_up`
 - `below_minimum` (with `min_order`)
+- `too_many_tries` (429): a bag gets 10 tries in 10 minutes and an address 50 (the first address
+  in `X-Forwarded-For`), whatever the code, against guessing codes
 
 The bag does not change when a code is refused.
 
@@ -133,6 +137,10 @@ Errors:
 - `details`: a missing or wrong field, with `fields: string[]`;
 - `no_delivery`: no fee for that governorate;
 - `too_many`: the limit per address was reached.
+
+Before placing, Medusa's own total for the bag must be the bag's: otherwise nothing is placed and
+the difference is logged (500). A code whose last use another order took while this one was being
+placed answers `changed`, the bag checked again without it (`codeRemoved` `used_up`).
 
 Sent again for a placed cart, it answers the same order (FR-015).
 

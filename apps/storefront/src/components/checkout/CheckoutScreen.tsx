@@ -121,7 +121,11 @@ export function CheckoutScreen({ bag: first, fees, whatsApp }: Props) {
     }
     switch (answer.error) {
       case "changed": {
-        const now = answer.bag ?? saved.bag;
+        // Saving the details checked the bag, and a code it took off was said there, once.
+        const now =
+          answer.bag === undefined
+            ? saved.bag
+            : { ...answer.bag, codeRemoved: answer.bag.codeRemoved ?? saved.bag.codeRemoved };
         const before = new Map(shown.lines.map((line) => [line.id, line.unitPrice]));
         const moved = now.lines.filter(
           (line) => before.has(line.id) && before.get(line.id) !== line.unitPrice,

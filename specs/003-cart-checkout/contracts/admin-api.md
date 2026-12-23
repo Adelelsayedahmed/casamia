@@ -17,7 +17,7 @@ the admin.
 | Page | Path | Routes |
 |---|---|---|
 | Delivery fees (phase 2) | `/app/delivery-fees` | `GET /admin/delivery-fees` → the 27 governorates `{ code, nameEn, nameAr, fee: number \| null }`; `POST /admin/delivery-fees` `{ fees: { code, fee: number \| null }[] }` makes or changes the shipping options, and turns off (never deletes) the option of a fee left empty (D18) |
-| Codes and offers (phase 4) | `/app/codes-and-offers` | Coupon codes: `GET /admin/coupon-codes` → `{ id, code, kind: "percent" \| "amount", value, endsOn, minOrder, limit, used, status: "active" \| "ended" \| "used_up" }[]`; `POST /admin/coupon-codes` (new); `POST /admin/coupon-codes/:id` (change); `POST /admin/coupon-codes/:id/end`; `DELETE /admin/coupon-codes/:id` (D19). Free-delivery offers: `GET /admin/delivery-offers` → `{ id, name, code \| null, minOrder, governorates: string[], startsOn, endsOn, categoryIds: string[], collectionIds: string[], used, status: "scheduled" \| "active" \| "ended" }[]`; `POST /admin/delivery-offers`, `POST /admin/delivery-offers/:id`, `POST /admin/delivery-offers/:id/end`, `DELETE /admin/delivery-offers/:id` (D26) |
+| Codes and offers (phase 4) | `/app/codes-and-offers` | Coupon codes: `GET /admin/coupon-codes` → `{ id, code, kind: "percent" \| "amount", value, endsOn, minOrder, limit, used, status: "active" \| "ended" \| "used_up" }[]`; `POST /admin/coupon-codes` (new); `POST /admin/coupon-codes/:id` (change); `POST /admin/coupon-codes/:id/end`; `DELETE /admin/coupon-codes/:id` (D19). Free-delivery offers: `GET /admin/delivery-offers` → `{ id, name, code \| null, minOrder, governorates: string[], startsOn, endsOn, categoryIds: string[], collectionIds: string[], groupsDeleted, used, status: "scheduled" \| "active" \| "ended" }[]`; `POST /admin/delivery-offers`, `POST /admin/delivery-offers/:id`, `POST /admin/delivery-offers/:id/end`, `DELETE /admin/delivery-offers/:id` (D26). `used` counts the placed orders that used the code or offer, cancelled ones too (FR-032). A code or offer turned off in Medusa's own Promotions page is listed as `ended`. `groupsDeleted` is true when all of an offer's categories and collections were deleted: it then fits no order. Ending an offer that has not started also starts it now |
 | Newsletter (phase 6) | `/app/newsletter` | `GET /admin/newsletter?offset&limit` → `{ email, locale, createdAt, unsubscribedAt }[]`; `GET /admin/newsletter/export` → a CSV file (`email,language,date`) of the subscribed addresses (FR-040) |
 
 ## New panels
@@ -33,7 +33,7 @@ the admin.
 - Coupon codes: the code is unique and its letters are made upper case; percent 1–100 or an
   amount of at least 1; `endsOn` is a date (`YYYY-MM-DD`, Egypt time) or `null`; `minOrder` and
   `limit` are whole numbers or `null`. Editing a used code can change its end date, minimum and
-  limit only.
+  limit only, and the limit can't be below its uses.
 - Free-delivery offers: a name (for the team, 1–60 characters); every condition optional;
   `minOrder` whole pounds; governorates among the 27 codes; `startsOn` on or before `endsOn`;
   categories and collections that exist; a code unique among codes and offers.

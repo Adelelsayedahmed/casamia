@@ -2,7 +2,16 @@ import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils";
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils";
 import { endOfEgyptDay } from "../../src/lib/egypt-days";
-import { type HttpClient, openShop, refusal, type Shop } from "../helpers";
+import {
+  addPriced,
+  type HttpClient,
+  openShop,
+  placeWithCode,
+  refusal,
+  setFees,
+  type Shop,
+  statusOf,
+} from "../helpers";
 
 // T087: the "Codes and offers" page's coupon codes (contracts/admin-api.md, data-model.md D19):
 // each code is a Medusa promotion on the pieces, VAT included, with a campaign for its end date.
@@ -95,10 +104,15 @@ medusaIntegrationTestRunner({
         .graph({ entity: "campaign", fields: ["id"] });
       return data.length;
     };
-    /** Sets how many placed orders used a code, as Medusa counts them on placing. */
-    const setUsed = async (id: string, used: number) => {
-      const knex = getContainer().resolve(ContainerRegistrationKeys.PG_CONNECTION);
-      await knex("promotion").where({ id }).update({ used });
+    /** Places `times` orders of a EGP 68,000 sofa to Alexandria with `code`; their ids. */
+    const useCode = async (code: string, times: number) => {
+      await setFees(api, shop, { "eg-alx": 1_500 });
+      const { variantId } = await addPriced(api, shop, "Nile sofa", 68_000);
+      const placed: string[] = [];
+      for (let i = 0; i < times; i += 1) {
+        placed.push((await placeWithCode(api, shop, variantId, code)).orderId);
+      }
+      return placed;
     };
 
     beforeEach(async () => {
@@ -219,7 +233,7 @@ medusaIntegrationTestRunner({
         const first = await create(SHOWROOM10);
         const old = await create({ ...SHOWROOM10, code: "OLD", endsOn: "2026-01-31" });
         const once = await create({ ...SHOWROOM10, code: "ONCE", limit: 1 });
-        await setUsed(once.id, 1);
+        await useCode("ONCE", 1);
         await api.post(
           "/admin/delivery-offers",
           { name: "Textiles from 5,000", minOrder: 5_000 },
@@ -230,6 +244,21 @@ medusaIntegrationTestRunner({
           { ...old, status: "ended" },
           first,
         ]);
+      });
+    });
+
+    describe("its uses", () => {
+      it("counts the placed orders that used it, with or without a limit, cancelled ones too", async () => {
+        const { id } = await create({ ...SHOWROOM10, endsOn: null });
+        const [first] = await useCode("SHOWROOM10", 2);
+        await api.post(`/admin/orders/${first as string}/cancel`, {}, shop.admin);
+        expect(await list()).toEqual([expect.objectContaining({ id, used: 2, status: "active" })]);
+      });
+
+      it("a code turned off in Medusa's own Promotions page is listed as ended", async () => {
+        const { id } = await create(SHOWROOM10);
+        await api.post(`/admin/promotions/${id}`, { status: "inactive" }, shop.admin);
+        expect((await list())[0]?.status).toBe("ended");
       });
     });
 
@@ -266,8 +295,8 @@ medusaIntegrationTestRunner({
       });
 
       it("changes a used code's end date, minimum and limit only", async () => {
-        const { id } = await create(SHOWROOM10);
-        await setUsed(id, 14);
+        const { id } = await create({ ...SHOWROOM10, endsOn: null });
+        await useCode("SHOWROOM10", 2);
         const row = await change(id, {
           code: "SHOWROOM10",
           kind: "percent",
@@ -276,19 +305,19 @@ medusaIntegrationTestRunner({
           minOrder: 10_000,
           limit: 20,
         });
-        expect(row).toMatchObject({ endsOn: "2027-02-28", minOrder: 10_000, limit: 20, used: 14 });
+        expect(row).toMatchObject({ endsOn: "2027-02-28", minOrder: 10_000, limit: 20, used: 2 });
         for (const changes of [{ code: "SHOWROOM11" }, { value: 15 }, { kind: "amount" }]) {
           expect(await refusal(api.post(`/admin/coupon-codes/${id}`, changes, shop.admin))).toEqual(
             {
               status: 400,
               message:
-                "14 orders used this code, so only its end date, minimum and limit can change",
+                "2 orders used this code, so only its end date, minimum and limit can change",
             },
           );
         }
         expect(
-          await refusal(api.post(`/admin/coupon-codes/${id}`, { limit: 13 }, shop.admin)),
-        ).toEqual({ status: 400, message: "The limit can't be below the 14 uses so far" });
+          await refusal(api.post(`/admin/coupon-codes/${id}`, { limit: 1 }, shop.admin)),
+        ).toEqual({ status: 400, message: "The limit can't be below the 2 uses so far" });
       });
 
       it("refuses a code another one has", async () => {
@@ -320,6 +349,22 @@ medusaIntegrationTestRunner({
         const endsAt = new Date((await promotions())[0]?.campaign?.ends_at as string).getTime();
         expect(endsAt).toBeGreaterThanOrEqual(before - 1_000);
         expect(endsAt).toBeLessThanOrEqual(Date.now());
+      });
+    });
+
+    describe("signed out", () => {
+      it("answers 401 on every route", async () => {
+        const { id } = await create(SHOWROOM10);
+        for (const request of [
+          api.get("/admin/coupon-codes"),
+          api.post("/admin/coupon-codes", SHOWROOM10),
+          api.post(`/admin/coupon-codes/${id}`, { limit: 5 }),
+          api.post(`/admin/coupon-codes/${id}/end`, {}),
+          api.delete(`/admin/coupon-codes/${id}`),
+        ]) {
+          expect(await statusOf(request)).toBe(401);
+        }
+        expect(await list()).toEqual([expect.objectContaining({ id, limit: null })]);
       });
     });
 

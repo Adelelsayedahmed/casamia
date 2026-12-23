@@ -56,6 +56,11 @@ export const REFUSALS = {
     code: "too_many",
     message: "Too many orders from this address; please try again later",
   },
+  too_many_tries: {
+    status: 429,
+    code: "too_many_tries",
+    message: "Too many codes tried; please wait a few minutes",
+  },
 } as const;
 
 export type Refusal = keyof typeof REFUSALS;

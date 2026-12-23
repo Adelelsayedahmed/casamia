@@ -1,5 +1,12 @@
 import { describe, expect, it } from "@jest/globals";
-import { isPaid, latestRequest, type OrderRecord, orderStatus, orderTotals } from "../order-view";
+import {
+  inBagOrder,
+  isPaid,
+  latestRequest,
+  type OrderRecord,
+  orderStatus,
+  orderTotals,
+} from "../order-view";
 
 // An order's pieces, code, fee and total (contracts/pricing.md). Checkout's orders always carry
 // their delivery (store-place.spec.ts); an order the team makes in the back office may have none,
@@ -158,5 +165,33 @@ describe("latestRequest", () => {
         ],
       })?.id,
     ).toBe("creq_new");
+  });
+});
+
+// Adel's pick A, 23 Dec 2026 (data-model.md D28): the pieces in the order they went into the bag.
+describe("inBagOrder", () => {
+  const PLACED = "2026-12-23T10:00:00.000Z";
+  const line = (id: string, addedAt: string | null, createdAt = PLACED) => ({
+    id,
+    created_at: createdAt,
+    metadata: addedAt === null ? { price_when_added: 1 } : { added_at: addedAt },
+  });
+
+  it("follows when each piece was added, though every line was made at the same moment", () => {
+    const lines = [
+      line("ordli_a", "2026-12-23T09:58:00.000Z"),
+      line("ordli_b", "2026-12-23T09:50:00.000Z"),
+      line("ordli_c", "2026-12-23T09:55:00.000Z"),
+    ];
+    expect(inBagOrder(lines).map((l) => l.id)).toEqual(["ordli_b", "ordli_c", "ordli_a"]);
+  });
+
+  it("puts a line from before by its own moment, then by its id", () => {
+    const lines = [
+      line("ordli_b", null),
+      line("ordli_a", null),
+      line("ordli_c", null, "2026-12-23T09:00:00.000Z"),
+    ];
+    expect(inBagOrder(lines).map((l) => l.id)).toEqual(["ordli_c", "ordli_a", "ordli_b"]);
   });
 });

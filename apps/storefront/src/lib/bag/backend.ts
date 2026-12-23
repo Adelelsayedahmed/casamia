@@ -135,10 +135,23 @@ export async function changeLine(
 
 /**
  * The shopper's one code, replacing theirs (contracts/store-api.md "coupon"); a refusal leaves the
- * bag as it was.
+ * bag as it was. `client` is the shopper's address, for the limit of tries per address.
  */
-export async function applyCode(id: string, code: string, locale: Locale): Promise<BagResult> {
-  return bagOf(await send(`${cartPath(id)}/coupon`, "POST", locale, { code }));
+export async function applyCode(
+  id: string,
+  code: string,
+  locale: Locale,
+  client: string | null = null,
+): Promise<BagResult> {
+  return bagOf(
+    await send(
+      `${cartPath(id)}/coupon`,
+      "POST",
+      locale,
+      { code },
+      client === null ? {} : { "x-forwarded-for": client },
+    ),
+  );
 }
 
 /** Takes the shopper's code off; a free-delivery offer that fits stays. */

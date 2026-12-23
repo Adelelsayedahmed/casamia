@@ -227,7 +227,8 @@ Adel, 23 Dec 2026, https://claude.ai/artifact/BeY8JNRnc73W8rxL6HYN2V#q3). Each r
 whole pounds.
 
 - **Coupon codes**: the code, what it takes off, when it ends, its minimum order, its uses so far
-  (and its limit) and its status: Active, Used up or Ended. **Create code** asks for the code
+  (and its limit; every placed order that used it counts, a cancelled one too) and its status:
+  Active, Used up or Ended. **Create code** asks for the code
   (letters and digits, 3 to 20, made upper case, not already a code or an offer's code), a
   percentage (1 to 100) or an amount in pounds off the pieces (never the delivery), and optional
   end day (the end of that day, Egypt time), minimum order (the pieces before the discount) and
@@ -241,9 +242,14 @@ whole pounds.
   after any code's discount), and every piece in the bag from its categories (sub-categories
   included) or collections. Without a code it applies by itself; with one, only once the shopper
   applies that code. When several fit, the fee is waived once. A category deleted later drops
-  out of the offer.
+  out of the offer; once all its categories and collections are deleted, the list says so, the
+  offer fits no order, and an edit keeps them until new ones are ticked. **End now** on an offer
+  that has not started ends it today.
 - Each code and offer is a Medusa promotion with its own campaign; change them here, not in
-  Medusa's Promotions page. Codes Medusa makes for offers without one start with `OFFER-`.
+  Medusa's Promotions page. One turned off there is listed as Ended, and shoppers can't use it.
+  Codes Medusa makes for offers without one start with `OFFER-`.
+- A shopper can try 10 codes in 10 minutes on one bag (50 from one internet address), against
+  guessing codes.
 
 An order's **Casamia order** panel shows its **Coupon code** with what it took off, and its
 **Delivery fee** with the offer that waived it, even once the code or offer is deleted. The team's

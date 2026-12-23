@@ -1,10 +1,10 @@
 import type { MedusaResponse, MedusaStoreRequest } from "@medusajs/framework/http";
-import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils";
+import { ContainerRegistrationKeys, MedusaError, Modules } from "@medusajs/framework/utils";
 import { type Refusal, refuse } from "../../../../../lib/bag-answers";
 import { readCheckedBag } from "../../../../../lib/bag-view";
 import { allows, type LimitCache, PLACE_ORDER, record } from "../../../../../lib/limits";
 import { bagCheckWorkflow } from "../../../../../workflows/bag-check";
-import { BAG_WAIT } from "../answer-bag";
+import { BAG_WAIT, clientAddress } from "../answer-bag";
 import {
   type PlacedOrder,
   placedOrder,
@@ -14,15 +14,19 @@ import { PlaceBag } from "./validators";
 
 type Outcome = { placed: PlacedOrder } | { refused: Refusal; extra?: object };
 
-/**
- * The shopper's address: the first one in X-Forwarded-For, which Caddy sets on every request it
- * passes on and the storefront sends on (research R7), else the connection's.
- */
-export function clientAddress(req: MedusaStoreRequest): string {
-  // Node joins a repeated X-Forwarded-For into one header, in order.
-  const first = req.get("x-forwarded-for")?.split(",")[0]?.trim();
-  return first === undefined || first === "" ? (req.ip as string) : first;
+/** Medusa's own total for the bag: what the order will be. */
+async function medusaTotal(req: MedusaStoreRequest, cartId: string): Promise<number> {
+  const { data } = await req.scope.resolve(ContainerRegistrationKeys.QUERY).graph({
+    entity: "cart",
+    fields: ["total"],
+    filters: { id: cartId },
+  });
+  return Number((data as { total: unknown }[])[0]?.total);
 }
+
+/** Medusa refused the code: another order took its last use while this one was being placed. */
+const usedUpWhilePlacing = (error: unknown) =>
+  (error as { message?: unknown }).message === "Promotion usage exceeds the limit.";
 
 /** The order made from a bag already placed, if it was. */
 async function orderOf(req: MedusaStoreRequest, cartId: string): Promise<string | null> {
@@ -40,7 +44,9 @@ async function orderOf(req: MedusaStoreRequest, cartId: string): Promise<string 
  * lock: a bag already placed answers its order again (FR-015); otherwise the bag is checked again
  * and refused, changing nothing, when a piece can no longer be ordered, a detail is missing or
  * wrong, its governorate has no fee, its total is not the one the shopper saw (FR-014), or its
- * address placed 10 orders this hour.
+ * address placed 10 orders this hour. Medusa's own total must be the bag's, or nothing is placed
+ * and the difference is logged. A code whose last use another order took meanwhile answers the
+ * bag checked again, without it.
  */
 export async function POST(req: MedusaStoreRequest, res: MedusaResponse): Promise<void> {
   const body = PlaceBag.safeParse(req.body);
@@ -74,11 +80,33 @@ export async function POST(req: MedusaStoreRequest, res: MedusaResponse): Promis
         return { refused: "changed", extra: { bag: view } };
       }
       if (!(await allows(cache, PLACE_ORDER, who))) return { refused: "too_many" };
-      const { result: placed } = await placeOrderWorkflow(req.scope).run({
-        input: { cart_id: cartId, locale: body.data.locale },
-      });
-      await record(cache, PLACE_ORDER, who);
-      return { placed };
+      const charged = await medusaTotal(req, cartId);
+      if (charged !== view.total) {
+        throw new MedusaError(
+          MedusaError.Types.UNEXPECTED_STATE,
+          `Bag ${cartId}: Medusa's total ${String(charged)} is not the bag's ${String(view.total)}; nothing was placed`,
+        );
+      }
+      try {
+        const { result: placed } = await placeOrderWorkflow(req.scope).run({
+          input: { cart_id: cartId, locale: body.data.locale },
+        });
+        await record(cache, PLACE_ORDER, who);
+        return { placed };
+      } catch (error) {
+        if (!usedUpWhilePlacing(error)) throw error;
+        const { result: again } = await bagCheckWorkflow(req.scope).run({
+          input: { cart_id: cartId },
+        });
+        const { view: now } = await readCheckedBag(
+          req.scope,
+          cartId,
+          again.lines,
+          req.locale,
+          again.codes,
+        );
+        return { refused: "changed", extra: { bag: now } };
+      }
     },
     { timeout: BAG_WAIT },
   );

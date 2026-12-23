@@ -16,6 +16,8 @@ export interface DeliveryOffer {
   /** Every piece must be in one of these (sub-categories included) or of these collections. */
   categoryIds: readonly string[];
   collectionIds: readonly string[];
+  /** Turned off in Medusa's own Promotions page: Medusa no longer applies it, so it has ended. */
+  paused: boolean;
 }
 
 /** A piece in the bag: its categories and its collection. */
@@ -67,7 +69,7 @@ export function offerFits(
   now: Date,
   parents: CategoryParents,
 ): boolean {
-  if (bag.governorate === null || bag.lines.length === 0) return false;
+  if (offer.paused || bag.governorate === null || bag.lines.length === 0) return false;
   if (offer.startsAt !== null && now < offer.startsAt) return false;
   if (offer.endsAt !== null && now >= offer.endsAt) return false;
   if (offer.governorates.length > 0 && !offer.governorates.includes(bag.governorate)) return false;
@@ -96,11 +98,11 @@ export function offerToApply<T extends DeliveryOffer>(
   );
 }
 
-/** An offer's status on the back office's list: before its start, after its end, or running. */
+/** An offer's status on the back office's list: before its start, ended (or turned off), or running. */
 export function offerStatus(
-  offer: Pick<DeliveryOffer, "startsAt" | "endsAt">,
+  offer: Pick<DeliveryOffer, "startsAt" | "endsAt" | "paused">,
   now: Date,
 ): "scheduled" | "active" | "ended" {
-  if (offer.endsAt !== null && offer.endsAt <= now) return "ended";
+  if (offer.paused || (offer.endsAt !== null && offer.endsAt <= now)) return "ended";
   return offer.startsAt !== null && offer.startsAt > now ? "scheduled" : "active";
 }

@@ -17,6 +17,7 @@ import {
   checkBag,
   fillDetails,
   type HttpClient,
+  medusaTotals,
   MONA,
   openBag,
   openShop,
@@ -533,6 +534,62 @@ medusaIntegrationTestRunner({
           data: { code: "used_up" },
         });
       });
+
+      // Review of PR #34, finding 6.
+      it("two bags placed at once with its last use: one order; the other is told it is used up", async () => {
+        await addCode(api, shop, "ONCE", { kind: "amount", value: 500, limit: 1 });
+        const bags = [
+          await readyBag(api, shop, sofa.variantId),
+          await readyBag(api, shop, sofa.variantId),
+        ];
+        const totals: number[] = [];
+        for (const { cartId } of bags) {
+          totals.push((await applyCode(api, shop, cartId, "ONCE")).data.total);
+        }
+        // Placed or refused, each answer's status and body.
+        const answers = await Promise.all(
+          bags.map(({ cartId }, i) =>
+            placeBag(api, shop, cartId, totals[i] as number).then(
+              ({ status, data }) => ({ status, data }),
+              (error: unknown) =>
+                (error as { response: { status: number; data: unknown } }).response,
+            ),
+          ),
+        );
+        expect(answers.map((answer) => answer.status).sort()).toEqual([200, 409]);
+        expect(answers.find((answer) => answer.status === 409)?.data).toMatchObject({
+          code: "changed",
+          bag: { coupon: null, codeRemoved: { code: "ONCE", reason: "used_up" }, total: 69_500 },
+        });
+      });
+    });
+
+    // Review of PR #34, finding 4: what Medusa would charge is checked against the bag.
+    it("a discount Medusa adds that the bag does not know: nothing placed", async () => {
+      await api.post(
+        "/admin/promotions",
+        {
+          code: "AUTO1000",
+          type: "standard",
+          status: "active",
+          is_automatic: true,
+          application_method: {
+            type: "fixed",
+            target_type: "order",
+            allocation: "across",
+            value: 1_000,
+            currency_code: "egp",
+          },
+        },
+        shop.admin,
+      );
+      const { cartId } = await readyBag(api, shop, sofa.variantId);
+      const bag = await checkBag(api, shop, cartId);
+      expect(bag.total).toBe(69_500);
+      expect((await medusaTotals(api, shop, cartId)).total).not.toBe(69_500);
+      expect((await refusedWith(placeBag(api, shop, cartId, bag.total))).status).toBe(500);
+      const { data } = await api.get<{ orders: unknown[] }>("/admin/orders?fields=id", shop.admin);
+      expect(data.orders).toEqual([]);
     });
   },
 });

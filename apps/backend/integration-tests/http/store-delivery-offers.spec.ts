@@ -158,6 +158,22 @@ medusaIntegrationTestRunner({
         });
       });
 
+      // Review of PR #34, finding 1.
+      it("deleted while it waives the fee: the fee comes back, and the bag is placed", async () => {
+        const cartId = await bagTo([throws, cushions]);
+        expect((await checkBag(api, shop, cartId)).total).toBe(6_200);
+        const offerId = single(
+          (await api.get<{ offers: { id: string }[] }>("/admin/delivery-offers", shop.admin)).data
+            .offers,
+        ).id;
+        await api.delete(`/admin/delivery-offers/${offerId}`, shop.admin);
+        const bag = await checkBag(api, shop, cartId);
+        expect(bag).toMatchObject({ delivery: { waivedBy: null }, total: 7_700 });
+        expect(await delivery(cartId)).toEqual([]);
+        expect((await medusaTotals(api, shop, cartId)).total).toBe(7_700);
+        expect((await placeBag(api, shop, cartId, bag.total)).status).toBe(200);
+      });
+
       it("several fitting offers waive the fee once, keeping the one applied", async () => {
         const cartId = await bagTo([throws, cushions]);
         await checkBag(api, shop, cartId);

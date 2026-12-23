@@ -1,13 +1,19 @@
 // What the coupon code routes share (contracts/admin-api.md "Codes and offers").
 import type { CreatePromotionDTO, MedusaContainer } from "@medusajs/framework/types";
 import { MedusaError } from "@medusajs/framework/utils";
-import { codeRow, couponOf, type CouponCode, readPromotions } from "../../../lib/codes-and-offers";
+import {
+  codeRow,
+  couponOf,
+  type CouponCode,
+  readPromotions,
+  withUses,
+} from "../../../lib/codes-and-offers";
 import { endOfEgyptDay } from "../../../lib/egypt-days";
 import type { NewCouponCodeBody } from "./validators";
 
-/** The code with this id, or 404. */
+/** The code with this id, with its uses, or 404. */
 export async function findCoupon(container: MedusaContainer, id: string): Promise<CouponCode> {
-  const [record] = await readPromotions(container, { id });
+  const [record] = await withUses(container, await readPromotions(container, { id }));
   const coupon = record === undefined ? null : couponOf(record);
   if (coupon === null) {
     throw new MedusaError(MedusaError.Types.NOT_FOUND, "This coupon code was not found");

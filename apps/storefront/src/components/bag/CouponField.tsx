@@ -5,9 +5,9 @@
 // under the field, the bag left as it was; a code a later check took off says so once. An offer's
 // code stays applied until the offer's conditions hold (pick A, data-model.md D27), with a calm
 // note until then. The page sends the changes, after its earlier ones, and shows the bag they
-// answer.
+// answer. Focus follows a change the shopper made: to "applied", read out, or back to the field.
 import { useLocale, useTranslations } from "next-intl";
-import { type SyntheticEvent, useId, useState } from "react";
+import { type SyntheticEvent, useEffect, useId, useRef, useState } from "react";
 import { fieldLine } from "@/components/booking/fields";
 import type { BagAnswer } from "@/lib/bag/client";
 import type { BagView } from "@/lib/bag/schema";
@@ -25,9 +25,18 @@ interface Refusal {
   minOrder?: number | undefined;
 }
 
-const REFUSALS = ["empty", "unknown", "ended", "used_up", "below_minimum"] as const;
+const REFUSALS = [
+  "empty",
+  "unknown",
+  "ended",
+  "used_up",
+  "below_minimum",
+  "too_many_tries",
+] as const;
 const isRefusal = (error: string): error is (typeof REFUSALS)[number] =>
   (REFUSALS as readonly string[]).includes(error);
+/** Refusals that say nothing is wrong with the code typed. */
+const NOT_THE_CODE = ["try_again", "too_many_tries"];
 
 export function CouponField({ bag, onApply, onRemove }: Props) {
   const t = useTranslations("bag");
@@ -36,7 +45,18 @@ export function CouponField({ bag, onApply, onRemove }: Props) {
   const [typed, setTyped] = useState("");
   const [refusal, setRefusal] = useState<Refusal | null>(null);
   const [busy, setBusy] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+  const appliedLine = useRef<HTMLSpanElement>(null);
+  // Where focus goes once the bag shows the shopper's change.
+  const focusNext = useRef<"applied" | "field" | null>(null);
   const amount = (pounds: number | null | undefined) => formatPrice(pounds ?? 0, locale);
+
+  useEffect(() => {
+    const target = bag.code === null ? "field" : "applied";
+    if (focusNext.current !== target) return;
+    focusNext.current = null;
+    (target === "field" ? input : appliedLine).current?.focus();
+  }, [bag.code]);
 
   const refusalText = ({ error, minOrder }: Refusal) =>
     isRefusal(error)
@@ -52,21 +72,29 @@ export function CouponField({ bag, onApply, onRemove }: Props) {
       return;
     }
     setBusy(true);
+    focusNext.current = "applied";
     const answer = await onApply(typed);
     setBusy(false);
     if ("bag" in answer) {
       setTyped("");
       setRefusal(null);
     } else {
+      focusNext.current = null;
       setRefusal(answer);
     }
   };
 
   const remove = async () => {
     setBusy(true);
+    focusNext.current = "field";
     const answer = await onRemove();
     setBusy(false);
-    setRefusal("bag" in answer ? null : answer);
+    if ("bag" in answer) {
+      setRefusal(null);
+    } else {
+      focusNext.current = null;
+      setRefusal(answer);
+    }
   };
 
   const removed = bag.codeRemoved;
@@ -96,6 +124,7 @@ export function CouponField({ bag, onApply, onRemove }: Props) {
           </label>
           <div className="flex items-end gap-3">
             <input
+              ref={input}
               id={`${id}-code`}
               name="code"
               value={typed}
@@ -108,7 +137,7 @@ export function CouponField({ bag, onApply, onRemove }: Props) {
               spellCheck={false}
               maxLength={100}
               dir="ltr"
-              aria-invalid={refusal !== null}
+              aria-invalid={refusal !== null && !NOT_THE_CODE.includes(refusal.error)}
               aria-describedby={message === null ? undefined : messageId}
               className={`${fieldLine} min-w-0 flex-1 tracking-[.04em] placeholder:tracking-normal rtl:text-end`}
             />
@@ -124,7 +153,7 @@ export function CouponField({ bag, onApply, onRemove }: Props) {
         </form>
       ) : (
         <div className="flex items-baseline justify-between gap-3 border-b border-line py-2.5 text-[14px]">
-          <span>
+          <span ref={appliedLine} tabIndex={-1} className="outline-none">
             {t.rich("applied", {
               code: bag.code,
               c: (chunks) => <bdi dir="ltr">{chunks}</bdi>,

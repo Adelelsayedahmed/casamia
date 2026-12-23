@@ -3,8 +3,15 @@ import { Modules } from "@medusajs/framework/utils";
 import { z } from "@medusajs/framework/zod";
 import { refuse } from "../../../../../lib/bag-answers";
 import type { CodeRemoved } from "../../../../../lib/bag-codes";
+import {
+  allows,
+  CODE_TRIES_ADDRESS,
+  CODE_TRIES_BAG,
+  type LimitCache,
+  record,
+} from "../../../../../lib/limits";
 import { type BagCheck, planBagCheck } from "../../../../../workflows/bag-check";
-import { answerBag, answerChecked, BAG_WAIT, checkBag } from "../answer-bag";
+import { answerBag, answerChecked, BAG_WAIT, checkBag, clientAddress } from "../answer-bag";
 
 const AskCode = z.object({ code: z.string().max(100) }).strict();
 
@@ -12,9 +19,10 @@ type Outcome = { refused: CodeRemoved } | { checked: BagCheck };
 
 /**
  * Applies the shopper's one code, replacing theirs (contracts/store-api.md "coupon", FR-030, FR-048).
- * Under the bag's lock, the reasons come first (FR-031): a code that cannot be used is refused, with
- * its minimum when that is why, and the bag is left as it was. Otherwise the bag check applies it,
- * Medusa works out the discount and the check rounds it to the pound (research R12).
+ * A bag gets 10 tries in 10 minutes and an address 50, against guessing codes. Under the bag's
+ * lock, the reasons come first (FR-031): a code that cannot be used is refused, with its minimum
+ * when that is why, and the bag is left as it was. Otherwise the bag check applies it with the same
+ * plan, Medusa works out the discount and the check rounds it to the pound (research R12).
  */
 export async function POST(req: MedusaStoreRequest, res: MedusaResponse): Promise<void> {
   const body = AskCode.safeParse(req.body);
@@ -23,6 +31,19 @@ export async function POST(req: MedusaStoreRequest, res: MedusaResponse): Promis
     return;
   }
   const cartId = req.params.id as string;
+  const who = clientAddress(req);
+  const cache = req.scope.resolve<LimitCache>(Modules.CACHE);
+  const tries = [
+    [CODE_TRIES_BAG, cartId],
+    [CODE_TRIES_ADDRESS, who],
+  ] as const;
+  for (const [limit, key] of tries) {
+    if (!(await allows(cache, limit, key))) {
+      refuse(res, "too_many_tries");
+      return;
+    }
+  }
+  for (const [limit, key] of tries) await record(cache, limit, key);
   const code = body.data.code.trim().toUpperCase();
   const outcome = await req.scope.resolve(Modules.LOCKING).execute(
     cartId,
@@ -30,7 +51,7 @@ export async function POST(req: MedusaStoreRequest, res: MedusaResponse): Promis
       const plan = await planBagCheck(req.scope, cartId, code);
       const removed = plan.codes.removed;
       if (plan.found && removed !== null) return { refused: removed };
-      return { checked: (await checkBag(req, cartId, code)).result };
+      return { checked: (await checkBag(req, cartId, code, plan)).result };
     },
     { timeout: BAG_WAIT },
   );

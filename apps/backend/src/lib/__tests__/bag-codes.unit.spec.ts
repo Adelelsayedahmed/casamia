@@ -18,6 +18,7 @@ const coupon = (changes: Partial<CouponCode> = {}): CouponCode => ({
   used: 0,
   minOrder: null,
   offer: false,
+  paused: false,
   ...changes,
 });
 
@@ -34,6 +35,7 @@ const offer = (changes: Partial<Offer> = {}): Offer => ({
   governorates: [],
   categoryIds: ["pcat_textiles"],
   collectionIds: [],
+  paused: false,
   ...changes,
 });
 

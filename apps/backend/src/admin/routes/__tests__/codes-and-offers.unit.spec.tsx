@@ -48,6 +48,7 @@ const TEXTILES: OfferRow = {
   endsOn: null,
   categoryIds: ["pcat_textiles"],
   collectionIds: [],
+  groupsDeleted: false,
   used: 9,
   status: "active",
 };

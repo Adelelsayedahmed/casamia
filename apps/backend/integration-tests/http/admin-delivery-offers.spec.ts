@@ -2,7 +2,17 @@ import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils";
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils";
 import { endOfEgyptDay, startOfEgyptDay } from "../../src/lib/egypt-days";
-import { type HttpClient, openShop, refusal, type Shop, single } from "../helpers";
+import {
+  addPriced,
+  type HttpClient,
+  openShop,
+  placeWithCode,
+  refusal,
+  setFees,
+  type Shop,
+  single,
+  statusOf,
+} from "../helpers";
 
 // T088: the "Codes and offers" page's free-delivery offers (contracts/admin-api.md, data-model.md
 // D26 and D26a): each offer is a Medusa promotion on the delivery, 100% off, VAT included, with a
@@ -19,6 +29,7 @@ interface OfferRow {
   endsOn: string | null;
   categoryIds: string[];
   collectionIds: string[];
+  groupsDeleted: boolean;
   used: number;
   status: "scheduled" | "active" | "ended";
 }
@@ -123,6 +134,7 @@ medusaIntegrationTestRunner({
           endsOn: "2027-01-31",
           categoryIds: [mattresses, textiles],
           collectionIds: [nile],
+          groupsDeleted: false,
           used: 0,
           status: expect.stringMatching(/^(scheduled|active|ended)$/),
         });
@@ -280,7 +292,43 @@ medusaIntegrationTestRunner({
         });
         await api.delete(`/admin/product-categories/${throws}`, shop.admin);
         await api.delete(`/admin/collections/${nile}`, shop.admin);
-        expect(single(await list())).toMatchObject({ categoryIds: [textiles], collectionIds: [] });
+        expect(single(await list())).toMatchObject({
+          categoryIds: [textiles],
+          collectionIds: [],
+          groupsDeleted: false,
+        });
+      });
+
+      it("says when all its categories and collections were deleted: it then fits no order", async () => {
+        const throws = (
+          await api.post<{ product_category: { id: string } }>(
+            "/admin/product-categories",
+            { name: "Throws", handle: "throws", parent_category_id: textiles, is_active: true },
+            shop.admin,
+          )
+        ).data.product_category.id;
+        await create({ name: "Throws and Nile", categoryIds: [throws], collectionIds: [nile] });
+        await api.delete(`/admin/product-categories/${throws}`, shop.admin);
+        await api.delete(`/admin/collections/${nile}`, shop.admin);
+        expect(single(await list())).toMatchObject({
+          categoryIds: [],
+          collectionIds: [],
+          groupsDeleted: true,
+        });
+      });
+
+      it("counts the placed orders whose delivery it made free", async () => {
+        const { id } = await create({ name: "Any order" });
+        await setFees(api, shop, { "eg-alx": 1_500 });
+        const { variantId } = await addPriced(api, shop, "Nile sofa", 68_000);
+        await placeWithCode(api, shop, variantId, null);
+        expect(single(await list())).toMatchObject({ id, used: 1 });
+      });
+
+      it("an offer turned off in Medusa's own Promotions page is listed as ended", async () => {
+        const { id } = await create({ name: "Now" });
+        await api.post(`/admin/promotions/${id}`, { status: "inactive" }, shop.admin);
+        expect(single(await list()).status).toBe("ended");
       });
     });
 
@@ -362,6 +410,22 @@ medusaIntegrationTestRunner({
       });
     });
 
+    describe("signed out", () => {
+      it("answers 401 on every route", async () => {
+        const { id } = await create({ name: "Now" });
+        for (const request of [
+          api.get("/admin/delivery-offers"),
+          api.post("/admin/delivery-offers", { name: "Later" }),
+          api.post(`/admin/delivery-offers/${id}`, { name: "Renamed" }),
+          api.post(`/admin/delivery-offers/${id}/end`, {}),
+          api.delete(`/admin/delivery-offers/${id}`),
+        ]) {
+          expect(await statusOf(request)).toBe(401);
+        }
+        expect(single(await list())).toMatchObject({ id, name: "Now", status: "active" });
+      });
+    });
+
     describe("ending and deleting", () => {
       it("End stops it now", async () => {
         const { id } = await create({ name: "Now" });
@@ -371,6 +435,18 @@ medusaIntegrationTestRunner({
           shop.admin,
         );
         expect(data.offer.status).toBe("ended");
+      });
+
+      it("End on an offer that has not started ends it today, and it can still be changed", async () => {
+        const { id } = await create({ name: "Spring", startsOn: "2099-03-01" });
+        await api.post(`/admin/delivery-offers/${id}/end`, {}, shop.admin);
+        const { data } = await api.post<{ offer: OfferRow }>(
+          `/admin/delivery-offers/${id}`,
+          { name: "Spring sale" },
+          shop.admin,
+        );
+        expect(data.offer).toMatchObject({ name: "Spring sale", status: "ended" });
+        expect(data.offer.startsOn).toBe(data.offer.endsOn);
       });
 
       it("Delete removes it and its campaign", async () => {

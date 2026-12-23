@@ -274,7 +274,8 @@
       "unknown": "This code isn't valid. Please check it and try again.",
       "ended": "This code has ended.",
       "used_up": "This code has reached its limit of uses.",
-      "below_minimum": "This code works on orders of {amount} or more."
+      "below_minimum": "This code works on orders of {amount} or more.",
+      "too_many_tries": "Too many tries. Please wait a few minutes and try again."
     },
     "codeRemoved": {
       "unknown": "Code {code} was removed: it is no longer valid.",

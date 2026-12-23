@@ -22,10 +22,10 @@ afterEach(() => {
   fetchMock.mockReset();
 });
 
-const request = (method: string, body?: unknown) =>
+const request = (method: string, body?: unknown, headers: Record<string, string> = {}) =>
   new NextRequest("https://shop.example/api/bag/coupon?locale=ar", {
     method,
-    headers: { cookie: "casamia_bag=cart_01" },
+    headers: { cookie: "casamia_bag=cart_01", ...headers },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
 const coupon = "http://localhost:9000/store/carts/cart_01/coupon";
@@ -43,6 +43,27 @@ describe("POST /api/bag/coupon", () => {
     expect(response.headers.getSetCookie()).toContainEqual(
       expect.stringContaining("casamia_bag_n=1"),
     );
+  });
+
+  // Review of PR #34, finding 5: the shop limits tries per bag and per address.
+  it("passes on the shopper's address, as the proxy saw it, when there is one", async () => {
+    fetchMock.mockImplementation(() => reply(200, testBag()));
+    await POST(
+      request("POST", { code: "showroom10" }, { "x-forwarded-for": "203.0.113.7, 10.0.0.2" }),
+    );
+    await POST(request("POST", { code: "showroom10" }));
+    const sent = (call: number) => new Headers(fetchMock.mock.calls[call]?.[1]?.headers);
+    expect(sent(0).get("x-forwarded-for")).toBe("203.0.113.7");
+    expect(sent(1).has("x-forwarded-for")).toBe(false);
+  });
+
+  it("answers too_many_tries as the shop says it", async () => {
+    fetchMock.mockImplementation(() =>
+      reply(429, { code: "too_many_tries", message: "Too many tries" }),
+    );
+    const response = await POST(request("POST", { code: "NOPE" }));
+    expect(response.status).toBe(429);
+    expect(await response.json()).toEqual({ error: "too_many_tries" });
   });
 
   it("answers why a code was refused, with its minimum, and leaves the cookies alone", async () => {

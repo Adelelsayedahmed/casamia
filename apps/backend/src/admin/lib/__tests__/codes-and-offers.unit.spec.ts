@@ -40,6 +40,7 @@ const OFFER: OfferRow = {
   endsOn: "2027-01-31",
   categoryIds: ["pcat_mattresses", "pcat_textiles"],
   collectionIds: ["pcol_nile"],
+  groupsDeleted: false,
   used: 3,
   status: "active",
 };
@@ -81,6 +82,14 @@ describe("a row's words", () => {
     expect(conditionsText(none, NAMES)).toBe("Any order");
     // A name the page has not got shows its id.
     expect(conditionsText({ ...none, categoryIds: ["pcat_gone"] }, NAMES)).toBe("Only pcat_gone");
+  });
+
+  // Review of PR #34, finding 9: not "Any order" once all its categories and collections are gone.
+  it("an offer whose categories and collections were all deleted fits no order", () => {
+    const gone = { ...OFFER, categoryIds: [], collectionIds: [], groupsDeleted: true };
+    expect(conditionsText(gone, NAMES)).toBe(
+      "From EGP 20,000 · Its categories and collections were deleted: it fits no order · Alexandria",
+    );
   });
 
   it("an offer's dates", () => {
@@ -143,6 +152,18 @@ describe("the forms", () => {
       governorates: [],
       startsOn: null,
       endsOn: null,
+    });
+  });
+
+  it("an offer whose groups were deleted keeps them unless new ones are ticked", () => {
+    const gone = { ...OFFER, categoryIds: [], collectionIds: [], groupsDeleted: true };
+    const body = offerBody({ ...offerDraftOf(gone), name: "Beds" });
+    expect(body).not.toHaveProperty("categoryIds");
+    expect(body).not.toHaveProperty("collectionIds");
+    expect(body).toMatchObject({ name: "Beds", governorates: ["eg-alx"] });
+    expect(offerBody({ ...offerDraftOf(gone), categoryIds: ["pcat_textiles"] })).toMatchObject({
+      categoryIds: ["pcat_textiles"],
+      collectionIds: [],
     });
   });
 
