@@ -191,6 +191,9 @@ importers:
       '@casamia/tsconfig':
         specifier: workspace:0.0.0
         version: link:packages/tsconfig
+      '@types/istanbul-lib-coverage':
+        specifier: 2.0.6
+        version: 2.0.6
       '@types/node':
         specifier: 24.19.4
         version: 24.19.4
@@ -200,6 +203,9 @@ importers:
       eslint:
         specifier: 10.16.0
         version: 10.16.0(jiti@2.7.0)(supports-color@8.1.1)
+      istanbul-lib-coverage:
+        specifier: 3.2.2
+        version: 3.2.2
       prettier:
         specifier: 3.10.3
         version: 3.10.3

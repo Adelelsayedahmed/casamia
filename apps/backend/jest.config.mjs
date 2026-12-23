@@ -1,7 +1,9 @@
 // Jest for every backend test, because Medusa's test runners support only Jest (research R5).
-// One run, one coverage report, 99% thresholds; only test files and `*.d.ts` are left out
-// (constitution V). Integration tests need Postgres (docker-compose.dev.yml) and DB_* settings.
+// Coverage: 99% overall and money code at 100% (coverage-thresholds.mjs); only test files and
+// `*.d.ts` are left out (constitution V). CI runs the tests in parts and joins their coverage.
+// Integration tests need Postgres (docker-compose.dev.yml) and DB_* settings.
 import { loadEnv } from "@medusajs/framework/utils";
+import { coverageThreshold } from "./coverage-thresholds.mjs";
 
 loadEnv("test", process.cwd());
 
@@ -37,33 +39,5 @@ export default {
   collectCoverageFrom: ["src/**/*.{ts,tsx,js}", "!src/**/__tests__/**", "!src/**/*.d.ts"],
   coverageProvider: "v8",
   coverageReporters: ["text", "json-summary", "html"],
-  // Money code is held to 100% (constitution V). A file listed here leaves the global group and is
-  // checked on its own.
-  coverageThreshold: {
-    global: { lines: 99, branches: 99, functions: 99, statements: 99 },
-    "./src/lib/money.ts": { lines: 100, branches: 100, functions: 100, statements: 100 },
-    "./src/lib/bag-money.ts": { lines: 100, branches: 100, functions: 100, statements: 100 },
-    // What is left to pay on the order's page (toPay) and to collect on the panel (toCollect).
-    "./src/lib/order-view.ts": { lines: 100, branches: 100, functions: 100, statements: 100 },
-    "./src/lib/casamia-panel.ts": { lines: 100, branches: 100, functions: 100, statements: 100 },
-    "./src/modules/custom-size/pricing.ts": {
-      lines: 100,
-      branches: 100,
-      functions: 100,
-      statements: 100,
-    },
-    "./src/modules/custom-size/standard-sizes.ts": {
-      lines: 100,
-      branches: 100,
-      functions: 100,
-      statements: 100,
-    },
-    "./src/workflows/custom-size-price/": {
-      lines: 100,
-      branches: 100,
-      functions: 100,
-      statements: 100,
-    },
-    "./src/workflows/percent-off/": { lines: 100, branches: 100, functions: 100, statements: 100 },
-  },
+  coverageThreshold,
 };
