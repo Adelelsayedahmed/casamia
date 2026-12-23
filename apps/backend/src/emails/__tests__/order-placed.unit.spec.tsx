@@ -60,6 +60,20 @@ describe("Order placed, in English", () => {
     expect(text).toContain("Delivery to Giza Free");
   });
 
+  it("shows a coupon code's discount, and the fee an offer waived crossed out, then Free", async () => {
+    const order = {
+      coupon: { code: "SHOWROOM10", discount: 6_800 },
+      deliveryWaived: true,
+      total: 61_200,
+      vat: 7_516,
+    };
+    const text = await textOf(props({}, order));
+    expect(text).toContain("Pieces (1) EGP 68,000 Code SHOWROOM10 − EGP 6,800");
+    expect(text).toContain("Delivery to Alexandria EGP 1,500 Free");
+    expect(text).toContain("Total EGP 61,200");
+    expect(await html(props({}, order))).toContain("<s>EGP 1,500</s>");
+  });
+
   it("shows a custom size's measurements, a mattress's without a height, and a line without a photo", async () => {
     const lines: OrderViewLine[] = [
       {
@@ -166,6 +180,13 @@ describe("Order placed, in Arabic", () => {
       "تُصنع كنبة النيل حسب الطلب في ورشتنا، وتكون جاهزة خلال 6 أسابيع تقريبًا.",
     );
     expect(text).not.toMatch(/[٠-٩]/);
+  });
+
+  it("writes the code and a waived fee in Arabic", async () => {
+    const order = { ...arabic().order, coupon: { code: "SHOWROOM10", discount: 6_800 } };
+    const text = await textOf({ ...arabic(), order: { ...order, deliveryWaived: true } });
+    expect(text).toContain("كود SHOWROOM10 − 6,800 ج.م");
+    expect(text).toContain("التوصيل إلى الإسكندرية 1,500 ج.م مجانًا");
   });
 
   it("writes Free in Arabic for a fee of 0", async () => {

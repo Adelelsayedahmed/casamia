@@ -4,8 +4,10 @@
 import { allowFields, defineMiddlewares, validateAndTransformBody } from "@medusajs/framework/http";
 import { SetCasamiaSettings } from "./admin/casamia-settings/validators";
 import { SetCategoryImage } from "./admin/category-images/validators";
+import { ChangeCouponCode, NewCouponCode } from "./admin/coupon-codes/validators";
 import { SetCustomSizeRule } from "./admin/custom-size-rules/validators";
 import { SetDeliveryFees } from "./admin/delivery-fees/validators";
+import { ChangeDeliveryOffer, NewDeliveryOffer } from "./admin/delivery-offers/validators";
 import { SetLook, SetLookOrder } from "./admin/looks/validators";
 import { SetPercentOff } from "./admin/price-lists/[id]/percent-off/validators";
 import { PickCustomSizeRule } from "./admin/products/[id]/custom-size-rule/validators";
@@ -13,10 +15,11 @@ import { SetProductDetail } from "./admin/products/[id]/detail/validators";
 import { SetImageTexts } from "./admin/products/[id]/image-texts/validators";
 import { ChangeReview } from "./admin/reviews/validators";
 import { SetShopOrder } from "./admin/shop-order/validators";
+import { bagFields } from "./checks/bag-fields";
 import { closed } from "./checks/closed";
 import { lineQuantity } from "./checks/line-quantity";
 import { publishExisting, publishNew } from "./checks/publish";
-import { wholePounds } from "./checks/whole-pounds";
+import { wholePoundFields, wholePounds } from "./checks/whole-pounds";
 import { AskCustomSizePrice } from "./store/custom-size-prices/validators";
 
 export default defineMiddlewares({
@@ -27,6 +30,9 @@ export default defineMiddlewares({
     { matcher: "/store/carts/:id/promotions", middlewares: [closed("POST", "DELETE")] },
     { matcher: "/store/carts/:id/complete", middlewares: [closed("POST")] },
     { matcher: "/store/orders/:id", middlewares: [closed("GET")] },
+    // A bag's codes and metadata are the shop's to set (data-model.md D27).
+    { matcher: "/store/carts", middlewares: [bagFields] },
+    { matcher: "/store/carts/:id", middlewares: [bagFields] },
     // A line's quantity: whole numbers 0–99 (feature 003, data-model.md `LineItem.quantity`).
     { matcher: "/store/carts/:id/line-items/:line_id", middlewares: [lineQuantity] },
     {
@@ -135,6 +141,27 @@ export default defineMiddlewares({
       matcher: "/admin/delivery-fees",
       methods: ["POST"],
       middlewares: [validateAndTransformBody(SetDeliveryFees)],
+    },
+    {
+      // Coupon codes and free-delivery offers (feature 003 D19, D26): amounts in whole pounds.
+      matcher: "/admin/coupon-codes",
+      methods: ["POST"],
+      middlewares: [wholePoundFields, validateAndTransformBody(NewCouponCode)],
+    },
+    {
+      matcher: "/admin/coupon-codes/:id",
+      methods: ["POST"],
+      middlewares: [wholePoundFields, validateAndTransformBody(ChangeCouponCode)],
+    },
+    {
+      matcher: "/admin/delivery-offers",
+      methods: ["POST"],
+      middlewares: [wholePoundFields, validateAndTransformBody(NewDeliveryOffer)],
+    },
+    {
+      matcher: "/admin/delivery-offers/:id",
+      methods: ["POST"],
+      middlewares: [wholePoundFields, validateAndTransformBody(ChangeDeliveryOffer)],
     },
     {
       matcher: "/admin/price-lists/:id/percent-off",

@@ -125,6 +125,8 @@ export async function planBagLine(
       ...(custom === null ? {} : { unit_price: unitPrice }),
       metadata: {
         price_when_added: unitPrice,
+        // When it went into the bag, for the order's list (data-model.md D28).
+        added_at: new Date().toISOString(),
         ...(custom === null ? {} : { custom_size: custom }),
       },
     },

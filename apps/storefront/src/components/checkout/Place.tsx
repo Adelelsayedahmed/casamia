@@ -3,13 +3,16 @@
 // "Checkout and the order page", option A). The button waits while the shop answers, and a second
 // press meanwhile sends nothing (one order, SC-004). What went wrong is said above it.
 import { useTranslations } from "next-intl";
-import { useRef, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { OrderSummary, type SummaryLine } from "./OrderSummary";
 
 interface Props {
   lines: SummaryLine[];
   pieces: number;
+  coupon: { code: string; discount: number } | null;
   deliveryFee: number | null;
+  deliveryWaived: boolean;
+  codeField: ReactNode;
   total: number;
   vat: number;
   /** What went wrong, in words, or null. */

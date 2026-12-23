@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { testBag } from "@/test/bag";
-import { addLine, changeQuantity, problemOf, readBag } from "./client";
+import { addLine, applyCode, changeQuantity, problemOf, readBag, removeCode } from "./client";
 
 // T016, contracts/routes.md: the page's calls to the bag's routes. Only the choice, a custom size's
 // measurements and a quantity are sent, never a price (SC-003); each answer is the whole bag.
@@ -104,6 +104,40 @@ describe("readBag", () => {
       { url: "/api/bag?locale=ar", method: "GET", type: undefined, body: undefined },
     ]);
     expect(changed).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("applyCode", () => {
+  it("sends the code as typed, and tells Bag (n)", async () => {
+    answers(200, testBag({ code: "SHOWROOM10" }));
+    expect(await applyCode("en", "showroom10")).toEqual({ bag: testBag({ code: "SHOWROOM10" }) });
+    expect(sent()).toEqual([
+      {
+        url: "/api/bag/coupon?locale=en",
+        method: "POST",
+        type: "application/json",
+        body: { code: "showroom10" },
+      },
+    ]);
+    expect(changed).toHaveBeenCalledOnce();
+  });
+
+  it("answers why it was refused, with the minimum when that is why", async () => {
+    answers(400, { error: "below_minimum", minOrder: 50_000 });
+    expect(await applyCode("en", "MIN50K")).toEqual({ error: "below_minimum", minOrder: 50_000 });
+    answers(400, { error: "ended" });
+    expect(await applyCode("en", "OLD")).toStrictEqual({ error: "ended" });
+    expect(changed).not.toHaveBeenCalled();
+  });
+});
+
+describe("removeCode", () => {
+  it("takes the code off", async () => {
+    answers(200, testBag());
+    expect(await removeCode("ar")).toEqual({ bag: testBag() });
+    expect(sent()).toEqual([
+      { url: "/api/bag/coupon?locale=ar", method: "DELETE", type: undefined, body: undefined },
+    ]);
   });
 });
 

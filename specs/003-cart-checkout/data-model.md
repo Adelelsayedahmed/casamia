@@ -110,9 +110,11 @@ One proposal; tell me if anything is missing.
 |---|---|---|
 | Bag line and order line | `metadata.custom_size` | `{ length_cm, width_cm, height_cm, rule_id }` (numbers in cm as chosen; `height_cm` empty for a mattress). Only on custom size lines |
 | Bag line | `metadata.price_when_added` | The unit price when the piece was added, in pounds (for "the price has changed", FR-007) |
+| Bag line and order line | `metadata.added_at` | When the piece went into the bag (ISO time), so the order lists its pieces in that order (D28) |
 | Order | `metadata.locale` | `en` \| `ar`: the language of the checkout, for its emails (FR-027) |
 | Promotion | `metadata.min_order` | The minimum order in whole pounds (D19) |
 | Promotion (offer) | `metadata.offer` | The free-delivery offer's name and conditions (D26, D26a) |
+| Bag | `metadata.code` | The shopper's one code (D27) |
 | Provider identity `email-link` | `provider_metadata` | `{ key_hash, expires_at }` of the last sign-in link; cleared when used (research R10) |
 
 ### D26. Free-delivery offers (approved by Adel, 20 Dec 2026: A)
@@ -131,6 +133,28 @@ Medusa's promotion has no name field; its campaign has one
 |---|---|---|---|
 | **A (recommended)** | `Promotion.metadata.offer.name`, beside the offer's conditions (text, 1–60 characters) | One place for everything about the offer; an offer without dates needs no campaign | Medusa's own Promotions screens don't show the name (our page does) |
 | B | The name of a Medusa campaign made for every offer, with or without dates | The name also shows in Medusa's Campaigns screen | A campaign for every offer, even one with no dates |
+
+### D27. The shopper's code on the bag (approved by Adel, 23 Dec 2026: A)
+
+Found while building PR 4: Medusa keeps a code on a bag only while it takes money off, and drops it
+silently whenever it recomputes the bag (a quantity, the address)
+(https://claude.ai/artifact/MRTTGSKe57CsjwuV4aQ4Ct).
+
+| Option | How | Good | Less good |
+|---|---|---|---|
+| **A (recommended)** | `Cart.metadata.code`: the one code the shopper applied, a coupon's or an offer's, upper case; null once removed or taken off. The bag check reads it, keeps an offer's code until its conditions hold, and says why a code was taken off. Removing the code, or applying another, changes it. The order doesn't keep it: Medusa copies the bag's metadata onto the order, so placing takes `code` off again while it sets the order's own (D21, D25); the order keeps the code's discount, or the offer and the fee it waived | An offer's code works as the contract says; every code taken off says why | One more field on Medusa's bag |
+| B | Nothing new kept: an offer's code is refused until its conditions hold | No new field | The shopper applies the offer's code again at checkout; a code Medusa drops goes with no message |
+
+### D28. The order of an order's pieces (approved by Adel, 23 Dec 2026: A)
+
+Found by the code review of PR 4: Medusa makes all of an order's lines at the same moment and reads
+them in no set order, so the order page, the emails and the back office could list the pieces in
+any order (https://claude.ai/artifact/LtR6tecN18x8QXAzQBKjED).
+
+| Option | How | Good | Less good |
+|---|---|---|---|
+| **A (recommended)** | `LineItem.metadata.added_at`: when the piece went into the bag (ISO time), set when the line is added and kept when it is raised; Medusa copies it onto the order's line. The order lists its lines by it; a line from before goes by its own moment, then its id | The order reads as the bag did | One more field on Medusa's bag line |
+| B | By the piece's name, A to Z | No new field | Not the order the shopper chose the pieces in |
 
 ## Validation rules (from the spec)
 

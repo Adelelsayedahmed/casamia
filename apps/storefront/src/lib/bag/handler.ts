@@ -5,6 +5,10 @@ import type { Locale } from "@/i18n/locales";
 import { type BagResult, createCart, TRY_AGAIN } from "./backend";
 import { bagIdOf, keepBag } from "./cookies";
 
+/** The shopper's address as the proxy in front of the storefront saw it: the first one listed. */
+export const clientOf = (request: NextRequest): string | null =>
+  request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || null;
+
 /** The page's language, sent as `?locale=`; English otherwise. */
 export const localeOf = (request: NextRequest): Locale =>
   request.nextUrl.searchParams.get("locale") === "ar" ? "ar" : "en";
@@ -26,11 +30,17 @@ export async function withBag(
   return id === null ? TRY_AGAIN : work(id);
 }
 
-/** The bag with both cookies renewed, or `{ error }` with the cookies left alone. Never cached. */
+/**
+ * The bag with both cookies renewed, or `{ error }` (with a code's minimum when that is why) with
+ * the cookies left alone. Never cached.
+ */
 export function answer(result: BagResult): NextResponse {
   const headers = { "cache-control": "no-store" };
   if ("refused" in result) {
-    return NextResponse.json({ error: result.refused }, { status: result.status, headers });
+    return NextResponse.json(
+      { error: result.refused, minOrder: result.minOrder },
+      { status: result.status, headers },
+    );
   }
   return keepBag(NextResponse.json(result.bag, { headers }), result.bag);
 }

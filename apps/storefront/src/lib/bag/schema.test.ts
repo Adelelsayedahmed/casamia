@@ -30,6 +30,19 @@ describe("parseBag", () => {
     expect(String(log.mock.calls[0]?.[0])).toContain("bag");
   });
 
+  it("takes the shopper's code, a coupon's discount, and a code taken off with its reason", () => {
+    const withCode = testBag({
+      code: "SHOWROOM10",
+      coupon: { code: "SHOWROOM10", discount: 6_800 },
+      codeRemoved: { code: "MIN50K", reason: "below_minimum", minOrder: 50_000 },
+    });
+    expect(parseBag(withCode)).toEqual(withCode);
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    expect(
+      parseBag({ ...withCode, codeRemoved: { code: "X", reason: "gone", minOrder: null } }),
+    ).toBeNull();
+  });
+
   it("takes the address checkout saved, its optional parts empty or not", () => {
     const address = {
       governorate: "eg-alx",

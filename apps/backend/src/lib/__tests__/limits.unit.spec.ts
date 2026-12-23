@@ -1,5 +1,12 @@
 import { describe, expect, it } from "@jest/globals";
-import { allows, type LimitCache, PLACE_ORDER, record } from "../limits";
+import {
+  allows,
+  CODE_TRIES_ADDRESS,
+  CODE_TRIES_BAG,
+  type LimitCache,
+  PLACE_ORDER,
+  record,
+} from "../limits";
 
 // T039, research R7, R18: limits against misuse, counted per key and hour in the cache module.
 // The cache here is a plain map with Medusa's cache interface (get, set with a time to live).
@@ -53,5 +60,31 @@ describe("the limit of 10 orders an address an hour", () => {
     await record(cache, PLACE_ORDER, "203.0.113.7");
     expect(await allows(cache, PLACE_ORDER, "203.0.113.7")).toBe(true);
     expect(cache.ttls.size).toBe(1);
+  });
+});
+
+// Review of PR #34, finding 5: codes tried, per bag and per address, in 10 minutes.
+describe("the limits on codes tried", () => {
+  it("are 10 a bag and 50 an address in 10 minutes", () => {
+    expect(CODE_TRIES_BAG).toEqual({ name: "code-tries-bag", most: 10, seconds: 600 });
+    expect(CODE_TRIES_ADDRESS).toEqual({ name: "code-tries-address", most: 50, seconds: 600 });
+  });
+
+  it("say no to the 11th try on a bag, and start again after 10 minutes", async () => {
+    const cache = memoryCache();
+    for (let n = 0; n < 10; n++) {
+      expect(await allows(cache, CODE_TRIES_BAG, "cart_01", NOON + n)).toBe(true);
+      await record(cache, CODE_TRIES_BAG, "cart_01", NOON + n);
+    }
+    expect(await allows(cache, CODE_TRIES_BAG, "cart_01", NOON + 600_000 - 1)).toBe(false);
+    expect(await allows(cache, CODE_TRIES_BAG, "cart_02", NOON)).toBe(true);
+    expect(await allows(cache, CODE_TRIES_BAG, "cart_01", NOON + 600_000)).toBe(true);
+    expect([...cache.ttls.values()]).toEqual([600]);
+  });
+
+  it("are counted apart from the orders placed", async () => {
+    const cache = memoryCache();
+    for (let n = 0; n < 10; n++) await record(cache, CODE_TRIES_ADDRESS, "203.0.113.7", NOON);
+    expect(await allows(cache, PLACE_ORDER, "203.0.113.7", NOON)).toBe(true);
   });
 });

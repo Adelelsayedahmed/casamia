@@ -1,7 +1,8 @@
 // "Your order" (feature 003, docs/homepage-design.md "Checkout and the order page", option A): each
 // piece with its photo, its choice or custom size, when it will be ready and its amount, then the
-// pieces, the delivery fee, the total and the VAT it includes, all the backend's
-// (contracts/pricing.md). Checkout puts "Place order" under it; the order page shows it beside the
+// pieces, a coupon's discount, the delivery fee (crossed out, then Free, once an offer waives it),
+// the total and the VAT it includes, all the backend's (contracts/pricing.md). At checkout the code
+// field opens it (US5, Adel's picks B and A, 23 Dec 2026). Checkout puts "Place order" under it; the order page shows it beside the
 // order's details. Small text is ink: grey on paper2 is below 4.5:1 (Tokens).
 import { useLocale, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
@@ -22,8 +23,13 @@ export interface SummaryLine extends Pick<
 interface Props {
   lines: SummaryLine[];
   pieces: number;
+  coupon: { code: string; discount: number } | null;
   /** The fee once a governorate with one is picked; null shows a dash. */
   deliveryFee: number | null;
+  /** A free-delivery offer waives the fee. */
+  deliveryWaived: boolean;
+  /** Checkout's code field, at the top. */
+  codeField?: ReactNode;
   total: number;
   vat: number;
   children?: ReactNode;
@@ -48,7 +54,17 @@ function Row({
   );
 }
 
-export function OrderSummary({ lines, pieces, deliveryFee, total, vat, children }: Props) {
+export function OrderSummary({
+  lines,
+  pieces,
+  coupon,
+  deliveryFee,
+  deliveryWaived,
+  total,
+  vat,
+  codeField,
+  children,
+}: Props) {
   const t = useTranslations("checkout");
   const bag = useTranslations("bag");
   const locale = useLocale();
@@ -56,6 +72,7 @@ export function OrderSummary({ lines, pieces, deliveryFee, total, vat, children 
   return (
     <div className="bg-paper2 px-5 py-[26px] desktop:px-[34px] desktop:pt-[34px] desktop:pb-[30px]">
       <h2 className="mb-[18px] font-serif text-[27px] leading-[1.15] font-normal">{t("order")}</h2>
+      {codeField}
       <ul>
         {lines.map((line) => {
           const choice = choiceText(line, (size) =>
@@ -93,12 +110,23 @@ export function OrderSummary({ lines, pieces, deliveryFee, total, vat, children 
       </ul>
       <dl>
         <Row label={bag("subtotal", { count })}>{formatPrice(pieces, locale)}</Row>
+        {coupon !== null && (
+          <Row label={bag("discount", { code: coupon.code })}>
+            <bdi>− {formatPrice(coupon.discount, locale)}</bdi>
+          </Row>
+        )}
         <Row label={bag("delivery")}>
-          {deliveryFee === null
-            ? "—"
-            : deliveryFee === 0
-              ? t("free")
-              : formatPrice(deliveryFee, locale)}
+          {deliveryFee === null ? (
+            "—"
+          ) : deliveryWaived ? (
+            <>
+              <del>{formatPrice(deliveryFee, locale)}</del> {t("free")}
+            </>
+          ) : deliveryFee === 0 ? (
+            t("free")
+          ) : (
+            formatPrice(deliveryFee, locale)
+          )}
         </Row>
         <Row label={bag("total")} total>
           {formatPrice(total, locale)}

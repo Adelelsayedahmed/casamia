@@ -1,8 +1,9 @@
 // "Order placed", to the customer in the checkout's language (contracts/emails.md, FR-027, Adel's
-// pick A): the thanks, the link to the order's page, the lines with their photos, the fee, the
-// total and its VAT, the address, cash on delivery and its note, and what happens next. Every word
+// pick A): the thanks, the link to the order's page, the lines with their photos, a coupon code's
+// discount, the fee (crossed out once an offer waives it), the total and its VAT, the address, cash on delivery and its note, and what happens next. Every word
 // is in messages/en.json and ar.json.
 import { formatMobile } from "@casamia/phone";
+import type { ReactNode } from "react";
 import type { OrderView } from "../lib/order-view";
 import { sizeText } from "../lib/size-text";
 import { customerText, listOf, type Locale, money } from "./format";
@@ -33,7 +34,7 @@ export function madeText({ locale, order }: Pick<OrderPlacedProps, "locale" | "o
 export const orderPlacedSubject = ({ locale, order }: Pick<OrderPlacedProps, "locale" | "order">) =>
   customerText(locale)("orderPlaced.subject", { number: order.number });
 
-const row = (label: string, value: string, strong = false) => (
+const row = (label: string, value: ReactNode, strong = false) => (
   <tr>
     <td style={{ padding: strong ? "10px 0 3px" : "3px 0", fontWeight: strong ? 600 : 400 }}>
       {label}
@@ -128,9 +129,22 @@ export function OrderPlacedEmail({ locale, order, governorate, link }: OrderPlac
       >
         <tbody>
           {row(t("orderPlaced.pieces", { count }), m(order.pieces))}
+          {order.coupon !== null &&
+            row(
+              t("orderPlaced.code", { code: order.coupon.code }),
+              `− ${m(order.coupon.discount)}`,
+            )}
           {row(
             t("orderPlaced.delivery", { governorate }),
-            order.deliveryFee === 0 ? t("orderPlaced.free") : m(order.deliveryFee),
+            order.deliveryWaived ? (
+              <>
+                <s>{m(order.deliveryFee)}</s> {t("orderPlaced.free")}
+              </>
+            ) : order.deliveryFee === 0 ? (
+              t("orderPlaced.free")
+            ) : (
+              m(order.deliveryFee)
+            ),
           )}
           {row(t("orderPlaced.total"), m(order.total), true)}
         </tbody>

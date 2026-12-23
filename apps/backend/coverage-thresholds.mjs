@@ -13,6 +13,22 @@ export const coverageThreshold = {
   // What is left to pay on the order's page (toPay) and to collect on the panel (toCollect).
   "./src/lib/order-view.ts": { lines: 100, branches: 100, functions: 100, statements: 100 },
   "./src/lib/casamia-panel.ts": { lines: 100, branches: 100, functions: 100, statements: 100 },
+  // Codes and free-delivery offers: when a code is refused, when delivery is free, and the days
+  // their dates start and end.
+  "./src/lib/bag-codes.ts": { lines: 100, branches: 100, functions: 100, statements: 100 },
+  "./src/lib/coupons.ts": { lines: 100, branches: 100, functions: 100, statements: 100 },
+  "./src/lib/delivery-offers.ts": { lines: 100, branches: 100, functions: 100, statements: 100 },
+  "./src/lib/egypt-days.ts": { lines: 100, branches: 100, functions: 100, statements: 100 },
+  // Which codes and offers a bag holds, with their uses, and the bag's amounts as the shopper sees
+  // them (review of PR #34, finding 12).
+  "./src/lib/codes-and-offers.ts": {
+    lines: 100,
+    branches: 100,
+    functions: 100,
+    statements: 100,
+  },
+  "./src/lib/bag-view.ts": { lines: 100, branches: 100, functions: 100, statements: 100 },
+  "./src/workflows/bag-check/": { lines: 100, branches: 100, functions: 100, statements: 100 },
   "./src/modules/custom-size/pricing.ts": {
     lines: 100,
     branches: 100,
@@ -32,4 +48,11 @@ export const coverageThreshold = {
     statements: 100,
   },
   "./src/workflows/percent-off/": { lines: 100, branches: 100, functions: 100, statements: 100 },
+  // The coupon's discount, rounded to the pound on each line (research R12).
+  "./src/workflows/hooks/round-coupon.ts": {
+    lines: 100,
+    branches: 100,
+    functions: 100,
+    statements: 100,
+  },
 };

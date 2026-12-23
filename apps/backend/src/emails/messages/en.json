@@ -11,6 +11,7 @@
     "quantity": "Quantity {count}",
     "customSize": "Custom size {size} cm",
     "pieces": "Pieces ({count})",
+    "code": "Code {code}",
     "delivery": "Delivery to {governorate}",
     "free": "Free",
     "total": "Total",

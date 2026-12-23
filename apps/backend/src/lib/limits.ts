@@ -1,6 +1,6 @@
-// Limits against misuse (research R7, R18): how many times one address may do something in an hour,
-// counted in Medusa's cache module (Redis in production, memory in development). Each hour starts a
-// new count.
+// Limits against misuse (research R7, R18): how many times one address or bag may do something in
+// a window of time, an hour unless the limit says otherwise, counted in Medusa's cache module (Redis
+// in production, memory in development). Each window starts a new count.
 
 /** What a limit needs of Medusa's cache module. */
 export interface LimitCache {
@@ -8,22 +8,31 @@ export interface LimitCache {
   set(key: string, value: unknown, ttl?: number): Promise<void>;
 }
 
-/** A limit: its name and the most allowed in an hour. */
+/** A limit: its name, the most allowed in its window, and the window in seconds (an hour). */
 export interface Limit {
   name: string;
   most: number;
+  seconds?: number;
 }
 
 /** Placing an order: 10 an hour from one address (research R7). */
 export const PLACE_ORDER: Limit = { name: "place-order", most: 10 };
 
-const HOUR_MS = 3_600_000;
+/** Trying codes: 10 a bag in 10 minutes, against guessing codes (review of PR #34). */
+export const CODE_TRIES_BAG: Limit = { name: "code-tries-bag", most: 10, seconds: 600 };
+
+/**
+ * Trying codes: 50 an address in 10 minutes, whatever the bag. Higher than a bag's: many phones on
+ * one mobile network can share an address.
+ */
+export const CODE_TRIES_ADDRESS: Limit = { name: "code-tries-address", most: 50, seconds: 600 };
+
 const HOUR_S = 3_600;
 
 const keyOf = (limit: Limit, who: string, now: number) =>
-  `casamia:limit:${limit.name}:${who}:${String(Math.floor(now / HOUR_MS))}`;
+  `casamia:limit:${limit.name}:${who}:${String(Math.floor(now / ((limit.seconds ?? HOUR_S) * 1_000)))}`;
 
-/** Whether `who` may do it once more this hour. */
+/** Whether `who` may do it once more in this window. */
 export async function allows(
   cache: LimitCache,
   limit: Limit,
@@ -33,7 +42,7 @@ export async function allows(
   return ((await cache.get<number>(keyOf(limit, who, now))) ?? 0) < limit.most;
 }
 
-/** Counts one more for `who` this hour. */
+/** Counts one more for `who` in this window. */
 export async function record(
   cache: LimitCache,
   limit: Limit,
@@ -41,5 +50,5 @@ export async function record(
   now = Date.now(),
 ): Promise<void> {
   const key = keyOf(limit, who, now);
-  await cache.set(key, ((await cache.get<number>(key)) ?? 0) + 1, HOUR_S);
+  await cache.set(key, ((await cache.get<number>(key)) ?? 0) + 1, limit.seconds ?? HOUR_S);
 }

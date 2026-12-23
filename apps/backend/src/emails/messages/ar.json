@@ -11,6 +11,7 @@
     "quantity": "الكمية {count}",
     "customSize": "مقاس خاص {size} سم",
     "pieces": "القطع ({count})",
+    "code": "كود {code}",
     "delivery": "التوصيل إلى {governorate}",
     "free": "مجانًا",
     "total": "الإجمالي",

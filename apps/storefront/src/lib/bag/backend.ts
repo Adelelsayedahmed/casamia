@@ -10,7 +10,14 @@ import { readEnv } from "@/lib/env";
 import { type BagView, parseBag } from "./schema";
 
 /** The bag, or why not: the backend's code, or "try_again" when it could not answer. */
-export type BagResult = { bag: BagView } | { refused: string; status: number };
+export type BagResult =
+  | { bag: BagView }
+  | {
+      refused: string;
+      status: number;
+      /** A code's minimum, when that is why it was refused. */
+      minOrder?: number;
+    };
 
 /** What `bag-lines` takes (contracts/store-api.md). */
 export interface NewLine {
@@ -27,6 +34,7 @@ export interface Reply {
 export const TRY_AGAIN = { refused: "try_again", status: 503 } as const;
 
 const refusalSchema = z.object({ code: z.string() });
+const minimumSchema = z.object({ min_order: z.number().int() });
 const cartSchema = z.object({ cart: z.object({ id: z.string() }) });
 
 /**
@@ -75,7 +83,14 @@ export const cartPath = (id: string) => `/store/carts/${encodeURIComponent(id)}`
 
 export function bagOf(reply: Reply | null): BagResult {
   if (reply === null || reply.status >= 500) return TRY_AGAIN;
-  if (reply.status >= 400) return { refused: codeOf(reply), status: reply.status };
+  if (reply.status >= 400) {
+    const minOrder = minimumSchema.safeParse(reply.answer).data?.min_order;
+    return {
+      refused: codeOf(reply),
+      status: reply.status,
+      ...(minOrder === undefined ? {} : { minOrder }),
+    };
+  }
   const bag = parseBag(reply.answer);
   return bag === null ? TRY_AGAIN : { bag };
 }
@@ -116,4 +131,30 @@ export async function changeLine(
     return { refused: codeOf(reply), status: reply.status };
   }
   return checkBag(id, locale);
+}
+
+/**
+ * The shopper's one code, replacing theirs (contracts/store-api.md "coupon"); a refusal leaves the
+ * bag as it was. `client` is the shopper's address, for the limit of tries per address.
+ */
+export async function applyCode(
+  id: string,
+  code: string,
+  locale: Locale,
+  client: string | null = null,
+): Promise<BagResult> {
+  return bagOf(
+    await send(
+      `${cartPath(id)}/coupon`,
+      "POST",
+      locale,
+      { code },
+      client === null ? {} : { "x-forwarded-for": client },
+    ),
+  );
+}
+
+/** Takes the shopper's code off; a free-delivery offer that fits stays. */
+export async function removeCode(id: string, locale: Locale): Promise<BagResult> {
+  return bagOf(await send(`${cartPath(id)}/coupon`, "DELETE", locale));
 }

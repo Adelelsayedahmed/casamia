@@ -116,7 +116,9 @@ export function OrderView({ order, placed, governorate, whatsApp, askPath }: Pro
             <OrderSummary
               lines={order.lines.map((line, index) => ({ ...line, key: String(index) }))}
               pieces={order.pieces}
+              coupon={order.coupon}
               deliveryFee={order.deliveryFee}
+              deliveryWaived={order.deliveryWaived}
               total={order.total}
               vat={order.vat}
             />

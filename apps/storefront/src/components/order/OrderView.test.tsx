@@ -81,6 +81,25 @@ describe("OrderView", () => {
     expect(screen.getByText("Includes EGP 8,535 VAT (14%)")).toBeTruthy();
   });
 
+  it.each([
+    ["en", ["Code SHOWROOM10", "− EGP 6,800"], ["Delivery", "EGP 1,500 Free"], "Alexandria"],
+    ["ar", ["كود SHOWROOM10", "− 6,800 ج.م"], ["التوصيل", "1,500 ج.م مجانًا"], "الإسكندرية"],
+  ] as const)(
+    "keeps the code and its amount, and the fee an offer waived (%s)",
+    (locale, code, delivery, governorate) => {
+      const order = testOrder({
+        coupon: { code: "SHOWROOM10", discount: 6_800 },
+        deliveryWaived: true,
+        total: 61_200,
+      });
+      draw(locale, order, false, governorate);
+      expect(rows()[1]).toEqual(code);
+      expect(rows()[2]).toEqual(delivery);
+      // Only checkout has the code field.
+      expect(screen.queryByRole("textbox")).toBeNull();
+    },
+  );
+
   it("leaves out the address's empty parts, and names every piece made to order", () => {
     const order = testOrder({
       address: { ...testOrder().address, floor: null, apartment: null, landmark: null },

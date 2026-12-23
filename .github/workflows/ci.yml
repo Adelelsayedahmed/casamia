@@ -409,6 +409,13 @@ jobs:
         env:
           CI: "true"
 
+      # Feature 003 (T094): a coupon code refused or applied in the bag, kept at checkout and on
+      # the order, and a free-delivery offer for textiles, in both languages, with axe.
+      - name: Run the coupon and offer tests against the backend
+        run: pnpm --filter @casamia/storefront test:e2e --project=coupons --no-deps
+        env:
+          CI: "true"
+
       # T144: a room added through the Admin API reaches the site; with the backend stopped the
       # site shows its saved copy, or leaves the category cards and links out. Runs last.
       - name: Run the catalogue tests against the backend

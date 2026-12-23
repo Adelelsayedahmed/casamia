@@ -81,7 +81,7 @@ async function fill(user: ReturnType<typeof userEvent.setup>, bag: BagView = ale
   await user.type(screen.getByLabelText(m.building), "12");
   await user.selectOptions(screen.getByLabelText(m.governorate), "eg-alx");
   await waitFor(() => {
-    expect(rows()[2]).toEqual(["Total", `EGP ${bag.total.toLocaleString("en")}`]);
+    expect(rows().at(-1)).toEqual(["Total", `EGP ${bag.total.toLocaleString("en")}`]);
   });
 }
 
@@ -241,6 +241,55 @@ describe("the checkout page", () => {
     expect(rows()[1]).toEqual(["Delivery", "Free"]);
   });
 
+  it("applies a code after the details saved before it, with the fee an offer waived (US5)", async () => {
+    const { user } = await open();
+    let slow: (answer: Answer) => void = () => undefined;
+    routes.set("/api/checkout/details", () => new Promise<Answer>((resolve) => (slow = resolve)));
+    await user.selectOptions(screen.getByLabelText("Governorate"), "eg-alx");
+    const both = testBag({
+      code: "SHOWROOM10",
+      coupon: { code: "SHOWROOM10", discount: 6_800 },
+      delivery: { governorate: "eg-alx", fee: 1_500, waivedBy: "OFFER-1" },
+      total: 61_200,
+      vat: 7_516,
+    });
+    routes.set("/api/bag/coupon", { status: 200, body: both });
+    await user.type(screen.getByRole("textbox", { name: "Code" }), "SHOWROOM10");
+    await user.click(screen.getByRole("button", { name: "Apply" }));
+    // The code waits for the governorate's answer.
+    expect(sentTo("/api/bag/coupon")).toEqual([]);
+    await act(async () => {
+      slow({ status: 200, body: alexandria });
+      await Promise.resolve();
+    });
+    await waitFor(() => {
+      expect(rows()).toEqual([
+        ["Pieces (1)", "EGP 68,000"],
+        ["Code SHOWROOM10", "− EGP 6,800"],
+        ["Delivery", "EGP 1,500 Free"],
+        ["Total", "EGP 61,200"],
+      ]);
+    });
+    expect(sentTo("/api/bag/coupon")).toEqual([{ code: "SHOWROOM10" }]);
+    expect(screen.getByText("SHOWROOM10", { selector: "bdi" })).toBeTruthy();
+    // Taken off: the bag the shop answers.
+    routes.set("/api/bag/coupon", { status: 200, body: alexandria });
+    await user.click(screen.getByRole("button", { name: "Remove the code SHOWROOM10" }));
+    await waitFor(() => {
+      expect(rows()[1]).toEqual(["Delivery", "EGP 1,500"]);
+    });
+    // A refusal leaves the bag as it was.
+    routes.set("/api/bag/coupon", { status: 400, body: { error: "unknown" } });
+    await user.type(screen.getByRole("textbox", { name: "Code" }), "NOPE");
+    await user.click(screen.getByRole("button", { name: "Apply" }));
+    await waitFor(() => {
+      expect(screen.getByRole("status").textContent).toBe(
+        "This code isn't valid. Please check it and try again.",
+      );
+    });
+    expect(rows()[2]).toEqual(["Total", "EGP 69,500"]);
+  });
+
   it("holds Place order for a governorate without a fee", async () => {
     const { user } = await open();
     routes.set("/api/checkout/details", { status: 200, body: testBag() });
@@ -267,6 +316,37 @@ describe("the checkout page", () => {
     ).toBeTruthy();
     expect(screen.getByText("The price has changed. It was EGP 68,000.")).toBeTruthy();
     expect(rows()[2]).toEqual(["Total", "EGP 70,500"]);
+  });
+
+  // Review of PR #34, finding 6: the check that saved the details took the code off and said why;
+  // placing then finds the total changed, and both are said.
+  it("keeps saying why a code was taken off when placing finds the total changed", async () => {
+    const withCode = testBag({
+      code: "ONCE",
+      coupon: { code: "ONCE", discount: 500 },
+      delivery: alexandria.delivery,
+      total: 69_000,
+      vat: 8_474,
+    });
+    routes.set("/store/carts/cart_01/check", { status: 200, body: withCode });
+    const { user } = await open();
+    await fill(user, withCode);
+    const lost = testBag({ delivery: alexandria.delivery, total: 69_500, vat: 8_535 });
+    routes.set("/api/checkout/details", {
+      status: 200,
+      body: { ...lost, codeRemoved: { code: "ONCE", reason: "used_up", minOrder: null } },
+    });
+    routes.set("/api/checkout/place", { status: 409, body: { error: "changed", bag: lost } });
+    await press(user);
+    expect(
+      await screen.findByText(
+        "The total has changed since you opened checkout. Please check the order and place it again.",
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.getByText("Code ONCE was removed: it has reached its limit of uses."),
+    ).toBeTruthy();
+    expect(rows().at(-1)).toEqual(["Total", "EGP 69,500"]);
   });
 
   it("says the total changed without naming a piece when none or several changed", async () => {

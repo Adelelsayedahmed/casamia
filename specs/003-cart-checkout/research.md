@@ -420,7 +420,11 @@ Any of them changes with one setting, if Adel wants another value.
     collections).
   - **Codes**: an offer with the owner's code is applied through the `coupon` route like any code,
     and counts as the one code (FR-048). An offer without one gets an internal code that no
-    shopper types.
+    shopper types. The bag keeps the shopper's one code itself (D27 `Cart.metadata.code`, Adel's
+    pick A, 23 Dec 2026): Medusa keeps a promotion on a bag only while it takes money off, and
+    drops codes silently when it refreshes the bag. So an offer's code stays applied until its
+    conditions hold, and the check can say why a code was taken off even when Medusa dropped it
+    first.
   - **Applying**: the bag check (R4) applies an offer when every condition holds and removes it
     when one stops (FR-047). That check runs after every bag change, when checkout opens and
     before placing:

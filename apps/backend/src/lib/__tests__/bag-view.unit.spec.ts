@@ -28,6 +28,8 @@ const cart = (items: ItemRecord[]): CartRecord => ({
   items,
   shipping_address: null,
   shipping_methods: [],
+  promotions: [],
+  metadata: null,
 });
 const open = { unavailable: null, leadTimeWeeks: null };
 

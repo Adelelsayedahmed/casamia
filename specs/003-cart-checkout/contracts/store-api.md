@@ -21,6 +21,8 @@ mistake, never the shopper's), and a bag that does not exist or was ordered answ
 - `POST /store/carts`: a new bag, in the Egypt region.
 - `GET /store/carts/:id`: not used for showing the bag. `check` answers instead.
 - `POST /store/carts/:id`: `email`, `shipping_address` (D17), `locale`.
+- On both, a body with `promo_codes` or `metadata` is refused (400 `invalid`): codes go only through
+  `coupon`, and the bag's metadata keeps the shopper's code (D27).
 - `POST /store/carts/:id/line-items/:line_id`: a new quantity. A middleware allows only whole
   numbers 1–99, and 0 removes the line.
 - `DELETE /store/carts/:id/line-items/:line_id`.
@@ -71,7 +73,15 @@ type BagView = {
   }[]
   count: number                                          // sum of quantities: "Bag (n)"
   pieces: number                                         // the lines that can be ordered (FR-008)
+  code: string | null                                    // the shopper's one code the bag keeps
+                                                         // (D27): a coupon's, or a free-delivery
+                                                         // offer's, applied or waiting for its
+                                                         // conditions (not waiving the fee yet)
   coupon: { code: string; discount: number } | null
+  codeRemoved: { code: string; reason: "unknown" | "ended" | "used_up" | "below_minimum";
+                 minOrder: number | null } | null
+                                                         // the shopper's code just taken off, and
+                                                         // why (spec edge cases); said once
   delivery: { governorate: string; fee: number; waivedBy: string | null } | null
                                                          // null until one is chosen; waivedBy:
                                                          // the free-delivery offer (fee shown crossed out)
@@ -89,13 +99,19 @@ code is applied the same way and counts as the one code (FR-048). Answer: `BagVi
 
 Errors (FR-031):
 - `unknown`
-- `ended`
+- `ended` (also a code turned off in Medusa's own Promotions page)
 - `used_up`
 - `below_minimum` (with `min_order`)
-- `conditions` (a free-delivery offer's code whose other conditions the bag does not meet yet: it
-  stays applied and waives the fee once they hold)
+- `too_many_tries` (429): a bag gets 10 tries in 10 minutes and an address 50 (the first address
+  in `X-Forwarded-For`), whatever the code, against guessing codes
 
 The bag does not change when a code is refused.
+
+A free-delivery offer's code whose other conditions the bag does not meet yet (no governorate
+chosen, another governorate, a piece outside its groups, below its minimum) is not refused: the bag
+keeps it (`code`, D27) and waives the fee once they hold (`delivery.waivedBy`), and stops waiving it
+while they don't, keeping the code. Only an offer that ended, was used up or was deleted takes its
+code off, with the reason.
 
 ## Checkout
 
@@ -121,6 +137,10 @@ Errors:
 - `details`: a missing or wrong field, with `fields: string[]`;
 - `no_delivery`: no fee for that governorate;
 - `too_many`: the limit per address was reached.
+
+Before placing, Medusa's own total for the bag must be the bag's: otherwise nothing is placed and
+the difference is logged (500). A code whose last use another order took while this one was being
+placed answers `changed`, the bag checked again without it (`codeRemoved` `used_up`).
 
 Sent again for a placed cart, it answers the same order (FR-015).
 

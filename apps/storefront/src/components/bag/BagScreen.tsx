@@ -3,11 +3,18 @@
 // and the count, the pieces and, on computers, the summary beside them that stays in view; on phones
 // it follows the pieces. A change of quantity or a removal answers the whole bag as the backend now
 // has it; what could not be done is said under the title, and the bag is read again so each number
-// is the shop's (it may have changed in another tab). The bag is read again too each time its tab
+// is the shop's (it may have changed in another tab). A code goes to the shop in the same line. The bag is read again too each time its tab
 // is shown. The last piece removed leaves the empty bag.
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import { type BagAnswer, changeQuantity, problemOf, readBag } from "@/lib/bag/client";
+import {
+  applyCode,
+  type BagAnswer,
+  changeQuantity,
+  problemOf,
+  readBag,
+  removeCode,
+} from "@/lib/bag/client";
 import type { BagView } from "@/lib/bag/schema";
 import { BagLines } from "./BagLines";
 import { BagTotals } from "./BagTotals";
@@ -61,6 +68,13 @@ export function BagScreen({ bag: first, whatsApp }: Props) {
     return queue.current;
   };
 
+  /** A code applied or taken off, after the changes made before; the field says what went wrong. */
+  const code = (work: () => Promise<BagAnswer>): Promise<BagAnswer> => {
+    const answer = queue.current.then(work);
+    queue.current = answer.then(show);
+    return answer;
+  };
+
   if (bag.lines.length === 0) return <EmptyBag />;
   return (
     <div className="mx-auto max-w-content px-gutter-mobile pt-10 pb-20 desktop:px-gutter desktop:pt-[72px] desktop:pb-[140px]">
@@ -79,7 +93,11 @@ export function BagScreen({ bag: first, whatsApp }: Props) {
           onProblem={setProblem}
         />
         <aside className="desktop:sticky desktop:top-[150px]">
-          <BagTotals bag={bag} />
+          <BagTotals
+            bag={bag}
+            onApplyCode={(typed) => code(() => applyCode(locale, typed))}
+            onRemoveCode={() => code(() => removeCode(locale))}
+          />
         </aside>
       </div>
     </div>
