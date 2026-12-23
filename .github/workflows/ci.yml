@@ -1,7 +1,7 @@
 # Every pull request and every push to main must pass these gates before it can merge (US1).
-# `pnpm test` includes the backend's unit and integration tests (Jest, against Postgres and Redis).
-# A lint error, type error, failing or skipped test, coverage below 99% or a broken build fails
-# the `ci` check.
+# A lint error, type error, failing or skipped test, coverage below its limit or a broken build
+# fails the `ci` check. The backend's tests (Jest, against Postgres, Redis and Mailpit) run in four
+# parts side by side; `ci` waits for every part and checks their coverage joined, as one run would.
 name: ci
 
 on:
@@ -17,42 +17,12 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  ci:
-    name: ci
+  # Everything but the backend's tests: workflow files, lint, types, the other tests with their
+  # coverage (the root scripts, the packages, the storefront), and the build.
+  checks:
+    name: checks
     runs-on: ubuntu-24.04
-    # The tests took 22 to 28 minutes after feature 003's phase 2, depending on the machine.
-    timeout-minutes: 45
-    # The backend's integration tests need Postgres, Redis and Mailpit (same versions and logins as
-    # docker-compose.dev.yml; apps/backend/.env.test points the tests at them).
-    services:
-      postgres:
-        image: postgres:16.16-alpine
-        env:
-          POSTGRES_USER: casamia
-          POSTGRES_PASSWORD: casamia
-          POSTGRES_DB: casamia
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U casamia -d casamia"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
-      redis:
-        image: redis:7.4.12-alpine
-        ports:
-          - 6379:6379
-        options: >-
-          --health-cmd "redis-cli ping"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
-      # The emails the tests send (feature 003, research R17): SMTP on :1025, API on :8025.
-      mailpit:
-        image: axllent/mailpit:v1.35.1@sha256:1f1a10999bb1ff72519f4d2693b1e08d878dd90f3beeb6abb5ecf1889f960721
-        ports:
-          - 1025:1025
-          - 8025:8025
+    timeout-minutes: 20
     steps:
       - name: Check out
         uses: actions/checkout@v7
@@ -90,8 +60,12 @@ jobs:
       - name: Type check
         run: pnpm typecheck
 
-      - name: Test with coverage
-        run: pnpm test
+      # `pnpm test` without the backend, whose tests run in the `backend` job.
+      - name: Test with coverage (all but the backend)
+        run: |
+          pnpm --filter @casamia/phone build
+          pnpm exec vitest run --coverage
+          pnpm -r --filter '!@casamia/backend' run test
 
       - name: Build
         run: pnpm build
@@ -118,10 +92,155 @@ jobs:
           name: coverage
           path: |
             coverage/
-            apps/*/coverage/
+            apps/storefront/coverage/
             packages/*/coverage/
           if-no-files-found: ignore
           retention-days: 14
+
+  # The backend's tests in four parts, side by side: Jest divides the test files between them
+  # (--shard). A part checks no coverage limit, since it runs only some of the tests; it keeps its
+  # coverage for the `ci` job, which joins the four. Before the split, one run took 42 minutes
+  # (after feature 003's phase 3); a part takes about a quarter of that.
+  backend:
+    name: backend (${{ matrix.part }}/4)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
+    # The integration tests need Postgres, Redis and Mailpit (same versions and logins as
+    # docker-compose.dev.yml; apps/backend/.env.test points the tests at them).
+    services:
+      postgres:
+        image: postgres:16.16-alpine
+        env:
+          POSTGRES_USER: casamia
+          POSTGRES_PASSWORD: casamia
+          POSTGRES_DB: casamia
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U casamia -d casamia"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      redis:
+        image: redis:7.4.12-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      # The emails the tests send (feature 003, research R17): SMTP on :1025, API on :8025.
+      mailpit:
+        image: axllent/mailpit:v1.35.1@sha256:1f1a10999bb1ff72519f4d2693b1e08d878dd90f3beeb6abb5ecf1889f960721
+        ports:
+          - 1025:1025
+          - 8025:8025
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: Set up Node from .node-version
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+
+      - name: Enable Corepack (pnpm version from package.json)
+        run: corepack enable
+
+      - name: Locate the pnpm store
+        id: pnpm-store
+        run: echo "path=$(pnpm store path)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache the pnpm store
+        uses: actions/cache@v6
+        with:
+          path: ${{ steps.pnpm-store.outputs.path }}
+          key: pnpm-store-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: pnpm-store-${{ runner.os }}-
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      # As the root `pnpm test` does first: the backend loads the shared phone checks' build.
+      - name: Build the phone package
+        run: pnpm --filter @casamia/phone build
+
+      - name: Test part ${{ matrix.part }} of 4 with coverage
+        working-directory: apps/backend
+        env:
+          NODE_OPTIONS: --experimental-vm-modules
+        run: >-
+          pnpm exec jest --coverage --runInBand --forceExit
+          --shard=${{ matrix.part }}/4
+          --coverageThreshold='{}'
+          --coverageReporters=json --coverageReporters=text-summary
+
+      - name: Keep this part's coverage
+        uses: actions/upload-artifact@v7
+        with:
+          name: backend-coverage-${{ matrix.part }}
+          path: apps/backend/coverage/coverage-final.json
+          if-no-files-found: error
+          retention-days: 14
+
+  # The check that must pass to merge: every part above passed, and the backend's coverage, its
+  # four parts joined, meets apps/backend/coverage-thresholds.mjs (scripts/backend-coverage.mjs).
+  # It runs even when a part failed, so that a failure fails it rather than skipping it.
+  ci:
+    name: ci
+    needs: [checks, backend]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Every part passed
+        env:
+          CHECKS: ${{ needs.checks.result }}
+          BACKEND: ${{ needs.backend.result }}
+        run: |
+          echo "checks: $CHECKS; backend tests: $BACKEND"
+          test "$CHECKS" = success && test "$BACKEND" = success
+
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: Set up Node from .node-version
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+
+      - name: Enable Corepack (pnpm version from package.json)
+        run: corepack enable
+
+      - name: Locate the pnpm store
+        id: pnpm-store
+        run: echo "path=$(pnpm store path)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache the pnpm store
+        uses: actions/cache@v6
+        with:
+          path: ${{ steps.pnpm-store.outputs.path }}
+          key: pnpm-store-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: pnpm-store-${{ runner.os }}-
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Fetch the backend parts' coverage
+        uses: actions/download-artifact@v8
+        with:
+          pattern: backend-coverage-*
+          path: backend-coverage
+
+      - name: Check the backend's coverage, its parts joined
+        env:
+          BACKEND_COVERAGE_PARTS: backend-coverage
+        run: node scripts/backend-coverage.mjs
 
   # The storefront in a real browser (T066 to T068): built, then served with `next start`, in
   # English and Arabic at 375, 768, 1440 and 2560 px, with axe accessibility checks. Since phase 5
