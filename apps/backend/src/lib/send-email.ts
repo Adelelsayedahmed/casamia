@@ -23,6 +23,7 @@ import { OrderCancelledEmail, orderCancelledSubject } from "../emails/order-canc
 import { OrderDeliveredEmail, orderDeliveredSubject } from "../emails/order-delivered";
 import { OrderPlacedEmail, orderPlacedSubject } from "../emails/order-placed";
 import { GOVERNORATES, type Governorate, provinceCode } from "../scripts/seed-data/governorates";
+import { orderCodes } from "./casamia-panel";
 import { pageKeyFor } from "./order-key";
 import { ordersEmailOf, readStore } from "./orders-email";
 import {
@@ -91,6 +92,7 @@ export async function orderEmail(
           mobile: formatMobile(order.shipping_address.phone as string),
           governorate: governorate.name,
           total: orderTotals(order).total,
+          ...(await orderCodes(container, order)),
           locale,
           link: adminLink,
         };

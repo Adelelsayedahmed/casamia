@@ -125,13 +125,17 @@ const stockRecordsStep = createStep(
   },
 );
 
-/** The order keeps the checkout's language and its page key's hash (D21, D25). */
+/**
+ * The order keeps the checkout's language and its page key's hash (D21, D25). Medusa copies the
+ * bag's metadata onto the order and merges what is set here into it: the bag's own code (D27)
+ * stays with the bag, as an empty value takes a key away. The order keeps the code's discount.
+ */
 const markOrderStep = createStep(
   "mark-placed-order",
   async (input: { order_id: string; locale: string }, { container }) => {
     const placed = await placedOrder(container, input.order_id);
     await container.resolve(Modules.ORDER).updateOrders(input.order_id, {
-      metadata: { locale: input.locale, page_key_hash: keyHash(placed.pageKey) },
+      metadata: { locale: input.locale, page_key_hash: keyHash(placed.pageKey), code: "" },
     });
     return new StepResponse(placed);
   },

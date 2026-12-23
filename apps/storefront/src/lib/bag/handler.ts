@@ -26,11 +26,17 @@ export async function withBag(
   return id === null ? TRY_AGAIN : work(id);
 }
 
-/** The bag with both cookies renewed, or `{ error }` with the cookies left alone. Never cached. */
+/**
+ * The bag with both cookies renewed, or `{ error }` (with a code's minimum when that is why) with
+ * the cookies left alone. Never cached.
+ */
 export function answer(result: BagResult): NextResponse {
   const headers = { "cache-control": "no-store" };
   if ("refused" in result) {
-    return NextResponse.json({ error: result.refused }, { status: result.status, headers });
+    return NextResponse.json(
+      { error: result.refused, minOrder: result.minOrder },
+      { status: result.status, headers },
+    );
   }
   return keepBag(NextResponse.json(result.bag, { headers }), result.bag);
 }

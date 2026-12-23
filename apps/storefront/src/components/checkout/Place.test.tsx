@@ -23,7 +23,10 @@ function draw(
     <Place
       lines={[sofa]}
       pieces={68_000}
+      coupon={null}
       deliveryFee={1_500}
+      deliveryWaived={false}
+      codeField={null}
       total={69_500}
       vat={8_535}
       problem={null}
@@ -77,6 +80,30 @@ describe("Place", () => {
     draw("en", { deliveryFee: 0 });
     expect(rows()[1]).toEqual(["Delivery", "Free"]);
   });
+
+  it.each([
+    ["en", ["Code SHOWROOM10", "− EGP 6,800"], ["Delivery", "EGP 1,500 Free"], "EGP 1,500"],
+    ["ar", ["كود SHOWROOM10", "− 6,800 ج.م"], ["التوصيل", "1,500 ج.م مجانًا"], "1,500 ج.م"],
+  ] as const)(
+    "shows a code's discount, and the fee an offer waived crossed out, then Free (%s)",
+    (locale, code, delivery, crossed) => {
+      draw(locale, {
+        coupon: { code: "SHOWROOM10", discount: 6_800 },
+        deliveryWaived: true,
+        total: 61_200,
+        codeField: <p>the code field</p>,
+      });
+      expect(rows()[1]).toEqual(code);
+      expect(rows()[2]).toEqual(delivery);
+      expect(document.querySelector("del")?.textContent).toBe(crossed);
+      // The code field opens the summary, before the pieces.
+      const field = screen.getByText("the code field");
+      expect(
+        field.compareDocumentPosition(screen.getByRole("heading", { name: "Nile sofa" })) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    },
+  );
 
   it("shows each line's choice, custom size, quantity and readiness", () => {
     draw("en", {

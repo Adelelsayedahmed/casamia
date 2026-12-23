@@ -1,9 +1,12 @@
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils";
 import {
+  addCode,
   addLine,
+  addOffer,
   addSized,
   addStocked,
+  applyCode,
   checkBag,
   fillDetails,
   type HttpClient,
@@ -84,6 +87,48 @@ medusaIntegrationTestRunner({
         total: 68_000 + 83_658 + 1_500,
         toCollect: 68_000 + 83_658 + 1_500,
         cancelRequest: null,
+        coupon: null,
+        waivedFee: null,
+      });
+    });
+
+    it("shows the coupon code and the offer that waived the fee, even once both are deleted", async () => {
+      const codeId = await addCode(api, shop, "SHOWROOM10");
+      const offerId = await addOffer(api, shop, {
+        name: "Alexandria delivers free",
+        governorates: ["eg-alx"],
+      });
+      const plain = await addStocked(api, shop, "Aswan armchair", { stock: 3, backorder: false });
+      const cartId = await openBag(api, shop);
+      await addLine(api, shop, cartId, plain.variantId);
+      await fillDetails(api, shop, cartId);
+      const { total } = (await applyCode(api, shop, cartId, "SHOWROOM10")).data;
+      expect(total).toBe(68_000 - 6_800);
+      const other = (await placeBag(api, shop, cartId, total)).data.orderId;
+      await api.delete(`/admin/coupon-codes/${codeId}`, shop.admin);
+      await api.delete(`/admin/delivery-offers/${offerId}`, shop.admin);
+      const { data } = await api.get(`/admin/orders/${other}/casamia`, shop.admin);
+      expect(data).toMatchObject({
+        coupon: { code: "SHOWROOM10", kind: "percent", value: 10, discount: 6_800 },
+        waivedFee: { fee: 1_500, offer: "Alexandria delivers free" },
+        total: 61_200,
+        toCollect: 61_200,
+      });
+    });
+
+    it("an amount off is told in pounds, and the fee is paid without an offer", async () => {
+      await addCode(api, shop, "SAVE500", { kind: "amount", value: 500 });
+      const plain = await addStocked(api, shop, "Aswan armchair", { stock: 3, backorder: false });
+      const cartId = await openBag(api, shop);
+      await addLine(api, shop, cartId, plain.variantId);
+      await fillDetails(api, shop, cartId);
+      const { total } = (await applyCode(api, shop, cartId, "SAVE500")).data;
+      const other = (await placeBag(api, shop, cartId, total)).data.orderId;
+      const { data } = await api.get(`/admin/orders/${other}/casamia`, shop.admin);
+      expect(data).toMatchObject({
+        coupon: { code: "SAVE500", kind: "amount", value: 500, discount: 500 },
+        waivedFee: null,
+        total: 68_000 - 500 + 1_500,
       });
     });
 

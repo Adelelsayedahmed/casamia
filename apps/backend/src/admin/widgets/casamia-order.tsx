@@ -3,7 +3,8 @@
 // address, the mobile, the checkout's language, each custom size with the rule that priced it,
 // the payment and the delivery. "Mark delivered" sits at its top, and a request to cancel that
 // waits shows as a strip above the rows with Decline and "Accept and cancel" (T063, T071, option
-// A "all in the one panel"). Each button asks to confirm first, in Medusa's own window.
+// A "all in the one panel"). Each button asks to confirm first, in Medusa's own window. A coupon
+// code and a waived delivery fee show as their own rows (feature 003 PR 4, Adel, 23 Dec 2026).
 import { defineWidgetConfig } from "@medusajs/admin-sdk";
 import type { DetailWidgetProps, HttpTypes } from "@medusajs/framework/types";
 import { Badge, Button, Container, Heading, Text, toast, usePrompt } from "@medusajs/ui";
@@ -41,6 +42,10 @@ export interface CasamiaOrder {
   toCollect: number;
   /** The request to cancel that waits for the team's answer. */
   cancelRequest: { id: string; reason: string | null; at: string } | null;
+  /** The coupon code, what it takes off, and its discount on this order. */
+  coupon: { code: string; kind: "percent" | "amount"; value: number; discount: number } | null;
+  /** The delivery fee an offer waived, and the offer's name. */
+  waivedFee: { fee: number; offer: string } | null;
 }
 
 const LANGUAGES = { en: "English", ar: "Arabic" } as const;
@@ -256,6 +261,17 @@ const CasamiaOrderWidget = ({ data }: DetailWidgetProps<HttpTypes.AdminOrder>) =
               </div>
             ))}
       </Row>
+      {order.coupon !== null && (
+        <Row label="Coupon code">
+          <span className="font-mono">{order.coupon.code}</span>
+          {`, ${order.coupon.kind === "percent" ? `${String(order.coupon.value)}%` : egp(order.coupon.value)} off: − ${egp(order.coupon.discount)}`}
+        </Row>
+      )}
+      {order.waivedFee !== null && (
+        <Row label="Delivery fee">
+          {`${egp(order.waivedFee.fee)}, waived by the offer “${order.waivedFee.offer}”`}
+        </Row>
+      )}
       <Row label="Payment">{payment(order)}</Row>
       <Row label="Delivery">{delivery(order)}</Row>
     </Container>

@@ -565,6 +565,25 @@ B, B, A, A, A, A.
   reason, total, language, "Nothing is cancelled until you accept it on the order." and "Open in
   the back office".
 
+## Codes and offers (Adel, 23 Dec 2026, from design samples)
+
+From the samples page https://claude.ai/artifact/BeY8JNRnc73W8rxL6HYN2V (feature 003, T084):
+B, A, A, A, A.
+
+- **The code field: always open (B)**: at the top of the bag's "Summary" and of checkout's "Your
+  order", a "Code" label over a field and a quiet "Apply" button beside it. Refused, one short
+  line under it with a red dot ("This code has ended.", "Add EGP 2,000 more to use this code."…),
+  and the amounts stay as they were. Applied, the field gives way to "SHOWROOM10 applied" and a
+  "Remove" link. A code the shop took off later says so once, with its reason.
+- **The discount and free delivery in the amounts: on their own lines (A)**: "Code SHOWROOM10" on
+  its own line with "− EGP 2,580", after "Pieces"; a fee an offer waives is crossed out, then
+  "Free". No "You save" line. The same lines show in the bag, at checkout, on the order page and
+  in "Order placed".
+- **The back office "Codes and offers" page: two lists on one page (A)**: see
+  `apps/backend/src/admin/README.md`, "Codes and offers".
+- **The messages, the order panel and the team email: as shown (A)**: the panel gets "Coupon code"
+  and "Delivery fee" rows; "New order" gets "Coupon code" and "Delivery" lines.
+
 ## Booking drawer
 
 Opens from the right on any "Book a free consultation" link. Title "Book a free consultation",

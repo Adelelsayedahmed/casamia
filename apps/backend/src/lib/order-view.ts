@@ -46,12 +46,21 @@ export interface OrderView {
   contact: { name: string; mobile: string; email: string };
   address: AddressView;
   pieces: number;
-  coupon: null;
+  coupon: { code: string; discount: number } | null;
   deliveryFee: number;
   deliveryWaived: boolean;
   total: number;
   vat: number;
   payment: { method: "cash_on_delivery"; paid: boolean; toPay: number };
+}
+
+/** A discount Medusa keeps on a line or on the delivery, with the code that gave it. */
+interface Adjustment {
+  code: string | null;
+  /** Medusa's big number, given as a number or its text. */
+  amount: number | string;
+  /** The code or offer it came from: Casamia makes adjustments only from those. */
+  promotion_id: string;
 }
 
 interface OrderItem extends KeptLine {
@@ -61,6 +70,7 @@ interface OrderItem extends KeptLine {
   quantity: number;
   unit_price: number;
   created_at: string;
+  adjustments: Adjustment[];
 }
 
 /** A request to cancel the order (data-model.md D20), as the order's records hold it. */
@@ -84,7 +94,7 @@ export interface OrderRecord {
   metadata: Record<string, unknown> | null;
   shipping_address: SavedAddress;
   items: OrderItem[];
-  shipping_methods: { amount: number }[];
+  shipping_methods: { amount: number; adjustments: Adjustment[] }[];
   fulfillments: { delivered_at: string | null; canceled_at: string | null }[];
   payment_collections: { payments: { captured_at: string | null }[] }[];
   cancel_requests: CancelRequestRecord[];
@@ -114,7 +124,13 @@ const ORDER_FIELDS = [
   "items.unit_price",
   "items.metadata",
   "items.created_at",
+  "items.adjustments.code",
+  "items.adjustments.amount",
+  "items.adjustments.promotion_id",
   "shipping_methods.amount",
+  "shipping_methods.adjustments.code",
+  "shipping_methods.adjustments.amount",
+  "shipping_methods.adjustments.promotion_id",
   "status",
   "canceled_at",
   "fulfillments.delivered_at",
@@ -211,11 +227,25 @@ export function latestRequest(order: OrderRecord): CancelRequestRecord | null {
 export const waitingRequest = (order: OrderRecord): CancelRequestRecord | null =>
   order.cancel_requests.find((r) => r.status === "waiting") ?? null;
 
-/** The order's pieces, fee and total, from its frozen prices. */
+/**
+ * The order's pieces, code, fee and total, from its frozen prices and the discounts Medusa kept: the
+ * coupon's on its lines (whole pounds, research R12) and a free-delivery offer's on its delivery.
+ */
 export function orderTotals(order: OrderRecord) {
   const subtotal = pieces(order.items.map((item) => lineTotal(item.unit_price, item.quantity)));
-  const deliveryFee = order.shipping_methods[0]?.amount ?? 0;
-  return { subtotal, deliveryFee, total: bagTotal({ pieces: subtotal, deliveryFee }) };
+  const adjustments = order.items.flatMap((item) => item.adjustments);
+  const discount = pieces(adjustments.map((adjustment) => Number(adjustment.amount)));
+  const code = adjustments[0]?.code ?? null;
+  const [method] = order.shipping_methods;
+  const deliveryFee = method?.amount ?? 0;
+  const deliveryWaived = (method?.adjustments ?? []).length > 0;
+  return {
+    subtotal,
+    coupon: code === null ? null : { code, discount },
+    deliveryFee,
+    deliveryWaived,
+    total: bagTotal({ pieces: subtotal, discount, deliveryFee: deliveryWaived ? 0 : deliveryFee }),
+  };
 }
 
 /** The order's page, its pieces in the asked language. */
@@ -246,7 +276,7 @@ export async function orderView(
       leadTimeWeeks: weeks.get(item.id) as number | null,
       review: null,
     }));
-  const { subtotal, deliveryFee, total } = orderTotals(order);
+  const { subtotal, coupon, deliveryFee, deliveryWaived, total } = orderTotals(order);
   const address = order.shipping_address;
   const { status, at } = orderStatus(order);
   const paid = isPaid(order);
@@ -272,10 +302,9 @@ export async function orderView(
     },
     address: addressView(address) as AddressView,
     pieces: subtotal,
-    // Codes and offers come with US5.
-    coupon: null,
+    coupon,
     deliveryFee,
-    deliveryWaived: false,
+    deliveryWaived,
     total,
     vat: vatShown(total),
     payment: {

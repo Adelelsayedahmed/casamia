@@ -113,6 +113,7 @@ One proposal; tell me if anything is missing.
 | Order | `metadata.locale` | `en` \| `ar`: the language of the checkout, for its emails (FR-027) |
 | Promotion | `metadata.min_order` | The minimum order in whole pounds (D19) |
 | Promotion (offer) | `metadata.offer` | The free-delivery offer's name and conditions (D26, D26a) |
+| Bag | `metadata.code` | The shopper's one code (D27) |
 | Provider identity `email-link` | `provider_metadata` | `{ key_hash, expires_at }` of the last sign-in link; cleared when used (research R10) |
 
 ### D26. Free-delivery offers (approved by Adel, 20 Dec 2026: A)
@@ -131,6 +132,17 @@ Medusa's promotion has no name field; its campaign has one
 |---|---|---|---|
 | **A (recommended)** | `Promotion.metadata.offer.name`, beside the offer's conditions (text, 1–60 characters) | One place for everything about the offer; an offer without dates needs no campaign | Medusa's own Promotions screens don't show the name (our page does) |
 | B | The name of a Medusa campaign made for every offer, with or without dates | The name also shows in Medusa's Campaigns screen | A campaign for every offer, even one with no dates |
+
+### D27. The shopper's code on the bag (approved by Adel, 23 Dec 2026: A)
+
+Found while building PR 4: Medusa keeps a code on a bag only while it takes money off, and drops it
+silently whenever it recomputes the bag (a quantity, the address)
+(https://claude.ai/artifact/MRTTGSKe57CsjwuV4aQ4Ct).
+
+| Option | How | Good | Less good |
+|---|---|---|---|
+| **A (recommended)** | `Cart.metadata.code`: the one code the shopper applied, a coupon's or an offer's, upper case; null once removed or taken off. The bag check reads it, keeps an offer's code until its conditions hold, and says why a code was taken off. Removing the code, or applying another, changes it. The order doesn't keep it: Medusa copies the bag's metadata onto the order, so placing takes `code` off again while it sets the order's own (D21, D25); the order keeps the code's discount, or the offer and the fee it waived | An offer's code works as the contract says; every code taken off says why | One more field on Medusa's bag |
+| B | Nothing new kept: an offer's code is refused until its conditions hold | No new field | The shopper applies the offer's code again at checkout; a code Medusa drops goes with no message |
 
 ## Validation rules (from the spec)
 

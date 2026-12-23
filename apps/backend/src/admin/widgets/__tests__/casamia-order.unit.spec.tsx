@@ -39,6 +39,8 @@ const mona: CasamiaOrder = {
   total: 153_158,
   toCollect: 153_158,
   cancelRequest: null,
+  coupon: null,
+  waivedFee: null,
 };
 // 2 February 2027, 00:30 in Egypt.
 const DELIVERED = "2027-02-01T22:30:00.000Z";
@@ -107,6 +109,32 @@ describe("the Casamia order panel", () => {
     expect(text()).not.toContain("floor");
     expect(text()).not.toContain("Landmark");
     expect(screen.getByText("None")).toBeTruthy();
+  });
+
+  it("has no code or fee rows when the order has neither", async () => {
+    open(mona);
+    await screen.findByText("Language: Arabic");
+    expect(screen.queryByText("Coupon code")).toBeNull();
+    expect(screen.queryByText("Delivery fee")).toBeNull();
+  });
+
+  it("shows the coupon code with what it takes off, and the fee an offer waived", async () => {
+    open({
+      ...mona,
+      coupon: { code: "SHOWROOM10", kind: "percent", value: 10, discount: 2_580 },
+      waivedFee: { fee: 1_500, offer: "Mattresses and Textiles from 20,000" },
+    });
+    await screen.findByText("Coupon code");
+    expect(text()).toContain("Coupon codeSHOWROOM10, 10% off: − EGP 2,580");
+    expect(text()).toContain(
+      "Delivery feeEGP 1,500, waived by the offer “Mattresses and Textiles from 20,000”",
+    );
+  });
+
+  it("an amount off shows in pounds", async () => {
+    open({ ...mona, coupon: { code: "SAVE500", kind: "amount", value: 500, discount: 500 } });
+    await screen.findByText("Coupon code");
+    expect(text()).toContain("SAVE500, EGP 500 off: − EGP 500");
   });
 
   it("says when the details could not be loaded", async () => {

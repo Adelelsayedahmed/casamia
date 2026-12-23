@@ -40,7 +40,17 @@ export const bagViewSchema = z.object({
   lines: z.array(lineSchema),
   count: z.number().int(),
   pieces: pounds,
+  /** The shopper's one code the bag carries: a coupon's, or a free-delivery offer's. */
+  code: z.string().nullable(),
   coupon: z.object({ code: z.string(), discount: pounds }).nullable(),
+  /** The shopper's code just taken off by a check, and why (said once). */
+  codeRemoved: z
+    .object({
+      code: z.string(),
+      reason: z.enum(["unknown", "ended", "used_up", "below_minimum"]),
+      minOrder: pounds.nullable(),
+    })
+    .nullable(),
   delivery: z
     .object({ governorate: z.string(), fee: pounds, waivedBy: z.string().nullable() })
     .nullable(),
@@ -54,6 +64,7 @@ export const bagViewSchema = z.object({
 export type BagView = z.infer<typeof bagViewSchema>;
 export type BagLine = BagView["lines"][number];
 export type Address = z.infer<typeof addressSchema>;
+export type CodeRemoved = NonNullable<BagView["codeRemoved"]>;
 
 /** The bag, or null when the backend's answer is not one (said in the server's log). */
 export function parseBag(answer: unknown): BagView | null {

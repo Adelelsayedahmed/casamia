@@ -15,6 +15,7 @@ import {
   type Stock,
 } from "../../lib/bag-check";
 import type { SavedAddress } from "../../lib/checkout-details";
+import type { OfferLine } from "../../lib/delivery-offers";
 import { PRODUCT_FIELDS, type ProductRecord, type VariantRecord } from "../../lib/sized-products";
 import { planCustomSizePrice } from "../custom-size-price/plan";
 
@@ -47,11 +48,17 @@ export interface CartRecord {
   shipping_address: SavedAddress | null;
   /** The delivery fee, once a governorate with one is chosen (research R5). */
   shipping_methods: { id: string; shipping_option_id: string | null; amount: number }[];
+  /** The codes applied: the shopper's one code and a free-delivery offer's (research R12, R19). */
+  promotions: { code: string }[];
+  /** `code`: the shopper's one code the bag keeps (data-model.md D27 `Cart.metadata.code`). */
+  metadata: Record<string, unknown> | null;
 }
 
 /** A piece's product with what the bag needs of it. */
 export interface PieceRecord extends ProductRecord {
   sales_channels: { id: string }[];
+  categories: { id: string }[];
+  collection_id: string | null;
   product_detail?: { lead_time_weeks: number | null } | null;
   variants: (VariantRecord & { manage_inventory: boolean; allow_backorder: boolean })[];
 }
@@ -85,11 +92,15 @@ const CART_FIELDS = [
   "shipping_methods.id",
   "shipping_methods.shipping_option_id",
   "shipping_methods.amount",
+  "promotions.code",
+  "metadata",
 ];
 
 const PIECE_FIELDS = [
   ...PRODUCT_FIELDS,
   "sales_channels.id",
+  "categories.id",
+  "collection_id",
   "product_detail.lead_time_weeks",
   "variants.manage_inventory",
   "variants.allow_backorder",
@@ -189,8 +200,13 @@ export function factsOf(
   variantId: string,
   size: CustomSize | null,
   available: number,
-): LineFacts & { leadTimeWeeks: number | null } {
+): LineFacts & { leadTimeWeeks: number | null; group: OfferLine } {
   const variant = piece?.variants.find((v) => v.id === variantId);
+  // What a free-delivery offer's categories and collections look at (research R19).
+  const group: OfferLine = {
+    categoryIds: (piece?.categories ?? []).map((category) => category.id),
+    collectionId: piece?.collection_id ?? null,
+  };
   const shown =
     piece?.status === "published" &&
     piece.sales_channels.some((channel) => channel.id === cart.sales_channel_id) &&
@@ -200,7 +216,7 @@ export function factsOf(
     backorder: variant?.allow_backorder === true,
     available,
   };
-  if (!shown) return { shown, stock, price: null, leadTimeWeeks: null };
+  if (!shown) return { shown, stock, price: null, leadTimeWeeks: null, group };
   return {
     shown,
     stock,
@@ -209,6 +225,7 @@ export function factsOf(
         ? (variant.calculated_price?.calculated_amount as number)
         : customPriceOf(piece, variantId, size),
     leadTimeWeeks: piece.product_detail?.lead_time_weeks ?? null,
+    group,
   };
 }
 

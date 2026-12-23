@@ -10,6 +10,8 @@ const example: NewOrderProps = {
   mobile: "+201012345678",
   governorate: "Alexandria",
   total: 69_500,
+  coupon: null,
+  waivedFee: null,
   locale: "ar",
   link: "http://localhost:9000/app/orders/order_1",
 };
@@ -35,6 +37,26 @@ describe("New order", () => {
     expect(text).toContain("Total EGP 69,500, cash on delivery");
     expect(text).toContain("Language Arabic");
     expect(await textOf({ ...example, locale: "en" })).toContain("Language English");
+  });
+
+  it("has no code or delivery lines when the order has neither", async () => {
+    const text = await textOf(example);
+    expect(text).not.toContain("Coupon code");
+    expect(text).not.toContain("waived");
+  });
+
+  it("adds the coupon code's discount, and the fee an offer waived", async () => {
+    const text = await textOf({
+      ...example,
+      total: 23_220,
+      coupon: { code: "SHOWROOM10", discount: 2_580 },
+      waivedFee: { fee: 1_500, offer: "Mattresses and Textiles from 20,000" },
+    });
+    expect(text).toContain("Coupon code SHOWROOM10: − EGP 2,580");
+    expect(text).toContain(
+      "Delivery Alexandria: Free (EGP 1,500 waived, “Mattresses and Textiles from 20,000”)",
+    );
+    expect(text).toContain("Total EGP 23,220, cash on delivery");
   });
 
   it("links to the order in the back office, in English left to right", async () => {

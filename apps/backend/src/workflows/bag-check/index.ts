@@ -9,7 +9,10 @@
 //
 // The check also keeps the bag's delivery fee (research R5, FR-011): the chosen governorate's
 // shipping option as the bag's one shipping method, at today's fee, or none when the governorate
-// has no fee.
+// has no fee. Last, it keeps the bag's codes (research R4 step 4, R12, R19): the shopper's one code
+// while it can be used, and the free-delivery offer whose conditions hold, each discount rounded to
+// the pound. The shopper's code is kept on the bag itself (data-model.md D27 `Cart.metadata.code`),
+// as Medusa drops a code that takes nothing off.
 import type { MedusaContainer } from "@medusajs/framework/types";
 import {
   createStep,
@@ -19,15 +22,23 @@ import {
   when,
   WorkflowResponse,
 } from "@medusajs/framework/workflows-sdk";
+import { ContainerRegistrationKeys, PromotionActions } from "@medusajs/framework/utils";
 import {
   addShippingMethodToCartWorkflow,
   refreshCartItemsWorkflow,
   refreshCartShippingMethodsWorkflow,
   removeShippingMethodFromCartStep,
+  updateCartPromotionsWorkflow,
+  updateCartsStep,
   updateLineItemsStep,
 } from "@medusajs/medusa/core-flows";
 import { madeToOrder, type Unavailable, unavailableOf } from "../../lib/bag-check";
+import { type CodesPlan, planCodes } from "../../lib/bag-codes";
+import { lineTotal, pieces } from "../../lib/bag-money";
+import { readCodesAndOffers } from "../../lib/codes-and-offers";
 import { readGovernorateFees } from "../../lib/delivery-fees";
+import type { OfferLine } from "../../lib/delivery-offers";
+import { roundCouponStep } from "../hooks/round-coupon";
 import { type CartRecord, readCart, readLineFacts, toBagLine } from "./facts";
 
 /** What the check found about a line, for the bag's answer. */
@@ -44,6 +55,15 @@ export interface BagCheck {
   /** The lines whose price is not today's. */
   updates: { selector: { id: string }; data: { unit_price: number } }[];
   delivery: DeliveryPlan;
+  codes: CodesPlan;
+  /** The bag's metadata with the shopper's new code (D27), or null when the code is the same. */
+  metadata: Record<string, unknown> | null;
+}
+
+/** The bag check's input: the bag, and a code the shopper asks for (null removes theirs). */
+export interface BagCheckInput {
+  cart_id: string;
+  coupon?: string | null;
 }
 
 /** How the bag's shipping method follows its governorate's fee. */
@@ -54,9 +74,18 @@ export interface DeliveryPlan {
   add: string | null;
   /** The method's fee is not today's. */
   refresh: boolean;
+  /** The bag's governorate while it has a fee: what a free-delivery offer can waive. */
+  governorate: string | null;
 }
 
-const NOTHING: DeliveryPlan = { remove: [], add: null, refresh: false };
+const NOTHING: DeliveryPlan = { remove: [], add: null, refresh: false, governorate: null };
+const NO_CODES: CodesPlan = {
+  code: null,
+  coupon: null,
+  waivedBy: null,
+  removed: null,
+  promoCodes: [],
+};
 
 /** The governorate's option and fee for a bag with pieces, then what to change. */
 async function planDelivery(container: MedusaContainer, cart: CartRecord): Promise<DeliveryPlan> {
@@ -75,20 +104,50 @@ async function planDelivery(container: MedusaContainer, cart: CartRecord): Promi
     remove: methods.filter((m) => m !== kept).map((m) => m.id),
     add: kept === undefined ? option.id : null,
     refresh: kept !== undefined && kept.amount !== option.amount,
+    // A fee of 0 is already free: an offer has nothing to waive.
+    governorate: option.amount > 0 ? province : null,
   };
 }
 
-/** Reads the bag and its pieces, and decides each line's marks and price. */
-export async function planBagCheck(container: MedusaContainer, cartId: string): Promise<BagCheck> {
+/** Each category's parent, for an offer's categories to cover their sub-categories. */
+async function readCategoryParents(container: MedusaContainer) {
+  const { data } = await container
+    .resolve(ContainerRegistrationKeys.QUERY)
+    .graph({ entity: "product_category", fields: ["id", "parent_category_id"] });
+  const records = data as { id: string; parent_category_id: string | null }[];
+  return new Map(records.map((category) => [category.id, category.parent_category_id]));
+}
+
+/**
+ * Reads the bag and its pieces, and decides each line's marks and price, its delivery and its
+ * codes. `asked` is a code the shopper asks for, null to remove theirs, undefined to keep it.
+ */
+export async function planBagCheck(
+  container: MedusaContainer,
+  cartId: string,
+  asked?: string | null,
+): Promise<BagCheck> {
   const cart = await readCart(container, cartId);
-  if (cart === null) return { found: false, lines: {}, updates: [], delivery: NOTHING };
+  if (cart === null) {
+    return {
+      found: false,
+      lines: {},
+      updates: [],
+      delivery: NOTHING,
+      codes: NO_CODES,
+      metadata: null,
+    };
+  }
   const facts = await readLineFacts(container, cart);
   const check: BagCheck = {
     found: true,
     lines: {},
     updates: [],
     delivery: await planDelivery(container, cart),
+    codes: NO_CODES,
+    metadata: null,
   };
+  const orderable: { total: number; group: OfferLine }[] = [];
   for (const item of cart.items) {
     const line = toBagLine(item);
     const fact = facts.get(item.id) as NonNullable<ReturnType<typeof facts.get>>;
@@ -101,18 +160,55 @@ export async function planBagCheck(container: MedusaContainer, cartId: string): 
     if (unavailable === null && fact.price !== item.unit_price) {
       check.updates.push({ selector: { id: item.id }, data: { unit_price: fact.price as number } });
     }
+    if (unavailable === null) {
+      orderable.push({ total: lineTotal(fact.price as number, item.quantity), group: fact.group });
+    }
+  }
+  const [{ coupons, offers }, parents] = await Promise.all([
+    readCodesAndOffers(container),
+    readCategoryParents(container),
+  ]);
+  const kept = cart.metadata?.code;
+  check.codes = planCodes({
+    current: cart.promotions.map((promotion) => promotion.code),
+    kept: typeof kept === "string" ? kept : null,
+    asked,
+    coupons,
+    offers,
+    pieces: pieces(orderable.map((line) => line.total)),
+    lines: orderable.map((line) => line.group),
+    governorate: check.delivery.governorate,
+    parents,
+    now: new Date(),
+  });
+  if (check.codes.code !== (kept ?? null)) {
+    check.metadata = { ...cart.metadata, code: check.codes.code };
   }
   return check;
 }
 
-export const planBagCheckStep = createStep(
-  "plan-bag-check",
-  async (input: { cart_id: string }, { container }) =>
-    new StepResponse(await planBagCheck(container, input.cart_id)),
+/** The bag's codes now, after its delivery was kept: whether they are the ones planned. */
+export const readCodesStep = createStep(
+  "read-bag-codes",
+  async (input: { cart_id: string; codes: string[] }, { container }) => {
+    const { data } = await container
+      .resolve(ContainerRegistrationKeys.QUERY)
+      .graph({ entity: "cart", fields: ["promotions.code"], filters: { id: input.cart_id } });
+    const carts = data as { promotions: { code: string }[] }[];
+    const now = (carts[0]?.promotions ?? []).map((promotion) => promotion.code).sort();
+    const wanted = [...input.codes].sort();
+    return new StepResponse(now.join(" ") !== wanted.join(" "));
+  },
 );
 
-/** Checks the bag, gives its lines today's prices, and answers the marks. */
-export const bagCheckWorkflow = createWorkflow("bag-check", (input: { cart_id: string }) => {
+export const planBagCheckStep = createStep(
+  "plan-bag-check",
+  async (input: BagCheckInput, { container }) =>
+    new StepResponse(await planBagCheck(container, input.cart_id, input.coupon)),
+);
+
+/** Checks the bag, gives its lines today's prices, keeps its delivery and codes, answers it all. */
+export const bagCheckWorkflow = createWorkflow("bag-check", (input: BagCheckInput) => {
   const check = planBagCheckStep(input);
   when("reprice-bag-lines", { check }, ({ check }) => check.updates.length > 0).then(() => {
     const items = transform({ check }, ({ check }) => check.updates);
@@ -135,5 +231,28 @@ export const bagCheckWorkflow = createWorkflow("bag-check", (input: { cart_id: s
   when("reprice-delivery", { check }, ({ check }) => check.delivery.refresh).then(() => {
     refreshCartShippingMethodsWorkflow.runAsStep({ input: { cart_id: input.cart_id } });
   });
+  when("keep-code", { check }, ({ check }) => check.metadata !== null).then(() => {
+    updateCartsStep(
+      transform({ check, input }, ({ check, input }) => [
+        { id: input.cart_id, metadata: check.metadata as Record<string, unknown> },
+      ]),
+    );
+  });
+  const changeCodes = readCodesStep(
+    transform({ check, input }, ({ check, input }) => ({
+      cart_id: input.cart_id,
+      codes: check.codes.promoCodes,
+    })),
+  );
+  when("apply-codes", { changeCodes }, ({ changeCodes }) => changeCodes).then(() => {
+    updateCartPromotionsWorkflow.runAsStep({
+      input: transform({ check, input }, ({ check, input }) => ({
+        cart_id: input.cart_id,
+        promo_codes: check.codes.promoCodes,
+        action: PromotionActions.REPLACE,
+      })),
+    });
+  });
+  roundCouponStep({ cart_id: input.cart_id });
   return new WorkflowResponse(check);
 });

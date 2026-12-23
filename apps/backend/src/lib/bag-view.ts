@@ -4,6 +4,7 @@
 import type { MedusaContainer } from "@medusajs/framework/types";
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils";
 import { type CustomSize, customSizeOf, priceChangedFrom, type Unavailable } from "./bag-check";
+import type { CodeRemoved, CodesPlan } from "./bag-codes";
 import { bagTotal, lineTotal, pieces, vatShown } from "./bag-money";
 import { addressView, type AddressView, type DetailField, wrongDetails } from "./checkout-details";
 import { type ProductRecord, toSizedProduct } from "./sized-products";
@@ -34,7 +35,11 @@ export interface BagView {
   lines: BagViewLine[];
   count: number;
   pieces: number;
+  /** The shopper's one code the bag carries: a coupon's, or a free-delivery offer's. */
+  code: string | null;
   coupon: { code: string; discount: number } | null;
+  /** A code the check took off just now, and why (spec edge cases); said once. */
+  codeRemoved: CodeRemoved | null;
   delivery: { governorate: string; fee: number; waivedBy: string | null } | null;
   total: number;
   vat: number;
@@ -42,6 +47,11 @@ export interface BagView {
   email: string | null;
   address: AddressView | null;
 }
+
+/** The codes a check kept on the bag (bag-codes.ts). */
+export type BagCodes = Pick<CodesPlan, "code" | "coupon" | "waivedBy" | "removed">;
+
+export const NO_CODES: BagCodes = { code: null, coupon: null, waivedBy: null, removed: null };
 
 /** A piece's product in the asked language, as the bag shows it. */
 export interface ViewPiece extends ProductRecord {
@@ -164,15 +174,17 @@ function lineView(item: ItemRecord, piece: ViewPiece | undefined, check: LineChe
 }
 
 /**
- * The bag from its lines, their products, the check's marks and the checkout's wrong fields. The
- * pieces, total and VAT count only the lines that can be ordered: the others must be removed before
- * checkout (FR-008). The fee is the bag's shipping method, kept by the check (research R5).
+ * The bag from its lines, their products, the check's marks and codes, and the checkout's wrong
+ * fields. The pieces, discount, total and VAT count only the lines that can be ordered: the others
+ * must be removed before checkout (FR-008). The fee is the bag's shipping method, kept by the check
+ * (research R5); a free-delivery offer waives it (R19).
  */
 export function bagView(
   cart: CartRecord,
   products: Map<string, ViewPiece>,
   checks: Record<string, LineCheck>,
   wrong: readonly DetailField[],
+  codes: BagCodes = NO_CODES,
 ): BagView {
   const lines = [...cart.items]
     .sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime())
@@ -187,17 +199,21 @@ export function bagView(
       : {
           governorate: cart.shipping_address?.province as string,
           fee: method.amount,
-          // Free-delivery offers come with US5.
-          waivedBy: null,
+          waivedBy: codes.waivedBy,
         };
-  const total = bagTotal({ pieces: subtotal, deliveryFee: delivery?.fee ?? 0 });
+  const total = bagTotal({
+    pieces: subtotal,
+    discount: codes.coupon?.discount ?? 0,
+    deliveryFee: delivery === null || delivery.waivedBy !== null ? 0 : delivery.fee,
+  });
   return {
     id: cart.id,
     lines,
     count: lines.reduce((sum, line) => sum + line.quantity, 0),
     pieces: subtotal,
-    // Codes come with US5.
-    coupon: null,
+    code: codes.code,
+    coupon: codes.coupon,
+    codeRemoved: codes.removed,
     delivery,
     total,
     vat: vatShown(total),
@@ -219,8 +235,9 @@ export async function readBagView(
   cartId: string,
   checks: Record<string, LineCheck>,
   locale: string | undefined,
+  codes: BagCodes = NO_CODES,
 ): Promise<BagView> {
-  return (await readCheckedBag(container, cartId, checks, locale)).view;
+  return (await readCheckedBag(container, cartId, checks, locale, codes)).view;
 }
 
 /** The same, with the checkout's fields that are missing or wrong, for placing it. */
@@ -229,6 +246,7 @@ export async function readCheckedBag(
   cartId: string,
   checks: Record<string, LineCheck>,
   locale: string | undefined,
+  codes: BagCodes = NO_CODES,
 ): Promise<{ view: BagView; wrong: DetailField[] }> {
   const cart = (await readCart(container, cartId)) as CartRecord;
   const ids = [...new Set(cart.items.map((item) => item.product_id))];
@@ -238,5 +256,5 @@ export async function readCheckedBag(
   const records: unknown[] = data;
   const wrong = await wrongDetails(cart.email, cart.shipping_address);
   const products = new Map((records as ViewPiece[]).map((p) => [p.id, p]));
-  return { view: bagView(cart, products, checks, wrong), wrong };
+  return { view: bagView(cart, products, checks, wrong, codes), wrong };
 }

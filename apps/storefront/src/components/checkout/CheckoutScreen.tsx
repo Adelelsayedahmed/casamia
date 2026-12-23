@@ -4,11 +4,14 @@
 // and "Place order" beside them on computers, after them on phones. Picking a governorate saves
 // the details on the bag, so the shop sets its fee and the total includes it. "Place order"
 // checks the fields here first, saves them, and places the order only if its total is still the
-// one shown (FR-014). Placed, the order's page opens with the thank-you.
+// one shown (FR-014). Placed, the order's page opens with the thank-you. The code field opens "Your
+// order"; a code goes to the shop after the details saved before it (US5).
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useRef, useState } from "react";
+import { CouponField } from "@/components/bag/CouponField";
 import { Link } from "@/components/ui/Link";
+import { applyCode, type BagAnswer, removeCode } from "@/lib/bag/client";
 import type { BagView } from "@/lib/bag/schema";
 import { type DetailsAnswer, placeOrder, saveDetails } from "@/lib/checkout/client";
 import {
@@ -78,6 +81,16 @@ export function CheckoutScreen({ bag: first, fees, whatsApp }: Props) {
   function save(details: Promise<Details>): Promise<DetailsAnswer> {
     const answer = Promise.all([details, saving.current]).then(([d]) => saveDetails(locale, d));
     saving.current = answer;
+    return answer;
+  }
+
+  /** A code applied or taken off, after the details saved before it; its bag is shown. */
+  function code(work: () => Promise<BagAnswer>): Promise<BagAnswer> {
+    const answer = saving.current.then(work);
+    saving.current = answer;
+    void answer.then((done) => {
+      if ("bag" in done) setBag(done.bag);
+    });
     return answer;
   }
 
@@ -177,7 +190,16 @@ export function CheckoutScreen({ bag: first, fees, whatsApp }: Props) {
           <Place
             lines={bag.lines.map((line) => ({ ...line, key: line.id, was: was[line.id] }))}
             pieces={bag.pieces}
+            coupon={bag.coupon}
             deliveryFee={bag.delivery?.fee ?? null}
+            deliveryWaived={(bag.delivery?.waivedBy ?? null) !== null}
+            codeField={
+              <CouponField
+                bag={bag}
+                onApply={(typed) => code(() => applyCode(locale, typed))}
+                onRemove={() => code(() => removeCode(locale))}
+              />
+            }
             total={bag.total}
             vat={bag.vat}
             problem={problem}

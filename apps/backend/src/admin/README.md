@@ -219,6 +219,36 @@ https://claude.ai/artifact/85zeYSqt42d8y4e9mbKsUb#q3): option A, all in the one 
 - Medusa's own **Cancel order** still works at any time before delivery; a waiting request is
   then counted as accepted.
 
+### Codes and offers (D19, D26)
+
+A page of its own in the menu, "Codes and offers", with two lists, one above the other (option A,
+Adel, 23 Dec 2026, https://claude.ai/artifact/BeY8JNRnc73W8rxL6HYN2V#q3). Each row's menu has
+**Edit**, **End now** and **Delete**, each asking to confirm. Prices are in EGP including VAT,
+whole pounds.
+
+- **Coupon codes**: the code, what it takes off, when it ends, its minimum order, its uses so far
+  (and its limit) and its status: Active, Used up or Ended. **Create code** asks for the code
+  (letters and digits, 3 to 20, made upper case, not already a code or an offer's code), a
+  percentage (1 to 100) or an amount in pounds off the pieces (never the delivery), and optional
+  end day (the end of that day, Egypt time), minimum order (the pieces before the discount) and
+  limit (placed orders count). A shopper uses one code at a time.
+- **A used code** keeps its code and what it takes off; only its end day, minimum and limit can
+  change, and the limit can't go below the uses so far. Ending or deleting it stops it at once;
+  orders already placed keep it.
+- **Free-delivery offers**: the name (for the team only), its code if it has one, its conditions,
+  its dates, its uses and its status: Scheduled, Active or Ended. Delivery is free when every
+  condition holds: its dates, its governorates (none ticked: all), its minimum order (the pieces
+  after any code's discount), and every piece in the bag from its categories (sub-categories
+  included) or collections. Without a code it applies by itself; with one, only once the shopper
+  applies that code. When several fit, the fee is waived once. A category deleted later drops
+  out of the offer.
+- Each code and offer is a Medusa promotion with its own campaign; change them here, not in
+  Medusa's Promotions page. Codes Medusa makes for offers without one start with `OFFER-`.
+
+An order's **Casamia order** panel shows its **Coupon code** with what it took off, and its
+**Delivery fee** with the offer that waived it, even once the code or offer is deleted. The team's
+"New order" email has the same two lines.
+
 ## Photos of the pieces
 
 The shop shows a product's **first** photo on one solid warm background (`docs/homepage-design.md`

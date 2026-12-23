@@ -58,7 +58,13 @@ export async function POST(req: MedusaStoreRequest, res: MedusaResponse): Promis
       if (done !== null) return { placed: await placedOrder(req.scope, done) };
       const { result } = await bagCheckWorkflow(req.scope).run({ input: { cart_id: cartId } });
       if (!result.found) return { refused: "no_bag" };
-      const { view, wrong } = await readCheckedBag(req.scope, cartId, result.lines, req.locale);
+      const { view, wrong } = await readCheckedBag(
+        req.scope,
+        cartId,
+        result.lines,
+        req.locale,
+        result.codes,
+      );
       if (view.lines.some((line) => line.unavailable !== null)) {
         return { refused: "unavailable", extra: { bag: view } };
       }

@@ -1,10 +1,14 @@
 import { describe, expect, it } from "@jest/globals";
 import { isPaid, latestRequest, type OrderRecord, orderStatus, orderTotals } from "../order-view";
 
-// An order's pieces, fee and total (contracts/pricing.md). Checkout's orders always carry their
-// delivery (store-place.spec.ts); an order the team makes in the back office may have none, and
-// its "Casamia order" panel still shows what to collect.
-const order = (shipping: { amount: number }[]): OrderRecord => ({
+// An order's pieces, code, fee and total (contracts/pricing.md). Checkout's orders always carry
+// their delivery (store-place.spec.ts); an order the team makes in the back office may have none,
+// and its "Casamia order" panel still shows what to collect.
+type Adjustments = OrderRecord["items"][number]["adjustments"];
+const order = (
+  shipping: { amount: number; adjustments?: Adjustments }[],
+  adjustments: Adjustments = [],
+): OrderRecord => ({
   id: "order_1",
   display_id: 1042,
   created_at: "2026-12-22T10:00:00.000Z",
@@ -24,9 +28,10 @@ const order = (shipping: { amount: number }[]): OrderRecord => ({
       quantity: 2,
       unit_price: 68_000,
       created_at: "2026-12-22T10:00:00.000Z",
+      adjustments,
     },
   ],
-  shipping_methods: shipping,
+  shipping_methods: shipping.map((method) => ({ adjustments: [], ...method })),
   status: "pending",
   canceled_at: null,
   fulfillments: [],
@@ -38,13 +43,49 @@ describe("orderTotals", () => {
   it("adds the delivery fee to the pieces", () => {
     expect(orderTotals(order([{ amount: 1_500 }]))).toEqual({
       subtotal: 136_000,
+      coupon: null,
       deliveryFee: 1_500,
+      deliveryWaived: false,
       total: 137_500,
     });
   });
 
   it("counts no fee for an order made without delivery", () => {
-    expect(orderTotals(order([]))).toEqual({ subtotal: 136_000, deliveryFee: 0, total: 136_000 });
+    expect(orderTotals(order([]))).toEqual({
+      subtotal: 136_000,
+      coupon: null,
+      deliveryFee: 0,
+      deliveryWaived: false,
+      total: 136_000,
+    });
+  });
+
+  it("takes off the code's discount kept on its lines (example 8)", () => {
+    expect(
+      orderTotals(
+        order(
+          [{ amount: 1_500 }],
+          [{ code: "SHOWROOM10", amount: 13_600, promotion_id: "promo_1" }],
+        ),
+      ),
+    ).toEqual({
+      subtotal: 136_000,
+      coupon: { code: "SHOWROOM10", discount: 13_600 },
+      deliveryFee: 1_500,
+      deliveryWaived: false,
+      total: 123_900,
+    });
+  });
+
+  it("keeps the fee a free-delivery offer waived, and counts it as 0", () => {
+    const waived = order([
+      { amount: 1_500, adjustments: [{ code: "OFFER-1", amount: 1_500, promotion_id: "promo_2" }] },
+    ]);
+    expect(orderTotals(waived)).toMatchObject({
+      deliveryFee: 1_500,
+      deliveryWaived: true,
+      total: 136_000,
+    });
   });
 });
 

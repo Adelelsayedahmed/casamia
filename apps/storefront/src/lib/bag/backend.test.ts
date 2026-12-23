@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { testBag } from "@/test/bag";
 import { backendEnv } from "@/test/categories";
-import { addToBag, changeLine, checkBag, createCart } from "./backend";
+import { addToBag, applyCode, changeLine, checkBag, createCart, removeCode } from "./backend";
 
 // T014, research R2, contracts/store-api.md: the storefront's server asks the backend about a bag
 // with the shop's key, waits 2.5 s at most, passes the backend's refusal codes on, and says "try
@@ -138,6 +138,49 @@ describe("addToBag", () => {
     expect(await addToBag("cart_01", { variant_id: "v" }, "en")).toEqual({
       refused: "sold_out",
       status: 400,
+    });
+  });
+});
+
+describe("applyCode", () => {
+  it("sends the code to the bag's coupon and answers the bag", async () => {
+    fetchMock.mockImplementation(() => reply(200, testBag({ code: "SHOWROOM10" })));
+    expect(await applyCode("cart_01", "showroom10", "ar")).toEqual({
+      bag: testBag({ code: "SHOWROOM10" }),
+    });
+    expect(calls()[0]).toMatchObject({
+      method: "POST",
+      url: "http://localhost:9000/store/carts/cart_01/coupon",
+      body: { code: "showroom10" },
+      locale: "ar-EG",
+    });
+  });
+
+  it("passes on why a code was refused, with its minimum when that is why", async () => {
+    fetchMock.mockImplementation(() =>
+      reply(400, { code: "below_minimum", message: "Larger", min_order: 50_000 }),
+    );
+    expect(await applyCode("cart_01", "MIN50K", "en")).toEqual({
+      refused: "below_minimum",
+      status: 400,
+      minOrder: 50_000,
+    });
+    fetchMock.mockImplementation(() => reply(400, { code: "ended", message: "Ended" }));
+    expect(await applyCode("cart_01", "OLD", "en")).toStrictEqual({
+      refused: "ended",
+      status: 400,
+    });
+  });
+});
+
+describe("removeCode", () => {
+  it("takes the code off the bag", async () => {
+    fetchMock.mockImplementation(() => reply(200, testBag()));
+    expect(await removeCode("cart_01", "en")).toEqual({ bag: testBag() });
+    expect(calls()[0]).toMatchObject({
+      method: "DELETE",
+      url: "http://localhost:9000/store/carts/cart_01/coupon",
+      body: undefined,
     });
   });
 });

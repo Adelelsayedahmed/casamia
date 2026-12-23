@@ -7,8 +7,12 @@ import {
 } from "@medusajs/framework/utils";
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils";
 import {
+  addCode,
   addLine,
+  addOffer,
+  addPriced,
   addSized,
+  applyCode,
   addStocked,
   checkBag,
   fillDetails,
@@ -16,6 +20,7 @@ import {
   MONA,
   openBag,
   openShop,
+  orderPage,
   placeBag,
   type PlacedAnswer,
   productBody,
@@ -448,6 +453,86 @@ medusaIntegrationTestRunner({
       const record = await order(data.orderId);
       expect(record.total).toBe(69_500);
       expect(record.items[0]?.unit_price).toBe(68_000);
+    });
+
+    // T091: the order keeps the code and its amount, or the offer and the fee it waived (FR-029,
+    // FR-047); a code's uses count placed orders only (FR-032).
+    describe("with a code or a free-delivery offer", () => {
+      it("keeps the code and its whole-pound discount: Medusa's total is the bag's", async () => {
+        await addCode(api, shop, "SHOWROOM10");
+        const { cartId } = await readyBag(api, shop, sofa.variantId);
+        const bag = (await applyCode(api, shop, cartId, "SHOWROOM10")).data;
+        expect(bag.total).toBe(68_000 - 6_800 + 1_500);
+        const placedOrder = await placed(cartId, bag.total);
+        const record = await order(placedOrder.orderId);
+        expect(record.total).toBe(62_700);
+        // The bag's own code (D27) stays with the bag: the order keeps its discount.
+        expect(Object.keys(record.metadata ?? {}).sort()).toEqual(["locale", "page_key_hash"]);
+        expect(await orderPage(api, shop, placedOrder)).toMatchObject({
+          pieces: 68_000,
+          coupon: { code: "SHOWROOM10", discount: 6_800 },
+          deliveryFee: 1_500,
+          deliveryWaived: false,
+          total: 62_700,
+          payment: { toPay: 62_700 },
+        });
+      });
+
+      it("keeps the fee a free-delivery offer waived", async () => {
+        const textiles = (
+          await api.get<{ product_categories: { id: string }[] }>(
+            "/admin/product-categories?handle=textiles&fields=id",
+            shop.admin,
+          )
+        ).data.product_categories[0]?.id as string;
+        await addOffer(api, shop, {
+          name: "Textiles from 5,000",
+          minOrder: 5_000,
+          categoryIds: [textiles],
+        });
+        const throws = await addPriced(api, shop, "Wool throw", 6_200, {
+          categories: [{ id: textiles }],
+        });
+        const { cartId, bag } = await readyBag(api, shop, throws.variantId);
+        expect(bag.total).toBe(6_200);
+        const placedOrder = await placed(cartId, bag.total);
+        const record = await order(placedOrder.orderId);
+        expect(record).toMatchObject({ total: 6_200, shipping_total: 0 });
+        expect(await orderPage(api, shop, placedOrder)).toMatchObject({
+          coupon: null,
+          deliveryFee: 1_500,
+          deliveryWaived: true,
+          total: 6_200,
+        });
+      });
+
+      it("counts a use on placing only: ONCE is then used up", async () => {
+        await addCode(api, shop, "ONCE", { kind: "amount", value: 500, limit: 1 });
+        const uses = async () =>
+          (
+            await api.get<{ codes: { code: string; used: number; status: string }[] }>(
+              "/admin/coupon-codes",
+              shop.admin,
+            )
+          ).data.codes[0];
+        const first = await readyBag(api, shop, sofa.variantId);
+        const second = await readyBag(api, shop, sofa.variantId);
+        const { total } = (await applyCode(api, shop, first.cartId, "ONCE")).data;
+        await applyCode(api, shop, second.cartId, "ONCE");
+        expect(await uses()).toMatchObject({ used: 0, status: "active" });
+        await placed(first.cartId, total);
+        expect(await uses()).toMatchObject({ used: 1, status: "used_up" });
+        // The other bag loses it at checkout, and a new one is refused.
+        expect(await checkBag(api, shop, second.cartId)).toMatchObject({
+          coupon: null,
+          total: 69_500,
+        });
+        const third = await readyBag(api, shop, sofa.variantId);
+        expect(await refusedWith(applyCode(api, shop, third.cartId, "ONCE"))).toMatchObject({
+          status: 400,
+          data: { code: "used_up" },
+        });
+      });
     });
   },
 });

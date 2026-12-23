@@ -261,6 +261,27 @@
     "shop": "Explore the shop",
     "unavailable": "The bag can't be shown right now.",
     "tryAgain": "Try again",
+    "code": "Code",
+    "codePlaceholder": "Enter a code",
+    "apply": "Apply",
+    "applying": "Applying…",
+    "applied": "<c>{code}</c> applied",
+    "removeCode": "Remove the code {code}",
+    "discount": "Code {code}",
+    "codeWaiting": "Code {code} is applied. Delivery becomes free once your order meets the offer's conditions.",
+    "codes": {
+      "empty": "Please enter a code.",
+      "unknown": "This code isn't valid. Please check it and try again.",
+      "ended": "This code has ended.",
+      "used_up": "This code has reached its limit of uses.",
+      "below_minimum": "This code works on orders of {amount} or more."
+    },
+    "codeRemoved": {
+      "unknown": "Code {code} was removed: it is no longer valid.",
+      "ended": "Code {code} was removed: it has ended.",
+      "used_up": "Code {code} was removed: it has reached its limit of uses.",
+      "below_minimum": "Code {code} was removed: it works on orders of {amount} or more."
+    },
     "errors": {
       "quantity": "Choose a quantity from 1 to 99.",
       "soldOut": "This piece has just sold out.",

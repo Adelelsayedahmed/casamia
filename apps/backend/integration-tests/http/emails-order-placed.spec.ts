@@ -5,7 +5,10 @@ import resendFailedEmailsJob from "../../src/jobs/resend-failed-emails";
 import { pageKeyFor } from "../../src/lib/order-key";
 import { resendFailedEmails } from "../../src/lib/send-email";
 import {
+  addCode,
+  addOffer,
   addStocked,
+  applyCode,
   type HttpClient,
   openShop,
   OWNER_ENV,
@@ -93,6 +96,29 @@ medusaIntegrationTestRunner({
       expect(theirs?.Text).toContain("+20 10 1234 5678");
       expect(theirs?.Text).toMatch(/Language\s+Arabic/);
       expect(theirs?.HTML).toContain(`href="http://localhost:9000/app/orders/${placed.orderId}"`);
+    });
+
+    it("tells the customer and the team of a coupon code and a fee an offer waived", async () => {
+      const team = freshAddress("team");
+      await api.post("/admin/casamia-settings", { ordersEmail: team }, shop.admin);
+      await addCode(api, shop, "SHOWROOM10");
+      await addOffer(api, shop, { name: "Alexandria delivers free", governorates: ["eg-alx"] });
+      const customer = freshAddress("mona");
+      const { cartId } = await readyBag(api, shop, variantId, { email: customer });
+      const { total } = (await applyCode(api, shop, cartId, "SHOWROOM10")).data;
+      expect(total).toBe(61_200);
+      await placeBag(api, shop, cartId, total);
+
+      const [mine] = await waitForEmails(customer);
+      expect(mine?.Text).toMatch(/Code SHOWROOM10\s+− EGP 6,800/);
+      expect(mine?.HTML).toContain("<s>EGP 1,500</s>");
+      expect(mine?.Text).toMatch(/Total\s+EGP 61,200/);
+      const [theirs] = await waitForEmails(team);
+      expect(theirs?.Subject).toMatch(/: EGP 61,200$/);
+      expect(theirs?.Text).toMatch(/Coupon code\s+SHOWROOM10: − EGP 6,800/);
+      expect(theirs?.Text).toMatch(
+        /Delivery\s+Alexandria: Free \(EGP 1,500 waived, “Alexandria delivers free”\)/,
+      );
     });
 
     it("emails the team at the owner's address when none is set", async () => {

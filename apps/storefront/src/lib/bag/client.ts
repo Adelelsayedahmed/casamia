@@ -6,7 +6,7 @@ import { bagChanged } from "./count";
 import type { BagView } from "./schema";
 
 /** The bag, or the code of what went wrong ("try_again" when the shop could not be reached). */
-export type BagAnswer = { bag: BagView } | { error: string };
+export type BagAnswer = { bag: BagView } | { error: string; minOrder?: number };
 
 async function call(path: string, method: string, locale: Locale, body?: unknown) {
   try {
@@ -17,8 +17,12 @@ async function call(path: string, method: string, locale: Locale, body?: unknown
         : { headers: { "content-type": "application/json" }, body: JSON.stringify(body) }),
     });
     // The storefront's own server answers, having checked the backend's bag (schema.ts).
-    const answer = (await response.json()) as BagView & { error: string };
-    if (!response.ok) return { error: answer.error };
+    const answer = (await response.json()) as BagView & { error: string; minOrder?: number };
+    if (!response.ok) {
+      return answer.minOrder === undefined
+        ? { error: answer.error }
+        : { error: answer.error, minOrder: answer.minOrder };
+    }
     bagChanged();
     return { bag: answer };
   } catch {
@@ -51,6 +55,14 @@ export const changeQuantity = (
   quantity === 0
     ? call(linePath(lineId), "DELETE", locale)
     : call(linePath(lineId), "PATCH", locale, { quantity });
+
+/** The shopper's one code, replacing theirs; refused codes leave the bag as it was. */
+export const applyCode = (locale: Locale, code: string): Promise<BagAnswer> =>
+  call("/api/bag/coupon", "POST", locale, { code });
+
+/** Takes the shopper's code off the bag. */
+export const removeCode = (locale: Locale): Promise<BagAnswer> =>
+  call("/api/bag/coupon", "DELETE", locale);
 
 /** The words for what went wrong, as a key of the `bag.errors` texts. */
 export const problemOf = (code: string): "quantity" | "soldOut" | "tryAgain" | "notAdded" =>

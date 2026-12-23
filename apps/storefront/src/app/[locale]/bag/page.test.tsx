@@ -125,6 +125,49 @@ describe("the bag page", () => {
     expect(JSON.parse(fetchMock.mock.calls[1]?.[1]?.body as string)).toEqual({ quantity: 2 });
   });
 
+  it("applies a code in the summary and shows its discount, then takes it off (US5)", async () => {
+    fetchMock.mockImplementationOnce(() => reply(200, twoLines));
+    await drawPage("en", BagPage(pageProps("en")));
+    const withCode = testBag({
+      lines: [testLine(), chair],
+      code: "SHOWROOM10",
+      coupon: { code: "SHOWROOM10", discount: 6_990 },
+      total: 62_910,
+    });
+    fetchMock.mockImplementationOnce(() => reply(200, withCode));
+    fireEvent.change(screen.getByRole("textbox", { name: "Code" }), {
+      target: { value: "showroom10" },
+    });
+    await press("Apply");
+    await waitFor(() => {
+      expect(rows()).toContainEqual(["Code SHOWROOM10", "− EGP 6,990"]);
+    });
+    expect(rows()).toContainEqual(["Total", "EGP 62,910"]);
+    expect(called()[1]).toBe("POST /api/bag/coupon?locale=en");
+    expect(JSON.parse(fetchMock.mock.calls[1]?.[1]?.body as string)).toEqual({
+      code: "showroom10",
+    });
+    fetchMock.mockImplementationOnce(() => reply(200, twoLines));
+    await press("Remove the code SHOWROOM10");
+    await waitFor(() => {
+      expect(rows()).toContainEqual(["Total", "EGP 69,900"]);
+    });
+    expect(called()[2]).toBe("DELETE /api/bag/coupon?locale=en");
+  });
+
+  it("leaves the bag as it was when a code is refused, and says why under the field", async () => {
+    fetchMock.mockImplementationOnce(() => reply(200, twoLines));
+    await drawPage("en", BagPage(pageProps("en")));
+    fetchMock.mockImplementationOnce(() => reply(400, { error: "ended" }));
+    fireEvent.change(screen.getByRole("textbox", { name: "Code" }), { target: { value: "OLD" } });
+    await press("Apply");
+    await waitFor(() => {
+      expect(screen.getByRole("status").textContent).toBe("This code has ended.");
+    });
+    expect(rows()).toContainEqual(["Total", "EGP 69,900"]);
+    expect(called()).toHaveLength(2);
+  });
+
   it("says what went wrong under the title and shows the bag as the shop has it", async () => {
     fetchMock.mockImplementationOnce(() => reply(200, twoLines));
     await drawPage("en", BagPage(pageProps("en")));

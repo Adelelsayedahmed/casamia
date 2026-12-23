@@ -424,6 +424,9 @@ export interface BagViewAnswer {
   lines: { id: string; unitPrice: number; quantity: number; unavailable: string | null }[];
   count: number;
   pieces: number;
+  code: string | null;
+  coupon: { code: string; discount: number } | null;
+  codeRemoved: { code: string; reason: string; minOrder: number | null } | null;
   delivery: { governorate: string; fee: number; waivedBy: string | null } | null;
   total: number;
   vat: number;
@@ -630,4 +633,105 @@ export async function waitingRequest(
     cancelRequest: { id: string; reason: string | null; at: string } | null;
   }>(`/admin/orders/${orderId}/casamia`, shop.admin);
   return data.cancelRequest;
+}
+
+/** A coupon code made on the "Codes and offers" page (feature 003, D19); 10% off unless changed. */
+export async function addCode(
+  api: HttpClient,
+  shop: Shop,
+  code: string,
+  changes: Record<string, unknown> = {},
+): Promise<string> {
+  const { data } = await api.post<{ code: { id: string } }>(
+    "/admin/coupon-codes",
+    { code, kind: "percent", value: 10, endsOn: null, minOrder: null, limit: null, ...changes },
+    shop.admin,
+  );
+  return data.code.id;
+}
+
+/** A free-delivery offer made on the "Codes and offers" page (feature 003, D26). */
+export async function addOffer(
+  api: HttpClient,
+  shop: Shop,
+  body: Record<string, unknown>,
+): Promise<string> {
+  const { data } = await api.post<{ offer: { id: string } }>(
+    "/admin/delivery-offers",
+    body,
+    shop.admin,
+  );
+  return data.offer.id;
+}
+
+/** The shopper's code applied to the bag (contracts/store-api.md "coupon"). */
+export function applyCode(api: HttpClient, shop: Shop, cartId: string, code: string) {
+  return api.post<BagViewAnswer>(`/store/carts/${cartId}/coupon`, { code }, shop.store());
+}
+
+/** A published piece at this price, in these categories, ready to ship from stock. */
+export async function addPriced(
+  api: HttpClient,
+  shop: Shop,
+  title: string,
+  price: number,
+  changes: Record<string, unknown> = {},
+): Promise<StockedProductAnswer> {
+  return addStocked(
+    api,
+    shop,
+    title,
+    { stock: 50, backorder: true },
+    {
+      variants: [
+        {
+          title: "220 cm",
+          options: { Size: "220 cm" },
+          manage_inventory: true,
+          prices: [{ currency_code: "egp", amount: price }],
+        },
+      ],
+      ...changes,
+    },
+  );
+}
+
+/** The bag's discounts as Medusa keeps them: each line's coupon share and the delivery's. */
+export async function adjustmentsOf(container: MedusaContainer, cartId: string) {
+  const { data } = await container.resolve(ContainerRegistrationKeys.QUERY).graph({
+    entity: "cart",
+    fields: [
+      "items.variant_id",
+      "items.adjustments.code",
+      "items.adjustments.amount",
+      "shipping_methods.adjustments.code",
+      "shipping_methods.adjustments.amount",
+    ],
+    filters: { id: cartId },
+  });
+  const [cart] = JSON.parse(JSON.stringify(data)) as {
+    items: { variant_id: string; adjustments: { code: string; amount: number | string }[] }[];
+    shipping_methods: { adjustments: { code: string; amount: number | string }[] }[];
+  }[];
+  const found = defined(cart, "cart");
+  return {
+    items: Object.fromEntries(
+      found.items.map((item) => [
+        item.variant_id,
+        item.adjustments.map((a) => ({ code: a.code, amount: Number(a.amount) })),
+      ]),
+    ),
+    delivery: found.shipping_methods.flatMap((m) =>
+      m.adjustments.map((a) => ({ code: a.code, amount: Number(a.amount) })),
+    ),
+  };
+}
+
+/** The bag's totals as Medusa works them out, which become the order's and its payment's. */
+export async function medusaTotals(api: HttpClient, shop: Shop, cartId: string) {
+  const { data } = await api.get<{
+    cart: { total: number; item_total: number; shipping_total: number; discount_total: number };
+  }>(`/store/carts/${cartId}?fields=total,item_total,shipping_total,discount_total`, shop.store());
+  const { total, item_total, shipping_total, discount_total } = data.cart;
+  return { total, item_total, shipping_total, discount_total };
 }

@@ -71,7 +71,15 @@ type BagView = {
   }[]
   count: number                                          // sum of quantities: "Bag (n)"
   pieces: number                                         // the lines that can be ordered (FR-008)
+  code: string | null                                    // the shopper's one code the bag keeps
+                                                         // (D27): a coupon's, or a free-delivery
+                                                         // offer's, applied or waiting for its
+                                                         // conditions (not waiving the fee yet)
   coupon: { code: string; discount: number } | null
+  codeRemoved: { code: string; reason: "unknown" | "ended" | "used_up" | "below_minimum";
+                 minOrder: number | null } | null
+                                                         // the shopper's code just taken off, and
+                                                         // why (spec edge cases); said once
   delivery: { governorate: string; fee: number; waivedBy: string | null } | null
                                                          // null until one is chosen; waivedBy:
                                                          // the free-delivery offer (fee shown crossed out)
@@ -92,10 +100,14 @@ Errors (FR-031):
 - `ended`
 - `used_up`
 - `below_minimum` (with `min_order`)
-- `conditions` (a free-delivery offer's code whose other conditions the bag does not meet yet: it
-  stays applied and waives the fee once they hold)
 
 The bag does not change when a code is refused.
+
+A free-delivery offer's code whose other conditions the bag does not meet yet (no governorate
+chosen, another governorate, a piece outside its groups, below its minimum) is not refused: the bag
+keeps it (`code`, D27) and waives the fee once they hold (`delivery.waivedBy`), and stops waiving it
+while they don't, keeping the code. Only an offer that ended, was used up or was deleted takes its
+code off, with the reason.
 
 ## Checkout
 
