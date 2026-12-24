@@ -43,6 +43,7 @@ export default defineConfig<SiteOptions>({
         "**/wishlist.spec.ts",
         "**/newsletter.spec.ts",
         "**/order-reviews.spec.ts",
+        "**/keyboard-purchase.spec.ts",
         "**/errors.spec.ts",
       ],
       use: { siteLocale: "en" },
@@ -62,6 +63,7 @@ export default defineConfig<SiteOptions>({
         "**/wishlist.spec.ts",
         "**/newsletter.spec.ts",
         "**/order-reviews.spec.ts",
+        "**/keyboard-purchase.spec.ts",
         "**/errors.spec.ts",
       ],
       use: { siteLocale: "ar" },
@@ -91,6 +93,12 @@ export default defineConfig<SiteOptions>({
     // US9: places and delivers orders, sets Alexandria's fee and approves reviews through the
     // Admin API, on a storefront of its own (port 3206); after the wishlist, as it changes a piece.
     { name: "order-reviews", testMatch: "**/order-reviews.spec.ts", dependencies: ["wishlist"] },
+    // SC-010: a whole purchase with the keyboard alone; sets Alexandria's fee, after the reviews.
+    {
+      name: "keyboard",
+      testMatch: "**/keyboard-purchase.spec.ts",
+      dependencies: ["order-reviews"],
+    },
     // T144: adds a room through the backend's Admin API and starts storefronts of its own, then
     // stops the backend, so it runs last.
     {
@@ -108,6 +116,7 @@ export default defineConfig<SiteOptions>({
         "wishlist",
         "newsletter",
         "order-reviews",
+        "keyboard",
       ],
     },
     // The quiet error page, on a storefront of its own with an invalid setting: once per language,

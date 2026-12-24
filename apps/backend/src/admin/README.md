@@ -169,6 +169,12 @@ https://claude.ai/artifact/FdWrUhtRwVCRyhQMF9N8kQ): A for each.
 - "Casamia order" (D17, D25): option A, in the main column under Medusa's order summary.
 - "Casamia settings" (D24) and the team's "New order" email: as shown.
 
+Accounts (PR 5) add no page of their own either. A customer who signs in with an emailed link
+shows in Medusa's own **Customers** list as registered, with their saved addresses and orders;
+there is no password to reset. A guest buyer shows there too, as a guest, and their orders join
+their account if they later sign in with the same email. Wishlists belong to the customers and
+are not shown in the back office.
+
 ### Delivery fees (D18)
 
 A page of its own in the menu, "Delivery fees": the 27 governorates, each with its English and

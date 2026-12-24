@@ -1,6 +1,7 @@
 // T191, FR-053, FR-054, quickstart Phase 7: after a deploy, the shop and the admin answer over a
 // valid HTTPS certificate, carry the security headers and the "do not index" signal, and ask for
-// no password; the shop, the sale and a piece's page answer (feature 002, T144). Against staging:
+// no password; the shop, the sale and a piece's page answer (feature 002, T144), and the bag and
+// checkout (feature 003, T148). Against staging:
 //   STAGING_URL=https://<ip>.sslip.io pnpm test:post-deploy
 // The backend is at https://api.<the same host> unless STAGING_BACKEND_URL says otherwise
 // (deploy/README.md). `pnpm test:deploy` runs the same checks against the test stack, so they are
@@ -70,6 +71,20 @@ describe(`after a deploy (${site})`, () => {
     const page = await get(`${site}/en/products/${String(handle)}`);
     expect(page.status).toBe(200);
     expect(page.body).toContain("<h1");
+  });
+
+  // Feature 003 (T148): the bag answers, empty for a visitor without one, and checkout without a
+  // bag goes back to it.
+  it("answers /en/bag, which is empty for a new visitor", async () => {
+    const page = await get(`${site}/en/bag`);
+    expect(page.status).toBe(200);
+    expect(page.body).toContain("Your bag is empty.");
+  });
+
+  it("sends /en/checkout without a bag to the bag", async () => {
+    const page = await get(`${site}/en/checkout`);
+    expect(page.status).toBe(307);
+    expect(page.headers.location).toBe("/en/bag");
   });
 
   it("answers the admin's sign-in page", async () => {

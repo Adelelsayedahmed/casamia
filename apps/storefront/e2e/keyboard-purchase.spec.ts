@@ -1,0 +1,159 @@
+import { type Locator, type Page } from "@playwright/test";
+import { shopper } from "./account";
+import { type Admin, type Fee, feesOf, setFees, signIn } from "./admin";
+import { expect, type Locale, test } from "./fixtures";
+
+// T145, SC-010: a whole purchase with the keyboard alone, in both languages: from a product page
+// (a size picked with the arrow keys), "Add to bag", the bag, checkout's fields and governorate,
+// to "Place order" and the confirmation. Every stop shows a focus mark. Sets Alexandria's fee to
+// EGP 1,500 and puts it back after.
+test.describe.configure({ mode: "serial", timeout: 180_000 });
+
+const words = {
+  en: {
+    size: "220 cm",
+    add: "Add to bag",
+    view: "View bag",
+    checkout: "Checkout",
+    name: "Full name",
+    mobile: "Mobile",
+    email: "Email",
+    governorate: "Governorate",
+    alexandria: "Alexandria",
+    city: "City or area",
+    street: "Street",
+    building: "Building",
+    place: "Place order",
+    total: ["Total", "EGP 69,500"],
+    thanks: "Thank you, Mona.",
+  },
+  ar: {
+    size: "220 سم",
+    add: "أضف إلى الحقيبة",
+    view: "عرض الحقيبة",
+    checkout: "إتمام الطلب",
+    name: "الاسم بالكامل",
+    mobile: "الموبايل",
+    email: "البريد الإلكتروني",
+    governorate: "المحافظة",
+    alexandria: "الإسكندرية",
+    city: "المدينة أو المنطقة",
+    street: "الشارع",
+    building: "رقم العمارة",
+    place: "تأكيد الطلب",
+    total: ["الإجمالي", "69,500 ج.م"],
+    thanks: "شكرًا، Mona.",
+  },
+} as const;
+
+let admin: Admin;
+let feesBefore: Fee[];
+
+test.beforeAll(async ({ playwright }) => {
+  admin = await signIn(playwright);
+  feesBefore = await feesOf(admin, ["eg-alx"]);
+  await setFees(admin, [{ code: "eg-alx", fee: 1_500 }]);
+});
+
+test.afterAll(async () => {
+  await setFees(admin, feesBefore);
+  await admin.api.dispose();
+});
+
+/** Whether the focused element, or the label or box drawn around it, shows a focus mark. */
+const focusMarkShows = (page: Page) =>
+  page.evaluate(() => {
+    const marked = (element: Element | null | undefined) => {
+      if (element == null) return false;
+      const style = getComputedStyle(element);
+      const outline = style.outlineStyle !== "none" && parseFloat(style.outlineWidth) > 0;
+      return outline || style.boxShadow !== "none";
+    };
+    const focused = document.activeElement;
+    return marked(focused) || marked(focused?.closest("label")) || marked(focused?.parentElement);
+  });
+
+/** Presses Tab until `target` has the focus (at most `most` times), and checks its focus mark. */
+async function tabTo(page: Page, target: Locator, most = 120) {
+  await expect(target).toBeAttached();
+  for (let presses = 0; presses < most; presses += 1) {
+    if (await target.evaluate((element) => element === document.activeElement)) break;
+    await page.keyboard.press("Tab");
+  }
+  await expect(target).toBeFocused();
+  expect(await focusMarkShows(page), `a focus mark on ${String(target)}`).toBe(true);
+}
+
+for (const locale of ["en", "ar"] as const satisfies readonly Locale[]) {
+  test(`buys a sofa with the keyboard alone (${locale})`, async ({ browser }) => {
+    const t = words[locale];
+    const { context, page } = await shopper(browser);
+    const field = (label: string) => page.getByRole("main").getByLabel(label, { exact: true });
+
+    // The product page: the size with the arrow keys, then "Add to bag".
+    await page.goto(`/${locale}/products/nile-sofa`);
+    const size = page.getByRole("radio", { name: t.size, exact: true });
+    // Tab stops on the group's chosen size; the arrow keys move the choice.
+    const group = await size.getAttribute("name");
+    await tabTo(page, page.locator(`input[type="radio"][name="${String(group)}"]:checked`));
+    for (let presses = 0; presses < 6 && !(await size.isChecked()); presses += 1) {
+      await page.keyboard.press("ArrowRight");
+    }
+    await expect(size).toBeChecked();
+    await tabTo(page, page.getByRole("button", { name: t.add }));
+    await page.keyboard.press("Enter");
+
+    // The panel that says it was added: "View bag", then the bag's "Checkout".
+    await tabTo(page, page.getByRole("dialog").getByRole("link", { name: t.view }));
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(new RegExp(`/${locale}/bag$`));
+    await tabTo(page, page.getByRole("link", { name: t.checkout, exact: true }));
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(new RegExp(`/${locale}/checkout$`));
+
+    // Checkout's fields, typed; the governorate picked by typing its name.
+    const email = `mona+keys${locale}${String(Date.now())}@example.com`;
+    for (const [label, text] of [
+      [t.name, "Mona Hassan"],
+      [t.mobile, "010 1234 5678"],
+      [t.email, email],
+    ] as const) {
+      await tabTo(page, field(label));
+      await page.keyboard.type(text);
+    }
+    // The arrow keys move the governorate, on any keyboard layout (typing a name needs a layout
+    // with its letters; the test's typing sends Arabic letters without key presses).
+    await tabTo(page, field(t.governorate));
+    const chosen = field(t.governorate).locator("option:checked");
+    for (let presses = 0; presses < 30; presses += 1) {
+      if ((await chosen.textContent()) === t.alexandria) break;
+      await page.keyboard.press("ArrowDown");
+    }
+    await expect(chosen).toHaveText(t.alexandria);
+    for (const [label, text] of [
+      [t.city, "Smouha"],
+      [t.street, "Fawzy Moaz Street"],
+      [t.building, "12"],
+    ] as const) {
+      await tabTo(page, field(label));
+      await page.keyboard.type(text);
+    }
+
+    // A shopper reads the total, with Alexandria's fee, before placing (as checkout.spec.ts). The
+    // arrow keys passed Cairo and Giza: three saves in turn, about a second each on a slow machine.
+    const summary = () =>
+      page
+        .locator("aside dl > div")
+        .evaluateAll((rows) =>
+          rows.map((row) => [...row.children].map((cell) => cell.textContent.trim())),
+        );
+    await expect.poll(summary, { timeout: 15_000 }).toContainEqual([...t.total]);
+
+    // "Place order": the confirmation.
+    await tabTo(page, page.getByRole("button", { name: t.place }));
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/\/orders\/[^/]+\/[^/?]+\?placed=1$/, { timeout: 30_000 });
+    await expect(page.getByRole("heading", { level: 1, name: t.thanks })).toBeVisible();
+    await context.close();
+  });
+}

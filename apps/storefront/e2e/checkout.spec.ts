@@ -1,6 +1,7 @@
 import { type Page } from "@playwright/test";
 import { type Admin, type Fee, feesOf, nileSofa, setFees, signIn } from "./admin";
 import { expect, type Locale, seriousA11yIssues, test, widths } from "./fixtures";
+import { shopper } from "./account";
 import { htmlOf, oneEmailAbout } from "./mailpit";
 
 // T049, US2, quickstart Phase 2 steps 2–4 and 6, SC-004, SC-005: checkout and the order page in
@@ -284,3 +285,101 @@ test("checkout and the order page pass axe and fit at every width", async ({ pag
     }
   }
 });
+
+// T144, the spec's edge case: very long names, streets and landmarks in either language (100
+// characters, the most the shop takes, with long words in them) wrap at checkout, on the
+// confirmation and on the order page, at every width: nothing scrolls sideways and every long
+// text stays on the screen.
+const long = {
+  en: {
+    name: "Mohamedabdelrahmanabdelazizelsayed Hassan Abdelrahman Abdelaziz El-Sayed Mahmoud Elsharkawy Omar",
+    city: "New Borg El Arab, Abdelrahmanabdelazizelsayedmahmoudelsharkawy District, and the streets behind",
+    street:
+      "Sharia Abdelrahmanabdelazizelsayedmahmoudelsharkawyelsayed, off the Corniche, by the sea at Smouha",
+    landmark:
+      "Opposite the big mosque, beside the pharmacy with the green sign, behind Abdelrahmanabdelazizsquare",
+  },
+  ar: {
+    name: "محمدعبدالرحمنعبدالعزيزالسيدمحمودالشرقاوي حسن عبد الرحمن عبد العزيز السيد محمود الشرقاوي عمر",
+    city: "برج العرب الجديدة، حي عبدالرحمنعبدالعزيزالسيدمحمودالشرقاويالسيد والشوارع التي خلفه حتى البحر",
+    street:
+      "شارع عبدالرحمنعبدالعزيزالسيدمحمودالشرقاويالسيدمحمود المتفرع من الكورنيش بجوار البحر في سموحة",
+    landmark:
+      "أمام المسجد الكبير بجوار الصيدلية ذات اللافتة الخضراء خلف ميدانعبدالرحمنعبدالعزيزالسيدمحمود",
+  },
+} as const;
+
+/** The longest word of `text`: the part most likely to push past the screen's edge. */
+const longestWord = (text: string) =>
+  text.split(/\s+/).reduce((a, b) => (b.length > a.length ? b : a));
+
+/** At every width: nothing scrolls sideways, and each element holding one of `texts` fits. */
+async function wraps(page: Page, what: string, texts: string[]) {
+  for (const width of widths) {
+    await page.setViewportSize({ width, height: 900 });
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow, `${what} at ${String(width)} px`).toBeLessThanOrEqual(0);
+    const outside = await page.evaluate((texts) => {
+      const out: string[] = [];
+      for (const element of document.querySelectorAll("main *")) {
+        const own = [...element.childNodes]
+          .filter((node) => node.nodeType === Node.TEXT_NODE)
+          .map((node) => node.textContent)
+          .join("");
+        if (!texts.some((text) => own.includes(text))) continue;
+        const box = element.getBoundingClientRect();
+        if (box.left < -1 || box.right > document.documentElement.clientWidth + 1) {
+          out.push(`${element.tagName}: ${own.slice(0, 40)}`);
+        }
+      }
+      return out;
+    }, texts);
+    expect(outside, `${what} at ${String(width)} px`).toEqual([]);
+  }
+}
+
+for (const locale of ["en", "ar"] as const) {
+  test(`very long names, streets and landmarks wrap at every width (${locale})`, async ({
+    browser,
+  }) => {
+    const t = long[locale];
+    expect(Object.values(t).every((text) => text.length <= 100)).toBe(true);
+    const { context, page } = await shopper(browser);
+    const call = async (path: string, data: unknown) => {
+      const answer = await page.request.post(`${path}?locale=${locale}`, { data });
+      expect(answer.status(), path).toBeLessThan(300);
+      return (await answer.json()) as unknown;
+    };
+    await call("/api/bag/lines", { variantId: sofa.variant, quantity: 1 });
+    await call("/api/checkout/details", {
+      name: t.name,
+      mobile: "+201012345678",
+      email: `mona+long${locale}${String(Date.now())}@example.com`,
+      governorate: "eg-alx",
+      city: t.city,
+      street: t.street,
+      building: "12",
+      floor: "",
+      apartment: "",
+      landmark: t.landmark,
+    });
+    const longWords = Object.values(t).map(longestWord);
+
+    await page.goto(`/${locale}/checkout`);
+    await expect(page.getByRole("button", { name: words[locale].place })).toBeVisible();
+    await wraps(page, `${locale} checkout`, longWords);
+
+    const { address } = (await call("/api/checkout/place", { expectedTotal: 69_500 })) as {
+      address: string;
+    };
+    await page.goto(address);
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(longestWord(t.name));
+    await wraps(page, `${locale} confirmation`, longWords);
+    await page.goto(address.replace(/\?placed=1$/, ""));
+    await expect(page.getByText(t.landmark, { exact: false })).toBeVisible();
+    await wraps(page, `${locale} order page`, longWords);
+    await context.close();
+  });
+}

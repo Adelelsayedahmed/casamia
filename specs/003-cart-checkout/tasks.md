@@ -428,14 +428,14 @@ with a download (FR-038 to FR-040).
 
 ## Phase 12: Polish & cross-cutting concerns · PR 7
 
-- [ ] T144 [P] Extend `apps/storefront/e2e/responsive.spec.ts` with every new page (bag, checkout, order, sign-in, account pages, wishlist, unsubscribe) at 375, 768, 1440 and 2560 px in both languages: no sideways scroll; very long names, streets and landmarks wrap (SC-010, edge cases)
-- [ ] T145 [P] Playwright `apps/storefront/e2e/keyboard-purchase.spec.ts`: a whole purchase, from a product page to the confirmation, with the keyboard alone and a visible focus mark at each step (SC-010)
-- [ ] T146 [P] Extend `apps/storefront/e2e/lcp.spec.ts` with `/bag` and `/checkout` (SC-011, under 2.5 s on the phone profile), measured first; and time a first purchase from a full bag on the phone profile (SC-001, under 3 minutes)
-- [ ] T147 Run every phase of `specs/003-cart-checkout/quickstart.md` on a fresh clone and fix the guide where it is wrong
-- [ ] T148 [P] Deploy files: the SMTP settings in `deploy/.env.example` and `deploy/tests/env.test.ts`; Mailpit in `deploy/tests/compose.test.yml` for the stack tests; `deploy/tests/post-deploy.test.ts` extended with `/en/bag` (an empty bag says so) and `/en/checkout`; `deploy/README.md` (migrations, delivery fees, the SMTP settings)
-- [ ] T149 ⏸ Adel: a Resend account and its SMTP key (research R9), put in the server's `deploy/.env`
-- [ ] T150 [P] Check SC-001 to SC-012 with their evidence (SC-005: the email times of the browser tests, and on staging the order emails' send times in Resend) in `specs/003-cart-checkout/checklists/success-criteria.md`
-- [ ] T151 [P] Bring `docs/decisions.md`, `docs/tech-spec.md`, `docs/content-model.md` and `apps/backend/src/admin/README.md` up to date with what was built
+- [X] T144 [P] Extend `apps/storefront/e2e/responsive.spec.ts` with every new page (bag, checkout, order, sign-in, account pages, wishlist, unsubscribe) at 375, 768, 1440 and 2560 px in both languages: no sideways scroll; very long names, streets and landmarks wrap (SC-010, edge cases)
+- [X] T145 [P] Playwright `apps/storefront/e2e/keyboard-purchase.spec.ts`: a whole purchase, from a product page to the confirmation, with the keyboard alone and a visible focus mark at each step (SC-010)
+- [X] T146 [P] Extend `apps/storefront/e2e/lcp.spec.ts` with `/bag` and `/checkout` (SC-011, under 2.5 s on the phone profile), measured first; and time a first purchase from a full bag on the phone profile (SC-001, under 3 minutes)
+- [X] T147 Run every phase of `specs/003-cart-checkout/quickstart.md` on a fresh clone and fix the guide where it is wrong
+- [X] T148 [P] Deploy files: the SMTP settings in `deploy/.env.example` and `deploy/tests/env.test.ts`; Mailpit in `deploy/tests/compose.test.yml` for the stack tests; `deploy/tests/post-deploy.test.ts` extended with `/en/bag` (an empty bag says so) and `/en/checkout`; `deploy/README.md` (migrations, delivery fees, the SMTP settings)
+- [ ] T149 ⏸ Adel: a Resend account and its SMTP key (research R9), put in the server's `deploy/.env` (Adel, 24 Dec 2026: later, with the domain; until then staging writes emails to its log)
+- [X] T150 [P] Check SC-001 to SC-012 with their evidence (SC-005: the email times of the browser tests, and on staging the order emails' send times in Resend) in `specs/003-cart-checkout/checklists/success-criteria.md`
+- [X] T151 [P] Bring `docs/decisions.md`, `docs/tech-spec.md`, `docs/content-model.md` and `apps/backend/src/admin/README.md` up to date with what was built
 - [ ] T152 ⏸ Adel: when he says so, update staging (migrations, the delivery fees, the team's email), run the post-deploy check (`deploy/tests/post-deploy.test.ts`), and ask for his final review on his phone and 2560 px screen in both languages (SC-012)
 
 ---

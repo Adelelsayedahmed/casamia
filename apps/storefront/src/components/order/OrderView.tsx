@@ -64,7 +64,9 @@ export function OrderView({
   const firstReviewing = order.lines.findIndex(
     (line) => line.productId === reviewing && line.review === "can_write",
   );
-  const block = "text-[14.5px] break-words";
+  // "anywhere", not "break-word": a word longer than the screen (a long name or street) must also
+  // let the grid's column narrow, or the page scrolls sideways on phones.
+  const block = "text-[14.5px] [overflow-wrap:anywhere]";
   const blockTitle = "mb-1.5 font-serif text-[21px] leading-[1.15] font-normal";
 
   return (
@@ -72,7 +74,7 @@ export function OrderView({
       {placed && (
         <section className="bg-paper2">
           <div className="mx-auto max-w-content px-gutter-mobile pt-12 pb-11 desktop:px-gutter desktop:pt-16 desktop:pb-14">
-            <h1 className="font-serif text-[40px] leading-none font-light desktop:text-[56px]">
+            <h1 className="font-serif text-[40px] leading-none font-light [overflow-wrap:anywhere] desktop:text-[56px]">
               {t("thanks", { name: order.contact.name.trim().split(/\s+/)[0] as string })}
             </h1>
             <p className="mt-3 text-[17px] break-words">

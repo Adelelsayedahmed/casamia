@@ -358,10 +358,12 @@ jobs:
         env:
           SITE_URL: http://localhost:3200
 
-      # T114, SC-003: the homepage's largest paint on a throttled phone, as its own step so a slow
-      # homepage shows up by name. It runs on its own, one language after the other (the speed
-      # projects in playwright.config.ts); the steps after it run the other browser tests.
-      - name: Check the homepage's largest paint (LCP under 2.5 s)
+      # T114, SC-003: the homepage's and a product's largest paint on a throttled phone, as its own
+      # step so a slow page shows up by name; feature 003 (T146): the bag and checkout the same
+      # (SC-011), and a first purchase from a full bag under 3 minutes (SC-001). It runs on its own,
+      # one language after the other (the speed projects in playwright.config.ts); the steps after
+      # it run the other browser tests.
+      - name: Check the pages' largest paint (LCP under 2.5 s) and a first purchase's time
         run: pnpm --filter @casamia/storefront test:e2e --project=speed-en --project=speed-ar
         env:
           CI: "true"
@@ -440,6 +442,13 @@ jobs:
 
       - name: Run the order review tests against the backend
         run: pnpm --filter @casamia/storefront test:e2e --project=order-reviews --no-deps
+        env:
+          CI: "true"
+
+      # SC-010: a whole purchase, from a product page to the confirmation, with the keyboard alone
+      # and a focus mark at each stop.
+      - name: Run the keyboard purchase tests against the backend
+        run: pnpm --filter @casamia/storefront test:e2e --project=keyboard --no-deps
         env:
           CI: "true"
 

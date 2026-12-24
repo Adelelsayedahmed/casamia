@@ -78,8 +78,8 @@ export interface HttpsResponse {
   authorized: boolean;
 }
 
-/** GET over HTTPS; the certificate is always checked. */
-function get(url: string, options: RequestOptions): Promise<HttpsResponse> {
+/** A request over HTTPS (GET, or POST with `body`); the certificate is always checked. */
+function send(url: string, options: RequestOptions, body?: string): Promise<HttpsResponse> {
   return new Promise((resolve, reject) => {
     const req = request(url, options, (res) => {
       // Read now: by "end" the connection is back in the keep-alive pool and res.socket is gone.
@@ -97,7 +97,7 @@ function get(url: string, options: RequestOptions): Promise<HttpsResponse> {
       });
     });
     req.on("error", reject);
-    req.end();
+    req.end(body);
   });
 }
 
@@ -110,16 +110,30 @@ export function httpsGet(
   ca: string,
   headers: Record<string, string> = {},
 ): Promise<HttpsResponse> {
-  return get(url, {
+  return send(url, local(ca, headers));
+}
+
+/** POST of `json` over HTTPS through Caddy, as httpsGet. */
+export function httpsPost(url: string, ca: string, json: unknown): Promise<HttpsResponse> {
+  return send(
+    url,
+    { ...local(ca, { "content-type": "application/json" }), method: "POST" },
+    JSON.stringify(json),
+  );
+}
+
+/** The *.localhost name goes to 127.0.0.1; the certificate is checked against `ca`. */
+function local(ca: string, headers: Record<string, string>): RequestOptions {
+  return {
     ca,
     headers,
     lookup: (_host, _options, callback) => {
       callback(null, [{ address: "127.0.0.1", family: 4 }]);
     },
-  });
+  };
 }
 
 /** GET over HTTPS on the internet, trusting only the usual certificate authorities. */
 export function httpsGetPublic(url: string): Promise<HttpsResponse> {
-  return get(url, {});
+  return send(url, {});
 }
