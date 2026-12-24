@@ -103,8 +103,8 @@ export interface OrderRecord {
   fulfillments: { delivered_at: string | null; canceled_at: string | null }[];
   payment_collections: { payments: { captured_at: string | null }[] }[];
   cancel_requests: CancelRequestRecord[];
-  /** The reviews written from it (data-model.md D15, link review-order). */
-  reviews?: { id: string }[];
+  /** The reviews written from it (data-model.md D15, link review-order); empty when none. */
+  reviews: { id: string }[];
 }
 
 /** What the lead time needs of a piece: its tracking and lead time. */
@@ -284,7 +284,7 @@ export async function reviewedProducts(
   container: MedusaContainer,
   order: Pick<OrderRecord, "reviews">,
 ): Promise<Set<string>> {
-  const ids = (order.reviews ?? []).map((review) => review.id);
+  const ids = order.reviews.map((review) => review.id);
   if (ids.length === 0) return new Set();
   const { data } = await container
     .resolve(ContainerRegistrationKeys.QUERY)
