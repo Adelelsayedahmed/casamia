@@ -117,6 +117,10 @@ Playwright 1.66.0. The rest of the table is still the latest.
   variables used by the design tokens. Fonts are downloaded at build time and served from the
   site itself.
 - **Alternatives**: `@fontsource/*` packages (no network at build, but manual subsetting).
+- **Changed (24 Dec 2026, Adel)**: the files are kept in `apps/storefront/src/app/fonts/` and
+  loaded with `next/font/local`. Google Fonts sometimes served CI another version of the two
+  Cormorant Garamond files, and the approved homepage pictures failed. Only the subsets the pages
+  use are kept (see that folder's README).
 
 ## R8. Ban on left/right styling (FR-015)
 

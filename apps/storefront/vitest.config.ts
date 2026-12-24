@@ -30,7 +30,7 @@ export default mergeConfig(
         { find: /^next-intl\/config$/, replacement: join(src, "i18n/request.ts") },
         // next/font and next/root-params are compiled away by Next; see their stand-ins in src/test.
         { find: /^next\/root-params$/, replacement: join(src, "test/next-root-params.ts") },
-        { find: /^next\/font\/google$/, replacement: join(src, "test/next-font-google.ts") },
+        { find: /^next\/font\/local$/, replacement: join(src, "test/next-font-local.ts") },
       ],
     },
     test: {

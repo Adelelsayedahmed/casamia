@@ -11,6 +11,33 @@
 
 /* Type families from next/font (fonts.ts). Arabic letters fall through to IBM Plex Sans Arabic,
    so the serif and the sans both work on the Arabic site. */
+/* Each family's stand-in while it loads, and for the letters outside its range (the Arabic family
+   has no space, so its stand-in also sets where its line sits). The measurements are the ones
+   Google Fonts gave these families, which the approved pictures were made with (fonts.ts). */
+@font-face {
+  font-family: "Cormorant Garamond Fallback";
+  src: local("Times New Roman");
+  ascent-override: 95.27%;
+  descent-override: 29.59%;
+  line-gap-override: 0%;
+  size-adjust: 96.98%;
+}
+@font-face {
+  font-family: "Hanken Grotesk Fallback";
+  src: local("Arial");
+  ascent-override: 99.07%;
+  descent-override: 30.02%;
+  line-gap-override: 0%;
+  size-adjust: 100.94%;
+}
+@font-face {
+  font-family: "IBM Plex Sans Arabic Fallback";
+  src: local("Arial");
+  ascent-override: 107.25%;
+  descent-override: 41.02%;
+  line-gap-override: 0%;
+  size-adjust: 101.17%;
+}
 @theme inline {
   --font-serif: var(--font-cormorant), var(--font-plex-arabic), serif;
   --font-sans: var(--font-hanken), var(--font-plex-arabic), sans-serif;
