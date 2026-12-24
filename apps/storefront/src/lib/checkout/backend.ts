@@ -127,7 +127,11 @@ export async function askToCancel(
   locale: Locale,
 ): Promise<AskResult> {
   const path = `/store/order-pages/${encodeURIComponent(id)}/${encodeURIComponent(key)}/cancel-request`;
-  const reply = await send(path, "POST", locale, reason === undefined ? {} : { reason });
+  return orderAnswer(await send(path, "POST", locale, reason === undefined ? {} : { reason }));
+}
+
+/** A change to an order answered with the order, or why not. */
+function orderAnswer(reply: Awaited<ReturnType<typeof send>>): AskResult {
   if (reply === null || reply.status >= 500) return TRY_AGAIN;
   if (reply.status >= 400) return { refused: codeOf(reply), status: reply.status };
   const order = orderViewSchema.safeParse(reply.answer);
@@ -136,4 +140,32 @@ export async function askToCancel(
     return TRY_AGAIN;
   }
   return { order: order.data };
+}
+
+/** A review as the order's page sends it (contracts/store-api.md "Orders"). */
+export interface ReviewBody {
+  productId: string;
+  displayName: string;
+  body: string;
+}
+
+/**
+ * Writes a review of one piece of a delivered order from its private page (FR-041): the order
+ * comes back with the piece reviewed, or why not.
+ */
+export async function writeOrderReview(
+  id: string,
+  key: string,
+  review: ReviewBody,
+  locale: Locale,
+): Promise<AskResult> {
+  const path = `/store/order-pages/${encodeURIComponent(id)}/${encodeURIComponent(key)}/reviews`;
+  return orderAnswer(
+    await send(path, "POST", locale, {
+      product_id: review.productId,
+      display_name: review.displayName,
+      body: review.body,
+      locale,
+    }),
+  );
 }

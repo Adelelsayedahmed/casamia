@@ -41,6 +41,8 @@ export default defineConfig<SiteOptions>({
         "**/coupons.spec.ts",
         "**/account.spec.ts",
         "**/wishlist.spec.ts",
+        "**/newsletter.spec.ts",
+        "**/order-reviews.spec.ts",
         "**/errors.spec.ts",
       ],
       use: { siteLocale: "en" },
@@ -58,6 +60,8 @@ export default defineConfig<SiteOptions>({
         "**/coupons.spec.ts",
         "**/account.spec.ts",
         "**/wishlist.spec.ts",
+        "**/newsletter.spec.ts",
+        "**/order-reviews.spec.ts",
         "**/errors.spec.ts",
       ],
       use: { siteLocale: "ar" },
@@ -82,6 +86,11 @@ export default defineConfig<SiteOptions>({
     { name: "account", testMatch: "**/account.spec.ts", dependencies: ["coupons"] },
     // US7: saves pieces signed in, and takes one off the shop through the Admin API for a moment.
     { name: "wishlist", testMatch: "**/wishlist.spec.ts", dependencies: ["account"] },
+    // US8: signs up from the footer and unsubscribes, reading the welcome in Mailpit.
+    { name: "newsletter", testMatch: "**/newsletter.spec.ts", dependencies: ["en", "ar"] },
+    // US9: places and delivers orders, sets Alexandria's fee and approves reviews through the
+    // Admin API, on a storefront of its own (port 3206); after the wishlist, as it changes a piece.
+    { name: "order-reviews", testMatch: "**/order-reviews.spec.ts", dependencies: ["wishlist"] },
     // T144: adds a room through the backend's Admin API and starts storefronts of its own, then
     // stops the backend, so it runs last.
     {
@@ -97,6 +106,8 @@ export default defineConfig<SiteOptions>({
         "coupons",
         "account",
         "wishlist",
+        "newsletter",
+        "order-reviews",
       ],
     },
     // The quiet error page, on a storefront of its own with an invalid setting: once per language,

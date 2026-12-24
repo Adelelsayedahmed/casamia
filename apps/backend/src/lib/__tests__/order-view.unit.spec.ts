@@ -45,6 +45,7 @@ const order = (
   fulfillments: [],
   payment_collections: [{ payments: [{ captured_at: null }] }],
   cancel_requests: [],
+  reviews: [],
 });
 
 describe("orderTotals", () => {

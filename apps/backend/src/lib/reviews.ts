@@ -152,11 +152,18 @@ export async function addReview(container: MedusaContainer, review: NewReview) {
       `This order already has a review of ${product.title}`,
     );
   }
-  const { id } = await container.resolve<ReviewModuleService>(REVIEW_MODULE).createReviews(written);
-  await container.resolve(ContainerRegistrationKeys.LINK).create([
-    { [Modules.PRODUCT]: { product_id }, [REVIEW_MODULE]: { review_id: id } },
-    { [Modules.ORDER]: { order_id }, [REVIEW_MODULE]: { review_id: id } },
-  ]);
+  const reviews = container.resolve<ReviewModuleService>(REVIEW_MODULE);
+  const { id } = await reviews.createReviews(written);
+  try {
+    await container.resolve(ContainerRegistrationKeys.LINK).create([
+      { [Modules.PRODUCT]: { product_id }, [REVIEW_MODULE]: { review_id: id } },
+      { [Modules.ORDER]: { order_id }, [REVIEW_MODULE]: { review_id: id } },
+    ]);
+  } catch (error) {
+    // Never a review without its product and order: it is taken back.
+    await reviews.deleteReviews(id);
+    throw error;
+  }
   const [saved] = await adminReviews(container, { id });
   return saved as NonNullable<typeof saved>;
 }

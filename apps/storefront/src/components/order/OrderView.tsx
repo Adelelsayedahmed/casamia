@@ -3,15 +3,18 @@
 // placed, a thank-you band opens it with the order's number, the email the details went to and
 // what happens next. Then the order: its number, its status line and note, the delivery address,
 // contact and payment, "Ask to cancel" while it can be asked, and beside them the pieces with
-// their amounts.
+// their amounts; once delivered, each piece's "Write a review" ("Newsletter and reviews", question
+// 5 A).
 import { useLocale, useTranslations } from "next-intl";
 import { OrderSummary } from "@/components/checkout/OrderSummary";
 import { Link } from "@/components/ui/Link";
+import { shownName } from "@/lib/checkout/shown-name";
 import { formatPrice } from "@/lib/format/price";
 import type { OrderView as Order } from "@/lib/checkout/schema";
 import { formatMobile } from "@casamia/phone";
 import { AskToCancel } from "./AskToCancel";
 import { OrderStatus } from "./OrderStatus";
+import { ReviewForm } from "./ReviewForm";
 
 interface Props {
   order: Order;
@@ -23,6 +26,10 @@ interface Props {
   whatsApp: string;
   /** The storefront's route for asking to cancel this order. */
   askPath: string;
+  /** The storefront's route for this order's reviews. */
+  reviewPath: string;
+  /** The piece whose review window opens with the page (`?review=`, from the email). */
+  reviewing?: string | undefined;
   /** In the account: the way back to its orders. */
   back?: { href: string; label: string };
 }
@@ -30,7 +37,16 @@ interface Props {
 // A number reads left to right inside an Arabic line too (Unicode isolates).
 const ltr = (text: string) => `\u2066${text}\u2069`;
 
-export function OrderView({ order, placed, governorate, whatsApp, askPath, back }: Props) {
+export function OrderView({
+  order,
+  placed,
+  governorate,
+  whatsApp,
+  askPath,
+  reviewPath,
+  reviewing,
+  back,
+}: Props) {
   const t = useTranslations("order");
   const locale = useLocale();
   const mobile = ltr(formatMobile(order.contact.mobile));
@@ -44,6 +60,10 @@ export function OrderView({ order, placed, governorate, whatsApp, askPath, back 
     ...(address.apartment === null ? [] : [t("apartment", { apartment: address.apartment })]),
   ].join(t("comma"));
   const Heading = placed ? "h2" : "h1";
+  const reviewName = shownName(order.contact.name);
+  const firstReviewing = order.lines.findIndex(
+    (line) => line.productId === reviewing && line.review === "can_write",
+  );
   const block = "text-[14.5px] break-words";
   const blockTitle = "mb-1.5 font-serif text-[21px] leading-[1.15] font-normal";
 
@@ -125,7 +145,22 @@ export function OrderView({ order, placed, governorate, whatsApp, askPath, back 
           </div>
           <aside>
             <OrderSummary
-              lines={order.lines.map((line, index) => ({ ...line, key: String(index) }))}
+              lines={order.lines.map((line, index) => ({
+                ...line,
+                key: String(index),
+                after:
+                  line.review === null ? undefined : (
+                    <ReviewForm
+                      path={reviewPath}
+                      productId={line.productId}
+                      piece={line.title}
+                      name={reviewName}
+                      written={line.review === "written"}
+                      // The same piece in two sizes opens one window.
+                      open={index === firstReviewing}
+                    />
+                  ),
+              }))}
               pieces={order.pieces}
               coupon={order.coupon}
               deliveryFee={order.deliveryFee}

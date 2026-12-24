@@ -4,6 +4,7 @@
 import type { Locale } from "@/i18n/locales";
 import { codeOf, send, TRY_AGAIN } from "@/lib/bag/backend";
 import type { AddressParts } from "@/lib/checkout/details";
+import type { ReviewBody } from "@/lib/checkout/backend";
 import { type OrderView, orderViewSchema } from "@/lib/checkout/schema";
 import {
   addressesSchema,
@@ -141,6 +142,32 @@ export async function askToCancelAccountOrder(
     "POST",
     locale,
     reason === undefined ? {} : { reason },
+    bearer(token),
+  );
+  const refused = refusalOf(reply);
+  if (refused !== null) return refused;
+  const order = orderViewSchema.safeParse(reply?.answer).data;
+  return order === undefined ? TRY_AGAIN : { order };
+}
+
+/** Writes a review of a piece of one of the account's delivered orders (FR-041). */
+export async function writeAccountOrderReview(
+  token: string,
+  id: string,
+  review: ReviewBody,
+  locale: Locale,
+): Promise<{ order: OrderView } | Refused> {
+  const path = `/store/customers/me/orders/${encodeURIComponent(id)}/reviews`;
+  const reply = await send(
+    path,
+    "POST",
+    locale,
+    {
+      product_id: review.productId,
+      display_name: review.displayName,
+      body: review.body,
+      locale,
+    },
     bearer(token),
   );
   const refused = refusalOf(reply);

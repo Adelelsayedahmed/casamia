@@ -25,6 +25,7 @@ describe("localHref", () => {
     expect(localHref(paths.signInLink, locale)).toBe(`/${locale}/account/sign-in/link`);
     expect(localHref(paths.addresses, locale)).toBe(`/${locale}/account/addresses`);
     expect(localHref(paths.wishlist, locale)).toBe(`/${locale}/account/wishlist`);
+    expect(localHref(paths.unsubscribe, locale)).toBe(`/${locale}/newsletter/unsubscribe`);
     expect(localHref(paths.accountOrder("order_01"), locale)).toBe(
       `/${locale}/account/orders/order_01`,
     );

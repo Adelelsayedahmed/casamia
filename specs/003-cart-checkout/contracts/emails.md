@@ -15,9 +15,9 @@ an order shows the order number and links to the order's page (FR-027).
 | New cancellation request | `casamia.cancel_request.created` | Team | Number, reason, link to the order in the admin | 3 |
 | Order cancelled | `order.canceled` | Customer | That the order is cancelled, "as you asked" when it followed a request | 3 |
 | Cancellation declined | `casamia.cancel_request.declined` | Customer | That the order goes on, and WhatsApp for questions | 3 |
-| Order delivered | `delivery.created` | Customer | Thanks, and "Write a review" for each piece (the order page link) | 3 |
+| Order delivered | `delivery.created` | Customer | Thanks, and "Write a review" for each piece: the order page's link with `?review={productId}`, which opens that piece's form (phase 6) | 3 |
 | Sign-in link | `casamia.sign_in_link` | The email asked | The link, that it works once within 30 minutes, and "ignore this email if you didn't ask" | 5 |
-| Welcome | `casamia.newsletter.signed_up` | The new address | Welcome, and the unsubscribe link | 6 |
+| Welcome | `casamia.newsletter.signed_up` | The new address | Welcome, "Explore the shop", and the unsubscribe link at the foot; in the language of the page it signed up from. Not resent when sending fails (like sign-in links) | 6 |
 
 ## Sending
 

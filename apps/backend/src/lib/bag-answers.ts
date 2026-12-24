@@ -72,6 +72,31 @@ export const REFUSALS = {
     code: "too_many_tries",
     message: "Too many codes tried; please wait a few minutes",
   },
+  // The newsletter (contracts/store-api.md "Newsletter").
+  too_many_sign_ups: {
+    status: 429,
+    code: "too_many",
+    message: "Too many sign-ups from here; please try again later",
+  },
+  no_sign_up: { status: 404, code: "not_found", message: "This sign-up was not found" },
+  // Writing a review from a delivered order (contracts/store-api.md "Orders", FR-041).
+  not_delivered: {
+    status: 409,
+    code: "not_delivered",
+    message: "A piece can be reviewed once its order is delivered",
+  },
+  not_in_order: { status: 400, code: "not_in_order", message: "This piece is not in the order" },
+  already_reviewed: {
+    status: 409,
+    code: "already_reviewed",
+    message: "This piece was already reviewed from this order",
+  },
+  display_name: {
+    status: 400,
+    code: "display_name",
+    message: "The name to show is 1 to 60 characters",
+  },
+  review_body: { status: 400, code: "body", message: "A review is 10 to 2,000 characters" },
 } as const;
 
 export type Refusal = keyof typeof REFUSALS;

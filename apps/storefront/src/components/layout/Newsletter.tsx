@@ -1,25 +1,53 @@
 "use client";
-// The footer's newsletter sign-up (FR-024). In feature 001 it checks the address and says thank
-// you; nothing is sent or saved until the first feature that sends email.
-import { useTranslations } from "next-intl";
+// The footer's newsletter sign-up (FR-024, feature 003 FR-038; Adel's pick A, 24 Dec 2026): the
+// address is checked here, then saved by the shop, which welcomes a new one by email. A new or a
+// known address gets the same thank-you; the button reads "Subscribing…" while it is sent; the
+// shop out of reach or too many sign-ups from here each say so, and the address stays to try again.
+import { useLocale, useTranslations } from "next-intl";
 import { type SyntheticEvent, useId, useState } from "react";
 import { isEmail } from "@/lib/email";
+import { subscribe } from "@/lib/newsletter/client";
 
-type State = "idle" | "empty" | "invalid" | "thanks";
+type State = "idle" | "busy" | "empty" | "invalid" | "failed" | "tooMany" | "thanks";
+
+/** The message under the field for each problem. */
+const PROBLEMS: Partial<Record<State, "empty" | "invalid" | "failed" | "tooMany">> = {
+  empty: "empty",
+  invalid: "invalid",
+  failed: "failed",
+  tooMany: "tooMany",
+};
 
 export function Newsletter({ line }: { line: string }) {
   const t = useTranslations();
+  const locale = useLocale();
   const id = useId();
   const [state, setState] = useState<State>("idle");
 
-  function submit(event: SyntheticEvent<HTMLFormElement, SubmitEvent>) {
+  async function submit(event: SyntheticEvent<HTMLFormElement, SubmitEvent>) {
     event.preventDefault();
+    if (state === "busy") return;
     const input = event.currentTarget.elements.namedItem("email") as HTMLInputElement;
     const email = input.value.trim();
-    setState(email === "" ? "empty" : isEmail(email) ? "thanks" : "invalid");
+    if (email === "" || !isEmail(email)) {
+      setState(email === "" ? "empty" : "invalid");
+      return;
+    }
+    setState("busy");
+    const answer = await subscribe(locale, email);
+    setState(
+      answer === "done"
+        ? "thanks"
+        : answer === "too_many"
+          ? "tooMany"
+          : answer === "email"
+            ? "invalid"
+            : "failed",
+    );
   }
 
-  const error = state === "empty" || state === "invalid";
+  const problem = PROBLEMS[state];
+  const wrongAddress = state === "empty" || state === "invalid";
 
   return (
     <div className="flex flex-col gap-2.5">
@@ -28,7 +56,11 @@ export function Newsletter({ line }: { line: string }) {
       {state === "thanks" ? (
         <p role="status">{t("newsletter.thanks")}</p>
       ) : (
-        <form noValidate onSubmit={submit} className="flex max-w-[360px] border-b border-ink">
+        <form
+          noValidate
+          onSubmit={(event) => void submit(event)}
+          className="flex max-w-[360px] border-b border-ink"
+        >
           <label htmlFor={`${id}-email`} className="sr-only">
             {t("newsletter.email")}
           </label>
@@ -38,18 +70,18 @@ export function Newsletter({ line }: { line: string }) {
             type="email"
             autoComplete="email"
             placeholder={t("newsletter.email")}
-            aria-invalid={error}
-            aria-describedby={error ? `${id}-error` : undefined}
+            aria-invalid={wrongAddress}
+            aria-describedby={problem === undefined ? undefined : `${id}-error`}
             className="min-w-0 flex-1 bg-transparent py-2.5 text-sm text-ink placeholder:text-mute"
           />
-          <button type="submit" className="text-sm">
-            {t("newsletter.subscribe")}
+          <button type="submit" aria-disabled={state === "busy"} className="text-sm">
+            {t(state === "busy" ? "newsletter.busy" : "newsletter.subscribe")}
           </button>
         </form>
       )}
-      {error && (
+      {problem !== undefined && (
         <p id={`${id}-error`} role="alert" className="text-[13px] text-ink">
-          {t(`newsletter.${state}`)}
+          {t(`newsletter.${problem}`)}
         </p>
       )}
     </div>

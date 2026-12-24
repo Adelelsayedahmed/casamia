@@ -10,7 +10,8 @@ import { delivered, sofa, wordsOf } from "./example-order";
 
 // T066, US3, contracts/emails.md "Order delivered", Adel's pick A (22 Dec 2026): the thanks, the
 // day, "Write a review" for each piece with its photo, "View your order" and WhatsApp for returns.
-// Until reviews come (part 6), every "Write a review" opens the order's page.
+// Each "Write a review" opens the order's page with that piece's form open (Adel's pick A,
+// 24 Dec 2026).
 const LINK = "http://localhost:3000/en/orders/order_1/key";
 const props = (changes: Partial<OrderDeliveredProps> = {}): OrderDeliveredProps => ({
   locale: "en",
@@ -37,7 +38,7 @@ describe("Order delivered, in English", () => {
     );
   });
 
-  it("asks for a review of each piece, each with its photo and a link to the order's page", async () => {
+  it("asks for a review of each piece, each with its photo and a link to its form on the order's page", async () => {
     const bench = {
       ...sofa,
       productId: "prod_siwa",
@@ -53,8 +54,10 @@ describe("Order delivered, in English", () => {
     expect(words).toContain("Siwa bench 160 cm Write a review");
     expect(page).toContain('src="http://localhost:9000/static/nile.jpg"');
     expect(page.match(/>Write a review</g)).toHaveLength(2);
-    // Two reviews and "View your order", all to the order's page.
-    expect(page.match(new RegExp(`href="${LINK}"`, "g"))).toHaveLength(3);
+    // Each review opens its piece's form; "View your order" the page.
+    expect(page).toContain(`href="${LINK}?review=prod_nile"`);
+    expect(page).toContain(`href="${LINK}?review=prod_siwa"`);
+    expect(page.match(new RegExp(`href="${LINK}"`, "g"))).toHaveLength(1);
     expect(words).toContain("View your order");
   });
 

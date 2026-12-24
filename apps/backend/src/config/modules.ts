@@ -260,6 +260,8 @@ export function buildMedusaConfig(env: Env) {
       { resolve: "./src/modules/cancel-request" },
       // The pieces signed-in customers save to their wishlist (feature 003 D22).
       { resolve: "./src/modules/wishlist" },
+      // The addresses signed up for the newsletter from the footer (feature 003 D23).
+      { resolve: "./src/modules/newsletter" },
     ],
   } satisfies InputConfig;
 }

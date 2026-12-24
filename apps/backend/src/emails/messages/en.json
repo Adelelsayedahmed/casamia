@@ -62,5 +62,13 @@
     "button": "Sign in",
     "copy": "Or copy this link into your browser:",
     "ignore": "If you didn't ask to sign in, you can ignore this email: nobody can sign in without this link."
+  },
+  "welcome": {
+    "subject": "Welcome to Casamia",
+    "title": "Welcome to Casamia",
+    "lead": "Thank you for signing up. We'll write when there are new pieces and fabrics to see.",
+    "button": "Explore the shop",
+    "foot": "You're receiving this because {email} signed up for our newsletter.",
+    "unsubscribe": "Unsubscribe"
   }
 }

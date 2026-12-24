@@ -39,6 +39,7 @@ describe("the emails' texts", () => {
       "order-placed.tsx",
       "sign-in-link.tsx",
       "team-layout.tsx",
+      "welcome.tsx",
     ]);
     for (const name of templates) {
       const source = readFileSync(join(dir, name), "utf8").replace(/\/\/.*$/gm, "");

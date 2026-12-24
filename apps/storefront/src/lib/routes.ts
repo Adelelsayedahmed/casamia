@@ -13,6 +13,8 @@ export const paths = {
   signInLink: "/account/sign-in/link",
   addresses: "/account/addresses",
   wishlist: "/account/wishlist",
+  /** The welcome email's unsubscribe link (feature 003, phase 6). */
+  unsubscribe: "/newsletter/unsubscribe",
   /** One of the account's orders. */
   accountOrder: (id: string) => `/account/orders/${id}`,
   bag: "/bag",
@@ -49,6 +51,7 @@ const BUILT: ReadonlySet<string> = new Set([
   paths.signInLink,
   paths.addresses,
   paths.wishlist,
+  paths.unsubscribe,
 ]);
 
 /** Pages built for any handle: a category's, a collection's or a product's. */

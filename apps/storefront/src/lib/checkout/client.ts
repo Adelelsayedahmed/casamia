@@ -62,3 +62,17 @@ export async function askToCancel(
   const answer = await post<unknown>(path, locale, { reason });
   return (answer as { error?: unknown }).error === "try_again" ? "try_again" : "done";
 }
+
+/**
+ * Writes a review of one piece from the order's page (FR-041): "done", or the code of why not
+ * ("already_reviewed", "body", "display_name", "try_again", …).
+ */
+export async function writeReview(
+  path: string,
+  locale: Locale,
+  review: { productId: string; displayName: string; body: string },
+): Promise<string> {
+  const answer = await post<unknown>(path, locale, review);
+  const error = (answer as { error?: unknown }).error;
+  return typeof error === "string" ? error : "done";
+}

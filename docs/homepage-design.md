@@ -624,6 +624,34 @@ Picked from https://claude.ai/artifact/PyyWG3FbfJsxoH8JMyjjr6 (all A).
 - **The wishlist page: a grid like the shop's (A)**: photo, name and today's price (a sale's old
   price struck through), "Remove" under each, newest first; "Nothing saved yet…" when empty.
 
+## Newsletter and reviews (Adel, 24 Dec 2026, from design samples)
+
+Picked from https://claude.ai/artifact/EYnqKXwd3VVxpxDrA98ZaQ (all A).
+
+- **The "Welcome" email: like the other emails, words and a button (A)**: the wordmark,
+  "Welcome to Casamia", "Thank you for signing up. We'll write when there are new pieces and
+  fabrics to see.", "Explore the shop" as a button, and at the foot "You're receiving this
+  because {email} signed up for our newsletter." with "Unsubscribe". No photo. Sent once to a new
+  address, in its page's language; again only after unsubscribing and signing up again.
+- **The unsubscribe page: unsubscribed as the page opens (A)**: one quiet column like the sign-in
+  pages. The page itself (not the link) takes the address off the list as it opens, so mail
+  scanners that open links unsubscribe nobody: "Unsubscribing…", then "You're unsubscribed" with
+  "{email} won't receive our newsletter any more. You can sign up again at the foot of any page."
+  and "Back to the shop". A wrong or cut link: "This link doesn't work" and "We couldn't find this
+  sign-up. Please use the whole link from our email." Opening it again confirms again.
+- **The footer's messages (A)**: the footer as before; while sending the button reads
+  "Subscribing…"; a new or a known address gets the same thank-you; new: "We couldn't sign you up
+  just now. Please try again." and "Too many sign-ups from here just now. Please try again
+  later." (10 an hour from one address).
+- **"Write a review": a link on each piece, the form in a window (A)**: on a delivered order's
+  page (and the account's), "Write a review" under each piece in "Your order" opens a window like
+  "Ask to cancel": "Review the {piece}", "Your review" (at least 10 characters, up to 2,000),
+  "Name to show" filled in as the first name and the last name's initial ("Mona H.", up to 60),
+  "Our team reads each review before it appears on the piece's page.", "Send review" and
+  "Cancel". Sent, the piece shows "Thank you. Your review will appear once our team has read it.";
+  later "Reviewed". An order not delivered shows no link. Each "Write a review" in the "Order
+  delivered" email opens the page with that piece's window open.
+
 ## Booking drawer
 
 Opens from the right on any "Book a free consultation" link. Title "Book a free consultation",
