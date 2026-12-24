@@ -61,9 +61,12 @@ describe("an image without one of its settings", () => {
   );
 });
 
-// The settings stack.env gives that every deploy needs; the others have defaults or, like the
+// The settings stack.env gives that every deploy needs: those docker-compose.yml requires
+// (`${NAME:?…}`). The others have defaults, are optional like the email settings, or, like the
 // publishable key, are checked by the storefront's entrypoint (the first start runs without it).
-const deployRequired = Object.keys(stackEnv()).filter((name) => name !== "IMAGE_TAG");
+const composeFile = readFileSync(`${root}deploy/docker-compose.yml`, "utf8");
+const composeRequired = new Set([...composeFile.matchAll(/\$\{([A-Z0-9_]+):\?/g)].map((m) => m[1]));
+const deployRequired = Object.keys(stackEnv()).filter((name) => composeRequired.has(name));
 
 describe("docker compose without one of deploy/.env's required settings", () => {
   const dir = mkdtempSync(join(tmpdir(), "casamia-env-"));
@@ -81,6 +84,36 @@ describe("docker compose without one of deploy/.env's required settings", () => 
 
   it("accepts the complete settings", async () => {
     expect((await compose(["config", "--quiet"])).code).toBe(0);
+  });
+});
+
+// Feature 003 (research R9): the email settings are optional (without them the emails go to the
+// backend's log), but SMTP_HOST without a sender stops the backend at once, naming EMAIL_FROM.
+describe("the email settings", () => {
+  it("are optional for docker compose", () => {
+    for (const name of ["SMTP_HOST", "SMTP_PORT", "SMTP_USER", "SMTP_PASS", "EMAIL_FROM"]) {
+      expect(composeFile, name).toContain(`\${${name}:-}`);
+    }
+  });
+
+  it("stop the backend at once when SMTP_HOST has no EMAIL_FROM", async () => {
+    const env = images["casamia-backend:test"]
+      .filter((name) => name !== "WORKER_MODE")
+      .flatMap((name) => ["-e", `${name}=x`]);
+    const result = await run("docker", [
+      "run",
+      "--rm",
+      "--network",
+      "none",
+      ...env,
+      "-e",
+      "WORKER_MODE=worker",
+      "-e",
+      "SMTP_HOST=smtp.example.com",
+      "casamia-backend:test",
+    ]);
+    expect(result.code).not.toBe(0);
+    expect(`${result.stdout}${result.stderr}`).toContain("SMTP_HOST needs EMAIL_FROM");
   });
 });
 

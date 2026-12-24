@@ -15,7 +15,10 @@ ADMIN_EMAIL=… ADMIN_PASSWORD=… MEDUSA_BACKEND_URL=… MEDUSA_PUBLISHABLE_KEY
 From phase 2 on, `docker compose -f docker-compose.dev.yml up -d` also starts **Mailpit**: SMTP on
 :1025, its inbox at http://localhost:8025. Set the backend's `SMTP_HOST=localhost`,
 `SMTP_PORT=1025`, `EMAIL_FROM=Casamia <orders@casamia.test>` to read every email there. Without
-them, emails go to the backend's log.
+them, emails go to the backend's log. Put them in `apps/backend/.env`, not only on the command
+line: a `medusa` command run without them (`db:migrate`, `seed`, `exec`) switches the database's
+email provider back to the log, and the backend keeps writing emails there until the command is
+run again with them.
 
 After pulling a phase that adds a module or link (cancellation requests in phase 3, the wishlist
 in phase 5, the newsletter in phase 6), run `pnpm --filter backend exec medusa db:migrate` before
@@ -114,9 +117,13 @@ run `pnpm --filter backend seed` again on an existing database.
 ## Phase 7: polish and staging
 
 1. Every new page at 375, 768, 1440 and 2560 px in both languages: no sideways scroll; axe: no
-   serious or critical issue; a keyboard alone completes a purchase (SC-010).
+   serious or critical issue; a keyboard alone completes a purchase (SC-010). Checked by
+   `responsive.spec.ts`, each feature 003 browser test, `checkout.spec.ts` ("very long names…")
+   and `keyboard-purchase.spec.ts` (`--project=keyboard`).
 2. Time a first purchase on a phone from a full bag (SC-001, under 3 minutes); the bag and
-   checkout pages' LCP under 2.5 s (SC-011).
+   checkout pages' LCP under 2.5 s (SC-011). Checked by `lcp.spec.ts`
+   (`--project=speed-en --project=speed-ar`, run on their own); the results are in
+   `checklists/success-criteria.md`.
 3. On staging (after Adel says so): the SMTP settings for Resend in `deploy/.env`, the migrations,
    the delivery fees, then the post-deploy check (`pnpm test:post-deploy`) and Adel's review
    (SC-012).

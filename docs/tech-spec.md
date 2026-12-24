@@ -24,7 +24,7 @@ Everything is TypeScript, so one language covers the storefront, the backend and
 | Payments | [Paymob](https://developers.paymob.com/paymob-docs) Intention API, Unified Checkout, Payment Links | current | Cards, Meeza, Apple Pay, wallets, valU and other installments. No Medusa plugin exists, so we write a small Medusa payment provider | Agreed |
 | Styling | Tailwind CSS with the mockup's design tokens | 4 | Fast to match the approved mockup, RTL support with logical properties | Recommended |
 | Product images | Cloudflare R2 (S3 API, can switch to Amazon S3), served through Cloudflare's CDN | n/a | Medusa stores file links, Next.js resizes for each screen | Recommended |
-| Transactional email | Resend (or Amazon SES) with React Email templates | n/a | Order confirmation, payment link, status updates (also on WhatsApp) | Recommended |
+| Transactional email | Resend over SMTP (nodemailer, a Medusa notification provider); emails are plain React elements with inline styles (React Email's components were deprecated) | n/a | Order confirmation, status updates, cancellation requests, sign-in links, the newsletter's welcome (also on WhatsApp later). A failed email is sent again every 10 minutes for 24 hours. On a computer and in CI, Mailpit catches every email | Built in feature 003; Resend account pending |
 | WhatsApp | Meta's WhatsApp Business Platform (Cloud API), no SMS | n/a | Sign-in codes and order updates on WhatsApp, updates also by email; no WhatsApp means an email link (`decisions.md`, Adel, 15 Dec 2026) | Agreed |
 | Search | Medusa's product search at launch, Meilisearch later | n/a | A catalogue under a few hundred products does not need a search server | Recommended |
 | Analytics | GA4 and Meta Pixel, with a cookie notice | n/a | Ads on Instagram and Facebook are the likely main channel | Recommended |
@@ -88,7 +88,7 @@ Large furniture and small items need two different delivery methods, so each pro
 | Furniture | Sofas, beds, tables, storage | Casamia's own truck or a freight partner, with assembly | The same fee: an order pays its governorate's fee once, whatever it holds |
 
 - The checkout asks for governorate, city or area, street, building, floor, apartment, landmark and a mobile number, because Egyptian addresses need all of these.
-- Medusa stores the 27 governorates as zones and picks a shipping option by the delivery class of the items in the cart.
+- Medusa stores the 27 governorates as zones, each with one delivery option whose price is the governorate's fee, typed on the back office's "Delivery fees" page (feature 003). A governorate with no fee yet offers WhatsApp instead of "Place order". Free-delivery offers waive the fee (`decisions.md`, Delivery). The delivery class is not used for the fee.
 - The delivery date for made-to-order pieces is agreed after production, so the admin sets it on the order and the customer gets a message.
 - Courier tracking for parcels is pulled from the courier's API into the order page.
 
@@ -127,7 +127,7 @@ are still open.
 | 2 | How big is the deposit? | No deposit at checkout (13 Dec 2026). When the team asks a cash-on-delivery customer for a payment first: 30% by default, changeable per order. Was: a 30% deposit on every furniture order. | A store setting for the default; the order stores the amount actually requested. |
 | 3 | Custom fabrics and sizes? | No custom fabrics. Custom size only. | Fabric is always a standard option. Custom sizes are size rules in the admin, picked per product (Adel, 15 Dec 2026); to start Sofa (size = volume, length × width × height) and Mattress (size = area, width × length) (`decisions.md`, Products). Sofas: between two standard sizes the price moves in a straight line between their prices; smaller than the smallest keeps its price; bigger than the biggest scales its price. Mattresses: between two standard sizes, the bigger one's price; bigger than the biggest scales its price by area; each side 70–300 cm. |
 | 4 | How are fabrics and finishes set up? | One shared fabric library; each product picks which of its fabrics it offers. | Same fabric photo and name everywhere, edited once. |
-| 5 | How do customers sign in? | Guest checkout with mobile number, account optional. | Phone number is required at checkout; accounts use email or mobile. A mobile gets its code on WhatsApp, not SMS; without WhatsApp, an email link (Adel, 15 Dec 2026). |
+| 5 | How do customers sign in? | Guest checkout with mobile number, account optional. | Phone number is required at checkout; accounts use email or mobile. A mobile gets its code on WhatsApp, not SMS; without WhatsApp, an email link (Adel, 15 Dec 2026). Feature 003 built the email link (30 minutes, once); WhatsApp codes come with the Meta account. |
 | 6 | How is furniture delivery charged? | Each governorate has its own fee (Adel, 13 Dec 2026); amounts later. | Build zone pricing per governorate so any rule fits. |
 | 7 | Can the balance be paid on delivery? | Yes, cash is accepted on delivery. | Delivery team records the cash payment on the order; the order closes when it is marked paid. |
 | 8 | Where does it run? | Oracle Cloud free tier first, in Docker, easy to move later. | See Hosting plan. |
@@ -185,7 +185,7 @@ Each phase ends with something you can open and click. Timings depend on questio
 
 1. **Foundation:** monorepo, Medusa backend with PostgreSQL and Redis, Next.js storefront, both languages, deployed to a staging address.
 2. **Catalogue:** categories, products, options, fabric library, product and category pages in the approved design, homepage wired to real data.
-3. **Cart and checkout:** cart, checkout (pay online or cash on delivery) with Egyptian address fields, order emails, delivery zones.
+3. **Cart and checkout:** cart, checkout (pay online or cash on delivery) with Egyptian address fields, order emails, delivery zones. Built as feature 003 (Dec 2026) with cash on delivery: the bag, checkout, the order page and its emails, cancellation requests, coupon codes and free-delivery offers, accounts with an email link, the wishlist, the newsletter and reviews from delivered orders. Paying online is phase 4.
 4. **Payments:** Paymob provider, the "Request payment" link, webhooks, refunds, tested in Paymob's test mode.
 5. **Back office:** production stages, delivery scheduling, consultation bookings, homepage content page.
 6. **Launch prep:** real product photos, Arabic copy, SEO, analytics, speed and accessibility checks, live Paymob keys, domain.

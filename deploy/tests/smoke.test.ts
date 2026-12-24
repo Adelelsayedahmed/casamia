@@ -14,6 +14,8 @@ describe("the store from one compose file", () => {
       [
         "backup",
         "caddy",
+        // The test stack's mail catcher, which emails.test.ts reads.
+        "mailpit",
         "medusa-server",
         "medusa-worker",
         "postgres",

@@ -2,8 +2,8 @@
 // "Added to your bag" (feature 003, docs/homepage-design.md "The bag", option A): a panel from the
 // reading direction's end, as the booking drawer, over the dimmed page; on phones it covers the
 // screen. The piece just added on the shop's tile, what the bag now holds, "View bag" and "Keep
-// shopping". Focus stays inside; Escape, the dimmed page, Close and "Keep shopping" close it. It
-// slides in only for visitors who allow motion (globals.css).
+// shopping". Focus stays inside; Escape, the dimmed page, Close, "Keep shopping" and following "View
+// bag" close it. It slides in only for visitors who allow motion (globals.css).
 import { useLocale, useTranslations } from "next-intl";
 import { useId, useRef } from "react";
 import { createPortal } from "react-dom";
@@ -79,6 +79,7 @@ export function AddedPanel({ line, bag, onClose }: Props) {
         </p>
         <Link
           href={paths.bag}
+          onClick={onClose} // the panel sits above every page: it must not stay open over the bag
           className="mt-7 block bg-ink py-[18px] text-center text-[13px] tracking-[.14em] text-paper uppercase"
         >
           {t("view")}

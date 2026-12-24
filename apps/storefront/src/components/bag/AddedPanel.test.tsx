@@ -59,6 +59,8 @@ describe("AddedPanel", () => {
   it.each([
     ["Close", () => fireEvent.click(screen.getByRole("button", { name: "Close" }))],
     ["Keep shopping", () => fireEvent.click(screen.getByRole("button", { name: "Keep shopping" }))],
+    // The panel sits above every page: going to the bag must not leave it open over the bag.
+    ["View bag", () => fireEvent.click(screen.getByRole("link", { name: "View bag" }))],
     ["Escape", (panel: HTMLElement) => fireEvent.keyDown(panel, { key: "Escape" })],
     [
       "the dimmed page",

@@ -144,8 +144,12 @@ Fill in `deploy/.env` (every setting is described there). For staging:
 - `S3_*`: the S3 endpoint, `store-media`, region `auto`, the key pair, and `S3_FILE_URL` = the
   same photo address as `PHOTO_URL`.
 - `BACKUP_S3_*`: the same endpoint and key pair, bucket `store-backups`.
-- `SMTP_*`, `EMAIL_FROM`: Resend's SMTP and the sender (feature 003). Empty until the Resend key
-  is there: the emails go to the backend's log.
+- `SMTP_*`, `EMAIL_FROM`: Resend's SMTP and the sender (feature 003): `SMTP_HOST=smtp.resend.com`,
+  `SMTP_PORT=587`, `SMTP_USER=resend`, `SMTP_PASS=` the Resend API key. Until the domain is
+  bought and verified in Resend, `EMAIL_FROM=Casamia <onboarding@resend.dev>`, and Resend delivers
+  only to the Resend account's own address; afterwards `EMAIL_FROM=Casamia <orders@<domain>>`.
+  Empty: the emails go to the backend's log. With `SMTP_HOST` and no `EMAIL_FROM`, the backend
+  stops at once, naming it. An email Resend refuses is tried again every 10 minutes for 24 hours.
 - `SITE_INDEXABLE=false`: staging stays out of search engines (FR-054).
 - `IMAGE_TAG`: empty (`main`), or a `sha-<short id>` to pin one change.
 
@@ -195,7 +199,8 @@ STAGING_URL=https://<ip with dashes>.sslip.io pnpm test:post-deploy
 ```
 
 It checks the HTTPS certificates, `/en` and `/ar`, `/en/shop`, `/en/sale` and the page of the first
-piece the shop lists, the admin's sign-in page at `https://api.<…>/app`, the security headers, the
+piece the shop lists, `/en/bag` (empty for a new visitor) and `/en/checkout` (back to the bag
+without one), the admin's sign-in page at `https://api.<…>/app`, the security headers, the
 "do not index" signals (header, meta tag, `robots.txt`) and that no password is asked (FR-053,
 FR-054), and that the images on GHCR hold both CPU types (`IMAGE_TAG`, `main` unless set).
 `STAGING_BACKEND_URL` overrides the backend's address.
@@ -211,6 +216,15 @@ git pull && docker compose pull && docker compose up -d --wait
 The backend applies new database migrations as it starts. When a change adds starting data
 (feature 002 added VAT, the shared Fabric option and the Sofa and Mattress size rules), run the
 seed again, as in step 6; it adds only what is missing.
+
+Feature 003 (the bag, checkout and orders) adds its tables the same way: the bag's codes, cancel
+requests, the wishlist, the newsletter and the sign-in links. After that first update, in the
+admin:
+
+- **Delivery fees**: a fee for each governorate the shop delivers to (0 for free). A governorate
+  without one offers WhatsApp at checkout instead of an order.
+- **Casamia settings**: the team's email, where "New order" and "Cancellation request" go.
+- The email settings in `.env` (step 5), then `docker compose up -d` to restart with them.
 
 ## Moving to another server (SC-010)
 

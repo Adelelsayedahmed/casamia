@@ -1,6 +1,10 @@
 import { desktopFrom, expect, seriousA11yIssues, test, widths } from "./fixtures";
 
 // T067, SC-002, SC-004: every width works in both languages, with no serious accessibility issue.
+// Feature 003 (T144, SC-010) adds the pages a new visitor reaches: the empty bag, signing in and
+// an unsubscribe link that was cut. The pages that need a bag, an order or an account are checked
+// at every width by their own tests (bag, checkout, order-page, coupons, account, wishlist,
+// newsletter, order-reviews), with long texts in checkout.spec.ts.
 for (const width of widths) {
   for (const path of [
     "",
@@ -10,6 +14,9 @@ for (const width of widths) {
     "/search?q=oak",
     "/search",
     "/looks",
+    "/bag",
+    "/account/sign-in",
+    "/newsletter/unsubscribe?e=mona%40example.com",
   ]) {
     test(`${path || "/"} at ${String(width)} px`, async ({ page, siteLocale }) => {
       await page.setViewportSize({ width, height: 900 });

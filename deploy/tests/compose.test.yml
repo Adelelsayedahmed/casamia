@@ -1,7 +1,8 @@
 # The store's compose file as the deploy tests run it (`pnpm test:deploy`, CI's deploy job) and as
 # it can be tried on a laptop: images built from this checkout, an S3 test server in place of
-# Cloudflare R2 (rclone's own, from the backup image), and HTTPS on 127.0.0.1:8443 only, with
-# certificates from Caddy's local authority for the *.localhost names in stack.env.
+# Cloudflare R2 (rclone's own, from the backup image), a mail catcher in place of Resend (Mailpit,
+# its API on 127.0.0.1:8026), and HTTPS on 127.0.0.1:8443 only, with certificates from Caddy's
+# local authority for the *.localhost names in stack.env.
 #   docker compose -f deploy/docker-compose.yml -f deploy/tests/compose.test.yml \
 #     --env-file deploy/tests/stack.env -p casamia-deploy-test up -d
 services:
@@ -54,3 +55,10 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+
+  # The emails the worker sends through SMTP (stack.env), read through Mailpit's API by
+  # emails.test.ts. Port 8026, as a laptop's own Mailpit may hold 8025.
+  mailpit:
+    image: axllent/mailpit:v1.35.1@sha256:1f1a10999bb1ff72519f4d2693b1e08d878dd90f3beeb6abb5ecf1889f960721
+    ports:
+      - "127.0.0.1:8026:8025"

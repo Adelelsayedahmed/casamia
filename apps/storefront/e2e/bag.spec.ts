@@ -137,6 +137,7 @@ test("adds a choice twice, a custom size and the swatches, and adds them up", as
   await expect(panel.getByText(t.customLine)).toBeVisible();
   await panel.getByRole("link", { name: t.view }).click();
   await expect(page).toHaveURL(new RegExp(`/${siteLocale}/bag$`));
+  await expect(panel).toBeHidden(); // not left open over the bag
 
   await addPiece(page, siteLocale, "fabric-swatches");
   await openBag(page, siteLocale);

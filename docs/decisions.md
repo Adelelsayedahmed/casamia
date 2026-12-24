@@ -352,9 +352,14 @@ any payment, and a 30% deposit paid online or after a review call.
   (Adel, 19 Dec 2026). The placeholder catalogue's sample reviews each come from a sample order
   (sample-review@casamia.test); those orders show under Orders, which is fine (Adel, 19 Dec 2026).
 - WhatsApp as a link in the footer's Contact column, not a floating button (Adel, 13 Dec 2026: its logo is not premium).
-- Newsletter sign-up in the footer (Adel, 5 Dec 2026). In feature 001 it checks the email and
-  shows a thank-you but saves and sends nothing. It becomes fully working (sign-ups saved, emails
-  sent) in the first feature that adds email sending, currently 003.
+- Newsletter sign-up in the footer (Adel, 5 Dec 2026). In feature 001 it checked the email and
+  showed a thank-you but saved and sent nothing. Feature 003 made it work (Adel, 24 Dec 2026, from
+  samples, https://claude.ai/artifact/EYnqKXwd3VVxpxDrA98ZaQ, all A): sign-ups are saved, a new or
+  a known address gets the same thank-you, and a "Welcome" email in the page's language ends with
+  a one-click unsubscribe. The link opens the shop's page, which unsubscribes as it opens, so mail
+  scanners that open links unsubscribe no one. Signing up again later sends a new welcome. The back
+  office's "Newsletter" page lists every address as Subscribed or Unsubscribed, with "Download
+  CSV" of the subscribed ones.
 - Free design consultation booking (showroom, home or video), handled in the admin.
 - The booking drawer's mobile takes numbers from outside Egypt (Adel, 12 Dec 2026): the "+20"
   before the field is a country code list, Egypt first and picked, then Saudi Arabia, the UAE,
@@ -516,6 +521,28 @@ any payment, and a 30% deposit paid online or after a review call.
   letters in both languages. Feature 002 renames today's `/c/<handle>` (`src/lib/routes.ts`;
   those links lead to "coming soon" until then).
 
+## Feature 003 as built (Dec 2026)
+
+Decided while building the bag, checkout and accounts (PRs #29–#36); the looks and texts are in
+`docs/homepage-design.md` and `docs/content-model.md`.
+
+- The bag: 1 to 99 of a piece; typing 0 removes it. Each "+" and "−" is checked by the shop, as
+  is usual for shops, and the page shows it is waiting (Adel, 20 Dec 2026). A piece taken off the
+  shop or sold out stays in the bag with its price but is left out of the totals until removed.
+- An order's private link is made from the order id under the server's secret
+  (`COOKIE_SECRET`): changing that secret breaks every order link already sent.
+- "Mark delivered" is hidden while a cancellation request waits: the request is answered first.
+- Codes: the bag keeps the shopper's one code itself (Adel, 23 Dec 2026, option A), so an offer's
+  code waits on the bag until its conditions hold, and a code the shop takes off is explained. An
+  order lists its pieces in the order they were added to the bag (Adel, 23 Dec 2026, option A).
+  Trying codes is limited to 10 tries a bag and 50 an internet address in 10 minutes.
+- Accounts: a sign-in link lasts 30 minutes and works once. The link's page signs in from the
+  browser, so mail scanners can't use it up. Signing out forgets the bag on that device; a
+  device's bag joining the account's bag drops the device bag's code.
+- Emails: one the mail service could not send is sent again every 10 minutes for 24 hours. On a
+  computer and in CI every email goes to Mailpit, a test mailbox that sends nothing out; staging
+  and the live shop send through Resend once Adel's account is set up (see Still open).
+
 ## Still open
 
 - Delivery: the fee amounts per governorate (typed in the back office).
@@ -529,6 +556,13 @@ any payment, and a 30% deposit paid online or after a review call.
     the team records cash only on delivery, and a delivered order can't be cancelled, so it
     doesn't arise there; feature 004 must decide what is kept, refunded and said (PR #32 code
     review, finding 2, 23 Dec 2026).
+- Stock below zero (PR #32 code review, finding 7): delivering a made-to-order piece that had no
+  stock typed takes its stock below zero on Medusa's Inventory page (the Nile sofa read -3 on the
+  dev shop). Orders, the bag and the shop are not affected, and typing a real stock count replaces
+  it. Adel decides whether to leave it or handle it differently.
+- Emails on staging and the live shop: Adel's Resend account and its SMTP key in the server's
+  `deploy/.env` (`deploy/README.md`). Until the shop's domain is verified in Resend, emails come
+  from `onboarding@resend.dev` and reach only the Resend account's own address.
 - Domain name (before production) and the showroom's address (the placeholder "Your showroom
   address" stays for now: Adel, 13 Dec 2026). The showroom opens every day, 11 am to 9 pm, and
   the WhatsApp number is in (Adel, 13 Dec 2026; he will change it later).
