@@ -430,6 +430,19 @@ jobs:
         env:
           CI: "true"
 
+      # US8 and US9: the newsletter from the footer to unsubscribing, with the welcome read in
+      # Mailpit; and a review written from a delivered order's page, approved through the Admin
+      # API and shown on the product page. Each in a step of its own, as each runs alone.
+      - name: Run the newsletter tests against the backend
+        run: pnpm --filter @casamia/storefront test:e2e --project=newsletter --no-deps
+        env:
+          CI: "true"
+
+      - name: Run the order review tests against the backend
+        run: pnpm --filter @casamia/storefront test:e2e --project=order-reviews --no-deps
+        env:
+          CI: "true"
+
       # T144: a room added through the Admin API reaches the site; with the backend stopped the
       # site shows its saved copy, or leaves the category cards and links out. Runs last.
       - name: Run the catalogue tests against the backend

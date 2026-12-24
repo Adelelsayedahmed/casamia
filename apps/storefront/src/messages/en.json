@@ -45,7 +45,21 @@
     "subscribe": "Subscribe",
     "empty": "Please enter your email address.",
     "invalid": "Please enter a valid email address, like name@example.com.",
-    "thanks": "Thank you. We'll write to you when there's something new."
+    "thanks": "Thank you. We'll write to you when there's something new.",
+    "busy": "Subscribing…",
+    "failed": "We couldn't sign you up just now. Please try again.",
+    "tooMany": "Too many sign-ups from here just now. Please try again later.",
+    "unsubscribe": {
+      "title": "Newsletter",
+      "working": "Unsubscribing…",
+      "doneTitle": "You're unsubscribed",
+      "done": "{email} won't receive our newsletter any more. You can sign up again at the foot of any page.",
+      "back": "Back to the shop",
+      "badTitle": "This link doesn't work",
+      "bad": "We couldn't find this sign-up. Please use the whole link from our email.",
+      "failed": "We couldn't unsubscribe you just now. Please try again.",
+      "tryAgain": "Try again"
+    }
   },
   "comingSoon": {
     "title": "Coming soon",
@@ -383,7 +397,24 @@
     "send": "Send request",
     "keepOrder": "Keep my order",
     "askFailed": "Your request couldn't be sent. Please try again in a moment.",
-    "unavailable": "Your order can't be shown right now. Please try again in a moment."
+    "unavailable": "Your order can't be shown right now. Please try again in a moment.",
+    "review": {
+      "write": "Write a review",
+      "title": "Review the {piece}",
+      "body": "Your review",
+      "bodyHint": "At least 10 characters.",
+      "name": "Name to show",
+      "nameHint": "Shown with your review.",
+      "note": "Our team reads each review before it appears on the piece's page.",
+      "send": "Send review",
+      "cancel": "Cancel",
+      "thanks": "Thank you. Your review will appear once our team has read it.",
+      "done": "Reviewed",
+      "already": "You've already reviewed this piece from this order.",
+      "short": "Please write at least 10 characters.",
+      "noName": "Please enter the name to show.",
+      "failed": "We couldn't send your review. Please try again."
+    }
   },
   "account": {
     "signIn": {

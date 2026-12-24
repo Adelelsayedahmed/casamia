@@ -2,6 +2,7 @@ import { type Page } from "@playwright/test";
 import { type Admin, type Fee, feesOf, nileSofa, setFees, signIn } from "./admin";
 import { expect, type Locale, seriousA11yIssues, test, widths } from "./fixtures";
 import { htmlOf, oneEmailAbout } from "./mailpit";
+import { type Placed, placeSofa } from "./orders";
 
 // T077, US3 and US4, quickstart Phase 3 steps 1–3: following an order on its page in both
 // languages (docs/homepage-design.md "Following an order", B and B). Each order is placed through
@@ -84,47 +85,9 @@ test.afterAll(async () => {
   await admin.api.dispose();
 });
 
-interface Placed {
-  /** The order page's path, without `?placed=1`. */
-  path: string;
-  id: string;
-  number: string;
-  email: string;
-}
-
 /** Places Mona's sofa to Alexandria through the storefront's routes, as the checkout page does. */
-async function place(page: Page, locale: Locale, tag: string): Promise<Placed> {
-  const email = `mona+${tag}${locale}${String(Date.now())}@example.com`;
-  const call = async (path: string, data: unknown) => {
-    const answer = await page.request.post(`${path}?locale=${locale}`, { data });
-    expect(answer.status(), path).toBeLessThan(300);
-    return (await answer.json()) as unknown;
-  };
-  await call("/api/bag/lines", { variantId: variant, quantity: 1 });
-  await call("/api/checkout/details", {
-    name: "Mona Hassan",
-    mobile: "+201012345678",
-    email,
-    governorate: "eg-alx",
-    city: "Smouha",
-    street: "Fawzy Moaz Street",
-    building: "12",
-    floor: "",
-    apartment: "",
-    landmark: "",
-  });
-  const { address } = (await call("/api/checkout/place", { expectedTotal: 69_500 })) as {
-    address: string;
-  };
-  const path = address.replace(/\?placed=1$/, "");
-  const id = decodeURIComponent(path.split("/")[3] as string);
-  const order = await admin.api.get(`/admin/orders/${id}`, {
-    ...admin.owner,
-    params: { fields: "display_id" },
-  });
-  const { display_id } = ((await order.json()) as { order: { display_id: number } }).order;
-  return { path, id, number: String(display_id), email };
-}
+const place = (page: Page, locale: Locale, tag: string): Promise<Placed> =>
+  placeSofa(page, admin, variant, locale, tag);
 
 const steps = (page: Page, locale: Locale) =>
   page.getByRole("list", { name: words[locale].status }).getByRole("listitem");

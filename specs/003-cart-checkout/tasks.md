@@ -378,22 +378,22 @@ with a download (FR-038 to FR-040).
 
 ### Gates
 
-- [ ] T127 [US8] ⏸ Adel: samples of the "Welcome" email (both languages), the unsubscribe page and the back office's "Newsletter" page; then admin-or-code for each new text, recorded in `docs/content-model.md`
+- [X] T127 [US8] ⏸ Adel: samples of the "Welcome" email (both languages), the unsubscribe page and the back office's "Newsletter" page; then admin-or-code for each new text, recorded in `docs/content-model.md`
 
 ### Tests for User Story 8 ⚠️ write first
 
-- [ ] T128 [P] [US8] Module test `apps/backend/src/modules/newsletter/__tests__/service.spec.ts`: data-model.md D23 `newsletter_signup.email` (lower case, unique), `newsletter_signup.locale` (`en` or `ar`), `newsletter_signup.unsubscribe_key_hash`, `newsletter_signup.unsubscribed_at`
-- [ ] T129 [P] [US8] Integration test `apps/backend/integration-tests/http/store-newsletter.spec.ts`: a new email is saved, emits `casamia.newsletter.signed_up` and Mailpit holds the welcome in its language with the unsubscribe link; the same email again, in any case, gets the same answer, one row and no second email; after unsubscribing, signing up again subscribes it with a new welcome; not an email gives `email`; the 11th from one address in an hour gives `too_many`; `POST /store/newsletter/unsubscribe` with the right key unsubscribes, a wrong key gives `not_found`
-- [ ] T130 [P] [US8] Integration test `apps/backend/integration-tests/http/admin-newsletter.spec.ts`: the list in pages with language, date and unsubscribed; the CSV `email,language,date` holds only subscribed addresses; refused without an admin session
-- [ ] T131 [P] [US8] Tests `apps/backend/src/emails/__tests__/welcome.unit.spec.tsx`, `apps/backend/src/admin/routes/__tests__/newsletter.unit.spec.tsx`, `apps/storefront/src/components/layout/Newsletter.test.tsx` (extend: posts through `/api/newsletter`, the same thank-you, "try again" when the backend is down), `apps/storefront/src/app/api/newsletter/route.test.ts` and `apps/storefront/src/app/[locale]/newsletter/unsubscribe/page.test.tsx`
-- [ ] T132 [P] [US8] Playwright `apps/storefront/e2e/newsletter.spec.ts`: quickstart Phase 6 step 1 in Arabic and English; axe on the unsubscribe page
+- [X] T128 [P] [US8] Module test `apps/backend/src/modules/newsletter/__tests__/service.spec.ts`: data-model.md D23 `newsletter_signup.email` (lower case, unique), `newsletter_signup.locale` (`en` or `ar`), `newsletter_signup.unsubscribe_key_hash`, `newsletter_signup.unsubscribed_at`
+- [X] T129 [P] [US8] Integration test `apps/backend/integration-tests/http/store-newsletter.spec.ts`: a new email is saved, emits `casamia.newsletter.signed_up` and Mailpit holds the welcome in its language with the unsubscribe link; the same email again, in any case, gets the same answer, one row and no second email; after unsubscribing, signing up again subscribes it with a new welcome; not an email gives `email`; the 11th from one address in an hour gives `too_many`; `POST /store/newsletter/unsubscribe` with the right key unsubscribes, a wrong key gives `not_found`
+- [X] T130 [P] [US8] Integration test `apps/backend/integration-tests/http/admin-newsletter.spec.ts`: the list in pages with language, date and unsubscribed; the CSV `email,language,date` holds only subscribed addresses; refused without an admin session
+- [X] T131 [P] [US8] Tests `apps/backend/src/emails/__tests__/welcome.unit.spec.tsx`, `apps/backend/src/admin/routes/__tests__/newsletter.unit.spec.tsx`, `apps/storefront/src/components/layout/Newsletter.test.tsx` (extend: posts through `/api/newsletter`, the same thank-you, "try again" when the backend is down), `apps/storefront/src/app/api/newsletter/route.test.ts` and `apps/storefront/src/app/[locale]/newsletter/unsubscribe/page.test.tsx`
+- [X] T132 [P] [US8] Playwright `apps/storefront/e2e/newsletter.spec.ts`: quickstart Phase 6 step 1 in Arabic and English; axe on the unsubscribe page
 
 ### Implementation for User Story 8
 
-- [ ] T133 [US8] Create the module `apps/backend/src/modules/newsletter/` (`newsletter_signup`, prefix `nl`, data-model.md D23 `newsletter_signup.email`, `newsletter_signup.locale`, `newsletter_signup.unsubscribe_key_hash`, `newsletter_signup.unsubscribed_at`), register it, generate its migration
-- [ ] T134 [US8] Implement `apps/backend/src/api/store/newsletter/route.ts` and `unsubscribe/route.ts` (10 per address an hour), `apps/backend/src/api/admin/newsletter/route.ts` and `export/route.ts`, the template `apps/backend/src/emails/welcome.tsx` per Adel's pick (texts in `apps/backend/src/emails/messages/`) and the subscriber `apps/backend/src/subscribers/newsletter-signed-up.ts`
-- [ ] T135 [US8] Implement the page `apps/backend/src/admin/routes/newsletter/page.tsx` per Adel's pick
-- [ ] T136 [US8] Make `apps/storefront/src/components/layout/Newsletter.tsx` save through `apps/storefront/src/app/api/newsletter/route.ts`; implement the page `apps/storefront/src/app/[locale]/newsletter/unsubscribe/page.tsx` per Adel's pick; texts
+- [X] T133 [US8] Create the module `apps/backend/src/modules/newsletter/` (`newsletter_signup`, prefix `nl`, data-model.md D23 `newsletter_signup.email`, `newsletter_signup.locale`, `newsletter_signup.unsubscribe_key_hash`, `newsletter_signup.unsubscribed_at`), register it, generate its migration
+- [X] T134 [US8] Implement `apps/backend/src/api/store/newsletter/route.ts` and `unsubscribe/route.ts` (10 per address an hour), `apps/backend/src/api/admin/newsletter/route.ts` and `export/route.ts`, the template `apps/backend/src/emails/welcome.tsx` per Adel's pick (texts in `apps/backend/src/emails/messages/`) and the subscriber `apps/backend/src/subscribers/newsletter-signed-up.ts`
+- [X] T135 [US8] Implement the page `apps/backend/src/admin/routes/newsletter/page.tsx` per Adel's pick
+- [X] T136 [US8] Make `apps/storefront/src/components/layout/Newsletter.tsx` save through `apps/storefront/src/app/api/newsletter/route.ts`; implement the page `apps/storefront/src/app/[locale]/newsletter/unsubscribe/page.tsx` per Adel's pick; texts
 
 **Checkpoint**: the newsletter keeps its sign-ups.
 
@@ -408,19 +408,19 @@ with a download (FR-038 to FR-040).
 
 ### Gates
 
-- [ ] T137 [US9] ⏸ Adel: samples of "Write a review" on a delivered order's page, the form, the thank-you and "already reviewed"; then admin-or-code for each new text, recorded in `docs/content-model.md`
+- [X] T137 [US9] ⏸ Adel: samples of "Write a review" on a delivered order's page, the form, the thank-you and "already reviewed"; then admin-or-code for each new text, recorded in `docs/content-model.md`
 
 ### Tests for User Story 9 ⚠️ write first
 
-- [ ] T138 [P] [US9] Integration test `apps/backend/integration-tests/http/store-order-reviews.spec.ts`: `POST /store/order-pages/:id/:key/reviews` and `POST /store/customers/me/orders/:id/reviews` save a waiting review (002 `review.status`) linked to the product and the order, with data-model.md `review.display_name` (1–60), `review.body` (10–2,000) and `review.locale`; `not_delivered`, `not_in_order`, `already_reviewed`, `not_found`; `OrderView` lines show `can_write` or `written`
-- [ ] T139 [P] [US9] Storefront tests `apps/storefront/src/components/order/ReviewForm.test.tsx` (the lengths, the name, the thank-you, "already reviewed") and `apps/storefront/src/app/api/orders/[id]/[key]/reviews/route.test.ts`
-- [ ] T140 [P] [US9] Playwright `apps/storefront/e2e/order-reviews.spec.ts`: quickstart Phase 6 step 2: a delivered order, a review, approved in the admin, then on the product page; no form on an order not delivered; axe on the open form
+- [X] T138 [P] [US9] Integration test `apps/backend/integration-tests/http/store-order-reviews.spec.ts`: `POST /store/order-pages/:id/:key/reviews` and `POST /store/customers/me/orders/:id/reviews` save a waiting review (002 `review.status`) linked to the product and the order, with data-model.md `review.display_name` (1–60), `review.body` (10–2,000) and `review.locale`; `not_delivered`, `not_in_order`, `already_reviewed`, `not_found`; `OrderView` lines show `can_write` or `written`
+- [X] T139 [P] [US9] Storefront tests `apps/storefront/src/components/order/ReviewForm.test.tsx` (the lengths, the name, the thank-you, "already reviewed") and `apps/storefront/src/app/api/orders/[id]/[key]/reviews/route.test.ts`
+- [X] T140 [P] [US9] Playwright `apps/storefront/e2e/order-reviews.spec.ts`: quickstart Phase 6 step 2: a delivered order, a review, approved in the admin, then on the product page; no form on an order not delivered; axe on the open form
 
 ### Implementation for User Story 9
 
-- [ ] T141 [US9] Implement `apps/backend/src/api/store/order-pages/[id]/[key]/reviews/route.ts` and `apps/backend/src/api/store/customers/me/orders/[id]/reviews/route.ts`, writing to 002's `review` module and links (data-model.md `review.display_name`, `review.body`, `review.locale`); `review` on each line in `order-view.ts`
-- [ ] T142 [US9] Implement `apps/storefront/src/components/order/ReviewForm.tsx` on the order page and the handler `apps/storefront/src/app/api/orders/[id]/[key]/reviews/route.ts` per Adel's pick; texts
-- [ ] T143 [US9] Run `specs/003-cart-checkout/quickstart.md` Phase 6 by hand and note the result in the PR
+- [X] T141 [US9] Implement `apps/backend/src/api/store/order-pages/[id]/[key]/reviews/route.ts` and `apps/backend/src/api/store/customers/me/orders/[id]/reviews/route.ts`, writing to 002's `review` module and links (data-model.md `review.display_name`, `review.body`, `review.locale`); `review` on each line in `order-view.ts`
+- [X] T142 [US9] Implement `apps/storefront/src/components/order/ReviewForm.tsx` on the order page and the handler `apps/storefront/src/app/api/orders/[id]/[key]/reviews/route.ts` per Adel's pick; texts
+- [X] T143 [US9] Run `specs/003-cart-checkout/quickstart.md` Phase 6 by hand and note the result in the PR
 
 **Checkpoint**: PR 6 complete. Delivered orders bring real reviews.
 

@@ -33,6 +33,7 @@ export function testOrder(changes: Partial<OrderView> = {}): OrderView {
         unitPrice: 68_000,
         lineTotal: 68_000,
         leadTimeWeeks: 6,
+        review: null,
       },
     ],
     contact: { name: "Mona Hassan", mobile: "+201012345678", email: "mona@example.com" },

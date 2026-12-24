@@ -52,6 +52,8 @@ export const orderViewSchema = z.object({
       unitPrice: pounds,
       lineTotal: pounds,
       leadTimeWeeks: z.number().int().nullable(),
+      /** On a delivered order: whether the piece can still be reviewed, or was (FR-041). */
+      review: z.enum(["can_write", "written"]).nullable(),
     }),
   ),
   contact: z.object({ name: z.string(), mobile: z.string(), email: z.string() }),

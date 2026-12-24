@@ -195,12 +195,15 @@ Errors:
 
 Body: `{ product_id, display_name, body, locale }`. Answer: `OrderView` (201).
 
+Both texts are trimmed; written under the order's lock, so one review per piece per order even when
+sent twice at once.
+
 Errors:
-- `not_found`
-- `not_delivered`
-- `not_in_order`
-- `already_reviewed`
-- `display_name`, `body` (length).
+- `not_found` (404)
+- `not_delivered` (409)
+- `not_in_order` (400): not one of the order's pieces, or the product was deleted
+- `already_reviewed` (409)
+- `display_name` (400): 1 to 60 characters; `body` (400): 10 to 2,000 characters.
 
 ## Accounts (customer token required, except the first route)
 
@@ -220,5 +223,5 @@ Errors:
 
 | Route | Body / answer |
 |---|---|
-| `POST /store/newsletter` | `{ email, locale }` → 200, the same for a new or a known email (FR-038); `email` when not an email; `too_many` past the limit |
-| `POST /store/newsletter/unsubscribe` | `{ email, key }` → 200; `not_found` for a wrong key (FR-039) |
+| `POST /store/newsletter` | `{ email, locale }` → 200 `{}`, the same for a new or a known email (FR-038); `email` (400) when not an email; `too_many` (429) past 10 an hour from one internet address. A new address, or one unsubscribed before, gets the welcome |
+| `POST /store/newsletter/unsubscribe` | `{ email, key }` → 200 `{}`, also when already unsubscribed; `not_found` (404) for a wrong key or address (FR-039) |

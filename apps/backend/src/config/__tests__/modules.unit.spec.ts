@@ -20,6 +20,7 @@ const LOOK = "./src/modules/look";
 const REVIEW = "./src/modules/review";
 const CANCEL_REQUEST = "./src/modules/cancel-request";
 const WISHLIST = "./src/modules/wishlist";
+const NEWSLETTER = "./src/modules/newsletter";
 /** Medusa's notification module, with its providers (feature 003, research R9). */
 const NOTIFICATION = "@medusajs/medusa/notification";
 /** The custom modules, registered after Medusa's own. */
@@ -31,6 +32,7 @@ const CUSTOM = [
   REVIEW,
   CANCEL_REQUEST,
   WISHLIST,
+  NEWSLETTER,
 ];
 /** Medusa's auth module, with the password and email-link providers (research R10). */
 const AUTH = "@medusajs/medusa/auth";

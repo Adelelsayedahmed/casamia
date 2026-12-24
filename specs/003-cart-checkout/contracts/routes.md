@@ -13,14 +13,14 @@ Account links and the product page's "Add to bag" stop leading to "coming soon".
 | Bag | `/bag` | 1 | Empty bag: a line and a link to `/shop` |
 | "Added to bag" | a panel on the product page | 1 | The piece added, "View bag" and keep shopping; no motion with reduced motion |
 | Checkout | `/checkout` | 2 | An empty bag goes to `/bag` |
-| Order (with the confirmation) | `/orders/{id}/{key}` | 2 | After placing, `?placed=1` adds the thank-you and what happens next above the order (FR-017) |
+| Order (with the confirmation) | `/orders/{id}/{key}` | 2 | After placing, `?placed=1` adds the thank-you and what happens next above the order (FR-017) `?review={productId}` (phase 6, from the "Order delivered" email) opens that piece's review form when it can be reviewed |
 | Sign in | `/account/sign-in` | 5 | `?next=` (a path on this site only) and `?save=` (a product id for the wishlist) |
 | Sign-in link | `/account/sign-in/link?email={email}&key={key}&next=…&save=…` | 5 | The page signs in from the browser (`POST /api/account/sign-in`), then goes to `next`; a bad link shows "this link has expired or was used" and offers a new one |
 | Account: orders | `/account` | 5 | Newest first |
-| Account: one order | `/account/orders/{id}` | 5 | The same parts as the order page, checked by session |
+| Account: one order | `/account/orders/{id}` | 5 | The same parts as the order page, checked by session; `?review=` as on the order page |
 | Account: addresses | `/account/addresses` | 5 | |
 | Account: wishlist | `/account/wishlist` | 5 | |
-| Unsubscribe | `/newsletter/unsubscribe?e={email}&k={key}` | 6 | Confirms on the page (FR-039) |
+| Unsubscribe | `/newsletter/unsubscribe?e={email}&k={key}` | 6 | The page unsubscribes from the browser as it opens (`POST /api/newsletter/unsubscribe`), so a mail scanner opening the link does nothing, then confirms; a wrong or cut link says "This link doesn't work" (FR-039) |
 
 Signed-out visits to `/account…` go to `/account/sign-in?next=…`. A `next` that is not a path on
 this site is dropped (no open redirect).
@@ -41,9 +41,10 @@ this site is dropped (no open redirect).
 | `POST /api/account/sign-in` | `{ email, key, next?, save? }`, sent by the link's page from the browser (a mail scanner opening the link uses nothing). The first sign-in makes the account; the device's bag joins the account's (research R11); `save` is saved to the wishlist; answers `{ address }`: `next` on this site, else `/account`. A wrong, expired or used link: `401 link` |
 | `POST /api/account/sign-out` | Drops the session's cookies and the bag's |
 | `POST /api/account/addresses` · `PATCH`, `DELETE /api/account/addresses/{id}` | Saved addresses (FR-035); each answers the account's addresses, the default first. Fields to fix: `400 details` with `fields`. Signed out: `401` |
-| `POST /api/account/orders/{id}/cancel-request` | As the order page's, checked by the session |
+| `POST /api/account/orders/{id}/cancel-request` · `…/reviews` | As the order page's, checked by the session |
 | `GET /api/wishlist` · `POST /api/wishlist` · `DELETE /api/wishlist/{productId}` | The wishlist in the page's language; `POST { productId, next }`. A guest gets `401` with the sign-in address to go to (`?next=…&save=…`) |
-| `POST /api/newsletter` | The footer's sign-up, now saved (FR-038) |
+| `POST /api/newsletter` | `{ email }` in the page's language, with the shopper's address: the footer's sign-up, now saved (FR-038) |
+| `POST /api/newsletter/unsubscribe` | `{ email, key }`, sent by the unsubscribe page from the browser (FR-039) |
 
 Every handler that changes the bag writes `casamia_bag_n`. Each handler answers in under 2.5 s, or
 with a "try again" error; nothing is half done when the backend is down (US2 scenario 9).

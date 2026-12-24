@@ -23,10 +23,12 @@ import { OrderCancelledEmail, orderCancelledSubject } from "../emails/order-canc
 import { OrderDeliveredEmail, orderDeliveredSubject } from "../emails/order-delivered";
 import { OrderPlacedEmail, orderPlacedSubject } from "../emails/order-placed";
 import { SignInLinkEmail, signInLinkSubject } from "../emails/sign-in-link";
+import { WelcomeEmail, welcomeSubject } from "../emails/welcome";
 import { GOVERNORATES, type Governorate, provinceCode } from "../scripts/seed-data/governorates";
 import { orderCodes } from "./casamia-panel";
 import { keyHash, pageKeyFor } from "./order-key";
 import { ordersEmailOf, readStore } from "./orders-email";
+import { NEWSLETTER_EVENT, unsubscribeUrl, type WelcomeEvent } from "./newsletter";
 import { linkUrl, SIGN_IN_LINK_EVENT as SIGN_IN_LINK_EVENT_NAME } from "./sign-in-links";
 import {
   type CancelRequestRecord,
@@ -410,6 +412,48 @@ export async function sendSignInLink(
     container
       .resolve<Logger>(ContainerRegistrationKeys.LOGGER)
       .warn(`[emails] sign-in-link not sent: ${(error as Error).message}`);
+    return false;
+  }
+}
+
+/**
+ * Sends the newsletter's welcome to a new address, in its page's language (contracts/emails.md
+ * "Welcome", FR-038), with the shop's link and its unsubscribe link. Its idempotency key is the
+ * key's hash, so a repeated event sends nothing twice. One that is not sent is logged and not sent
+ * again later: the key travels only in the event, and the address stays signed up.
+ */
+export async function sendWelcome(
+  container: MedusaContainer,
+  welcome: WelcomeEvent,
+): Promise<boolean> {
+  await loadTexts();
+  const site = originOf(httpOf(container).storeCors);
+  const props = {
+    locale: welcome.locale,
+    email: welcome.email,
+    shop: `${site}/${welcome.locale}`,
+    unsubscribe: unsubscribeUrl(site, welcome),
+  };
+  const element = WelcomeEmail(props);
+  try {
+    await container.resolve(Modules.NOTIFICATION).createNotifications({
+      to: welcome.email,
+      channel: "email",
+      template: "welcome",
+      trigger_type: NEWSLETTER_EVENT,
+      data: {},
+      idempotency_key: `${NEWSLETTER_EVENT}:${keyHash(welcome.key)}`,
+      content: {
+        subject: welcomeSubject(props),
+        html: await render(element),
+        text: await render(element, { plainText: true }),
+      },
+    });
+    return true;
+  } catch (error) {
+    container
+      .resolve<Logger>(ContainerRegistrationKeys.LOGGER)
+      .warn(`[emails] welcome not sent: ${(error as Error).message}`);
     return false;
   }
 }

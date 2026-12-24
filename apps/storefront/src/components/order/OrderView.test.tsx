@@ -1,4 +1,5 @@
-import { screen, within } from "@testing-library/react";
+import { act, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { messages, renderIn } from "@/test/intl";
 import { testOrder } from "@/test/order";
@@ -7,17 +8,21 @@ import { OrderView } from "./OrderView";
 // T047, FR-017, FR-025: the order's page; just placed, with the thank-you and what happens next.
 // T076, FR-024: its status line and notes (OrderStatus.test.tsx), what is left to pay, and "Ask to
 // cancel" while it can be asked (docs/homepage-design.md "Following an order", B and B).
+// T142, FR-041: "Write a review" under each piece of a delivered order ("Newsletter and reviews",
+// question 5 A).
 const text = (element: Element) => element.textContent.replace(/[\u2066\u2069]/g, "");
 const rows = () =>
   [...document.querySelectorAll("dl > div")].map((row) =>
     [...row.children].map((cell) => cell.textContent),
   );
 const ASK = "/api/orders/order_01/Zm9v_YmFy/cancel-request";
+const REVIEW = "/api/orders/order_01/Zm9v_YmFy/reviews";
 const draw = (
   locale: "en" | "ar",
   order: ReturnType<typeof testOrder>,
   placed: boolean,
   governorate: string,
+  reviewing?: string,
 ) =>
   renderIn(
     locale,
@@ -27,6 +32,8 @@ const draw = (
       governorate={governorate}
       whatsApp="201120324907"
       askPath={ASK}
+      reviewPath={REVIEW}
+      reviewing={reviewing}
     />,
   );
 const askLink = () => screen.queryByRole("button", { name: "Ask to cancel this order" });
@@ -194,5 +201,57 @@ describe("OrderView", () => {
     );
     expect(screen.getByText("تم الدفع: 69,500 ج.م")).toBeTruthy();
     expect(screen.getByRole("button", { name: "طلب إلغاء هذا الطلب" })).toBeTruthy();
+  });
+
+  describe("reviews (FR-041)", () => {
+    const delivered = (reviews: ("can_write" | "written")[]) =>
+      testOrder({
+        status: "delivered",
+        statusAt: "2027-02-01T22:30:00.000Z",
+        payment: { method: "cash_on_delivery", paid: true, toPay: 0 },
+        lines: reviews.map((review, index) => ({
+          ...(index === 0 ? (testOrder().lines[0] as typeof chair) : chair),
+          review,
+        })),
+      });
+    const writeLinks = () => screen.queryAllByRole("button", { name: "Write a review" });
+
+    it("offers a review of each piece of a delivered order, and says Reviewed for one written", () => {
+      draw("en", delivered(["can_write", "written"]), false, "Alexandria");
+      const links = writeLinks();
+      expect(links).toHaveLength(1);
+      // Under its own piece, in "Your order".
+      expect(links[0]?.closest("li")?.textContent).toContain("Nile sofa");
+      expect(screen.getByText("Reviewed").closest("li")?.textContent).toContain("Atlas chair");
+    });
+
+    it("offers none on an order not delivered", () => {
+      draw("en", testOrder(), false, "Alexandria");
+      expect(writeLinks()).toEqual([]);
+      expect(screen.queryByText("Reviewed")).toBeNull();
+    });
+
+    it("fills the name to show from the order's contact", async () => {
+      draw("ar", delivered(["can_write"]), false, "الإسكندرية");
+      await userEvent.click(screen.getByRole("button", { name: "اكتب تقييمًا" }));
+      expect(screen.getByRole<HTMLInputElement>("textbox", { name: "الاسم الظاهر" }).value).toBe(
+        "Mona H.",
+      );
+    });
+
+    it("opens the piece's review from the email's link, once for a piece in two sizes", async () => {
+      const order = delivered(["can_write", "can_write", "can_write"]);
+      order.lines[2] = { ...(order.lines[1] as typeof chair), options: [] };
+      draw("en", order, false, "Alexandria", "prod_chair");
+      await act(() => Promise.resolve());
+      expect(screen.getAllByRole("dialog")).toHaveLength(1);
+      expect(screen.getByRole("dialog", { name: "Review the Atlas chair" })).toBeTruthy();
+    });
+
+    it("opens nothing for a piece already reviewed or not in the order", async () => {
+      draw("en", delivered(["can_write", "written"]), false, "Alexandria", "prod_chair");
+      await act(() => Promise.resolve());
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
   });
 });

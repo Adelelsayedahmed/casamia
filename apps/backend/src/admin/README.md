@@ -127,10 +127,12 @@ product and the order it came from (both links), and its buttons:
 - **On homepage** (approved reviews only): the homepage's reviews are the approved ones switched on
   here. Until one is, it keeps its placeholders. Rejecting a review takes it off the homepage.
 
-Customers write reviews from a delivered order in feature 003. Until then the placeholder catalogue
-adds sample reviews of the Nile sofa and the Marsa mattress, each from a sample order of its own
-(sample-review@casamia.test, in Orders); they say they are samples. Deleting a product deletes its
-reviews.
+Customers write reviews from a delivered order's page: "Write a review" under each piece, once
+per piece per order, with the name to show (it starts as the first name and the last name's
+initial, "Mona H."). The "Order delivered" email links to each piece's form. A new review waits
+here for Approve or Reject. The placeholder catalogue also adds sample reviews of the Nile sofa
+and the Marsa mattress, each from a sample order of its own (sample-review@casamia.test, in
+Orders); they say they are samples. Deleting a product deletes its reviews.
 
 ### Shop order (D11)
 
@@ -254,6 +256,23 @@ whole pounds.
 An order's **Casamia order** panel shows its **Coupon code** with what it took off, and its
 **Delivery fee** with the offer that waived it, even once the code or offer is deleted. The team's
 "New order" email has the same two lines.
+
+### Newsletter (D23)
+
+A page of its own in the menu, "Newsletter" (option A, Adel, 24 Dec 2026,
+https://claude.ai/artifact/EYnqKXwd3VVxpxDrA98ZaQ#q3): every address signed up from the shop's
+footer, newest first, 20 to a page, with its language, the day it signed up and its status,
+Subscribed or Unsubscribed (with the day). Under the title, how many are subscribed.
+
+- **Download CSV** gives the subscribed addresses only, one per row: `email,language,date` (the
+  day it signed up, Egypt time), for a newsletter tool such as Resend or Mailchimp. The shop sends
+  no newsletters itself.
+- Signing up sends one "Welcome to Casamia" email in the page's language. Signing up again with a
+  subscribed address changes nothing and sends nothing; an unsubscribed one is subscribed again
+  and welcomed again. One internet address can sign up 10 times an hour.
+- The welcome's **Unsubscribe** link opens a page of the shop that takes the address off the list
+  as it opens and says so; there is nothing to press. The address stays in the list as
+  Unsubscribed, and out of the CSV.
 
 ## Photos of the pieces
 

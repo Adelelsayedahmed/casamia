@@ -104,4 +104,26 @@ describe("an order's page", () => {
     );
     expect(refresh).toHaveBeenCalledOnce();
   });
+
+  it("sends a review for the order's own link, and opens the one the email asked for", async () => {
+    const delivered = testOrder({
+      status: "delivered",
+      statusAt: "2027-02-01T22:30:00.000Z",
+      lines: testOrder().lines.map((line) => ({ ...line, review: "can_write" as const })),
+    });
+    answers.order = { status: 200, body: delivered };
+    const refresh = vi.fn();
+    renderIn("en", await OrderPage(props("en", { review: "prod_sofa" })), "/en", {
+      ...testRouter(),
+      refresh,
+    });
+    expect(await screen.findByRole("dialog", { name: "Review the Nile sofa" })).toBeTruthy();
+    await userEvent.type(
+      screen.getByRole("textbox", { name: "Your review" }),
+      "Beautifully made, soft linen.",
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Send review" }));
+    expect(fetchMock.mock.calls.at(-1)?.[0]).toBe("/api/orders/order_01/key_01/reviews?locale=en");
+    expect(refresh).toHaveBeenCalledOnce();
+  });
 });

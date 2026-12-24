@@ -26,7 +26,10 @@ beforeEach(() => {
   backend.answer("/store/customers/me/orders/order_01", 200, testOrder());
   backend.answer("/store/delivery-fees", 200, { fees: testFees() });
 });
-const props = (locale: string, id = "order_01") => ({ params: Promise.resolve({ locale, id }) });
+const props = (locale: string, id = "order_01", search: Record<string, string> = {}) => ({
+  params: Promise.resolve({ locale, id }),
+  searchParams: Promise.resolve(search),
+});
 
 describe("one of the account's orders", () => {
   it("is private: never indexed", async () => {
@@ -88,5 +91,27 @@ describe("one of the account's orders", () => {
     expect(
       screen.getByText("Your account can't be shown right now. Please try again in a moment."),
     ).toBeTruthy();
+  });
+
+  it("sends a review to the account's route, and opens the one the email asked for", async () => {
+    backend.answer(
+      "/store/customers/me/orders/order_01",
+      200,
+      testOrder({
+        status: "delivered",
+        statusAt: "2027-02-01T22:30:00.000Z",
+        lines: testOrder().lines.map((line) => ({ ...line, review: "can_write" as const })),
+      }),
+    );
+    renderIn("en", await AccountOrderPage(props("en", "order_01", { review: "prod_sofa" })));
+    expect(await screen.findByRole("dialog", { name: "Review the Nile sofa" })).toBeTruthy();
+    await userEvent.type(
+      screen.getByRole("textbox", { name: "Your review" }),
+      "Beautifully made, soft linen.",
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Send review" }));
+    expect(backend.fetchMock.mock.calls.at(-1)?.[0]).toBe(
+      "/api/account/orders/order_01/reviews?locale=en",
+    );
   });
 });

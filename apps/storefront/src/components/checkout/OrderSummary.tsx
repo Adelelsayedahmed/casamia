@@ -18,6 +18,8 @@ export interface SummaryLine extends Pick<
   key: string;
   /** Its price before it changed, when checkout was told it had (FR-014). */
   was?: number | undefined;
+  /** What follows the piece's words: on a delivered order's page, "Write a review" (FR-041). */
+  after?: ReactNode;
 }
 
 interface Props {
@@ -102,6 +104,7 @@ export function OrderSummary({
                     {t("priceWas", { price: formatPrice(line.was, locale) })}
                   </p>
                 )}
+                {line.after}
               </div>
               <p className="text-[14px] whitespace-nowrap">{formatPrice(line.lineTotal, locale)}</p>
             </li>

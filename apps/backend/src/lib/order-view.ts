@@ -21,8 +21,11 @@ export interface OrderViewLine {
   lineTotal: number;
   /** Made to order: the product's lead time, for "what happens next"; null when it was ready. */
   leadTimeWeeks: number | null;
-  /** "can_write" or "written" on a delivered order (US3). */
-  review: null;
+  /**
+   * On a delivered order, whether the piece can still be reviewed from it or already was (US9,
+   * FR-041); null on an order not delivered, or for a piece no longer in the shop.
+   */
+  review: "can_write" | "written" | null;
 }
 
 /** Where an order is (FR-026): delivered once the team marked it, cancelled by the team. */
@@ -100,6 +103,8 @@ export interface OrderRecord {
   fulfillments: { delivered_at: string | null; canceled_at: string | null }[];
   payment_collections: { payments: { captured_at: string | null }[] }[];
   cancel_requests: CancelRequestRecord[];
+  /** The reviews written from it (data-model.md D15, link review-order). */
+  reviews?: { id: string }[];
 }
 
 /** What the lead time needs of a piece: its tracking and lead time. */
@@ -159,6 +164,7 @@ const ORDER_FIELDS = [
   "cancel_requests.status",
   "cancel_requests.answered_at",
   "cancel_requests.created_at",
+  "reviews.id",
 ];
 
 /** The orders these filters find, their amounts as plain numbers. */
@@ -273,6 +279,19 @@ export function orderTotals(order: OrderRecord) {
   };
 }
 
+/** The products the order's reviews are about: each piece is reviewed once from an order. */
+export async function reviewedProducts(
+  container: MedusaContainer,
+  order: Pick<OrderRecord, "reviews">,
+): Promise<Set<string>> {
+  const ids = (order.reviews ?? []).map((review) => review.id);
+  if (ids.length === 0) return new Set();
+  const { data } = await container
+    .resolve(ContainerRegistrationKeys.QUERY)
+    .graph({ entity: "review", fields: ["product.id"], filters: { id: ids } });
+  return new Set((data as { product: { id: string } }[]).map((review) => review.product.id));
+}
+
 /** The order's page, its pieces in the asked language. */
 export async function orderView(
   container: MedusaContainer,
@@ -290,6 +309,8 @@ export async function orderView(
   );
   const products = new Map((data as LeadPiece[]).map((p) => [p.id, p]));
   const weeks = await leadTimes(container, order, products);
+  const { status, at } = orderStatus(order);
+  const reviewed = status === "delivered" ? await reviewedProducts(container, order) : null;
   const lines = inBagOrder(order.items).map((item) => ({
     productId: item.product_id,
     ...pieceShown(item, products.get(item.product_id)),
@@ -297,11 +318,15 @@ export async function orderView(
     unitPrice: item.unit_price,
     lineTotal: lineTotal(item.unit_price, item.quantity),
     leadTimeWeeks: weeks.get(item.id) as number | null,
-    review: null,
+    review:
+      reviewed === null || !products.has(item.product_id)
+        ? null
+        : reviewed.has(item.product_id)
+          ? ("written" as const)
+          : ("can_write" as const),
   }));
   const { subtotal, coupon, deliveryFee, deliveryWaived, total } = orderTotals(order);
   const address = order.shipping_address;
-  const { status, at } = orderStatus(order);
   const paid = isPaid(order);
   const request = latestRequest(order);
   return {

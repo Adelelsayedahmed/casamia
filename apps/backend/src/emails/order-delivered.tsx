@@ -1,7 +1,8 @@
 // "Order delivered", to the customer in the checkout's language (contracts/emails.md, FR-027,
 // Adel's pick A, 22 Dec 2026): like "Order placed", with the thanks and the day, each piece with
-// its photo and its own "Write a review", "View your order" and WhatsApp for returns. Until reviews
-// come (part 6), "Write a review" opens the order's page. Every word is in messages/*.json.
+// its photo and its own "Write a review", "View your order" and WhatsApp for returns. Each "Write a
+// review" opens the order's page with that piece's review form open (`?review={productId}`, Adel's
+// pick A, 24 Dec 2026). Every word is in messages/*.json.
 import type { OrderView } from "../lib/order-view";
 import { customerText, dayMonth, firstName, type Locale } from "./format";
 import { Button, Foot, h2, Layout, rule, SERIF, small, TILE } from "./layout";
@@ -58,7 +59,10 @@ export function OrderDeliveredEmail({ locale, order, link }: OrderDeliveredProps
                 <div style={small}>
                   {line.options.map((option) => option.value).join(t("orderPlaced.comma"))}
                 </div>
-                <a href={link} style={{ ...small, color: "inherit" }}>
+                <a
+                  href={`${link}?review=${encodeURIComponent(line.productId)}`}
+                  style={{ ...small, color: "inherit" }}
+                >
                   {t("orderDelivered.write")}
                 </a>
               </td>
