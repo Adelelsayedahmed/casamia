@@ -40,7 +40,8 @@ for staging and Adel (T152).
     (PR #30, quickstart Phase 2 step 7).
   - Measured on a fresh clone (24 Dec 2026): all 14 orders its browser tests placed got their confirmation in
     Mailpit 0.3 to 0.6 s after placing (median 0.4 s), in both languages; none near 2 minutes.
-  - Waits for staging (T152): the order emails' send times in Resend.
+  - Waits for Resend (T149), which Adel sets up with the domain (24 Dec 2026): the order emails'
+    send times in Resend. Until then staging writes its emails to the backend's log.
 - [x] **SC-006** (a new order in the back office within 1 minute, with every detail): the order is
   in the admin's list as soon as it is placed (`checkout.spec.ts` reads it through the admin API
   straight after); the "Casamia order" panel's details (building, floor, apartment, landmark,

@@ -561,8 +561,10 @@ Decided while building the bag, checkout and accounts (PRs #29–#36); the looks
   dev shop). Orders, the bag and the shop are not affected, and typing a real stock count replaces
   it. Adel decides whether to leave it or handle it differently.
 - Emails on staging and the live shop: Adel's Resend account and its SMTP key in the server's
-  `deploy/.env` (`deploy/README.md`). Until the shop's domain is verified in Resend, emails come
-  from `onboarding@resend.dev` and reach only the Resend account's own address.
+  `deploy/.env` (`deploy/README.md`), set up later, with the domain (Adel, 24 Dec 2026, option
+  B). Until then staging writes its emails to the backend's log. Before the domain is verified in
+  Resend, emails come from `onboarding@resend.dev` and reach only the Resend account's own
+  address.
 - Domain name (before production) and the showroom's address (the placeholder "Your showroom
   address" stays for now: Adel, 13 Dec 2026). The showroom opens every day, 11 am to 9 pm, and
   the WhatsApp number is in (Adel, 13 Dec 2026; he will change it later).
