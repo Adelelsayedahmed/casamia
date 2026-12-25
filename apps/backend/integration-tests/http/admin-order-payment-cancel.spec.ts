@@ -1,22 +1,24 @@
 import { beforeEach, expect, it, jest } from "@jest/globals";
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils";
+import { egyptDay } from "../../src/lib/egypt-days";
 import {
   addStocked,
-  capturePayment,
   type HttpClient,
   openShop,
   orderPage,
+  orderPanel,
   type PlacedAnswer,
   placeLines,
+  recordPayment,
   setFees,
   type Shop,
   stockOf,
   type StockedProductAnswer,
 } from "../helpers";
 
-// T065, US3, FR-018, FR-020, FR-021, research R16: the team records the cash with Medusa's
-// "Capture payment" and cancels with Medusa's "Cancel order"; the order's page, the panel and the
-// Orders list follow.
+// T065, US3, FR-018, FR-020, FR-021, research R16: the team records the cash on the panel (feature
+// 004 T044; Medusa's "Capture payment" is closed) and cancels with Medusa's "Cancel order"; the
+// order's page, the panel and the Orders list follow.
 jest.setTimeout(240_000);
 
 medusaIntegrationTestRunner({
@@ -26,13 +28,7 @@ medusaIntegrationTestRunner({
     let ready: StockedProductAnswer;
     let placed: PlacedAnswer;
 
-    const panel = async (orderId: string) =>
-      (
-        await api.get<{ paid: boolean; toCollect: number; total: number; status: string }>(
-          `/admin/orders/${orderId}/casamia`,
-          shop.admin,
-        )
-      ).data;
+    const panel = (orderId: string) => orderPanel(api, shop, orderId);
     const payments = async (orderId: string) => {
       const { data } = await api.get<{
         order: { payment_collections: { status: string; payments: { canceled_at: string }[] }[] };
@@ -58,14 +54,13 @@ medusaIntegrationTestRunner({
       });
       expect(await panel(placed.orderId)).toMatchObject({
         status: "placed",
-        paid: false,
         total: 69_500,
-        toCollect: 69_500,
+        money: { payments: [], paid: 0, stillToPay: 69_500 },
       });
     });
 
     it("shows paid, with nothing left to pay, once the cash is recorded", async () => {
-      await capturePayment(api, shop, placed.orderId);
+      await recordPayment(api, shop, placed.orderId, { amount: 69_500, way: "cash_on_delivery" });
       expect((await orderPage(api, shop, placed)).payment).toEqual({
         method: "cash_on_delivery",
         payments: [
@@ -73,7 +68,7 @@ medusaIntegrationTestRunner({
             way: "cash_on_delivery",
             online: null,
             amount: 69_500,
-            paidOn: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/),
+            paidOn: egyptDay(new Date()),
             removed: false,
           },
         ],
@@ -81,9 +76,8 @@ medusaIntegrationTestRunner({
         stillToPay: 0,
       });
       expect(await panel(placed.orderId)).toMatchObject({
-        paid: true,
         total: 69_500,
-        toCollect: 0,
+        money: { paid: 69_500, stillToPay: 0 },
       });
     });
 
@@ -107,7 +101,10 @@ medusaIntegrationTestRunner({
       const [collection] = await payments(placed.orderId);
       expect(collection?.status).toBe("canceled");
       expect(collection?.payments[0]?.canceled_at).not.toBeNull();
-      expect(await panel(placed.orderId)).toMatchObject({ status: "cancelled", toCollect: 0 });
+      expect(await panel(placed.orderId)).toMatchObject({
+        status: "cancelled",
+        money: { stillToPay: 0 },
+      });
     });
 
     it("keeps a cancelled order in the Orders list, under Medusa's Canceled filter", async () => {

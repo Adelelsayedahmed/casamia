@@ -1,5 +1,5 @@
 import { type Page } from "@playwright/test";
-import { type Admin, type Fee, feesOf, nileSofa, setFees, signIn } from "./admin";
+import { type Admin, type Fee, feesOf, markDelivered, nileSofa, setFees, signIn } from "./admin";
 import { expect, type Locale, seriousA11yIssues, test, widths } from "./fixtures";
 import { htmlOf, oneEmailAbout } from "./mailpit";
 import { type Placed, placeSofa } from "./orders";
@@ -22,7 +22,7 @@ const words = {
     delivered: /^Delivered \d{1,2} [A-Z][a-z]{2}$/,
     cancelled: /^Cancelled \d{1,2} [A-Z][a-z]{2}$/,
     toPay: "To pay on delivery: EGP 69,500",
-    paid: "Paid: EGP 69,500",
+    paid: "Paid EGP 69,500",
     nothing: "Nothing to pay",
     ask: "Ask to cancel this order",
     window: "Ask to cancel",
@@ -49,7 +49,7 @@ const words = {
     delivered: /^تم التوصيل \d{1,2} \S+$/,
     cancelled: /^تم الإلغاء \d{1,2} \S+$/,
     toPay: "المتبقي للدفع عند الاستلام: 69,500 ج.م",
-    paid: "تم الدفع: 69,500 ج.م",
+    paid: "تم الدفع 69,500 ج.م",
     nothing: "لا يوجد ما تدفعه",
     ask: "طلب إلغاء هذا الطلب",
     window: "طلب الإلغاء",
@@ -197,21 +197,8 @@ for (const locale of ["en", "ar"] as const) {
     const order = await place(page, locale, "deliver");
     const started = new Date();
 
-    // Step 3: the cash taken (Medusa's Capture payment), then Mark delivered in the panel.
-    const read = await admin.api.get(`/admin/orders/${order.id}`, {
-      ...admin.owner,
-      params: { fields: "payment_collections.payments.id" },
-    });
-    const payment = (
-      (await read.json()) as { order: { payment_collections: { payments: { id: string }[] }[] } }
-    ).order.payment_collections[0]?.payments[0]?.id;
-    const captured = await admin.api.post(`/admin/payments/${String(payment)}/capture`, {
-      ...admin.owner,
-      data: {},
-    });
-    expect(captured.status()).toBe(200);
-    const delivered = await admin.api.post(`/admin/orders/${order.id}/mark-delivered`, admin.owner);
-    expect(delivered.status()).toBe(200);
+    // Step 3: Mark delivered in the panel, with the cash taken (feature 004, FR-014).
+    await markDelivered(admin, order.id, 69_500);
 
     await page.goto(order.path);
     await expect(steps(page, locale)).toHaveText([t.placed, t.delivered]);
@@ -220,7 +207,7 @@ for (const locale of ["en", "ar"] as const) {
       "href",
       /^https:\/\/wa\.me\/\d+$/,
     );
-    await expect(page.getByText(t.paid, { exact: true })).toBeVisible();
+    await expect(page.locator("p").filter({ hasText: t.paid })).toBeVisible();
     await expect(page.getByRole("button", { name: t.ask })).toHaveCount(0);
     await fits(page, `${locale} delivered`, [375, 1440]);
     const mail = await playwright.request.newContext();

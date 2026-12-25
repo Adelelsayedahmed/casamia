@@ -11,7 +11,8 @@ import { delivered, sofa, wordsOf } from "./example-order";
 // T066, US3, contracts/emails.md "Order delivered", Adel's pick A (22 Dec 2026): the thanks, the
 // day, "Write a review" for each piece with its photo, "View your order" and WhatsApp for returns.
 // Each "Write a review" opens the order's page with that piece's form open (Adel's pick A,
-// 24 Dec 2026).
+// 24 Dec 2026). "Paid in full" once nothing is left to pay (feature 004 T046, Adel's pick A, 25 Dec
+// 2026).
 const LINK = "http://localhost:3000/en/orders/order_1/key";
 const props = (changes: Partial<OrderDeliveredProps> = {}): OrderDeliveredProps => ({
   locale: "en",
@@ -61,6 +62,16 @@ describe("Order delivered, in English", () => {
     expect(words).toContain("View your order");
   });
 
+  it("says it is paid in full once nothing is left to pay, and not before", async () => {
+    const paid = { ...delivered.payment, paid: delivered.total, stillToPay: 0 };
+    const words = wordsOf(await html(props({ order: { ...delivered, payment: paid } })));
+    expect(words).toContain("Thank you for choosing Casamia. Paid in full · EGP 69,500");
+    const owing = { ...delivered.payment, paid: 0, stillToPay: delivered.total };
+    expect(wordsOf(await html(props({ order: { ...delivered, payment: owing } })))).not.toContain(
+      "Paid in full",
+    );
+  });
+
   it("points to WhatsApp for a return, and ends with the footer", async () => {
     const words = wordsOf(await html(props()));
     expect(words).toContain("For a return, or anything about your pieces, message us on WhatsApp.");
@@ -86,5 +97,11 @@ describe("Order delivered, in Arabic", () => {
     expect(words).toContain("عرض طلبك");
     expect(words).toContain("للإرجاع أو لأي شيء يخص قطعك، راسلنا على واتساب.");
     expect(words).not.toMatch(/[٠-٩]/);
+  });
+
+  it("says it is paid in full in Arabic", async () => {
+    const paid = { ...delivered.payment, paid: delivered.total, stillToPay: 0 };
+    const words = wordsOf(await html({ ...arabic, order: { ...delivered, payment: paid } }));
+    expect(words).toContain("مدفوع بالكامل · 69,500 ج.م");
   });
 });

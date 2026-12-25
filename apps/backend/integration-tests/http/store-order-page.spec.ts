@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils";
+import { egyptDay } from "../../src/lib/egypt-days";
 import {
   addLine,
+  addPriced,
   addSized,
   addStocked,
   checkBag,
@@ -9,10 +11,13 @@ import {
   type HttpClient,
   openBag,
   openShop,
+  orderPage,
   placeBag,
   type PlacedAnswer,
+  placeLines,
   placePaidOnline,
   readyBag,
+  recordPayment,
   refusedWith,
   setFees,
   type Shop,
@@ -110,6 +115,39 @@ medusaIntegrationTestRunner({
           },
         ],
         paid: 69_500,
+        stillToPay: 0,
+      });
+    });
+
+    // Feature 004 T045 (US5): contracts/money.md examples 6 and 7, as the customer sees them.
+    it("shows the payments the team recorded, oldest first, a removed one marked", async () => {
+      const sofa = await addPriced(api, shop, "Siwa sofa", 38_500);
+      const order = await placeLines(api, shop, [{ variantId: sofa.variantId }]);
+      const paidOn = egyptDay(new Date());
+      const line = { online: null, paidOn, removed: false };
+      await recordPayment(api, shop, order.orderId, { amount: 10_000, note: "Receipt 12" });
+      const twice = await recordPayment(api, shop, order.orderId, { amount: 10_000 });
+      expect((await orderPage(api, shop, order)).payment).toEqual({
+        method: "cash_on_delivery",
+        payments: [
+          { ...line, way: "cash_showroom", amount: 10_000 },
+          { ...line, way: "cash_showroom", amount: 10_000 },
+        ],
+        paid: 20_000,
+        stillToPay: 20_000,
+      });
+
+      const mistake = (twice.data.money.payments[1] as { id: string }).id;
+      await api.delete(`/admin/orders/${order.orderId}/payments/${mistake}`, shop.admin);
+      await recordPayment(api, shop, order.orderId, { amount: 30_000, way: "card_machine" });
+      expect((await orderPage(api, shop, order)).payment).toEqual({
+        method: "cash_on_delivery",
+        payments: [
+          { ...line, way: "cash_showroom", amount: 10_000 },
+          { ...line, way: "cash_showroom", amount: 10_000, removed: true },
+          { ...line, way: "card_machine", amount: 30_000 },
+        ],
+        paid: 40_000,
         stillToPay: 0,
       });
     });

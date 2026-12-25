@@ -1,17 +1,53 @@
 // The "Casamia order" panel (feature 003 D17, D25, option A "in the main column", Adel, 22 Dec
 // 2026), under Medusa's order summary: what Medusa's own page does not show. Every part of the
 // address, the mobile, the checkout's language, each custom size with the rule that priced it,
-// the payment and the delivery. "Mark delivered" sits at its top, and a request to cancel that
+// and the delivery. "Mark delivered" sits at its top, and a request to cancel that
 // waits shows as a strip above the rows with Decline and "Accept and cancel" (T063, T071, option
 // A "all in the one panel"). Each button asks to confirm first, in Medusa's own window. A coupon
 // code and a waived delivery fee show as their own rows (feature 003 PR 4, Adel, 23 Dec 2026).
+// The "Payments" part (feature 004 T057, Adel's picks A, 25 Dec 2026) sits above the rows: every
+// payment, then the totals like a receipt; "Record payment" slides in from the side; "Remove" asks
+// first and leaves the payment struck through; "Mark delivered" names the cash it records.
 import { defineWidgetConfig } from "@medusajs/admin-sdk";
 import type { DetailWidgetProps, HttpTypes } from "@medusajs/framework/types";
-import { Badge, Button, Container, Heading, Text, toast, usePrompt } from "@medusajs/ui";
+import {
+  Badge,
+  Button,
+  Container,
+  Drawer,
+  Heading,
+  Input,
+  Label,
+  RadioGroup,
+  Text,
+  Textarea,
+  toast,
+  usePrompt,
+} from "@medusajs/ui";
 import { useQueryClient } from "@tanstack/react-query";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, type SyntheticEvent, useEffect, useState } from "react";
 import { call, send } from "../lib/request";
+import { egyptDay } from "../../lib/egypt-days";
 import { sizeText } from "../../lib/size-text";
+
+type RecordedWay = "cash_showroom" | "card_machine" | "cash_on_delivery" | "bank_transfer";
+
+interface Payment {
+  id: string;
+  way: "online" | RecordedWay;
+  /** How Paymob took it, with Paymob's reference; null for one the team recorded. */
+  online: {
+    method: "card" | "apple_pay" | "wallet" | "valu" | "souhoola" | "seven";
+    cardLast4: string | null;
+    reference: number;
+  } | null;
+  amount: number;
+  /** A moment online, the day the team gave (YYYY-MM-DD) otherwise. */
+  paidOn: string;
+  note: string | null;
+  recordedBy: string | null;
+  removed: { by: string | null; at: string } | null;
+}
 
 export interface CasamiaOrder {
   name: string;
@@ -37,16 +73,15 @@ export interface CasamiaOrder {
   status: "placed" | "delivered" | "cancelled";
   /** When it was delivered or cancelled. */
   statusAt: string | null;
-  paid: boolean;
   total: number;
-  toCollect: number;
-  /** The payments made online, with each way and Paymob's reference (feature 004). */
-  onlinePayments: {
-    method: "card" | "apple_pay" | "wallet" | "valu" | "souhoola" | "seven";
-    cardLast4: string | null;
-    amount: number;
-    reference: number;
-  }[];
+  /** The payments and the money (contracts/admin-api.md `PanelMoney`). */
+  money: {
+    payments: Payment[];
+    paid: number;
+    stillToPay: number;
+    owedBack: number;
+    can: { record: boolean };
+  };
   /** The request to cancel that waits for the team's answer. */
   cancelRequest: { id: string; reason: string | null; at: string } | null;
   /** The coupon code, what it takes off, and its discount on this order. */
@@ -79,8 +114,17 @@ const Row = ({ label, children }: { label: string; children: ReactNode }) => (
   </div>
 );
 
+/** The ways the team records, in the form's order. */
+const RECORDED: [RecordedWay, string][] = [
+  ["cash_showroom", "Cash at the showroom"],
+  ["card_machine", "Card machine at the showroom"],
+  ["cash_on_delivery", "Cash on delivery"],
+  ["bank_transfer", "Bank transfer"],
+];
+const RECORDED_NAMES = Object.fromEntries(RECORDED) as Record<RecordedWay, string>;
+
 /** A way to pay online as the team reads it; Paymob's own names kept as they are. */
-const WAYS: Record<CasamiaOrder["onlinePayments"][number]["method"], string> = {
+const WAYS: Record<NonNullable<Payment["online"]>["method"], string> = {
   card: "card",
   apple_pay: "Apple Pay",
   wallet: "mobile wallet",
@@ -89,18 +133,234 @@ const WAYS: Record<CasamiaOrder["onlinePayments"][number]["method"], string> = {
   seven: "seven",
 };
 
-function payment(order: CasamiaOrder): string {
-  if (order.status === "cancelled") return "Cancelled: nothing to collect";
-  if (order.onlinePayments.length > 0) {
-    const each = order.onlinePayments.map(
-      ({ method, cardLast4, amount, reference }) =>
-        `${egp(amount)}, ${cardLast4 === null ? WAYS[method] : `card ending ${cardLast4}`} (Paymob ${String(reference)})`,
-    );
-    return `Paid online: ${each.join("; ")}`;
+function wayName({ way, online }: Payment): string {
+  if (online !== null) {
+    return `Paid online, ${online.cardLast4 === null ? WAYS[online.method] : `card ending ${online.cardLast4}`}`;
   }
-  return order.paid
-    ? `Cash on delivery: ${egp(order.total)}, paid`
-    : `Cash on delivery: ${egp(order.toCollect)} to collect`;
+  return RECORDED_NAMES[way as RecordedWay];
+}
+
+/** Under a payment's way: who recorded or removed it, or Paymob's reference. */
+function trace({ online, recordedBy, removed }: Payment): string | null {
+  if (removed !== null) return `Removed by ${removed.by ?? "the team"} on ${day(removed.at)}`;
+  if (online !== null) return `Paymob ${String(online.reference)}`;
+  return recordedBy === null ? null : `Recorded by ${recordedBy}`;
+}
+
+const PaymentLine = ({
+  payment,
+  busy,
+  onRemove,
+}: {
+  payment: Payment;
+  busy: boolean;
+  onRemove: () => void;
+}) => {
+  const struck = payment.removed === null ? "" : "text-ui-fg-muted line-through";
+  const under = trace(payment);
+  return (
+    <li className="flex items-start justify-between gap-4">
+      <div>
+        <Text size="small" className={struck}>
+          {`${wayName(payment)} · ${day(payment.paidOn)}`}
+        </Text>
+        {under !== null && (
+          <Text size="xsmall" className="text-ui-fg-subtle">
+            {under}
+          </Text>
+        )}
+        {payment.note !== null && (
+          <Text size="xsmall" className="text-ui-fg-subtle">
+            {"Note: "}
+            <bdi>{payment.note}</bdi>
+          </Text>
+        )}
+      </div>
+      <div className="flex shrink-0 items-center gap-2">
+        <Text size="small" className={struck}>
+          {egp(payment.amount)}
+        </Text>
+        {payment.removed !== null && <Badge size="2xsmall">Removed</Badge>}
+        {payment.removed === null && payment.online === null && (
+          <Button
+            size="small"
+            variant="transparent"
+            disabled={busy}
+            aria-label={`Remove ${egp(payment.amount)}, ${wayName(payment)}`}
+            onClick={onRemove}
+          >
+            Remove
+          </Button>
+        )}
+      </div>
+    </li>
+  );
+};
+
+const Total = ({ label, amount, bold }: { label: string; amount: number; bold?: boolean }) => (
+  <div className="flex justify-between gap-4">
+    <Text size="small" weight={bold ? "plus" : "regular"}>
+      {label}
+    </Text>
+    <Text size="small" weight={bold ? "plus" : "regular"}>
+      {egp(amount)}
+    </Text>
+  </div>
+);
+
+const Field = ({
+  id,
+  label,
+  hint,
+  children,
+}: {
+  id: string;
+  label: string;
+  hint: string;
+  children: ReactNode;
+}) => (
+  <div className="flex flex-col gap-y-2">
+    <Label htmlFor={id} size="small" weight="plus">
+      {label}
+    </Label>
+    {children}
+    <Text id={`${id}-hint`} size="xsmall" className="text-ui-fg-subtle">
+      {hint}
+    </Text>
+  </div>
+);
+
+/** "Record payment": the browser checks each field; the backend checks them again. */
+const RecordPaymentForm = ({
+  number,
+  stillToPay,
+  busy,
+  onRecord,
+}: {
+  number: string;
+  stillToPay: number;
+  busy: boolean;
+  onRecord: (body: { way: RecordedWay; amount: number; paidOn: string; note: string }) => void;
+}) => {
+  const today = egyptDay(new Date());
+  const [way, setWay] = useState<RecordedWay>("cash_showroom");
+  const [amount, setAmount] = useState(String(stillToPay));
+  const [paidOn, setPaidOn] = useState(today);
+  const [note, setNote] = useState("");
+  const submit = (event: SyntheticEvent) => {
+    event.preventDefault();
+    onRecord({ way, amount: Number(amount), paidOn, note });
+  };
+  return (
+    <form className="flex flex-1 flex-col overflow-hidden" onSubmit={submit}>
+      <Drawer.Header>
+        <Drawer.Title>{`Record payment · order ${number}`}</Drawer.Title>
+      </Drawer.Header>
+      <Drawer.Body className="flex flex-1 flex-col gap-y-5 overflow-y-auto">
+        <div className="flex flex-col gap-y-2">
+          <Text id="payment-way" size="small" weight="plus">
+            How it was paid
+          </Text>
+          <RadioGroup
+            aria-labelledby="payment-way"
+            value={way}
+            onValueChange={(value) => {
+              setWay(value as RecordedWay);
+            }}
+          >
+            {RECORDED.map(([value, name]) => (
+              <div key={value} className="flex items-center gap-x-2">
+                <RadioGroup.Item id={`payment-way-${value}`} value={value} />
+                <Label htmlFor={`payment-way-${value}`} size="small">
+                  {name}
+                </Label>
+              </div>
+            ))}
+          </RadioGroup>
+        </div>
+        <Field
+          id="payment-amount"
+          label="Amount (EGP)"
+          hint={`Up to ${egp(stillToPay)} still to pay`}
+        >
+          <Input
+            id="payment-amount"
+            type="number"
+            required
+            min={1}
+            max={stillToPay}
+            step={1}
+            aria-describedby="payment-amount-hint"
+            value={amount}
+            onChange={(event) => {
+              setAmount(event.target.value);
+            }}
+          />
+        </Field>
+        <Field id="payment-day" label="Date paid" hint="Today or earlier">
+          <Input
+            id="payment-day"
+            type="date"
+            required
+            max={today}
+            aria-describedby="payment-day-hint"
+            value={paidOn}
+            onChange={(event) => {
+              setPaidOn(event.target.value);
+            }}
+          />
+        </Field>
+        <Field id="payment-note" label="Note (optional)" hint="Up to 500 characters">
+          <Textarea
+            id="payment-note"
+            maxLength={500}
+            placeholder="For example, the receipt number"
+            aria-describedby="payment-note-hint"
+            value={note}
+            onChange={(event) => {
+              setNote(event.target.value);
+            }}
+          />
+        </Field>
+        <Text size="small" className="text-ui-fg-subtle">
+          The customer is emailed “Payment received”.
+        </Text>
+      </Drawer.Body>
+      <Drawer.Footer>
+        <Drawer.Close asChild>
+          <Button size="small" variant="secondary">
+            Cancel
+          </Button>
+        </Drawer.Close>
+        <Button size="small" type="submit" isLoading={busy}>
+          Record payment
+        </Button>
+      </Drawer.Footer>
+    </form>
+  );
+};
+
+/** What "Mark delivered" asks: with money still to pay, one question naming the cash it records. */
+function deliverQuestion(number: string, stillToPay: number) {
+  // Not a warning: Medusa's dark button, as in the sample, not its red one.
+  const question = {
+    title: `Mark order ${number} delivered?`,
+    variant: "confirmation" as const,
+  };
+  if (stillToPay === 0) {
+    return {
+      ...question,
+      description:
+        "This records the delivery of every piece and emails the customer, with an invitation to review.",
+      confirmText: "Mark delivered",
+    };
+  }
+  const left = egp(stillToPay);
+  return {
+    ...question,
+    description: `${left} is still to pay. This records ${left} collected in cash on delivery today, by you. The customer is emailed that the order is delivered and paid in full.`,
+    confirmText: "Collected and delivered",
+  };
 }
 
 function delivery(order: CasamiaOrder): string {
@@ -115,11 +375,11 @@ const CasamiaOrderWidget = ({ data }: DetailWidgetProps<HttpTypes.AdminOrder>) =
   const [order, setOrder] = useState<CasamiaOrder | null>(null);
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [recording, setRecording] = useState(false);
   const confirm = usePrompt();
   const queryClient = useQueryClient();
 
-  // Loaded again whenever Medusa's own buttons change the order (Capture payment, Cancel order, a
-  // fulfillment), so the panel never shows what was before. An older answer that comes after a
+  // Loaded again whenever Medusa's own buttons change the order (Cancel order, a fulfillment), so the panel never shows what was before. An older answer that comes after a
   // newer one is dropped.
   useEffect(() => {
     let current = true;
@@ -150,22 +410,34 @@ const CasamiaOrderWidget = ({ data }: DetailWidgetProps<HttpTypes.AdminOrder>) =
     );
   }
 
-  /** Asks first; then does it, shows the answer and refreshes Medusa's own order page. */
-  const act = async (
-    question: { title: string; description: string; confirmText: string },
-    path: string,
-  ) => {
-    if (!(await confirm({ ...question, cancelText: "Cancel" }))) return;
+  /** Does it, shows the answer and refreshes Medusa's own order page; whether it was done. */
+  const change = async (path: string, init: RequestInit): Promise<boolean> => {
+    let done = false;
     setBusy(true);
     try {
-      setOrder(await call<CasamiaOrder>(path, send({})));
+      setOrder(await call<CasamiaOrder>(path, init));
       for (const queryKey of MEDUSA_KEYS) void queryClient.invalidateQueries({ queryKey });
+      done = true;
     } catch (error) {
       toast.error((error as Error).message);
-    } finally {
-      setBusy(false);
     }
+    setBusy(false);
+    return done;
   };
+  /** Asks first; then does it. */
+  const act = async (
+    question: {
+      title: string;
+      description: string;
+      confirmText: string;
+      variant?: "danger" | "confirmation";
+    },
+    path: string,
+    init: RequestInit = send({}),
+  ) => {
+    if (await confirm({ ...question, cancelText: "Cancel" })) await change(path, init);
+  };
+  const { money } = order;
   const number = String(data.display_id);
   const request = order.cancelRequest;
 
@@ -189,13 +461,9 @@ const CasamiaOrderWidget = ({ data }: DetailWidgetProps<HttpTypes.AdminOrder>) =
               disabled={busy}
               onClick={() =>
                 void act(
-                  {
-                    title: `Mark order ${number} delivered?`,
-                    description:
-                      "This records the delivery of every piece and emails the customer, with an invitation to review.",
-                    confirmText: "Mark delivered",
-                  },
+                  deliverQuestion(number, money.stillToPay),
                   `/admin/orders/${data.id}/mark-delivered`,
+                  send(money.stillToPay === 0 ? {} : { collected: money.stillToPay }),
                 )
               }
             >
@@ -260,6 +528,71 @@ const CasamiaOrderWidget = ({ data }: DetailWidgetProps<HttpTypes.AdminOrder>) =
           </div>
         </div>
       )}
+      <div className="flex flex-col gap-y-3 px-6 py-4">
+        <div className="flex items-center justify-between gap-3">
+          <Heading level="h3">Payments</Heading>
+          {money.can.record && (
+            <Button
+              size="small"
+              variant="secondary"
+              disabled={busy}
+              onClick={() => {
+                setRecording(true);
+              }}
+            >
+              Record payment
+            </Button>
+          )}
+        </div>
+        {money.payments.length === 0 ? (
+          <Text size="small" className="text-ui-fg-subtle">
+            {order.status === "cancelled"
+              ? "Nothing was paid"
+              : "Cash on delivery: nothing paid yet"}
+          </Text>
+        ) : (
+          <ul className="flex flex-col gap-y-3">
+            {money.payments.map((payment) => (
+              <PaymentLine
+                key={payment.id}
+                payment={payment}
+                busy={busy}
+                onRemove={() =>
+                  void act(
+                    {
+                      title: "Remove this payment?",
+                      description: `${egp(payment.amount)}, ${wayName(payment)}, ${day(payment.paidOn)}. It stays on the order struck through, with who removed it and when, and stops counting as paid. The customer isn't emailed.`,
+                      confirmText: "Remove",
+                    },
+                    `/admin/orders/${data.id}/payments/${payment.id}`,
+                    { method: "DELETE" },
+                  )
+                }
+              />
+            ))}
+          </ul>
+        )}
+        <div className="flex flex-col gap-y-1 border-t pt-3">
+          <Total label="Order total" amount={order.total} />
+          <Total label="Paid" amount={money.paid} />
+          {money.owedBack > 0 && <Total label="Owed back" amount={money.owedBack} />}
+          <Total label="Still to pay" amount={money.stillToPay} bold />
+        </div>
+      </div>
+      <Drawer open={recording} onOpenChange={setRecording}>
+        <Drawer.Content aria-describedby={undefined}>
+          <RecordPaymentForm
+            number={number}
+            stillToPay={money.stillToPay}
+            busy={busy}
+            onRecord={(body) =>
+              void change(`/admin/orders/${data.id}/payments`, send(body)).then((done) => {
+                if (done) setRecording(false);
+              })
+            }
+          />
+        </Drawer.Content>
+      </Drawer>
       <Row label="Delivery address">
         {order.name}
         <br />
@@ -296,7 +629,6 @@ const CasamiaOrderWidget = ({ data }: DetailWidgetProps<HttpTypes.AdminOrder>) =
           {`${egp(order.waivedFee.fee)}, waived by the offer “${order.waivedFee.offer}”`}
         </Row>
       )}
-      <Row label="Payment">{payment(order)}</Row>
       <Row label="Delivery">{delivery(order)}</Row>
     </Container>
   );

@@ -396,7 +396,15 @@
     "paidOnline": "Paid online",
     "cardEnding": "Card ending {last4}",
     "toPay": "To pay on delivery: {total}",
-    "paid": "Paid: {total}",
+    "paid": "Paid",
+    "stillToPay": "Still to pay",
+    "removed": "Removed",
+    "ways": {
+      "cash_showroom": "Cash at the showroom",
+      "card_machine": "Card at the showroom",
+      "cash_on_delivery": "Cash on delivery",
+      "bank_transfer": "Bank transfer"
+    },
     "nothing": "Nothing to pay",
     "building": "building {building}",
     "floor": "floor {floor}",

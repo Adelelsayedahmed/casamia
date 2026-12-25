@@ -45,7 +45,24 @@
     "reviewTitle": "شارك رأيك",
     "reviewText": "كلمات قليلة عن كل قطعة تساعد غيرك على الاختيار.",
     "write": "اكتب تقييمًا",
-    "returns": "للإرجاع أو لأي شيء يخص قطعك، راسلنا على واتساب."
+    "returns": "للإرجاع أو لأي شيء يخص قطعك، راسلنا على واتساب.",
+    "paidInFull": "مدفوع بالكامل · {amount}"
+  },
+  "paymentReceived": {
+    "subject": "استلمنا دفعتك للطلب {number}",
+    "hello": "شكرًا، {name}",
+    "lead": "استلمنا {amount} لطلبك رقم {number}.",
+    "how": "طريقة الدفع",
+    "date": "التاريخ",
+    "soFar": "المدفوع حتى الآن",
+    "left": "المتبقي",
+    "full": "مدفوع بالكامل · {amount}"
+  },
+  "ways": {
+    "cash_showroom": "نقدًا في المعرض",
+    "card_machine": "بالبطاقة في المعرض",
+    "cash_on_delivery": "نقدًا عند الاستلام",
+    "bank_transfer": "تحويل بنكي"
   },
   "orderCancelled": {
     "subject": "تم إلغاء طلبك رقم {number}",

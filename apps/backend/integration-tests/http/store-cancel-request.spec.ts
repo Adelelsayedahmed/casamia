@@ -9,6 +9,7 @@ import { askToCancelWorkflow } from "../../src/workflows/cancel-request";
 import {
   addStocked,
   askToCancel,
+  deliver,
   type HttpClient,
   openShop,
   orderPage,
@@ -115,7 +116,7 @@ medusaIntegrationTestRunner({
     });
 
     it("refuses a delivered order: delivered", async () => {
-      await api.post(`/admin/orders/${placed.orderId}/mark-delivered`, {}, shop.admin);
+      await deliver(api, shop, placed.orderId);
       const refused = await refusedWith(askToCancel(api, shop, placed));
       expect(refused).toMatchObject({ status: 409, data: { code: "delivered" } });
       expect((await requestsOf(placed.orderId)).cancel_requests).toEqual([]);

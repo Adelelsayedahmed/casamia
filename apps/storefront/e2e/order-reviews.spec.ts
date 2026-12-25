@@ -1,9 +1,18 @@
 import { type Page } from "@playwright/test";
 import { shopper } from "./account";
-import { type Admin, type Fee, feesOf, nileSofa, setFees, setting, signIn } from "./admin";
+import {
+  type Admin,
+  type Fee,
+  feesOf,
+  markDelivered,
+  nileSofa,
+  setFees,
+  setting,
+  signIn,
+} from "./admin";
 import { expect, type Locale, seriousA11yIssues, test, widths } from "./fixtures";
 import { htmlOf, oneEmailAbout } from "./mailpit";
-import { type Placed, placeSofa } from "./orders";
+import { placeSofa } from "./orders";
 import { type Storefront, startStorefront } from "./storefront";
 
 // T140, US9, FR-041 to FR-043, quickstart Phase 6 step 2, in both languages (Adel's pick A,
@@ -77,24 +86,6 @@ test.afterAll(async () => {
   await admin.api.dispose();
 });
 
-/** Captures the order's cash and marks it delivered, as the team does in the order panel. */
-async function deliver(order: Placed) {
-  const read = await admin.api.get(`/admin/orders/${order.id}`, {
-    ...admin.owner,
-    params: { fields: "payment_collections.payments.id" },
-  });
-  const payment = (
-    (await read.json()) as { order: { payment_collections: { payments: { id: string }[] }[] } }
-  ).order.payment_collections[0]?.payments[0]?.id;
-  const captured = await admin.api.post(`/admin/payments/${String(payment)}/capture`, {
-    ...admin.owner,
-    data: {},
-  });
-  expect(captured.status()).toBe(200);
-  const delivered = await admin.api.post(`/admin/orders/${order.id}/mark-delivered`, admin.owner);
-  expect(delivered.status()).toBe(200);
-}
-
 /** The owner's reviews whose text is `body`. */
 async function reviewsWith(body: string): Promise<AdminReview[]> {
   const answer = await admin.api.get("/admin/reviews", { ...admin.owner, params: { limit: 100 } });
@@ -136,7 +127,7 @@ for (const locale of ["en", "ar"] as const satisfies readonly Locale[]) {
     await expect(page.getByRole("dialog")).toHaveCount(0);
 
     // Delivered: the email's "Write a review" opens the page with the piece's form open.
-    await deliver(order);
+    await markDelivered(admin, order.id, 69_500);
     const mail = await playwright.request.newContext();
     const email = await oneEmailAbout(mail, t.deliveredMail(order.number), {
       since: started,

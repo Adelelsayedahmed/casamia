@@ -67,7 +67,7 @@ export function clockTime(iso: string): string {
   return clock.format(new Date(iso));
 }
 
-// An online payment's day (feature 004), in Egypt, with Western digits, like prices (FR-019).
+// A payment's day (feature 004), in Egypt, with Western digits, like prices (FR-019).
 const paidDays: Record<Locale, Intl.DateTimeFormat> = {
   en: new Intl.DateTimeFormat("en-GB", {
     day: "numeric",
@@ -83,7 +83,7 @@ const paidDays: Record<Locale, Intl.DateTimeFormat> = {
   }),
 };
 
-/** "24 Dec 2026" / "24 ديسمبر 2026": the day an order was paid online, on its page. */
+/** "24 Dec 2026" / "24 ديسمبر 2026": the day of a payment, from a moment or a "YYYY-MM-DD" day. */
 export function paymentDay(iso: string, locale: Locale): string {
   return paidDays[locale].format(new Date(iso));
 }

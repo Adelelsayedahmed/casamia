@@ -4,7 +4,8 @@
 // is in messages/en.json and ar.json.
 import { formatMobile } from "@casamia/phone";
 import type { ReactNode } from "react";
-import type { OrderPaymentLine, OrderView } from "../lib/order-view";
+import type { OrderPaymentLine } from "../lib/order-payments";
+import type { OrderView } from "../lib/order-view";
 import { sizeText } from "../lib/size-text";
 import { customerText, listOf, type Locale, money } from "./format";
 import { Button, Foot, h2, Layout, LINE, rule, SERIF, small, TILE } from "./layout";

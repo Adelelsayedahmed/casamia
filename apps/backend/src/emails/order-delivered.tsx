@@ -2,9 +2,10 @@
 // Adel's pick A, 22 Dec 2026): like "Order placed", with the thanks and the day, each piece with
 // its photo and its own "Write a review", "View your order" and WhatsApp for returns. Each "Write a
 // review" opens the order's page with that piece's review form open (`?review={productId}`, Adel's
-// pick A, 24 Dec 2026). Every word is in messages/*.json.
+// pick A, 24 Dec 2026). "Paid in full" once nothing is left to pay, the cash collected on delivery
+// included (feature 004, Adel's pick A, 25 Dec 2026). Every word is in messages/*.json.
 import type { OrderView } from "../lib/order-view";
-import { customerText, dayMonth, firstName, type Locale } from "./format";
+import { customerText, dayMonth, firstName, type Locale, money } from "./format";
 import { Button, Foot, h2, Layout, rule, SERIF, small, TILE } from "./layout";
 
 export interface OrderDeliveredProps {
@@ -34,6 +35,11 @@ export function OrderDeliveredEmail({ locale, order, link }: OrderDeliveredProps
           date: dayMonth(order.statusAt as string, locale),
         })}
       </p>
+      {order.payment.stillToPay === 0 && (
+        <p style={{ fontWeight: 600 }}>
+          {t("orderDelivered.paidInFull", { amount: money(order.total, locale) })}
+        </p>
+      )}
       <hr style={rule} />
       <h2 style={h2}>{t("orderDelivered.reviewTitle")}</h2>
       <p style={small}>{t("orderDelivered.reviewText")}</p>

@@ -60,7 +60,7 @@ medusaIntegrationTestRunner({
       orderId = (await placeBag(api, shop, cartId, total, "ar")).data.orderId;
     });
 
-    it("answers the address parts, the mobile, the language, the custom sizes, the status and what to collect", async () => {
+    it("answers the address parts, the mobile, the language, the custom sizes, the status and the money", async () => {
       const { data } = await api.get(`/admin/orders/${orderId}/casamia`, shop.admin);
       expect(data).toEqual({
         name: "Mona Hassan",
@@ -87,10 +87,18 @@ medusaIntegrationTestRunner({
         ],
         status: "placed",
         statusAt: null,
-        paid: false,
-        total: 68_000 + 83_658 + 1_500,
-        toCollect: 68_000 + 83_658 + 1_500,
-        onlinePayments: [],
+        total: 153_158,
+        money: {
+          method: "cash_on_delivery",
+          payments: [],
+          paid: 0,
+          refunded: 0,
+          costs: 153_158,
+          stillToPay: 153_158,
+          owedBack: 0,
+          kept: null,
+          can: { record: true },
+        },
         cancelRequest: null,
         coupon: null,
         waivedFee: null,
@@ -117,7 +125,7 @@ medusaIntegrationTestRunner({
         coupon: { code: "SHOWROOM10", kind: "percent", value: 10, discount: 6_800 },
         waivedFee: { fee: 1_500, offer: "Alexandria delivers free" },
         total: 61_200,
-        toCollect: 61_200,
+        money: { stillToPay: 61_200 },
       });
     });
 
@@ -148,7 +156,7 @@ medusaIntegrationTestRunner({
         `/admin/orders/${other}/casamia`,
         shop.admin,
       );
-      expect(data).toMatchObject({ customSizes: [], locale: "en", toCollect: 68_000 + 1_500 });
+      expect(data).toMatchObject({ customSizes: [], locale: "en", money: { stillToPay: 69_500 } });
     });
 
     // Feature 004 (quickstart Phase 1 step 1): an order paid online says so, with each payment's
@@ -159,12 +167,23 @@ medusaIntegrationTestRunner({
       const [transaction] = (await paymob.intention(paid.paymobUrl)).transactions;
       const { data } = await api.get(`/admin/orders/${paid.orderId}/casamia`, shop.admin);
       expect(data).toMatchObject({
-        paid: true,
         total: 69_500,
-        toCollect: 0,
-        onlinePayments: [
-          { method: "card", cardLast4: "4242", amount: 69_500, reference: transaction?.id },
-        ],
+        money: {
+          method: "online",
+          payments: [
+            {
+              way: "online",
+              online: { method: "card", cardLast4: "4242", reference: transaction?.id },
+              amount: 69_500,
+              note: null,
+              recordedBy: null,
+              removed: null,
+            },
+          ],
+          paid: 69_500,
+          stillToPay: 0,
+          can: { record: false },
+        },
       });
     });
 

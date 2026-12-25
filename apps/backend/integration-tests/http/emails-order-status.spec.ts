@@ -3,12 +3,16 @@ import { Modules } from "@medusajs/framework/utils";
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils";
 import { pageKeyFor } from "../../src/lib/order-key";
 import { resendFailedEmails } from "../../src/lib/send-email";
+import { PAYMENT_RECEIVED } from "../../src/workflows/record-payment";
 import {
+  addPriced,
   addStocked,
+  deliver,
   type HttpClient,
   openShop,
   type PlacedAnswer,
   placeLines,
+  recordPayment,
   setFees,
   type Shop,
 } from "../helpers";
@@ -17,6 +21,8 @@ import { useGate } from "../smtp-gate";
 
 // T066, US3, contracts/emails.md, FR-027, FR-028: "Order delivered" when the team marks an order
 // delivered, "Order cancelled" when it cancels one, each once, and sent again after a failure.
+// Feature 004 T046 (FR-022): "Payment received" for each payment the team records, once; the cash
+// recorded while marking delivered sends none, as "Order delivered" says the order is paid.
 jest.setTimeout(300_000);
 
 const gate = useGate(1028);
@@ -67,7 +73,7 @@ medusaIntegrationTestRunner({
     it("emails “Order delivered” once when the order is marked delivered", async () => {
       const customer = freshAddress("mona");
       const placed = await place(customer);
-      await api.post(`/admin/orders/${placed.orderId}/mark-delivered`, {}, shop.admin);
+      await deliver(api, shop, placed.orderId);
 
       const subject = `Your order ${String(placed.number)} is delivered`;
       const [email] = (await emailsAbout(customer, subject)) as [Email];
@@ -106,6 +112,76 @@ medusaIntegrationTestRunner({
       expect(sent?.idempotency_key).toBe(`order.canceled:${placed.orderId}`);
     });
 
+    it("emails “Payment received” once for a recorded payment, in the order's language", async () => {
+      const customer = freshAddress("nadia");
+      const sofa = await addPriced(api, shop, "Siwa sofa", 38_500);
+      const placed = await placeLines(api, shop, [{ variantId: sofa.variantId }], {
+        email: customer,
+        locale: "ar",
+      });
+      const { data } = await recordPayment(api, shop, placed.orderId, { amount: 10_000 });
+
+      const subject = `استلمنا دفعتك للطلب ${String(placed.number)}`;
+      const [email] = (await emailsAbout(customer, subject)) as [Email];
+      expect(email.HTML).toMatch(/<html lang="ar" dir="rtl"/);
+      expect(email.HTML).toContain(`href="${pageLink(placed, "ar")}"`);
+      expect(email.Text).toContain("نقدًا في المعرض");
+      expect(email.Text).toContain("30,000 ج.م");
+      const [sent] = await settled(placed.orderId, "payment-received", "success");
+      const collectionId = (data.money.payments[0] as { id: string }).id;
+      expect(sent?.idempotency_key).toBe(`${PAYMENT_RECEIVED}:${collectionId}`);
+
+      // The same event again sends nothing, a second payment one of its own.
+      await getContainer()
+        .resolve(Modules.EVENT_BUS)
+        .emit({
+          name: PAYMENT_RECEIVED,
+          data: { id: placed.orderId, collection_id: collectionId },
+        });
+      await new Promise((resolve) => setTimeout(resolve, 2_000));
+      expect(await emailsAbout(customer, subject, false)).toHaveLength(1);
+      await recordPayment(api, shop, placed.orderId, { amount: 30_000, way: "card_machine" });
+      const until = Date.now() + 20_000;
+      while ((await emailsAbout(customer, subject)).length < 2 && Date.now() < until) {
+        await new Promise((resolve) => setTimeout(resolve, 250));
+      }
+      const both = await emailsAbout(customer, subject);
+      expect(both).toHaveLength(2);
+      expect(both.filter((one) => one.Text.includes("مدفوع بالكامل · 40,000 ج.م"))).toHaveLength(1);
+    });
+
+    it("sends no “Payment received” for the cash collected on delivery: “Order delivered” says it is paid", async () => {
+      const customer = freshAddress("mona");
+      const placed = await place(customer);
+      await deliver(api, shop, placed.orderId);
+      const [email] = (await emailsAbout(
+        customer,
+        `Your order ${String(placed.number)} is delivered`,
+      )) as [Email];
+      expect(email.Text).toContain("Paid in full · EGP 69,500");
+      expect(await notificationsOf(placed.orderId, "payment-received")).toEqual([]);
+    });
+
+    it("sends “Payment received” again once SMTP is back", async () => {
+      const customer = freshAddress("mona");
+      const placed = await place(customer);
+      await settled(placed.orderId, "order-placed", "success");
+      await settled(placed.orderId, "new-order", "success");
+      gate.open = false;
+      await recordPayment(api, shop, placed.orderId, { amount: 9_500 });
+      const [failed] = await settled(placed.orderId, "payment-received", "failure");
+      expect(failed?.status).toBe("failure");
+
+      gate.open = true;
+      expect(await resendFailedEmails(getContainer())).toBe(1);
+      const [email] = (await emailsAbout(
+        customer,
+        `We received your payment for order ${String(placed.number)}`,
+      )) as [Email];
+      expect(email.Text).toContain("EGP 9,500");
+      expect(email.Text).toContain("EGP 60,000");
+    });
+
     it("sends the delivered email again once SMTP is back", async () => {
       const customer = freshAddress("mona");
       const placed = await place(customer);
@@ -113,7 +189,7 @@ medusaIntegrationTestRunner({
       await settled(placed.orderId, "order-placed", "success");
       await settled(placed.orderId, "new-order", "success");
       gate.open = false;
-      await api.post(`/admin/orders/${placed.orderId}/mark-delivered`, {}, shop.admin);
+      await deliver(api, shop, placed.orderId);
       const [failed] = await settled(placed.orderId, "order-delivered", "failure");
       expect(failed?.status).toBe("failure");
 

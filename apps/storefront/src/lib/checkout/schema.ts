@@ -43,9 +43,9 @@ export const paymentStateSchema = z.discriminatedUnion("state", [
 
 export type PaymentState = z.infer<typeof paymentStateSchema>;
 
-/** One payment on an order (feature 004, `OrderPayment` phase 1), oldest first. */
+/** One payment on an order (feature 004, `OrderPayment`), oldest first: online, or taken by hand. */
 const orderPaymentLineSchema = z.object({
-  way: z.enum(["online", "cash_on_delivery"]),
+  way: z.enum(["online", "cash_showroom", "card_machine", "cash_on_delivery", "bank_transfer"]),
   online: z.object({ method: z.enum(ONLINE_WAYS), cardLast4: z.string().nullable() }).nullable(),
   amount: pounds,
   paidOn: z.string(),

@@ -679,13 +679,34 @@ Feature 004, phase 1. Picked from https://claude.ai/artifact/2sB6Ty8E83b9AwNPX7f
   later." with cash on delivery picked.
 - **The order page of an order paid online (A)**: in the Payment block where cash on delivery
   shows in 003: "Paid online", then each payment as "Card ending 4242 · 24 Dec 2026" (or the way's
-  name without a card), then "Paid: EGP 69,500". The thank-you says "Your order is paid in full."
+  name without a card), then "Paid: EGP 69,500" (laid out as a list since phase 2, below). The
+  thank-you says "Your order is paid in full."
   instead of paying in cash on delivery.
 - **The emails (A)**: "Order placed" says "Paid online · EGP 69,500 · Card ending 4242" instead of
   the cash-on-delivery note; the team's "New order" says "EGP 69,500, paid online"; the team's
   new "Money to refund: order {number}" when an order is paid twice, with the amount to give back.
 - **The new texts in the code, in both languages (A)**: as for the bag and checkout
   (`docs/content-model.md`, Feature 004).
+
+## Payments the team records (Adel, 25 Dec 2026, from design samples)
+
+Feature 004, phase 2. Picked from https://claude.ai/artifact/K5TCfKaMFNWZQhdEXaTvs5 (all A).
+
+- **The panel's "Payments" part (A)**: in "Casamia order", above the address: each payment as "Cash
+  at the showroom · 24 Dec 2026" with who recorded it and its amount, then the totals like a
+  receipt: Order total, Paid, Owed back (only when there is some) and Still to pay, in bold.
+- **"Record payment" (A)**: a form sliding in from the side: how it was paid, the amount (filled
+  with what is left), the date paid and a note.
+- **"Remove" (A)**: asks first; the payment stays struck through with "Removed", who and when. The
+  customer isn't emailed.
+- **"Mark delivered" with money left (A)**: one question naming the amount, "Collected and
+  delivered".
+- **The order page (A)**: under "Cash on delivery" or "Paid online", a list with thin rules: each
+  payment's way and amount, its day under it, a removed one struck through with "Removed"; then
+  "Paid", and "Still to pay" while there is some. An order with no payment yet reads as in 003.
+- **The emails (A)**: "Payment received" (how, date, paid so far, still to pay or "Paid in full")
+  for each payment recorded; "Order delivered" gains "Paid in full · EGP 40,000".
+- **The new texts in the code (A)**: `docs/content-model.md`, Feature 004.
 
 ## Booking drawer
 

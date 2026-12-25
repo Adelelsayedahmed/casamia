@@ -1,10 +1,11 @@
-// The order page's payment block (feature 004, FR-016, FR-024; "Paying online", question 5 A): how
-// the order is paid, each payment made online with its way and day (the card's last four digits,
-// or the way's name), and what is paid or left to pay. Nothing to pay once cancelled. Cash on
-// delivery reads as in feature 003.
+// The order page's payment block (feature 004, FR-016, FR-024; "Payments the team records", question
+// 5 A, Adel, 25 Dec 2026): how the order was placed to be paid, then every payment with its way,
+// amount and day (a card online by its last four digits), one the team removed struck through; then
+// what is paid and what is still to pay. With no payment yet, cash on delivery reads as in feature
+// 003. Nothing to pay once cancelled.
 import { useLocale, useTranslations } from "next-intl";
 import { useWayName } from "@/components/checkout/useWayName";
-import type { OrderView } from "@/lib/checkout/schema";
+import type { OrderPaymentLine, OrderView } from "@/lib/checkout/schema";
 import { paymentDay } from "@/lib/dates";
 import { formatPrice } from "@/lib/format/price";
 
@@ -15,40 +16,58 @@ interface Props {
   titleClassName: string;
 }
 
+const ROW = "flex justify-between gap-4";
+
 export function OrderPayment({ payment, cancelled, className, titleClassName }: Props) {
   const t = useTranslations("order");
   const wayName = useWayName();
   const locale = useLocale();
+  const { method, payments, paid, stillToPay } = payment;
+  const nameOf = ({ way, online }: OrderPaymentLine) => {
+    if (online === null) return t(`ways.${way as Exclude<typeof way, "online">}`);
+    return online.cardLast4 === null
+      ? wayName(online.method)
+      : t("cardEnding", { last4: online.cardLast4 });
+  };
   return (
     <div className={className}>
       <h3 className={titleClassName}>{t("payment")}</h3>
-      {payment.method === "online" ? (
+      <p>{method === "online" ? t("paidOnline") : t("cod")}</p>
+      {payments.length > 0 && (
+        <ul className="mt-2.5 mb-2.5 border-y border-line">
+          {payments.map((line, index) => {
+            const Text = line.removed ? "s" : "span";
+            return (
+              <li key={index} className="border-line py-2.5 not-first:border-t">
+                <p className={ROW}>
+                  <Text>{nameOf(line)}</Text>{" "}
+                  <Text className="whitespace-nowrap">{formatPrice(line.amount, locale)}</Text>
+                </p>
+                <p className="text-[13px]">
+                  {paymentDay(line.paidOn, locale)}
+                  {line.removed && ` · ${t("removed")}`}
+                </p>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {cancelled ? (
+        <p>{t("nothing")}</p>
+      ) : payments.length === 0 ? (
+        <p>{t("toPay", { total: formatPrice(stillToPay, locale) })}</p>
+      ) : (
         <>
-          <p>{t("paidOnline")}</p>
-          {payment.payments.flatMap(({ online, paidOn, removed }, index) =>
-            removed || online === null
-              ? []
-              : [
-                  <p key={index}>
-                    {online.cardLast4 === null
-                      ? wayName(online.method)
-                      : t("cardEnding", { last4: online.cardLast4 })}
-                    {" · "}
-                    {paymentDay(paidOn, locale)}
-                  </p>,
-                ],
+          <p className={ROW}>
+            <span>{t("paid")}</span> <span>{formatPrice(paid, locale)}</span>
+          </p>
+          {stillToPay > 0 && (
+            <p className={`${ROW} font-medium`}>
+              <span>{t("stillToPay")}</span> <span>{formatPrice(stillToPay, locale)}</span>
+            </p>
           )}
         </>
-      ) : (
-        <p>{t("cod")}</p>
       )}
-      <p>
-        {cancelled
-          ? t("nothing")
-          : payment.stillToPay === 0
-            ? t("paid", { total: formatPrice(payment.paid, locale) })
-            : t("toPay", { total: formatPrice(payment.stillToPay, locale) })}
-      </p>
     </div>
   );
 }

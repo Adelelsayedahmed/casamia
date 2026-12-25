@@ -3,6 +3,7 @@ import { medusaIntegrationTestRunner } from "@medusajs/test-utils";
 import { signInCustomer } from "../accounts";
 import {
   addStocked,
+  deliver as deliverOrder,
   type HttpClient,
   openShop,
   orderPage,
@@ -52,8 +53,7 @@ medusaIntegrationTestRunner({
     let throwPiece: StockedProductAnswer;
     let placed: PlacedAnswer;
 
-    const deliver = (orderId: string) =>
-      api.post(`/admin/orders/${orderId}/mark-delivered`, {}, shop.admin);
+    const deliver = (orderId: string) => deliverOrder(api, shop, orderId);
     const write = (
       body: Record<string, unknown>,
       { orderId, pageKey }: PlacedAnswer = placed,

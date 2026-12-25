@@ -23,11 +23,11 @@ type PanelMoney = {
   method: "cash_on_delivery" | "online"
   payments: { id: string                                // the payment collection
               way: "online" | "cash_showroom" | "card_machine" | "cash_on_delivery" | "bank_transfer"
-              online: { method: string; cardLast4: string | null; reference: string } | null
+              online: { method: string; cardLast4: string | null; reference: number } | null
               amount: number; paidOn: string; note: string | null
               recordedBy: string | null                 // the team member's email
-              removed: { by: string; at: string } | null
-              refundableOnline: number }[]              // what can still go back through Paymob
+              removed: { by: string | null; at: string } | null
+              refundableOnline: number }[]              // what can still go back through Paymob (phase 4)
   request: { id: string; amount: number; until: string; status: "waiting" | "paid" | "ended" | "replaced"
              link: string; whatsapp: string } | null    // the latest request (phase 3)
   refunds: { id: string; way: "paymob" | "bank_transfer"; reason: "cancelled" | "overpaid" | "given_back"
@@ -35,7 +35,8 @@ type PanelMoney = {
              at: string; by: string | null }[]          // phase 4
   paid: number; refunded: number; costs: number; stillToPay: number; owedBack: number
   kept: number | null
-  can: { record: boolean; request: boolean; refund: boolean; cancel: boolean }
+  can: { record: boolean                                // phase 2; request in 3, refund and cancel in 4
+         request: boolean; refund: boolean; cancel: boolean }
 }
 ```
 
@@ -46,14 +47,15 @@ here: {link} (this link works until {date}). Thank you." (the words are picked i
 ### `POST /admin/orders/:id/payments` (phase 2): record a payment
 
 Body: `{ way, amount, paidOn, note? }` (`way` one of the four recorded ways; `amount` 1 up to still
-to pay; `paidOn` a date not in the future; `note` up to 500 characters). Answer: `PanelMoney`
-(201). With `requestId` in the body (phase 3), it records the payment of that waiting request: the
+to pay; `paidOn` a date not in the future; `note` up to 500 characters). Answer: the
+whole panel, with `money` (201). With `requestId` in the body (phase 3), it records the payment of that waiting request: the
 amount is the request's, and the request turns `paid`. Errors: `nothing_to_pay`, `too_much`,
 `cancelled` (409), `invalid` (400). Sends "Payment received" (`contracts/emails.md`).
 
 ### `DELETE /admin/orders/:id/payments/:collectionId` (phase 2): remove a recorded payment
 
-Writes a Medusa refund of the whole payment marked `metadata.removed` (D30). Answer: `PanelMoney`.
+Writes a Medusa refund of the whole payment marked `metadata.removed` (D30). Answer: the whole
+panel, with `money`.
 Errors: `online_payment` (409: a Paymob payment can't be removed, FR-015), `already_removed`,
 `not_found`. No email.
 
@@ -62,7 +64,8 @@ Errors: `online_payment` (409: a Paymob payment can't be removed, FR-015), `alre
 Body gains `{ collected?: number }`, required when money is still to pay and equal to it: the
 cash collected is recorded as a `cash_on_delivery` payment in the same step (FR-014), and the
 cash-on-delivery authorization (003) is cancelled once paid in full. The "Order delivered" email
-then says it is paid (research R12).
+then says it is paid (research R12). Errors: `collected` (400: not what is still to pay),
+`nothing_to_pay` (409).
 
 ### `POST /admin/orders/:id/payment-requests` (phase 3): request a payment
 
