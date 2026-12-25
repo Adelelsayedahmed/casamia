@@ -35,13 +35,13 @@ export const cashOnDelivery = (page: Page, locale: Locale) =>
  * size's price is drawn lighter on purpose while the next one is on its way (Adel, 20 Dec 2026,
  * option A, docs/decisions.md).
  */
-export async function seriousA11yIssues(page: Page) {
+export async function seriousA11yIssues(page: Page, within = "html") {
   await expect(page.locator("[aria-busy='true']")).toHaveCount(0);
   const moving = await page.evaluate(
     () => !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
   if (moving) await page.emulateMedia({ reducedMotion: "reduce" });
-  const { violations } = await new AxeBuilder({ page }).analyze();
+  const { violations } = await new AxeBuilder({ page }).include(within).analyze();
   if (moving) await page.emulateMedia({ reducedMotion: "no-preference" });
   return violations
     .filter((v) => v.impact === "serious" || v.impact === "critical")

@@ -51,17 +51,20 @@ export type Tamper = "hmac" | "no_hmac" | "amount" | "order" | "currency" | "pou
 export interface Settings {
   outage?: boolean;
   deliverNotices?: boolean;
-  refunds?: "succeed" | "refuse" | "late";
+  /** "wait": Paymob is still working on it until `refundOutcome`. */
+  refunds?: "succeed" | "refuse" | "late" | "wait";
   refuseMessage?: string;
   refundDelayMs?: number;
   /** The inquiry answers a changed amount, order or currency (nothing must be placed). */
   inquiryTamper?: "none" | "amount" | "order" | "currency";
+  /** false: the inquiry leaves refunds out and only marks their payment `is_refunded`. */
+  inquiryRefunds?: boolean;
 }
 
 export interface RefundCall {
   transaction_id: number;
   amount_cents: number;
-  result: "succeeded" | "refused";
+  result: "succeeded" | "refused" | "waiting";
 }
 
 /** A notice ready to send, with the HMAC to send it with (null: none). */
@@ -92,8 +95,14 @@ export interface PaymobDriver {
   /** Pay (or decline) an attempt and send its notice: what Paymob does when the shopper presses Pay. */
   pay(api: HttpClient, paymobUrlOrSession: string, tamper?: Tamper): Promise<Prepared>;
   decline(api: HttpClient, paymobUrlOrSession: string): Promise<Prepared>;
+  /** Pay with another method (its number in .env.test) on the payment page, and send its notice. */
+  payWith(api: HttpClient, paymobUrl: string, method: number): Promise<Prepared>;
   /** The refunds the backend asked for. */
   refunds(): Promise<RefundCall[]>;
+  /** A refund made at Paymob by nobody here: its number. */
+  refundDirectly(transactionId: number, amount: number): Promise<number>;
+  /** What became of a refund Paymob was still working on: its notice, not sent. */
+  refundOutcome(refundId: number, outcome: "succeeded" | "failed"): Promise<Prepared>;
 }
 
 function portOf(base: string | undefined): string {
@@ -218,7 +227,34 @@ export function usePaymob(): PaymobDriver {
       await driver.send(api, prepared);
       return prepared;
     },
+    payWith: async (api, paymobUrl, method) => {
+      const { client_secret } = await intention(paymobUrl);
+      await fetch(`${url}/unifiedcheckout/`, {
+        method: "POST",
+        redirect: "manual",
+        body: new URLSearchParams({
+          clientSecret: client_secret,
+          method: String(method),
+          action: "pay",
+        }),
+      });
+      const { transactions } = await intention(paymobUrl);
+      const paid = transactions.at(-1) as Transaction;
+      const prepared = await driver.again(paid.id);
+      await driver.send(api, prepared);
+      return prepared;
+    },
     refunds: () => call<RefundCall[]>("GET", "/__test/refunds"),
+    refundDirectly: async (transaction_id, amount) => {
+      const res = await fetch(`${url}/api/acceptance/void_refund/refund`, {
+        method: "POST",
+        headers: { "content-type": "application/json", authorization: "Token sk_test" },
+        body: JSON.stringify({ transaction_id, amount_cents: amount * 100 }),
+      });
+      return ((await res.json()) as { id: number }).id;
+    },
+    refundOutcome: (transaction_id, outcome) =>
+      call<Prepared>("POST", "/__test/refund-outcome", { transaction_id, outcome }),
   };
 
   beforeAll(start);

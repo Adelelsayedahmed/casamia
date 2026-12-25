@@ -22,9 +22,12 @@ const createItemStep = createStep(
     const item = await wishlist(container).createWishlistItems({});
     return new StepResponse(item, item.id);
   },
-  // Undone when linking fails, so no saved piece is left without its customer and product.
+  // Undone when linking fails, so no saved piece is left without its customer and product. Medusa
+  // undoes a step that failed itself too, with no id: there is nothing to undo, and deleting by no id
+  // empties the table.
   async (id, { container }) => {
-    await wishlist(container).deleteWishlistItems(id as string);
+    if (id === undefined) return;
+    await wishlist(container).deleteWishlistItems(id);
   },
 );
 

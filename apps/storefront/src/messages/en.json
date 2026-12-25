@@ -399,6 +399,11 @@
     "paid": "Paid",
     "stillToPay": "Still to pay",
     "removed": "Removed",
+    "refund": "Refund · {way}",
+    "refundSent": "Sent",
+    "refundOnWay": "On its way",
+    "refunded": "Refunded",
+    "kept": "Kept by Casamia",
     "ways": {
       "cash_showroom": "Cash at the showroom",
       "card_machine": "Card at the showroom",

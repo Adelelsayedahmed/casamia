@@ -86,10 +86,11 @@ interface KeptIntention {
 
 /** A server that answers as a test asks: never, or with this status and body. */
 async function oddServer(
-  answer: "never" | { status: number; body: string },
+  answer: "never" | "cut" | { status: number; body: string },
 ): Promise<{ url: string; close: () => Promise<void> }> {
   const server: Server = createServer((_req, res) => {
-    if (answer !== "never")
+    if (answer === "cut") res.destroy();
+    else if (answer !== "never")
       res.writeHead(answer.status, { "content-type": "application/json" }).end(answer.body);
   });
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
@@ -280,9 +281,10 @@ describe("refunds", () => {
   });
 
   it("fails when Paymob can't be reached: no refund was made", async () => {
-    expect(
-      await new PaymobClient(settings({ baseUrl: "http://127.0.0.1:9" })).refund(1, 100),
-    ).toEqual({
+    // An address nobody listens on any more.
+    const gone = await oddServer("never");
+    await gone.close();
+    expect(await new PaymobClient(settings({ baseUrl: gone.url })).refund(1, 100)).toEqual({
       status: "failed",
       failure: "Paymob could not be reached",
     });
@@ -312,12 +314,28 @@ describe("refunds", () => {
       refundId: 77,
     });
     await working.close();
+    // Not made until it is no longer pending, whatever else the answer says.
+    const both = await oddServer({ status: 200, body: '{"id":78,"success":true,"pending":true}' });
+    expect(await new PaymobClient(settings({ baseUrl: both.url })).refund(1, 100)).toEqual({
+      status: "pending",
+      refundId: 78,
+    });
+    await both.close();
     const odd = await oddServer({ status: 200, body: '{"success":true,"pending":false}' });
     expect(await new PaymobClient(settings({ baseUrl: odd.url })).refund(1, 100)).toEqual({
       status: "pending",
       refundId: null,
     });
     await odd.close();
+  });
+
+  it("is pending when the connection is cut after asking: the refund may have been made", async () => {
+    const cut = await oddServer("cut");
+    expect(await new PaymobClient(settings({ baseUrl: cut.url })).refund(1, 100)).toEqual({
+      status: "pending",
+      refundId: null,
+    });
+    await cut.close();
   });
 
   it("is pending when Paymob's answer can't be read", async () => {

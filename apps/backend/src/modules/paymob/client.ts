@@ -72,6 +72,16 @@ export interface ClientTimeouts {
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
+/** What fetch fails with when the request never left: Paymob can't have done anything. */
+const NEVER_SENT = [
+  "ECONNREFUSED",
+  "ENOTFOUND",
+  "EAI_AGAIN",
+  "EHOSTUNREACH",
+  "ENETUNREACH",
+  "UND_ERR_CONNECT_TIMEOUT",
+];
+
 const unreadable = () => new PaymobUnavailable("Paymob's answer could not be read");
 
 /** Paymob needs every billing field: an empty one is sent as NA. */
@@ -182,9 +192,9 @@ export class PaymobClient {
   }
 
   /**
-   * A refund of `amount` pounds on a paid transaction. Paymob too slow, down or still working on
-   * it: pending (its notice, or the inquiry, settles it). Paymob unreachable: failed, as no refund
-   * can have been made.
+   * A refund of `amount` pounds on a paid transaction. Paymob too slow, down, cut off or still
+   * working on it: pending (its notice, or the inquiry, settles it). Paymob never reached: failed,
+   * as no refund can have been made.
    */
   async refund(transactionId: number, amount: number): Promise<RefundAnswer> {
     let res: Response;
@@ -196,7 +206,8 @@ export class PaymobClient {
         `Token ${this.settings.secretKey}`,
       );
     } catch (error) {
-      if ((error as Error).name === "TimeoutError") return { status: "pending", refundId: null };
+      const { cause } = error as { cause?: { code?: string } };
+      if (!NEVER_SENT.includes(cause?.code ?? "")) return { status: "pending", refundId: null };
       return { status: "failed", failure: "Paymob could not be reached" };
     }
     if (res.status >= 500) return { status: "pending", refundId: null };
@@ -207,8 +218,9 @@ export class PaymobClient {
     }
     const record = isRecord(body) ? body : {};
     const refundId = Number.isSafeInteger(record.id) ? (record.id as number) : null;
+    if (record.pending === true) return { status: "pending", refundId };
     if (record.success === true && refundId !== null) return { status: "succeeded", refundId };
-    if (record.success === false && record.pending !== true) {
+    if (record.success === false) {
       const data = isRecord(record.data) ? record.data : {};
       const message = typeof data.message === "string" ? data.message : "Paymob refused the refund";
       return { status: "failed", failure: message };

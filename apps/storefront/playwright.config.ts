@@ -48,6 +48,7 @@ export default defineConfig<SiteOptions>({
         "**/pay-online.spec.ts",
         "**/order-payments.spec.ts",
         "**/pay-request.spec.ts",
+        "**/refunds.spec.ts",
       ],
       use: { siteLocale: "en" },
       dependencies: ["speed-ar"],
@@ -71,6 +72,7 @@ export default defineConfig<SiteOptions>({
         "**/pay-online.spec.ts",
         "**/order-payments.spec.ts",
         "**/pay-request.spec.ts",
+        "**/refunds.spec.ts",
       ],
       use: { siteLocale: "ar" },
       dependencies: ["speed-ar"],
@@ -122,6 +124,10 @@ export default defineConfig<SiteOptions>({
       testMatch: "**/pay-request.spec.ts",
       dependencies: ["order-payments"],
     },
+    // Feature 004 (T096): the team cancels paid orders and gives money back in the admin, on the
+    // Paymob stand-in, which refuses a refund for a moment; sets Alexandria's fee, so after the
+    // requested payments.
+    { name: "refunds", testMatch: "**/refunds.spec.ts", dependencies: ["pay-request"] },
     // T144: adds a room through the backend's Admin API and starts storefronts of its own, then
     // stops the backend, so it runs last.
     {
@@ -143,6 +149,7 @@ export default defineConfig<SiteOptions>({
         "pay-online",
         "order-payments",
         "pay-request",
+        "refunds",
       ],
     },
     // The quiet error page, on a storefront of its own with an invalid setting: once per language,

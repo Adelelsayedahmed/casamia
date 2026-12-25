@@ -156,3 +156,12 @@ B, the fuller one).
 | Pay page | "Payment for order {number}" with its texts, and its paid, ended and replaced states | Code | In `messages/*.json`, `pay` (Q4 A, Q8 A). The WhatsApp number is the shop's, from the admin | 2026-12-25 |
 | Order page | "Please pay {amount} so we can start your order.", "Until {date}", "Pay now" | Code | In `messages/*.json`, `order.request` (Q5 A, Q8 A) | 2026-12-25 |
 | Emails | "Payment requested" (customer) and "Requested payment paid" (team) | Code | In `apps/backend/src/emails/messages/*.json` (Q6 A, Q8 A) | 2026-12-25 |
+
+Phase 4, refunds and cancelling a paid order. No samples: decided while Adel was away, for his review
+(`docs/decisions.md`, "Decided while Adel was away").
+
+| Section | Item | Admin or code | Notes | Decided |
+|---|---|---|---|---|
+| Casamia order panel | "Refund" and its form, the refunds' list ("On its way", "Sent", "To send", "Failed"), "Try again", "Record as sent", "Cancel order" and "Accept and cancel" with what Casamia keeps | Code | English, as the rest of the admin. The refunds themselves are made in the admin | 2026-12-25 |
+| Order page | "Refund · {way}", "Sent", "On its way", "Refunded", "Kept by Casamia" | Code | In `messages/*.json`, `order`. Paymob's reason for a failed refund is never shown | 2026-12-25 |
+| Emails | "Refund" (customer), "Order cancelled"'s money ("You paid", "Kept by Casamia", "Comes back to you" and how long it takes), "Money to refund"'s line for a refund that failed, and "Check a refund" (team) | Code | In `apps/backend/src/emails/messages/*.json` | 2026-12-25 |

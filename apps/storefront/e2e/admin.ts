@@ -70,8 +70,11 @@ export async function nileSofa(admin: Admin): Promise<{ id: string; variant: str
   return { id: product?.id ?? "", variant: variant?.id ?? "" };
 }
 
-/** "Mark delivered" on the "Casamia order" panel, with the cash still to pay collected. */
-export async function markDelivered(admin: Admin, orderId: string, collected: number) {
+/**
+ * "Mark delivered" on the "Casamia order" panel, with the cash still to pay collected; none on an
+ * order already paid.
+ */
+export async function markDelivered(admin: Admin, orderId: string, collected?: number) {
   const answer = await admin.api.post(`/admin/orders/${orderId}/mark-delivered`, {
     ...admin.owner,
     data: { collected },

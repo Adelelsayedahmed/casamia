@@ -195,6 +195,7 @@ medusaIntegrationTestRunner({
         expect(data.money.payments).toHaveLength(2);
         expect(data.money.payments[1]).toEqual({
           id: expect.any(String),
+          paymentId: expect.any(String),
           way: "cash_on_delivery",
           online: null,
           amount: 59_611,
@@ -202,6 +203,7 @@ medusaIntegrationTestRunner({
           note: null,
           recordedBy: OWNER_ENV.ADMIN_EMAIL,
           removed: null,
+          removable: true,
           requestedOn: null,
         });
       });

@@ -77,7 +77,34 @@
     "subject": "Your order {number} is cancelled",
     "title": "Your order {number} is cancelled",
     "asked": "As you asked, we've cancelled your order {number}. There is nothing to pay.",
-    "team": "We've cancelled your order {number}. There is nothing to pay. For any question, message us on WhatsApp."
+    "team": "We've cancelled your order {number}. There is nothing to pay. For any question, message us on WhatsApp.",
+    "askedPaid": "As you asked, we've cancelled your order {number}.",
+    "teamPaid": "We've cancelled your order {number}. For any question, message us on WhatsApp.",
+    "paid": "You paid",
+    "kept": "Kept by Casamia",
+    "back": "Comes back to you",
+    "whenPaymob": "It usually takes 5 to 14 working days to show on your side.",
+    "whenTransfer": "For the bank transfer, we'll message you for your account details."
+  },
+  "refund": {
+    "subject": "Your refund for order {number}",
+    "title": "Your refund is on its way",
+    "lead": "We sent {amount} back to you for your order {number}.",
+    "how": "How",
+    "date": "Date",
+    "amount": "Amount",
+    "whenPaymob": "It usually takes 5 to 14 working days to show on your side.",
+    "whenTransfer": "A bank transfer usually arrives within a few working days."
+  },
+  "refundWays": {
+    "cardEnding": "To your card ending {last4}",
+    "card": "To your card",
+    "apple_pay": "To your card, through Apple Pay",
+    "wallet": "To your mobile wallet",
+    "valu": "Through valU",
+    "souhoola": "Through souhoola",
+    "seven": "Through seven",
+    "bank_transfer": "By bank transfer"
   },
   "cancelReceived": {
     "subject": "We've received your request to cancel order {number}",

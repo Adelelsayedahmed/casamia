@@ -9,7 +9,7 @@ import { ContainerRegistrationKeys } from "@medusajs/framework/utils";
 import { attemptOf, isPaid as isPaidAttempt } from "../modules/paymob/attempt";
 import type { PaymobMethod } from "../modules/paymob/settings";
 import { CASH_ON_DELIVERY, PAYMOB } from "../workflows/seed/ensure-region";
-import { keptOf, type OrderMoney, orderMoney } from "./order-money";
+import { keptOf, type OrderMoney, orderMoney, type RefundRow } from "./order-money";
 
 /** The ways the team records a payment taken by hand (data-model.md D30, FR-013). */
 export const RECORDED_WAYS = [
@@ -40,9 +40,13 @@ export interface OrderPaymentLine {
 export interface OrderPayment {
   method: "cash_on_delivery" | "online";
   payments: OrderPaymentLine[];
-  /** Paid less refunds (contracts/money.md `net`). */
+  /** What was paid in all; `refunded` is what went back of it (contracts/money.md). */
   paid: number;
+  /** The refunds sent. */
+  refunded: number;
   stillToPay: number;
+  /** What a cancelled order keeps (D35); null when nothing was said. */
+  kept: number | null;
 }
 
 /** A payment the team recorded, as its payment collection keeps it (data-model.md D30). */
@@ -55,7 +59,9 @@ export interface Recorded {
   request_id?: string;
 }
 
+/** Medusa's own refund: a payment removed as a mistake, or what stands for a refund sent (D35). */
 export interface RefundRecord {
+  id: string;
   amount: number;
   created_by: string | null;
   created_at: string;
@@ -81,12 +87,31 @@ export interface CollectionRecord {
   payments: PaymentRecord[];
 }
 
+/** A refund the team made (data-model.md D32 `order_refund`), as the order's records hold it. */
+export interface OrderRefundRecord extends RefundRow {
+  id: string;
+  way: "paymob" | "bank_transfer";
+  failure: string | null;
+  sent_at: string | null;
+  /** The Paymob payment it goes back on; null for a bank transfer. */
+  payment_id: string | null;
+  /** Paymob's own number for it, once Paymob gave one. */
+  paymob_refund_id: string | null;
+  created_by: string;
+  sent_by: string | null;
+  created_at: string;
+  /** When its status last changed. */
+  updated_at: string;
+}
+
 /** What the money on an order needs of it: an order's record, or a part of one. */
 export interface PaidOrder {
   /** Medusa's status: "canceled" once cancelled; deliveries are its fulfillments. */
   status: string;
   metadata: Record<string, unknown> | null;
   payment_collections: CollectionRecord[];
+  /** The refunds the team made on it; empty when none. */
+  order_refunds: OrderRefundRecord[];
 }
 
 /** The payment fields of an order, for Medusa's query. */
@@ -103,10 +128,24 @@ export const PAYMENT_FIELDS = [
   "payment_collections.payments.created_at",
   "payment_collections.payments.captures.amount",
   "payment_collections.payments.captures.created_by",
+  "payment_collections.payments.refunds.id",
   "payment_collections.payments.refunds.amount",
   "payment_collections.payments.refunds.created_by",
   "payment_collections.payments.refunds.created_at",
   "payment_collections.payments.refunds.metadata",
+  "order_refunds.id",
+  "order_refunds.amount",
+  "order_refunds.way",
+  "order_refunds.reason",
+  "order_refunds.status",
+  "order_refunds.failure",
+  "order_refunds.sent_at",
+  "order_refunds.payment_id",
+  "order_refunds.paymob_refund_id",
+  "order_refunds.created_by",
+  "order_refunds.sent_by",
+  "order_refunds.created_at",
+  "order_refunds.updated_at",
 ];
 
 /** An order's payments and total, for a change to its money. */
@@ -236,7 +275,7 @@ export function moneyOf(order: PaidOrder, total: number): OrderMoney {
     kept: keptOf(order.metadata),
     captures: entries.map((entry) => entry.amount),
     removed: entries.flatMap((entry) => (entry.removed === null ? [] : [entry.removed.amount])),
-    refunds: [],
+    refunds: order.order_refunds,
   });
 }
 
@@ -283,7 +322,9 @@ export function orderPayment(order: PaidOrder, total: number): OrderPayment {
       paidOn: entry.paidOn,
       removed: entry.removed !== null,
     })),
-    paid: money.net,
+    paid: money.paid,
+    refunded: money.refunded,
     stillToPay: money.stillToPay,
+    kept: keptOf(order.metadata),
   };
 }

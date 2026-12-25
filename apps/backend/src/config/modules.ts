@@ -191,20 +191,16 @@ const AUTH_MODULE: ModuleEntry = {
 /**
  * Payments (feature 004, research R1): Medusa's built-in cash on delivery (`pp_system_default`,
  * always there) and the Paymob provider (`pp_paymob_paymob`). The provider is always registered,
- * so the region keeps it; without PAYMOB_SECRET_KEY its settings are null and checkout offers cash
- * on delivery only. PAYMOB_SECRET_KEY without the other settings stops the backend here.
+ * so the region keeps it; Paymob's settings are read at each use (lib/paymob-now.ts), and without
+ * PAYMOB_SECRET_KEY checkout offers cash on delivery only. PAYMOB_SECRET_KEY without the other
+ * settings stops the backend here.
  */
 function paymentModule(env: Env): ModuleEntry {
+  paymobSettings(env);
   return {
     resolve: "@medusajs/medusa/payment",
     options: {
-      providers: [
-        {
-          resolve: "./src/modules/paymob",
-          id: "paymob",
-          options: { settings: paymobSettings(env) },
-        },
-      ],
+      providers: [{ resolve: "./src/modules/paymob", id: "paymob" }],
     },
   };
 }
@@ -287,6 +283,8 @@ export function buildMedusaConfig(env: Env) {
       { resolve: "./src/modules/newsletter" },
       // The payments the team asks for on an order (feature 004 D31).
       { resolve: "./src/modules/payment-request" },
+      // The refunds the team makes on an order (feature 004 D32).
+      { resolve: "./src/modules/order-refund" },
     ],
   } satisfies InputConfig;
 }

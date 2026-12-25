@@ -1,43 +1,22 @@
-import type { ChildProcess } from "node:child_process";
-import { afterAll, beforeAll, beforeEach, describe, expect, it, jest } from "@jest/globals";
+import { afterEach, beforeEach, describe, expect, it, jest } from "@jest/globals";
 import type { IPaymentProvider } from "@medusajs/framework/types";
-import { spawnStandIn, stopStandIn } from "../../../../integration-tests/paymob";
-import { PaymobClient } from "../client";
+import { REFUND_KEY } from "../refund-key";
 import PaymobProviderService from "../service";
-import type { PaymobSettings } from "../settings";
 
 // T011: the `paymob` payment provider (research R1, data-model.md D29). It records an attempt's
-// data on Medusa's payment session and payment; it never asks Paymob whether something is paid, so
+// data on Medusa's payment session and payment; it never calls Paymob (checked after each test), so
 // nothing can talk it into "paid". The attempt itself is made at Paymob by the hold workflow
 // (research R2), so the shopper's details never sit in the session.
-jest.setTimeout(60_000);
+const provider = () => new PaymobProviderService({});
 
-let child: ChildProcess;
-let base: string;
-
-beforeAll(async () => {
-  const started = await spawnStandIn("0", "stand-in-hmac-secret");
-  child = started.child;
-  base = started.url;
+let paymob: jest.SpiedFunction<typeof fetch>;
+beforeEach(() => {
+  paymob = jest.spyOn(globalThis, "fetch");
 });
-afterAll(async () => {
-  await stopStandIn(child);
+afterEach(() => {
+  expect(paymob).not.toHaveBeenCalled();
+  paymob.mockRestore();
 });
-beforeEach(async () => {
-  await fetch(`${base}/__test/reset`, { method: "POST" });
-});
-
-const settings = (): PaymobSettings => ({
-  baseUrl: base,
-  secretKey: "sk_test",
-  publicKey: "pk_test",
-  hmacSecret: "stand-in-hmac-secret",
-  apiKey: "ak_test",
-  integrations: [{ method: "card", id: 1001 }],
-});
-
-const provider = (options: { settings: PaymobSettings | null } = { settings: settings() }) =>
-  new PaymobProviderService({}, options);
 
 const attempt = {
   intention_id: "pi_test_1",
@@ -53,35 +32,6 @@ const paid = {
   paid_at: "2026-12-24T12:05:00.000Z",
 };
 
-/** A paid transaction at the stand-in, to refund. */
-async function paidTransaction(): Promise<number> {
-  const intention = await new PaymobClient(settings()).createIntention({
-    amount: 69_500,
-    items: [{ name: "Order at Casamia", amount: 69_500, quantity: 1 }],
-    billing: {
-      name: "Mona Hassan",
-      email: "mona@example.com",
-      phone: "+201001234567",
-      governorate: "ALX",
-      city: "Smouha",
-      street: "14 Victor Emmanuel St",
-      building: "5",
-      floor: "3",
-      apartment: "7",
-    },
-    reference: `payses_${String(Date.now())}`,
-    notificationUrl: "http://localhost:9000/hooks/paymob",
-    redirectionUrl: "http://localhost:3200/en/checkout/paying",
-    expiresInSeconds: 1800,
-  });
-  const res = await fetch(`${base}/__test/notice`, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ intention_id: intention.intentionId, outcome: "paid", deliver: false }),
-  });
-  return ((await res.json()) as { transaction: { id: number } }).transaction.id;
-}
-
 describe("the paymob provider", () => {
   it("is the provider `paymob` (Medusa's pp_paymob_paymob)", () => {
     expect(PaymobProviderService.identifier).toBe("paymob");
@@ -95,7 +45,6 @@ describe("the paymob provider", () => {
         data: { session_id: "payses_1", ...attempt, billing: { email: "mona@example.com" } },
       });
       expect(answer).toEqual({ id: "payses_1", data: attempt, status: "pending" });
-      expect(await calls()).toEqual([]);
     });
 
     it("starts empty until the hold workflow writes the attempt", async () => {
@@ -153,7 +102,6 @@ describe("the paymob provider", () => {
       expect(
         await provider().authorizePayment({ data: { ...attempt, transaction_id: "9001" } }),
       ).toEqual({ status: "pending", data: attempt });
-      expect(await calls()).toEqual([]);
     });
   });
 
@@ -172,7 +120,6 @@ describe("the paymob provider", () => {
       ]) {
         expect(await nothing).toEqual({ data: {} });
       }
-      expect(await calls()).toEqual([]);
     });
 
     it("does nothing with Medusa's own webhook route", async () => {
@@ -185,61 +132,20 @@ describe("the paymob provider", () => {
   });
 
   describe("refunds", () => {
-    it("refunds through Paymob in whole pounds and keeps the data", async () => {
-      const transaction = await paidTransaction();
-      const data = { ...paid, transaction_id: transaction };
-      expect(await provider().refundPayment({ data, amount: 25_547 })).toEqual({ data });
-      expect(await standIn("/__test/refunds")).toEqual([
-        { transaction_id: transaction, amount_cents: 2_554_700, result: "succeeded" },
-      ]);
-    });
-
-    it("keeps the data while Paymob is still working on it", async () => {
-      const transaction = await paidTransaction();
-      await fetch(`${base}/__test/settings`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ outage: true }),
+    it("records one the shop's own flow made, its money already back", async () => {
+      const context = { idempotency_key: `${REFUND_KEY}oref_1:pay_1` };
+      expect(await provider().refundPayment({ data: paid, amount: 25_547, context })).toEqual({
+        data: paid,
       });
-      const data = { ...paid, transaction_id: transaction };
-      expect(await provider().refundPayment({ data, amount: 1_000 })).toEqual({ data });
+      expect(await provider().refundPayment({ amount: 25_547, context })).toEqual({ data: {} });
     });
 
-    it("fails with Paymob's reason when it refuses, so Medusa marks the refund failed", async () => {
-      const transaction = await paidTransaction();
-      await fetch(`${base}/__test/settings`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ refunds: "refuse", refuseMessage: "Refund declined by the bank" }),
-      });
-      await expect(
-        provider().refundPayment({ data: { ...paid, transaction_id: transaction }, amount: 500 }),
-      ).rejects.toThrow("Paymob refused the refund: Refund declined by the bank");
-    });
-
-    it("refuses without a Paymob transaction, a whole amount from 1, or Paymob's settings", async () => {
-      await expect(provider().refundPayment({ data: attempt, amount: 500 })).rejects.toThrow(
-        "This payment has no Paymob transaction to refund",
-      );
-      await expect(provider().refundPayment({ data: paid, amount: 10.5 })).rejects.toThrow(
-        "A refund must be a whole number of pounds from 1 (got 10.5)",
-      );
-      await expect(provider().refundPayment({ data: paid, amount: 0 })).rejects.toThrow(
-        "A refund must be a whole number of pounds from 1 (got 0)",
-      );
-      await expect(
-        provider({ settings: null }).refundPayment({ data: paid, amount: 500 }),
-      ).rejects.toThrow("Paying online is off: PAYMOB_SECRET_KEY is not set");
-      expect(await standIn("/__test/refunds")).toEqual([]);
+    it("refuses one Medusa starts by itself (FR-021)", async () => {
+      for (const context of [undefined, {}, { idempotency_key: "ref_01" }]) {
+        await expect(
+          provider().refundPayment({ data: paid, amount: 25_547, context }),
+        ).rejects.toThrow("A payment made online is refunded on the order's “Casamia order” panel");
+      }
     });
   });
 });
-
-async function standIn(path: string): Promise<unknown> {
-  return (await (await fetch(`${base}${path}`)).json()) as unknown;
-}
-
-/** Every call the stand-in got from outside its test routes. */
-async function calls(): Promise<unknown> {
-  return standIn("/__test/calls");
-}

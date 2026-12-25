@@ -87,6 +87,16 @@ cancelled in Medusa.
 
 A cancelled paid order also keeps the amount kept: `Order.metadata.cancel_kept` (D35).
 
+Added while building phase 4 (25 Dec 2026, for Adel to review), as a pending or failed refund has no
+Medusa refund yet to hold them:
+
+- `payment_id`: the id of the Medusa payment a refund through Paymob goes back on (empty for a bank
+  transfer), which says which card or wallet it goes to.
+- `paymob_refund_id`: Paymob's own number for it (text, empty until Paymob gives one, and again when it
+  is tried again), so Paymob's messages are matched to the right refund.
+
+`created_by` is `paymob` for a refund made at Paymob by nobody here (contracts/paymob.md).
+
 ### D33. The bag while it is being paid
 
 From "Place order and pay" until Paymob answers (at most 30 minutes), the shopper is on Paymob's

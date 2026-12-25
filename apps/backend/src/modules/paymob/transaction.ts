@@ -64,6 +64,60 @@ export function matches(
   );
 }
 
+/** A refund as Paymob tells of it: on which transaction, how much, and whether it went through. */
+export interface RefundOutcome {
+  refundId: number;
+  /** The paid transaction it was made on. */
+  parentId: number;
+  /** Whole pounds. */
+  amount: number;
+  outcome: "succeeded" | "pending" | "failed";
+  /** Paymob's reason, when it failed. */
+  failure: string;
+}
+
+/** The refund a transaction tells of, or null when it is not one made on this Paymob order. */
+export function refundOutcome(
+  transaction: PaymobTransaction,
+  intentionOrderId: number,
+): RefundOutcome | null {
+  const { parent_transaction: parent, data } = transaction;
+  const amount = poundsFromPiasters(transaction.amount_cents);
+  if (
+    !transaction.has_parent_transaction ||
+    !whole(parent) ||
+    amount === null ||
+    transaction.currency !== "EGP" ||
+    transaction.order.id !== intentionOrderId
+  ) {
+    return null;
+  }
+  const message = isRecord(data) && typeof data.message === "string" ? data.message : null;
+  return {
+    refundId: transaction.id,
+    parentId: parent,
+    amount,
+    outcome: transaction.pending ? "pending" : transaction.success ? "succeeded" : "failed",
+    failure: message ?? "Paymob refused the refund",
+  };
+}
+
+/** The refunds of an attempt in Paymob's answer about it, oldest first; anything else is left out. */
+export function refundsIn(answer: unknown[], intentionOrderId: number): RefundOutcome[] {
+  return answer.flatMap((value) => {
+    const transaction = transactionOf(value);
+    const refund = transaction === null ? null : refundOutcome(transaction, intentionOrderId);
+    return refund === null ? [] : [refund];
+  });
+}
+
+/** Whether Paymob's answer shows money of this payment gone back, whichever refund it was. */
+export const showsRefunded = (answer: unknown[], transactionId: number): boolean =>
+  answer.some((value) => {
+    const transaction = transactionOf(value);
+    return transaction?.id === transactionId && transaction.is_refunded;
+  });
+
 /** The card's last four digits, from Paymob's masked number; empty when there are none. */
 export function lastFour(pan: string | null): string {
   const digits = (pan ?? "").replace(/\D/g, "");

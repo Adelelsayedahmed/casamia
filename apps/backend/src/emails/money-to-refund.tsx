@@ -5,8 +5,11 @@
 import { money, teamText as t } from "./format";
 import { TeamLayout } from "./team-layout";
 
-/** Why more was paid: two online payments, one online after another way, or after cancelling. */
-export type OwedBackWhy = "twice_online" | "paid_already" | "cancelled";
+/**
+ * Why more was paid: two online payments, one online after another way, or after cancelling; or a
+ * refund Paymob did not make after all (phase 4).
+ */
+export type OwedBackWhy = "twice_online" | "paid_already" | "cancelled" | "refund_failed";
 
 export interface MoneyToRefundProps {
   number: number;
@@ -46,7 +49,9 @@ export function MoneyToRefundEmail(props: MoneyToRefundProps) {
           why: t(`moneyToRefund.why_${props.why}`),
         })}
       </p>
-      <p style={{ margin: "0 0 14px", color: "#3f3f46" }}>{t("moneyToRefund.note")}</p>
+      <p style={{ margin: "0 0 14px", color: "#3f3f46" }}>
+        {t(props.why === "refund_failed" ? "moneyToRefund.noteFailed" : "moneyToRefund.note")}
+      </p>
     </TeamLayout>
   );
 }

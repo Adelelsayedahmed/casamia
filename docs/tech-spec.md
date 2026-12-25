@@ -73,7 +73,9 @@ We build one Medusa payment provider for Paymob and use it for every payment, so
 - **Request payment:** on a cash-on-delivery order the admin presses "Request payment" (30% by default; the amount can be changed for the order). The backend creates an intention for that amount and sends the link on WhatsApp and by email. This replaces hand-made [payment links](https://developers.paymob.com/paymob-docs/integration-paths/no-code/payment-links) from the Paymob dashboard, so every payment is tied to its order automatically.
 - **Confirmation:** Paymob's webhook (HMAC-verified) marks the payment captured and moves the order to the next status. The customer's return page only shows a message; it never confirms payment by itself.
 - **Methods:** cards (Visa, Mastercard, Meeza), Apple Pay, mobile wallets, and installments with valU, souhoola and seven (Adel, 15 Dec 2026; `decisions.md`, Payments display).
-- **Refunds:** started from the Medusa admin through Paymob's refund API.
+- **Refunds:** started from the "Casamia order" panel in the admin: online money through Paymob's
+  refund API, money paid by hand by bank transfer, recorded once sent. Medusa's own refund and its
+  cancel of a paid order are closed (feature 004, phase 4).
 - **Showroom payments:** the admin records a cash or card-machine payment manually on the order.
 
 No card data touches our servers, so PCI scope stays with Paymob.

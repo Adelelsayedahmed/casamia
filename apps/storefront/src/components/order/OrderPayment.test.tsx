@@ -7,7 +7,9 @@ import { OrderPayment } from "./OrderPayment";
 // T024, T048 (feature 004, FR-016, FR-024; "Payments the team records", question 5 A, Adel, 25 Dec
 // 2026): the order page's payment block. Every payment with its way, amount and day, a removed one
 // struck through, then what is paid and still to pay (contracts/money.md examples 6 and 7); cash on
-// delivery with no payment yet as in feature 003; nothing to pay once cancelled.
+// delivery with no payment yet as in feature 003; nothing to pay once cancelled. T095 (phase 4,
+// FR-024): refunds with where each went and whether it was sent, what was refunded, and what a
+// cancelled order keeps (examples 11, 15 and 18).
 type Payment = ReturnType<typeof testOrder>["payment"];
 const draw = (locale: "en" | "ar", payment: Payment, cancelled = false) =>
   renderIn(
@@ -83,6 +85,7 @@ describe("OrderPayment", () => {
     "lists payments, a removed one struck through, then paid and left (%s)",
     (locale, shown, removed) => {
       draw(locale, {
+        ...testOrder().payment,
         method: "cash_on_delivery",
         payments: [cash, { ...cash, removed: true }],
         paid: 10_000,
@@ -101,6 +104,7 @@ describe("OrderPayment", () => {
     "names each way the team records, and nothing left once paid (%s)",
     (locale, names) => {
       draw(locale, {
+        ...testOrder().payment,
         method: "cash_on_delivery",
         payments: (["card_machine", "cash_on_delivery", "bank_transfer"] as const).map((way) => ({
           ...cash,
@@ -131,5 +135,89 @@ describe("OrderPayment", () => {
       "24 Dec 2026",
       "Nothing to pay",
     ]);
+  });
+
+  describe("refunds", () => {
+    const back = {
+      way: "paymob" as const,
+      online: { method: "card" as const, cardLast4: "4242" },
+      amount: 48_650,
+      status: "sent" as const,
+      at: "2026-12-25T09:00:00.000Z",
+    };
+    const transfer = { ...back, way: "bank_transfer" as const, online: null, amount: 20_000 };
+    /** Example 11: cancelled with 30% kept. */
+    const kept: Payment = { ...online, refunds: [back], refunded: 48_650, kept: 20_850 };
+
+    it.each([
+      [
+        "en",
+        [
+          "Paid online",
+          "Card ending 4242 EGP 69,500",
+          "24 Dec 2026",
+          "Refund · Card ending 4242 − EGP 48,650",
+          "25 Dec 2026 · Sent",
+          "Refunded EGP 48,650",
+          "Kept by Casamia EGP 20,850",
+          "Nothing to pay",
+        ],
+      ],
+      [
+        "ar",
+        [
+          "مدفوع أونلاين",
+          "بطاقة تنتهي بـ 4242 69,500 ج.م",
+          "24 ديسمبر 2026",
+          "استرداد · بطاقة تنتهي بـ 4242 − 48,650 ج.م",
+          "25 ديسمبر 2026 · تم الإرسال",
+          "تم استرداده 48,650 ج.م",
+          "ما احتفظت به كازاميا 20,850 ج.م",
+          "لا يوجد ما تدفعه",
+        ],
+      ],
+    ] as const)("a cancelled order: what came back and what is kept (%s)", (locale, shown) => {
+      draw(locale, kept, true);
+      expect(lines()).toEqual(shown);
+    });
+
+    it.each([
+      ["en", ["Refund · Mobile wallet", "On its way", "Refund · Bank transfer", "On its way"]],
+      [
+        "ar",
+        ["استرداد · محفظة موبايل", "في الطريق إليك", "استرداد · تحويل بنكي", "في الطريق إليك"],
+      ],
+    ] as const)(
+      "one not sent yet is on its way, and counts once it is (%s)",
+      (locale, [wallet, first, bank, second]) => {
+        draw(
+          locale,
+          {
+            ...online,
+            refunds: [
+              { ...back, online: { method: "wallet", cardLast4: null }, status: "pending" },
+              { ...transfer, status: "to_send" },
+            ],
+            kept: 0,
+          },
+          true,
+        );
+        const items = screen.getAllByRole("listitem").slice(1);
+        expect(items[0]?.textContent).toContain(wallet);
+        expect(items[0]?.textContent).toContain(first);
+        expect(items[1]?.textContent).toContain(bank);
+        expect(items[1]?.textContent).toContain(second);
+        // Nothing refunded yet, nothing kept: only that there is nothing to pay.
+        expect(lines().slice(-1)).toEqual([
+          locale === "en" ? "Nothing to pay" : "لا يوجد ما تدفعه",
+        ]);
+        expect(lines()).toHaveLength(8);
+      },
+    );
+
+    it("money given back on an order that goes on: paid, then refunded (example 15)", () => {
+      draw("en", { ...online, refunds: [{ ...back, amount: 5_000 }], refunded: 5_000 });
+      expect(lines().slice(-2)).toEqual(["Paid EGP 69,500", "Refunded EGP 5,000"]);
+    });
   });
 });

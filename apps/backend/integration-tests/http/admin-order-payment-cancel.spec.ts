@@ -74,6 +74,9 @@ medusaIntegrationTestRunner({
         ],
         paid: 69_500,
         stillToPay: 0,
+        refunds: [],
+        refunded: 0,
+        kept: null,
         request: null,
       });
       expect(await panel(placed.orderId)).toMatchObject({

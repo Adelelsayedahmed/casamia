@@ -88,11 +88,11 @@ function methodOf(id) {
  * }} Transaction
  * @typedef {{ type: "TRANSACTION", obj: Transaction }} Notice
  * @typedef {{ url: string, status: number | null, error: string | null }} Delivery
- * @typedef {{ transaction_id: number, amount_cents: number, result: "succeeded" | "refused" }} RefundCall
+ * @typedef {{ transaction_id: number, amount_cents: number, result: "succeeded" | "refused" | "waiting" }} RefundCall
  * @typedef {{
- *   outage: boolean, deliverNotices: boolean, refunds: "succeed" | "refuse" | "late",
+ *   outage: boolean, deliverNotices: boolean, refunds: "succeed" | "refuse" | "late" | "wait",
  *   refuseMessage: string, refundDelayMs: number,
- *   inquiryTamper: "none" | "amount" | "order" | "currency"
+ *   inquiryTamper: "none" | "amount" | "order" | "currency", inquiryRefunds: boolean
  * }} Settings
  * @typedef {{
  *   port: number, host?: string, hmacSecret: string, localhostAlias?: string,
@@ -110,6 +110,7 @@ function defaultSettings() {
     refuseMessage: "Refund declined by the bank",
     refundDelayMs: 0,
     inquiryTamper: "none",
+    inquiryRefunds: true,
   };
 }
 
@@ -223,13 +224,13 @@ function settingsError(change) {
   const allowed = Object.keys(defaultSettings());
   for (const [key, value] of Object.entries(change)) {
     if (!allowed.includes(key)) return `Unknown setting ${key}.`;
-    if ((key === "outage" || key === "deliverNotices") && typeof value !== "boolean")
+    if (["outage", "deliverNotices", "inquiryRefunds"].includes(key) && typeof value !== "boolean")
       return `${key} is true or false.`;
     if (
       key === "refunds" &&
-      !["succeed", "refuse", "late"].includes(/** @type {string} */ (value))
+      !["succeed", "refuse", "late", "wait"].includes(/** @type {string} */ (value))
     ) {
-      return "refunds is succeed, refuse or late.";
+      return "refunds is succeed, refuse, late or wait.";
     }
     if (key === "refuseMessage" && !nonEmpty(value)) return "refuseMessage is a message.";
     if (key === "refundDelayMs" && (!isWhole(value) || value < 0))
@@ -492,6 +493,7 @@ export async function startStandIn({
       return { status: 200, json: {} };
     }
     const body = parseJson(text);
+    if (route === "POST /__test/refund-outcome") return refundOutcome(body);
     if (route === "POST /__test/settings") {
       if (!isRecord(body))
         return { status: 400, json: { detail: "The body must be a JSON object." } };
@@ -603,7 +605,10 @@ export async function startStandIn({
       const found = findIntention((i) => i.intention_order_id === Number(order[1]));
       if (found === undefined) return { status: 404, json: { detail: "Not found." } };
       // A test can make the answer disagree with the attempt (research R7: nothing is placed).
-      const list = view(found).transactions.map((t) => answered(t, settings.inquiryTamper));
+      // Nor do Paymob's docs promise the refunds in it, only their payment marked as refunded.
+      const list = view(found)
+        .transactions.filter((t) => settings.inquiryRefunds || !t.has_parent_transaction)
+        .map((t) => answered(t, settings.inquiryTamper));
       const paid = list
         .filter((t) => t.success && !t.has_parent_transaction)
         .reduce((sum, t) => sum + t.amount_cents, 0);
@@ -767,6 +772,9 @@ export async function startStandIn({
       result: "refused",
     };
     refunds.push(call);
+    // As it was set when asked, however long the answer takes.
+    const { refunds: mode, refuseMessage, refundDelayMs } = settings;
+    if (refundDelayMs > 0) await new Promise((resolve) => setTimeout(resolve, refundDelayMs));
     /** @param {string} message */
     const refused = (message) => ({
       status: 200,
@@ -778,24 +786,30 @@ export async function startStandIn({
         data: { message },
       },
     });
-    if (settings.refunds === "refuse") return refused(settings.refuseMessage);
+    if (mode === "refuse") return refused(refuseMessage);
     if (!known.obj.success || known.obj.has_parent_transaction)
       return refused("This transaction can't be refunded.");
     if (call.amount_cents > known.obj.amount_cents - known.refunded) {
       return refused("The refund is more than is left to refund.");
     }
-    if (settings.refunds === "late")
-      await new Promise((resolve) => setTimeout(resolve, settings.refundDelayMs));
     known.refunded += call.amount_cents;
-    call.result = "succeeded";
-    const obj = newTransaction(known.intention, "paid", known.obj.integration_id);
+    const waiting = mode === "wait";
+    call.result = waiting ? "waiting" : "succeeded";
+    const obj = newTransaction(
+      known.intention,
+      waiting ? "pending" : "paid",
+      known.obj.integration_id,
+    );
     Object.assign(obj, {
       amount_cents: call.amount_cents,
       is_refunded: true,
       has_parent_transaction: true,
       parent_transaction: known.obj.id,
-      data: { message: "Refunded" },
+      data: { message: waiting ? "Pending" : "Refunded" },
     });
+    // Its notice comes once a test says what became of it.
+    if (waiting) return { status: 200, json: obj };
+    known.obj.is_refunded = true;
     if (settings.deliverNotices) {
       await deliver(
         known.intention.notification_url,
@@ -804,6 +818,35 @@ export async function startStandIn({
       );
     }
     return { status: 200, json: obj };
+  }
+
+  /**
+   * What became of a refund Paymob was still working on (`refunds: "wait"`): the bank made it or
+   * not. Answers its notice, not sent.
+   * @param {unknown} body
+   * @returns {Answer}
+   */
+  function refundOutcome(body) {
+    const { transaction_id, outcome } = isRecord(body) ? body : {};
+    const known = transactions.get(/** @type {number} */ (transaction_id));
+    if (!known?.obj.pending || !known.obj.has_parent_transaction)
+      return { status: 404, json: { detail: "No refund is waiting with this number." } };
+    if (outcome !== "succeeded" && outcome !== "failed")
+      return { status: 400, json: { detail: "outcome is succeeded or failed." } };
+    const succeeded = outcome === "succeeded";
+    Object.assign(known.obj, {
+      pending: false,
+      success: succeeded,
+      data: { message: succeeded ? "Refunded" : settings.refuseMessage },
+    });
+    // A refund's own payment is always known.
+    const parent = /** @type {{ obj: Transaction, refunded: number }} */ (
+      transactions.get(/** @type {number} */ (known.obj.parent_transaction))
+    );
+    if (succeeded) parent.obj.is_refunded = true;
+    else parent.refunded -= known.obj.amount_cents;
+    const { notice, hmac } = prepared(known.obj, undefined);
+    return { status: 200, json: { transaction: known.obj, notice, hmac } };
   }
 
   const server = createServer((req, res) => {

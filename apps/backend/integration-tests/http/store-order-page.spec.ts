@@ -6,12 +6,14 @@ import {
   addPriced,
   addSized,
   addStocked,
+  cancelPaid,
   checkBag,
   fillDetails,
   type HttpClient,
   openBag,
   openShop,
   orderPage,
+  orderPanel,
   placeBag,
   type PlacedAnswer,
   placeLines,
@@ -19,8 +21,10 @@ import {
   readyBag,
   recordPayment,
   refusedWith,
+  retryRefund,
   setFees,
   type Shop,
+  single,
   statusOf,
 } from "../helpers";
 import { usePaymob } from "../paymob";
@@ -98,6 +102,9 @@ medusaIntegrationTestRunner({
           payments: [],
           paid: 0,
           stillToPay: 69_500,
+          refunds: [],
+          refunded: 0,
+          kept: null,
           request: null,
         },
       });
@@ -122,7 +129,49 @@ medusaIntegrationTestRunner({
         ],
         paid: 69_500,
         stillToPay: 0,
+        refunds: [],
+        refunded: 0,
+        kept: null,
         request: null,
+      });
+    });
+
+    // T092 (phase 4, US5, FR-024): what went back, one Paymob did not make shown as on its way, and
+    // what a cancelled order keeps; the team's own words about it never reach the customer.
+    it("shows a cancelled order's refunds and what is kept", async () => {
+      const sofa = await addStocked(api, shop, "Aswan sofa", { stock: 0, backorder: true });
+      const order = await placePaidOnline(api, shop, paymob, [{ variantId: sofa.variantId }]);
+      await paymob.settings({ refunds: "refuse", refuseMessage: "Card expired" });
+      await cancelPaid(api, shop, order.orderId, { kept: 20_850 });
+      const refund = {
+        way: "paymob",
+        online: { method: "card", cardLast4: "4242" },
+        amount: 48_650,
+        status: "pending",
+        at: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/),
+      };
+      const cancelled = await page(order.orderId, order.pageKey);
+      expect(cancelled.data).toMatchObject({ status: "cancelled" });
+      expect(cancelled.data.payment).toEqual({
+        method: "online",
+        payments: [expect.objectContaining({ amount: 69_500, removed: false })],
+        refunds: [refund],
+        paid: 69_500,
+        refunded: 0,
+        stillToPay: 0,
+        kept: 20_850,
+        request: null,
+      });
+      expect(JSON.stringify(cancelled.data)).not.toContain("Card expired");
+
+      await paymob.settings({ refunds: "succeed" });
+      const { id } = single((await orderPanel(api, shop, order.orderId)).money.refunds);
+      await retryRefund(api, shop, order.orderId, id);
+      expect((await page(order.orderId, order.pageKey)).data.payment).toMatchObject({
+        refunds: [{ ...refund, status: "sent" }],
+        paid: 69_500,
+        refunded: 48_650,
+        kept: 20_850,
       });
     });
 
@@ -142,6 +191,9 @@ medusaIntegrationTestRunner({
         ],
         paid: 20_000,
         stillToPay: 20_000,
+        refunds: [],
+        refunded: 0,
+        kept: null,
         request: null,
       });
 
@@ -157,6 +209,9 @@ medusaIntegrationTestRunner({
         ],
         paid: 40_000,
         stillToPay: 0,
+        refunds: [],
+        refunded: 0,
+        kept: null,
         request: null,
       });
     });

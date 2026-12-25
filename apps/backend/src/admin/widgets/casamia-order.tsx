@@ -10,7 +10,8 @@
 // first and leaves the payment struck through; "Mark delivered" names the cash it records.
 // "Request payment" slides in the same way, and while the customer has not paid, a strip above the
 // payments sends the link on WhatsApp, copies it, records it as paid or asks for another amount
-// (T083, Adel's picks A, 25 Dec 2026).
+// (T083, Adel's picks A, 25 Dec 2026). Refunds list under the payments with where each stands, and
+// "Refund" and "Cancel order" slide in too (T106, lib/order-refunds.tsx).
 import { defineWidgetConfig } from "@medusajs/admin-sdk";
 import type { DetailWidgetProps, HttpTypes } from "@medusajs/framework/types";
 import {
@@ -30,98 +31,28 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, type SyntheticEvent, useEffect, useState } from "react";
 import { call, send } from "../lib/request";
+import {
+  AmountInput,
+  type CancelTerms,
+  type CasamiaOrder,
+  day,
+  egp,
+  Field,
+  FormButtons,
+  type Payment,
+  type PaymentRequest,
+  RECORDED,
+  type RecordedWay,
+  Total,
+  wayName,
+} from "../lib/casamia-order";
+import { CancelForm, canRefund, RefundForm, RefundLine, seen } from "../lib/order-refunds";
 import { egyptDay } from "../../lib/egypt-days";
 import { sizeText } from "../../lib/size-text";
 
-type RecordedWay = "cash_showroom" | "card_machine" | "cash_on_delivery" | "bank_transfer";
-
-interface Payment {
-  id: string;
-  way: "online" | RecordedWay;
-  /** How Paymob took it, with Paymob's reference; null for one the team recorded. */
-  online: {
-    method: "card" | "apple_pay" | "wallet" | "valu" | "souhoola" | "seven";
-    cardLast4: string | null;
-    reference: number;
-  } | null;
-  amount: number;
-  /** A moment online, the day the team gave (YYYY-MM-DD) otherwise. */
-  paidOn: string;
-  note: string | null;
-  recordedBy: string | null;
-  removed: { by: string | null; at: string } | null;
-  /** When the team asked for it, if it was paid through that link. */
-  requestedOn: string | null;
-}
-
-/** The payment the team asked for last. */
-interface PaymentRequest {
-  id: string;
-  amount: number;
-  status: "waiting" | "paid" | "ended" | "replaced";
-  /** The last day its link works (YYYY-MM-DD). */
-  until: string;
-  askedAt: string;
-  askedBy: string | null;
-  link: string;
-  /** The team's own WhatsApp, with the message written. */
-  whatsapp: string;
-}
-
-export interface CasamiaOrder {
-  name: string;
-  mobile: string;
-  address: {
-    governorate: string;
-    governorateName: string;
-    city: string;
-    street: string;
-    building: string;
-    floor: string | null;
-    apartment: string | null;
-    landmark: string | null;
-  };
-  locale: "en" | "ar";
-  customSizes: {
-    title: string;
-    lengthCm: number;
-    widthCm: number;
-    heightCm: number | null;
-    rule: string;
-  }[];
-  status: "placed" | "delivered" | "cancelled";
-  /** When it was delivered or cancelled. */
-  statusAt: string | null;
-  total: number;
-  /** The payments and the money (contracts/admin-api.md `PanelMoney`). */
-  money: {
-    payments: Payment[];
-    request: PaymentRequest | null;
-    /** What "Request payment" offers; null when nothing can be asked for. */
-    offer: { amount: number; sharePercent: number; linkDays: number } | null;
-    paid: number;
-    stillToPay: number;
-    owedBack: number;
-    can: { record: boolean; request: boolean };
-  };
-  /** The request to cancel that waits for the team's answer. */
-  cancelRequest: { id: string; reason: string | null; at: string } | null;
-  /** The coupon code, what it takes off, and its discount on this order. */
-  coupon: { code: string; kind: "percent" | "amount"; value: number; discount: number } | null;
-  /** The delivery fee an offer waived, and the offer's name. */
-  waivedFee: { fee: number; offer: string } | null;
-}
+export type { CasamiaOrder } from "../lib/casamia-order";
 
 const LANGUAGES = { en: "English", ar: "Arabic" } as const;
-const egp = (amount: number) => `EGP ${amount.toLocaleString("en-US")}`;
-// "2 Feb 2027", in Egypt. "Africa/Cairo" is only the time zone's identifier.
-const DAY = new Intl.DateTimeFormat("en-GB", {
-  day: "numeric",
-  month: "short",
-  year: "numeric",
-  timeZone: "Africa/Cairo",
-});
-const day = (iso: string) => DAY.format(new Date(iso));
 /** Where Medusa's own order page keeps the order it shows (its query keys). */
 const MEDUSA_KEYS = [["orders"]];
 
@@ -135,32 +66,6 @@ const Row = ({ label, children }: { label: string; children: ReactNode }) => (
     </Text>
   </div>
 );
-
-/** The ways the team records, in the form's order. */
-const RECORDED: [RecordedWay, string][] = [
-  ["cash_showroom", "Cash at the showroom"],
-  ["card_machine", "Card machine at the showroom"],
-  ["cash_on_delivery", "Cash on delivery"],
-  ["bank_transfer", "Bank transfer"],
-];
-const RECORDED_NAMES = Object.fromEntries(RECORDED) as Record<RecordedWay, string>;
-
-/** A way to pay online as the team reads it; Paymob's own names kept as they are. */
-const WAYS: Record<NonNullable<Payment["online"]>["method"], string> = {
-  card: "card",
-  apple_pay: "Apple Pay",
-  wallet: "mobile wallet",
-  valu: "valU",
-  souhoola: "souhoola",
-  seven: "seven",
-};
-
-function wayName({ way, online }: Payment): string {
-  if (online !== null) {
-    return `Paid online, ${online.cardLast4 === null ? WAYS[online.method] : `card ending ${online.cardLast4}`}`;
-  }
-  return RECORDED_NAMES[way as RecordedWay];
-}
 
 /** Under a payment's way: who recorded or removed it, or Paymob's reference. */
 function trace({ online, recordedBy, removed, requestedOn }: Payment): string | null {
@@ -206,7 +111,7 @@ const PaymentLine = ({
           {egp(payment.amount)}
         </Text>
         {payment.removed !== null && <Badge size="2xsmall">Removed</Badge>}
-        {payment.removed === null && payment.online === null && (
+        {payment.removable && (
           <Button
             size="small"
             variant="transparent"
@@ -221,78 +126,6 @@ const PaymentLine = ({
     </li>
   );
 };
-
-const Total = ({ label, amount, bold }: { label: string; amount: number; bold?: boolean }) => (
-  <div className="flex justify-between gap-4">
-    <Text size="small" weight={bold ? "plus" : "regular"}>
-      {label}
-    </Text>
-    <Text size="small" weight={bold ? "plus" : "regular"}>
-      {egp(amount)}
-    </Text>
-  </div>
-);
-
-const Field = ({
-  id,
-  label,
-  hint,
-  children,
-}: {
-  id: string;
-  label: string;
-  hint: string;
-  children: ReactNode;
-}) => (
-  <div className="flex flex-col gap-y-2">
-    <Label htmlFor={id} size="small" weight="plus">
-      {label}
-    </Label>
-    {children}
-    <Text id={`${id}-hint`} size="xsmall" className="text-ui-fg-subtle">
-      {hint}
-    </Text>
-  </div>
-);
-
-const AmountInput = ({
-  id,
-  max,
-  value,
-  onChange,
-}: {
-  id: string;
-  max: number;
-  value: string;
-  onChange: (value: string) => void;
-}) => (
-  <Input
-    id={id}
-    type="number"
-    required
-    min={1}
-    max={max}
-    step={1}
-    aria-describedby={`${id}-hint`}
-    value={value}
-    onChange={(event) => {
-      onChange(event.target.value);
-    }}
-  />
-);
-
-const FormButtons = ({ submit, busy }: { submit: string; busy: boolean }) => (
-  <Drawer.Footer>
-    <Drawer.Close asChild>
-      <Button size="small" variant="secondary">
-        Cancel
-      </Button>
-    </Drawer.Close>
-    <Button size="small" type="submit" isLoading={busy}>
-      {submit}
-    </Button>
-  </Drawer.Footer>
-);
 
 /**
  * "Request payment", with the share of the settings filled in; "Change amount" with the waiting
@@ -538,22 +371,37 @@ function delivery(order: CasamiaOrder): string {
   return "Not delivered yet";
 }
 
+/**
+ * The form in the drawer, with what it was opened on: a payment asked for (`offer`) or recorded,
+ * perhaps the waiting request; a refund; or the cancel of a paid order, at the path that does it.
+ */
+type Form =
+  | {
+      kind: "request";
+      offer: NonNullable<CasamiaOrder["money"]["offer"]>;
+      asked: PaymentRequest | null;
+    }
+  | { kind: "record"; asked: PaymentRequest | null }
+  | { kind: "refund"; money: CasamiaOrder["money"] }
+  | { kind: "cancel"; terms: CancelTerms; path: string; asked: boolean };
+
 const CasamiaOrderWidget = ({ data }: DetailWidgetProps<HttpTypes.AdminOrder>) => {
   const [order, setOrder] = useState<CasamiaOrder | null>(null);
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
-  // The form in the drawer: to ask for a payment, with what it offers, or to record one; and the
-  // waiting request it is about. Kept as it was opened, also while the drawer slides away.
-  const [form, setForm] = useState<{
-    offer: CasamiaOrder["money"]["offer"];
-    asked: PaymentRequest | null;
-    open: boolean;
-  }>({ offer: null, asked: null, open: false });
+  /** How often the backend refused something. */
+  const [refusals, setRefusals] = useState(0);
+  // Kept as it was opened, also while the drawer slides away.
+  const [form, setForm] = useState<{ shown: Form | null; open: boolean }>({
+    shown: null,
+    open: false,
+  });
   const confirm = usePrompt();
   const queryClient = useQueryClient();
 
-  // Loaded again whenever Medusa's own buttons change the order (Cancel order, a fulfillment), so the panel never shows what was before. An older answer that comes after a
-  // newer one is dropped.
+  // Loaded again whenever Medusa's own buttons change the order (a fulfillment), and when the backend
+  // refuses something, as the order may have changed meanwhile: the panel never shows what was
+  // before. An older answer that comes after a newer one is dropped.
   useEffect(() => {
     let current = true;
     void call<CasamiaOrder>(`/admin/orders/${data.id}/casamia`)
@@ -569,7 +417,7 @@ const CasamiaOrderWidget = ({ data }: DetailWidgetProps<HttpTypes.AdminOrder>) =
     return () => {
       current = false;
     };
-  }, [data.id, data.status, data.payment_status, data.fulfillment_status]);
+  }, [data.id, data.status, data.payment_status, data.fulfillment_status, refusals]);
 
   if (order === null) {
     return (
@@ -593,6 +441,7 @@ const CasamiaOrderWidget = ({ data }: DetailWidgetProps<HttpTypes.AdminOrder>) =
       done = true;
     } catch (error) {
       toast.error((error as Error).message);
+      setRefusals((count) => count + 1);
     }
     setBusy(false);
     return done;
@@ -604,26 +453,91 @@ const CasamiaOrderWidget = ({ data }: DetailWidgetProps<HttpTypes.AdminOrder>) =
       description: string;
       confirmText: string;
       variant?: "danger" | "confirmation";
+      cancelText?: string;
     },
     path: string,
     init: RequestInit = send({}),
   ) => {
-    if (await confirm({ ...question, cancelText: "Cancel" })) await change(path, init);
+    if (await confirm({ cancelText: "Cancel", ...question })) await change(path, init);
   };
   const { money } = order;
   const number = String(data.display_id);
+  // Set whenever a payment can be asked for: the button that opens the form shows only then.
+  const offered = money.offer as NonNullable<typeof money.offer>;
   const asked = money.request?.status === "waiting" ? money.request : null;
-  const openForm = (offer: CasamiaOrder["money"]["offer"], about: PaymentRequest | null) => {
-    setForm({ offer, asked: about, open: true });
+  const openForm = (shown: Form) => {
+    setForm({ shown, open: true });
   };
   const closeForm = () => {
-    setForm((shown) => ({ ...shown, open: false }));
+    setForm(({ shown }) => ({ shown, open: false }));
   };
   /** Sends a form, and closes it once the backend took it. */
   const submit = async (path: string, body: unknown) => {
     if (await change(path, send(body))) closeForm();
   };
   const request = order.cancelRequest;
+  /** Cancels at `path`: asking what is kept with money paid on it, and only to confirm without. */
+  const cancel = (path: string, asked: boolean) => {
+    if (money.cancel !== null) {
+      openForm({ kind: "cancel", terms: money.cancel, path, asked });
+      return;
+    }
+    void act(
+      {
+        title: `${asked ? "Accept and cancel" : "Cancel"} order ${number}?`,
+        description: "The order is cancelled, its stock comes back, and the customer is emailed.",
+        confirmText: asked ? "Accept and cancel" : "Cancel order",
+        cancelText: asked ? "Cancel" : "Go back",
+      },
+      path,
+    );
+  };
+  const drawer = (shown: Form) => {
+    const on = `/admin/orders/${data.id}`;
+    switch (shown.kind) {
+      case "request":
+        return (
+          <RequestPaymentForm
+            number={number}
+            stillToPay={money.stillToPay}
+            offer={shown.offer}
+            waiting={shown.asked}
+            busy={busy}
+            onSend={(body) => void submit(`${on}/payment-requests`, body)}
+          />
+        );
+      case "record":
+        return (
+          <RecordPaymentForm
+            number={number}
+            stillToPay={money.stillToPay}
+            asked={shown.asked}
+            busy={busy}
+            onRecord={(body) => void submit(`${on}/payments`, body)}
+          />
+        );
+      case "refund":
+        return (
+          <RefundForm
+            number={number}
+            money={shown.money}
+            busy={busy}
+            onRefund={(body) => void submit(`${on}/refunds`, body)}
+          />
+        );
+      case "cancel":
+        return (
+          <CancelForm
+            number={number}
+            terms={shown.terms}
+            payments={money.payments}
+            asked={shown.asked}
+            busy={busy}
+            onCancel={(body) => void submit(shown.path, body)}
+          />
+        );
+    }
+  };
 
   const a = order.address;
   const street = [
@@ -638,6 +552,18 @@ const CasamiaOrderWidget = ({ data }: DetailWidgetProps<HttpTypes.AdminOrder>) =
         <Heading level="h2">Casamia order</Heading>
         <div className="flex items-center gap-2">
           <Badge size="2xsmall">{`Language: ${LANGUAGES[order.locale]}`}</Badge>
+          {money.can.cancel && request === null && (
+            <Button
+              size="small"
+              variant="secondary"
+              disabled={busy}
+              onClick={() => {
+                cancel(`/admin/orders/${data.id}/cancel-paid`, false);
+              }}
+            >
+              Cancel order
+            </Button>
+          )}
           {order.status === "placed" && request === null && (
             <Button
               size="small"
@@ -695,17 +621,9 @@ const CasamiaOrderWidget = ({ data }: DetailWidgetProps<HttpTypes.AdminOrder>) =
               size="small"
               variant="danger"
               disabled={busy}
-              onClick={() =>
-                void act(
-                  {
-                    title: `Accept and cancel order ${number}?`,
-                    description:
-                      "The order is cancelled, its stock comes back, and the customer is emailed.",
-                    confirmText: "Accept and cancel",
-                  },
-                  `/admin/cancel-requests/${request.id}/accept`,
-                )
-              }
+              onClick={() => {
+                cancel(`/admin/cancel-requests/${request.id}/accept`, true);
+              }}
             >
               Accept and cancel
             </Button>
@@ -716,13 +634,25 @@ const CasamiaOrderWidget = ({ data }: DetailWidgetProps<HttpTypes.AdminOrder>) =
         <div className="flex items-center justify-between gap-3">
           <Heading level="h3">Payments</Heading>
           <div className="flex gap-2">
+            {canRefund(money) && (
+              <Button
+                size="small"
+                variant={money.owedBack > 0 ? "primary" : "secondary"}
+                disabled={busy}
+                onClick={() => {
+                  openForm({ kind: "refund", money });
+                }}
+              >
+                Refund
+              </Button>
+            )}
             {money.can.request && asked === null && (
               <Button
                 size="small"
                 variant="secondary"
                 disabled={busy}
                 onClick={() => {
-                  openForm(money.offer, asked);
+                  openForm({ kind: "request", offer: offered, asked: null });
                 }}
               >
                 Request payment
@@ -734,7 +664,7 @@ const CasamiaOrderWidget = ({ data }: DetailWidgetProps<HttpTypes.AdminOrder>) =
                 variant="secondary"
                 disabled={busy}
                 onClick={() => {
-                  openForm(null, null);
+                  openForm({ kind: "record", asked: null });
                 }}
               >
                 Record payment
@@ -747,10 +677,10 @@ const CasamiaOrderWidget = ({ data }: DetailWidgetProps<HttpTypes.AdminOrder>) =
             request={asked}
             busy={busy}
             onRecord={() => {
-              openForm(null, asked);
+              openForm({ kind: "record", asked });
             }}
             onChange={() => {
-              openForm(money.offer, asked);
+              openForm({ kind: "request", offer: offered, asked });
             }}
           />
         )}
@@ -787,33 +717,55 @@ const CasamiaOrderWidget = ({ data }: DetailWidgetProps<HttpTypes.AdminOrder>) =
             ))}
           </ul>
         )}
+        {money.refunds.length > 0 && (
+          <ul aria-label="Refunds" className="flex flex-col gap-y-3 border-t pt-3">
+            {money.refunds.map((refund) => (
+              <RefundLine
+                key={refund.id}
+                refund={refund}
+                payments={money.payments}
+                busy={busy}
+                onRetry={() =>
+                  void act(
+                    {
+                      title: "Try the refund again?",
+                      description: `Paymob is asked again to send ${egp(refund.amount)} back. Once it is sent, the customer is emailed, and it can't be undone.`,
+                      confirmText: "Try again",
+                      variant: "confirmation",
+                    },
+                    `/admin/orders/${data.id}/refunds/${refund.id}/retry`,
+                    send({ seen: seen(money) }),
+                  )
+                }
+                onSent={() =>
+                  void act(
+                    {
+                      title: "Record the transfer as sent?",
+                      description: `${egp(refund.amount)} by bank transfer. Record it once your bank has sent it: the customer is emailed, and it can't be undone.`,
+                      confirmText: "Record as sent",
+                      variant: "confirmation",
+                    },
+                    `/admin/orders/${data.id}/refunds/${refund.id}/sent`,
+                  )
+                }
+              />
+            ))}
+          </ul>
+        )}
         <div className="flex flex-col gap-y-1 border-t pt-3">
           <Total label="Order total" amount={order.total} />
           <Total label="Paid" amount={money.paid} />
+          {money.refunded > 0 && <Total label="Refunded" amount={money.refunded} />}
+          {money.kept !== null && money.kept > 0 && (
+            <Total label="Kept by Casamia" amount={money.kept} />
+          )}
           {money.owedBack > 0 && <Total label="Owed back" amount={money.owedBack} />}
           <Total label="Still to pay" amount={money.stillToPay} bold />
         </div>
       </div>
       <Drawer open={form.open} onOpenChange={closeForm}>
         <Drawer.Content aria-describedby={undefined}>
-          {form.offer !== null ? (
-            <RequestPaymentForm
-              number={number}
-              stillToPay={money.stillToPay}
-              offer={form.offer}
-              waiting={form.asked}
-              busy={busy}
-              onSend={(body) => void submit(`/admin/orders/${data.id}/payment-requests`, body)}
-            />
-          ) : (
-            <RecordPaymentForm
-              number={number}
-              stillToPay={money.stillToPay}
-              asked={form.asked}
-              busy={busy}
-              onRecord={(body) => void submit(`/admin/orders/${data.id}/payments`, body)}
-            />
-          )}
+          {form.shown !== null && drawer(form.shown)}
         </Drawer.Content>
       </Drawer>
       <Row label="Delivery address">

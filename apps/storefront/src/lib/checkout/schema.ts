@@ -52,6 +52,16 @@ const orderPaymentLineSchema = z.object({
   removed: z.boolean(),
 });
 
+/** One refund on an order (feature 004 phase 4), oldest first; a failed one shows as on its way. */
+const orderRefundLineSchema = z.object({
+  way: z.enum(["paymob", "bank_transfer"]),
+  online: z.object({ method: z.enum(ONLINE_WAYS), cardLast4: z.string().nullable() }).nullable(),
+  amount: pounds,
+  status: z.enum(["to_send", "pending", "sent"]),
+  /** When it was sent, or made while it is on its way. */
+  at: z.string(),
+});
+
 export const orderViewSchema = z.object({
   number: z.number().int(),
   placedAt: z.string(),
@@ -92,8 +102,12 @@ export const orderViewSchema = z.object({
   payment: z.object({
     method: z.enum(["cash_on_delivery", "online"]),
     payments: z.array(orderPaymentLineSchema),
+    refunds: z.array(orderRefundLineSchema),
     paid: pounds,
+    refunded: pounds,
     stillToPay: pounds,
+    /** What a cancelled order keeps of the money paid; null when nothing was said. */
+    kept: pounds.nullable(),
     /** The payment the team asked for, while its link works (phase 3). */
     request: z
       .object({
@@ -109,3 +123,4 @@ export const orderViewSchema = z.object({
 export type OrderView = z.infer<typeof orderViewSchema>;
 export type OrderLine = OrderView["lines"][number];
 export type OrderPaymentLine = OrderView["payment"]["payments"][number];
+export type OrderRefundLine = OrderView["payment"]["refunds"][number];

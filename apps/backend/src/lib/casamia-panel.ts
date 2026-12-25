@@ -17,7 +17,15 @@ import { type PromotionRecord, readPromotions } from "./codes-and-offers";
 import { loadTexts } from "../emails/format";
 import { whatsappText } from "../emails/payment-requested";
 import { askSettingsOf, DEFAULT_LINK_DAYS, DEFAULT_SHARE_PERCENT, lastDayOf } from "./ask-settings";
-import { keptOf, offeredAmount, type OrderMoney } from "./order-money";
+import {
+  bankTransferAllowed,
+  keptAllowed,
+  keptOf,
+  offeredAmount,
+  type OrderMoney,
+  refundableNow,
+} from "./order-money";
+import { goneBack, onlinePaid, openFailures, refundsInOrder, removable } from "./order-refunds";
 import { readStore } from "./orders-email";
 import { latestPaymentRequest, type PaymentRequestRecord, statusNow } from "./payment-requests";
 import { requestedProps } from "./requested-props";
@@ -86,15 +94,20 @@ export async function casamiaPanel(container: MedusaContainer, order: OrderRecor
  * The panel's "Payments" part (contracts/admin-api.md `PanelMoney`, feature 004 phase 2): every
  * payment with its way, day, note and who recorded it, a removed one with who removed it and when,
  * the payment the team asked for last with its link and the WhatsApp message that sends it, what
- * asking again offers (D34), and the money from contracts/money.md. Refunds join it in phase 4.
+ * asking again offers (D34), every refund with where it stands and what can still go back (phase
+ * 4), what cancelling it would keep and return, and the money from contracts/money.md.
  */
 async function panelMoney(container: MedusaContainer, order: OrderRecord, total: number) {
   const entries = paymentsOf(order);
   const money = moneyOf(order, total);
   const asked = latestPaymentRequest(order.payment_requests);
+  const online = onlinePaid(order);
+  const failures = openFailures(order, money);
+  const placed = orderStatus(order).status === "placed";
   const ids = [
     ...new Set([
       ...entries.flatMap((entry) => [entry.recordedBy, entry.removed?.by ?? null]),
+      ...order.order_refunds.flatMap((refund) => [refund.created_by, refund.sent_by]),
       asked?.created_by ?? null,
     ]),
   ].filter((id): id is string => id !== null);
@@ -110,6 +123,7 @@ async function panelMoney(container: MedusaContainer, order: OrderRecord, total:
     method: methodOf(order),
     payments: entries.map((entry: PaymentEntry) => ({
       id: entry.collectionId,
+      paymentId: entry.paymentId,
       way: entry.way,
       online: entry.online,
       amount: entry.amount,
@@ -123,7 +137,39 @@ async function panelMoney(container: MedusaContainer, order: OrderRecord, total:
         order.payment_requests.find(
           (r) => r.payment_collection.id === entry.collectionId || r.id === entry.requestId,
         )?.created_at ?? null,
+      // Recorded by mistake, it can be removed while none of its money went back.
+      removable: entry.online === null && entry.removed === null && removable(order, money, entry),
     })),
+    refunds: refundsInOrder(order).map((refund) => ({
+      id: refund.id,
+      way: refund.way,
+      reason: refund.reason,
+      amount: refund.amount,
+      status: refund.status,
+      failure: refund.failure,
+      at: refund.created_at,
+      by: emailOf(refund.created_by),
+      sentAt: refund.sent_at,
+      sentBy: emailOf(refund.sent_by),
+      paymentId: refund.payment_id,
+      canRetry: failures.some(({ id }) => id === refund.id),
+    })),
+    // What one refund can send back now: on each payment made online, and by bank transfer.
+    refundable: {
+      online: online
+        .map((payment) => ({ paymentId: payment.id, ...refundableNow(money, payment) }))
+        .filter(({ max }) => max > 0),
+      bankTransfer: bankTransferAllowed(money),
+    },
+    // With money paid on it, cancelling asks what is kept (FR-017); the panel splits the rest.
+    cancel:
+      placed && money.net > 0
+        ? {
+            most: keptAllowed({ total, money }),
+            net: money.net - money.held,
+            online: online.map(({ id, amount, back, method }) => ({ id, amount, back, method })),
+          }
+        : null,
     request:
       asked === null
         ? null
@@ -139,6 +185,8 @@ async function panelMoney(container: MedusaContainer, order: OrderRecord, total:
     offer: await requestOffer(container, total, money),
     paid: money.paid,
     refunded: money.refunded,
+    // Refunded or on its way: a refund says what the team saw of it (`Seen`).
+    goneBack: goneBack(money),
     costs: money.costs,
     stillToPay: money.stillToPay,
     owedBack: money.owedBack,
@@ -146,6 +194,7 @@ async function panelMoney(container: MedusaContainer, order: OrderRecord, total:
     can: {
       record: !money.cancelled && money.stillToPay > 0,
       request: !money.cancelled && money.stillToPay > 0,
+      cancel: placed,
     },
   };
 }

@@ -15,7 +15,8 @@ import { browserShims, dismissMessages, fakeBackend } from "./jsdom";
 // Medusa's order summary. What to collect or paid, the delivery, "Mark delivered", and a waiting
 // cancellation request with Decline and "Accept and cancel", each asking to confirm first.
 // Feature 004 T047 (Adel's picks A, 25 Dec 2026): the "Payments" part, "Record payment", "Remove",
-// and the cash collected with "Mark delivered".
+// and the cash collected with "Mark delivered". T094: refunds with where each stands, "Refund", "Try
+// again", "Record as sent", and cancelling an order money was paid on, with what is kept.
 const ID = "order_1042";
 const PATH = `/admin/orders/${ID}/casamia`;
 type Money = CasamiaOrder["money"];
@@ -23,15 +24,22 @@ const TOTAL = 153_158;
 /** The money with this much paid, by these payments. */
 const paidSo = (paid: number, payments: Money["payments"] = []): Money => ({
   payments,
+  refunds: [],
+  refundable: { online: [], bankTransfer: 0 },
+  cancel: null,
   request: null,
   offer: paid < TOTAL ? { amount: 45_947, sharePercent: 30, linkDays: 7 } : null,
   paid,
+  refunded: 0,
+  goneBack: 0,
   stillToPay: TOTAL - paid,
   owedBack: 0,
-  can: { record: paid < TOTAL, request: paid < TOTAL },
+  kept: null,
+  can: { record: paid < TOTAL, request: paid < TOTAL, cancel: true },
 });
 const cash: Money["payments"][number] = {
   id: "pay_col_1",
+  paymentId: "pay_1",
   way: "cash_showroom",
   online: null,
   amount: 10_000,
@@ -40,6 +48,7 @@ const cash: Money["payments"][number] = {
   recordedBy: "sara@casamia.test",
   removed: null,
   requestedOn: null,
+  removable: true,
 };
 /** The payment asked for: 30% of the order, on 25 December 2026. */
 const asked: NonNullable<Money["request"]> = {
@@ -58,7 +67,7 @@ const nothing: Money = {
   ...paidSo(0),
   offer: null,
   stillToPay: 0,
-  can: { record: false, request: false },
+  can: { record: false, request: false, cancel: false },
 };
 const online = (
   method: NonNullable<Money["payments"][number]["online"]>["method"],
@@ -67,6 +76,8 @@ const online = (
 ): Money["payments"][number] => ({
   ...cash,
   id: `pay_col_${String(reference)}`,
+  paymentId: `pay_${String(reference)}`,
+  removable: false,
   way: "online",
   online: { method, cardLast4, reference },
   amount: TOTAL,
@@ -298,6 +309,7 @@ describe("the Casamia order panel", () => {
       const mistake = {
         ...cash,
         id: "pay_col_2",
+        removable: false,
         removed: { by: "omar@casamia.test", at: "2026-12-25T08:00:00.000Z" },
       };
       open({ ...mona, money: paidSo(10_000, [{ ...cash, note: "Receipt 12" }, mistake]) });
@@ -323,7 +335,12 @@ describe("the Casamia order panel", () => {
         ...mona,
         money: paidSo(10_000, [
           { ...cash, recordedBy: null },
-          { ...cash, id: "pay_col_2", removed: { by: null, at: "2026-12-25T08:00:00.000Z" } },
+          {
+            ...cash,
+            id: "pay_col_2",
+            removable: false,
+            removed: { by: null, at: "2026-12-25T08:00:00.000Z" },
+          },
         ]),
       });
       await screen.findAllByRole("listitem");
@@ -631,7 +648,11 @@ describe("the Casamia order panel", () => {
   });
 
   it("removes a payment once confirmed", async () => {
-    const removed = { ...cash, removed: { by: "sara@casamia.test", at: DELIVERED } };
+    const removed = {
+      ...cash,
+      removable: false,
+      removed: { by: "sara@casamia.test", at: DELIVERED },
+    };
     const { server, user } = open(
       { ...mona, money: paidSo(10_000, [cash]) },
       {
@@ -656,6 +677,400 @@ describe("the Casamia order panel", () => {
     expect(server.changes()).toEqual([
       expect.objectContaining({ method: "DELETE", path: `/admin/orders/${ID}/payments/pay_col_1` }),
     ]);
+  });
+
+  describe("Refunds", () => {
+    const card = online("card", "4242");
+    const sent: Money["refunds"][number] = {
+      id: "oref_1",
+      way: "paymob",
+      amount: 5_000,
+      status: "sent",
+      failure: null,
+      at: "2026-12-25T09:00:00.000Z",
+      by: "sara@casamia.test",
+      sentAt: "2026-12-25T09:00:01.000Z",
+      sentBy: null,
+      paymentId: card.paymentId,
+      canRetry: false,
+    };
+    const transfer = { ...sent, id: "oref_2", way: "bank_transfer", paymentId: null } as const;
+    const refunds = (list: Money["refunds"], changes: Partial<Money> = {}): CasamiaOrder => ({
+      ...mona,
+      money: { ...paidSo(TOTAL, [card]), refunds: list, ...changes },
+    });
+    const lines = async () =>
+      within(await screen.findByRole("list", { name: "Refunds" }))
+        .getAllByRole("listitem")
+        .map((line) => line.textContent.replace(/\s+/g, " "));
+
+    it("shows each with where it went, who made it and where it stands", async () => {
+      open(
+        refunds(
+          [
+            sent,
+            { ...sent, id: "oref_3", by: null, sentAt: null, status: "pending" },
+            { ...transfer, status: "to_send", sentAt: null },
+            { ...transfer, id: "oref_4", sentBy: "omar@casamia.test" },
+            { ...transfer, id: "oref_5" },
+          ],
+          { refunded: 15_000 },
+        ),
+      );
+      expect(await lines()).toEqual([
+        "Refund to card ending 4242Refunded by sara@casamia.test on 25 Dec 2026− EGP 5,000Sent",
+        "Refund to card ending 4242Refunded on 25 Dec 2026− EGP 5,000On its way",
+        "Refund by bank transferRefunded by sara@casamia.test on 25 Dec 2026− EGP 5,000To sendRecord as sent",
+        "Refund by bank transferRefunded by sara@casamia.test on 25 Dec 2026 · sent on 25 Dec 2026, recorded by omar@casamia.test− EGP 5,000Sent",
+        "Refund by bank transferRefunded by sara@casamia.test on 25 Dec 2026 · sent on 25 Dec 2026− EGP 5,000Sent",
+      ]);
+      expect(text()).toContain("PaidEGP 153,158RefundedEGP 15,000Still to payEGP 0");
+      // Nothing more can go back.
+      expect(screen.queryByRole("button", { name: "Refund" })).toBeNull();
+    });
+
+    it("one Paymob did not make says why, and is tried again once confirmed", async () => {
+      const failed = {
+        ...sent,
+        status: "failed",
+        failure: "Card expired",
+        canRetry: true,
+      } as const;
+      const { server, user } = open(refunds([failed], { goneBack: 700, owedBack: 5_000 }), {
+        [`POST /admin/orders/${ID}/refunds/oref_1/retry`]: { status: 200, body: refunds([sent]) },
+      });
+      expect((await lines())[0]).toContain("Paymob did not make it: Card expired");
+      await user.click(screen.getByRole("button", { name: "Try the refund of EGP 5,000 again" }));
+      const ask = within(await confirmWindow());
+      expect(ask.getByText(/Paymob is asked again to send EGP 5,000 back/)).toBeTruthy();
+      await user.click(ask.getByRole("button", { name: "Try again" }));
+      await waitFor(async () => {
+        expect((await lines())[0]).toMatch(/Sent$/);
+      });
+      // With the money as it was seen here.
+      expect(server.changes()).toMatchObject([
+        {
+          path: `/admin/orders/${ID}/refunds/oref_1/retry`,
+          body: { seen: { goneBack: 700, owedBack: 5_000 } },
+        },
+      ]);
+    });
+
+    it("one whose money went back another way is only told", async () => {
+      open(refunds([{ ...sent, status: "failed", failure: "Card expired" }]));
+      expect((await lines())[0]).toMatch(/Card expired− EGP 5,000Failed$/);
+    });
+
+    it("records a transfer as sent once confirmed", async () => {
+      const { server, user } = open(refunds([{ ...transfer, status: "to_send", sentAt: null }]), {
+        [`POST /admin/orders/${ID}/refunds/oref_2/sent`]: {
+          status: 200,
+          body: refunds([transfer]),
+        },
+      });
+      await user.click(
+        await screen.findByRole("button", { name: "Record the refund of EGP 5,000 as sent" }),
+      );
+      const ask = within(await confirmWindow());
+      expect(ask.getByText(/^EGP 5,000 by bank transfer\. Record it once/)).toBeTruthy();
+      await user.click(ask.getByRole("button", { name: "Record as sent" }));
+      await waitFor(async () => {
+        expect((await lines())[0]).toMatch(/Sent$/);
+      });
+      expect(server.changes().map(({ path }) => path)).toEqual([
+        `/admin/orders/${ID}/refunds/oref_2/sent`,
+      ]);
+    });
+
+    describe("Refund", () => {
+      const seven = online("seven", null, 27_182_818);
+      const openRefund = async (answer: CasamiaOrder, answers: Answers = {}) => {
+        const { server, user } = open(answer, answers);
+        await user.click(await screen.findByRole("button", { name: "Refund" }));
+        return { server, user, form: within(await screen.findByRole("dialog")) };
+      };
+      const amount = (form: Awaited<ReturnType<typeof openRefund>>["form"]) =>
+        form.getByRole<HTMLInputElement>("spinbutton", { name: "Amount (EGP)" });
+
+      it("money owed back: filled in, through Paymob or by bank transfer", async () => {
+        const owed = refunds([], {
+          payments: [card, seven],
+          owedBack: 50_000,
+          refundable: {
+            online: [{ paymentId: card.paymentId, max: 50_000, wholeOnly: false }],
+            bankTransfer: 50_000,
+          },
+        });
+        const { server, user, form } = await openRefund(owed, {
+          [`POST /admin/orders/${ID}/refunds`]: {
+            status: 201,
+            body: refunds([{ ...transfer, status: "to_send", amount: 40_000 }]),
+          },
+        });
+        expect(form.getByText("Refund · order 1042")).toBeTruthy();
+        expect(form.getByText("EGP 50,000 is owed back to the customer.")).toBeTruthy();
+        const ways = form.getAllByRole("radio").map((radio) => radio.getAttribute("aria-checked"));
+        expect(ways).toEqual(["true", "false"]);
+        expect(amount(form).value).toBe("50000");
+        expect(form.getByText("Up to EGP 50,000")).toBeTruthy();
+        expect(form.getByText(/A refund can't be undone/)).toBeTruthy();
+
+        await user.click(form.getByLabelText("By bank transfer, which you send"));
+        expect(form.getByText(/Send the transfer from your bank/)).toBeTruthy();
+        fireEvent.change(amount(form), { target: { value: "40000" } });
+        await user.click(form.getByRole("button", { name: "Refund" }));
+        expect((await lines())[0]).toContain("− EGP 40,000To send");
+        expect(server.changes()).toMatchObject([
+          {
+            path: `/admin/orders/${ID}/refunds`,
+            body: {
+              way: "bank_transfer",
+              amount: 40_000,
+              seen: { goneBack: 0, owedBack: 50_000 },
+            },
+          },
+        ]);
+        await waitFor(() => {
+          expect(screen.queryByRole("dialog")).toBeNull();
+        });
+      });
+
+      it("money given back: the amount is the team's to type", async () => {
+        const { server, user, form } = await openRefund(
+          refunds([], {
+            refundable: {
+              online: [{ paymentId: card.paymentId, max: TOTAL, wholeOnly: false }],
+              bankTransfer: 0,
+            },
+          }),
+          { [`POST /admin/orders/${ID}/refunds`]: { status: 201, body: refunds([sent]) } },
+        );
+        expect(form.getByText(/^Nothing is owed back on this order\./)).toBeTruthy();
+        expect(form.getAllByRole("radio")).toHaveLength(1);
+        expect(form.getByLabelText("Through Paymob, to card ending 4242")).toBeTruthy();
+        expect(amount(form).value).toBe("");
+        fireEvent.change(amount(form), { target: { value: "5000" } });
+        await user.click(form.getByRole("button", { name: "Refund" }));
+        expect(await lines()).toHaveLength(1);
+        expect(server.changes()).toMatchObject([
+          {
+            body: {
+              way: "paymob",
+              paymentId: card.paymentId,
+              amount: 5_000,
+              seen: { goneBack: 0, owedBack: 0 },
+            },
+          },
+        ]);
+      });
+
+      it("two payments with one card: Paymob's number tells them apart", async () => {
+        const again = {
+          ...card,
+          id: "pay_col_again",
+          paymentId: "pay_again",
+          online: { ...(card.online as NonNullable<typeof card.online>), reference: 27182818 },
+        };
+        const { form } = await openRefund(
+          refunds([{ ...sent, paymentId: again.paymentId }], {
+            payments: [card, seven, again],
+            owedBack: TOTAL,
+            refundable: {
+              online: [again, seven, card].map(({ paymentId }) => ({
+                paymentId,
+                max: TOTAL,
+                wholeOnly: false,
+              })),
+              bankTransfer: 0,
+            },
+          }),
+        );
+        expect(
+          form
+            .getAllByRole("radio")
+            .map((radio) => (radio as HTMLButtonElement).labels[0]?.textContent),
+        ).toEqual([
+          "Through Paymob, to card ending 4242 (Paymob 27182818)",
+          "Through Paymob, to seven",
+          "Through Paymob, to card ending 4242 (Paymob 31415926)",
+        ]);
+        expect(text()).toContain("Refund to card ending 4242 (Paymob 27182818)");
+      });
+
+      it("a seven payment goes back whole, with nothing to type", async () => {
+        const { server, user, form } = await openRefund(
+          refunds([], {
+            payments: [card, seven],
+            refundable: {
+              online: [
+                { paymentId: card.paymentId, max: TOTAL, wholeOnly: false },
+                { paymentId: seven.paymentId, max: TOTAL, wholeOnly: true },
+              ],
+              bankTransfer: 0,
+            },
+          }),
+          { [`POST /admin/orders/${ID}/refunds`]: { status: 201, body: refunds([sent]) } },
+        );
+        await user.click(form.getByLabelText("Through Paymob, to seven"));
+        expect(
+          form.getByText("EGP 153,158: seven only sends back the whole payment."),
+        ).toBeTruthy();
+        expect(form.queryByRole("spinbutton")).toBeNull();
+        await user.click(form.getByRole("button", { name: "Refund" }));
+        await lines();
+        expect(server.changes()).toMatchObject([
+          { body: { way: "paymob", paymentId: seven.paymentId, amount: TOTAL } },
+        ]);
+      });
+
+      it("refused: stays open with the backend's message, and the panel shows what changed", async () => {
+        const refundable = { online: [], bankTransfer: 1_000 };
+        const answer = refunds([], { owedBack: 1_000, refundable });
+        const { server, user, form } = await openRefund(answer);
+        // Someone else sent it back meanwhile.
+        answer.money = refunds([{ ...transfer, amount: 1_000 }], { goneBack: 1_000 }).money;
+        server.failing.push(`POST /admin/orders/${ID}/refunds`);
+        await user.click(form.getByRole("button", { name: "Refund" }));
+        expect(await screen.findByText(server.refusal.message)).toBeTruthy();
+        // The page behind the form has the refund now.
+        await waitFor(() => {
+          expect(text()).toContain("Refund by bank transfer");
+        });
+        expect(screen.getByRole("dialog")).toBeTruthy();
+        // Pressed again as it stands, it still says what was seen when it was opened.
+        await user.click(form.getByRole("button", { name: "Refund" }));
+        await waitFor(() => {
+          expect(server.changes().map(({ body }) => body)).toEqual(
+            Array(2).fill({
+              way: "bank_transfer",
+              amount: 1_000,
+              seen: { goneBack: 0, owedBack: 1_000 },
+            }),
+          );
+        });
+      });
+    });
+  });
+
+  describe("Cancel order", () => {
+    const card = online("card", "4242");
+    const paid: CasamiaOrder = {
+      ...mona,
+      money: {
+        ...paidSo(TOTAL, [card, { ...cash, amount: 30_000 }]),
+        cancel: {
+          most: 45_947,
+          net: TOTAL,
+          online: [{ id: card.paymentId, amount: 123_158, back: 0, method: "card" }],
+        },
+      },
+    };
+    const cancelled: CasamiaOrder = {
+      ...mona,
+      status: "cancelled",
+      statusAt: "2026-12-25T09:00:00.000Z",
+      money: { ...nothing, payments: [card], paid: TOTAL, refunded: 108_158, kept: 45_000 },
+    };
+    const kept = () =>
+      screen.getByRole<HTMLInputElement>("spinbutton", { name: "Casamia keeps (EGP)" });
+    /** What the form says goes back, a line each. */
+    const goesBack = (form: HTMLElement) =>
+      [...(form.querySelector("[aria-live]") as HTMLElement).querySelectorAll("p")].map(
+        (line) => line.textContent,
+      );
+
+    it("with money paid: asks what is kept, and says what goes back and how", async () => {
+      const { server, user } = open(paid, {
+        [`POST /admin/orders/${ID}/cancel-paid`]: { status: 200, body: cancelled },
+      });
+      await user.click(await screen.findByRole("button", { name: "Cancel order" }));
+      const form = await screen.findByRole("dialog");
+      expect(within(form).getByText("Cancel order 1042")).toBeTruthy();
+      expect(kept().value).toBe("0");
+      expect(within(form).getByText(/^From 0 up to EGP 45,947\./)).toBeTruthy();
+      expect(goesBack(form)).toEqual([
+        "Goes back to the customer",
+        "EGP 123,158 through Paymob, to card ending 4242",
+        "EGP 30,000 by bank transfer, which you send and then record as sent",
+      ]);
+      // Not an amount that can be kept: nothing is said to go back.
+      for (const value of ["", "45948", "-1", "10.5"]) {
+        fireEvent.change(kept(), { target: { value } });
+        expect(goesBack(form)).toEqual([]);
+      }
+      fireEvent.change(kept(), { target: { value: "45000" } });
+      expect(goesBack(form)).toEqual([
+        "Goes back to the customer",
+        "EGP 108,158 through Paymob, to card ending 4242",
+      ]);
+      await user.click(within(form).getByRole("button", { name: "Cancel order" }));
+      expect(await screen.findByText("Not delivered: cancelled on 25 Dec 2026")).toBeTruthy();
+      expect(server.changes()).toMatchObject([
+        { path: `/admin/orders/${ID}/cancel-paid`, body: { kept: 45_000 } },
+      ]);
+      expect(text()).toContain("RefundedEGP 108,158Kept by CasamiaEGP 45,000Still to payEGP 0");
+      expect(screen.queryByRole("button", { name: "Cancel order" })).toBeNull();
+    });
+
+    it("all of it kept: nothing goes back; Go back changes nothing", async () => {
+      const { server, user } = open({
+        ...paid,
+        money: {
+          ...paid.money,
+          cancel: { ...(paid.money.cancel as NonNullable<Money["cancel"]>), net: 45_947 },
+        },
+      });
+      await user.click(await screen.findByRole("button", { name: "Cancel order" }));
+      const form = await screen.findByRole("dialog");
+      fireEvent.change(kept(), { target: { value: "45947" } });
+      expect(goesBack(form)).toEqual(["Nothing goes back to the customer"]);
+      await user.click(within(form).getByRole("button", { name: "Go back" }));
+      await waitFor(() => {
+        expect(screen.queryByRole("dialog")).toBeNull();
+      });
+      expect(server.changes()).toEqual([]);
+    });
+
+    it("with nothing paid: only asks to confirm", async () => {
+      const { server, user } = open(mona, {
+        [`POST /admin/orders/${ID}/cancel-paid`]: {
+          status: 200,
+          body: { ...cancelled, money: nothing },
+        },
+      });
+      await user.click(await screen.findByRole("button", { name: "Cancel order" }));
+      const ask = within(await confirmWindow());
+      expect(ask.getByText("Cancel order 1042?")).toBeTruthy();
+      expect(ask.getByRole("button", { name: "Go back" })).toBeTruthy();
+      await user.click(ask.getByRole("button", { name: "Cancel order" }));
+      expect(await screen.findByText("Not delivered: cancelled on 25 Dec 2026")).toBeTruthy();
+      expect(server.changes()).toMatchObject([
+        { path: `/admin/orders/${ID}/cancel-paid`, body: {} },
+      ]);
+      // Nothing kept is not worth a row.
+      expect(text()).not.toContain("Kept by Casamia");
+    });
+
+    it("Accept and cancel asks the same with money paid, and answers the request", async () => {
+      const { server, user } = open(
+        { ...paid, cancelRequest: waiting },
+        { "POST /admin/cancel-requests/creq_1/accept": { status: 200, body: cancelled } },
+      );
+      await user.click(await screen.findByRole("button", { name: "Accept and cancel" }));
+      const form = within(await screen.findByRole("dialog"));
+      expect(form.getByText("Accept and cancel order 1042")).toBeTruthy();
+      await user.click(form.getByRole("button", { name: "Accept and cancel" }));
+      expect(await screen.findByText("Not delivered: cancelled on 25 Dec 2026")).toBeTruthy();
+      expect(server.changes()).toMatchObject([
+        { path: "/admin/cancel-requests/creq_1/accept", body: { kept: 0 } },
+      ]);
+    });
+
+    it("is left to the request's own answer while one waits", async () => {
+      open({ ...mona, cancelRequest: waiting });
+      await screen.findByRole("button", { name: "Accept and cancel" });
+      expect(screen.queryByRole("button", { name: "Cancel order" })).toBeNull();
+    });
   });
 
   describe("Mark delivered", () => {

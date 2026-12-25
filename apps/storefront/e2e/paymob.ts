@@ -30,7 +30,7 @@ export type Tamper = "hmac" | "no_hmac" | "amount" | "order" | "currency" | "pou
 export interface Settings {
   outage?: boolean;
   deliverNotices?: boolean;
-  refunds?: "succeed" | "refuse" | "late";
+  refunds?: "succeed" | "refuse" | "late" | "wait";
   refuseMessage?: string;
   refundDelayMs?: number;
 }
@@ -38,7 +38,7 @@ export interface Settings {
 export interface RefundCall {
   transaction_id: number;
   amount_cents: number;
-  result: "succeeded" | "refused";
+  result: "succeeded" | "refused" | "waiting";
 }
 
 export function standInUrl(): string {

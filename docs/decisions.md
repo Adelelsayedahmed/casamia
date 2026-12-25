@@ -564,14 +564,9 @@ Decided while building the bag, checkout and accounts (PRs #29–#36); the looks
 - Delivery: the fee amounts per governorate (typed in the back office).
 - Payments taken before delivery (at the showroom, part payments) and how the team records them:
   decided with feature 004's payments (Adel, 20 Dec 2026: "Don't focus on this until we complete
-  the payment in feature 4"). Feature 003 records only the cash taken on delivery.
-  - For feature 004: cancelling an order already marked paid (Medusa's "Capture payment") makes
-    Medusa record a full refund by itself, though no money moved, while the order page, the panel
-    and the "cancelled" email say only "nothing to pay". This clashes with Orders and money 11
-    (up to 30% kept once production started, the rest returned by bank transfer). In feature 003
-    the team records cash only on delivery, and a delivered order can't be cancelled, so it
-    doesn't arise there; feature 004 must decide what is kept, refunded and said (PR #32 code
-    review, finding 2, 23 Dec 2026).
+  the payment in feature 4"). Built in feature 004, phases 2 and 3. Medusa's full refund by itself on
+  cancelling a paid order (PR #32 code review, finding 2, 23 Dec 2026) is closed in phase 4:
+  cancelling a paid order asks what is kept, and only the refunds the team makes are recorded.
 - Stock below zero (PR #32 code review, finding 7): decided by Adel, 25 Dec 2026. Made-to-order
   pieces are left as they are: delivering one with no stock typed takes its number below zero on
   Medusa's Inventory page, which is harmless (a line in the team's guide explains it). Pieces sold
@@ -645,6 +640,52 @@ From the fresh-eye review of phase 3 (25 Dec 2026):
   (was 60): a customer who tries four times in an hour never meets the limit.
 - "Payment requested" that the mail service could not send is not sent again once its link has
   stopped working.
-- Left for phase 4: cancelling a cash-on-delivery order with a payment already made through a link
-  still lets Medusa refund it through Paymob on its own. Phase 4 closes that button on paid orders;
-  nothing goes to staging before then.
+- Left for phase 4 (done there): cancelling a cash-on-delivery order with a payment already made
+  through a link still let Medusa refund it through Paymob on its own.
+
+Phase 4 of feature 004, refunds and cancelling a paid order. No samples were picked for it, so its
+look and texts follow the forms and lists Adel picked for phases 2 and 3, and best practice for
+refund emails (short and factual: how much, how, when, how long) and for a shop's refund form (the
+amount filled in and open to change, for each way it was paid; said plainly that it can't be undone).
+Screenshots for his review: https://claude.ai/artifact/Gy5MhRPgYHVN6XTMREEcVz.
+
+- **"Refund"** sits beside "Request payment" and "Record payment", and slides in the same way. It
+  offers only what can go back: each payment made online, and bank transfer while money is owed
+  back. Money owed back is filled in; money given back is left for the team to type. Two payments
+  made with one card are told apart by Paymob's number.
+- **Refunds** list under the payments: where the money goes, who made it and when, and "On its way",
+  "Sent", "To send" (with "Record as sent") or "Failed", with Paymob's reason and "Try again".
+- **"Cancel order"** is a new button on the panel for every order not delivered yet. With nothing paid
+  it only asks to confirm. With money paid, it and "Accept and cancel" ask what Casamia keeps (0
+  filled in, up to 30% of the order and what was paid), and say what goes back and how before
+  anything moves.
+- **The order's page** lists each refund after the payments, then "Refunded" and "Kept by Casamia". A
+  refund Paymob did not make shows as "On its way": the team is on it.
+- **"Order cancelled"** says what was paid, kept and comes back when money was paid; **"Refund"** is
+  sent once for each refund, when the money is on its way. Both say "5 to 14 working days" for
+  Paymob. **For Adel to confirm** with Paymob: no figure of theirs was found.
+- All of these texts are in the code, as the ones before them (`docs/content-model.md`).
+- **Data model**: beside the table Adel approved (D32), a refund keeps which payment it goes back on
+  (`payment_id`) and Paymob's own number for it (`paymob_refund_id`), so each of Paymob's messages is
+  about the right refund.
+- A refund whose answer is lost is never sent twice: it stays "On its way" until Paymob's message or
+  the shop's own question settles it, and is given up on after an hour if Paymob has no record of
+  it, or does not say (then the panel sends the team to look in Paymob's dashboard before trying
+  again). The team is emailed "Money to refund" if the money is owed back.
+- **A refund is made only while the money is as the team saw it.** When someone refunded, or the
+  customer paid, since the form was opened, "Refund" and "Try again" are refused ("The money on this
+  order has moved since you opened this. Check its refunds first") and the panel shows what is new.
+  Pressed twice, or by two people, the same money goes back once.
+- A failed refund can go back by bank transfer instead, while its money is owed back. The shop can't
+  stop Paymob from making the first one after all.
+- **"Check a refund"**, a new email to the team: Paymob made a refund the order was not waiting for.
+  Either the shop had taken it for failed, or someone made it in Paymob's own dashboard. It is
+  written on the order, counts as refunded, and the customer gets the "Refund" email. The team checks
+  that the money did not go back twice. Refunding from the panel stays the rule.
+- An order cancelled asks the customer for nothing, even when more went back than should have.
+- "Record as sent" can't be undone, and a transfer still to be sent can't be taken off the order.
+- A payment recorded by hand can't be removed as a mistake once money of it went back.
+- Medusa's own way to run any of its workflows by name is closed in the admin, as its refund buttons
+  are: it could refund or cancel around the panel. No page uses it.
+- Medusa's own order page can show an "outstanding amount" after money is given back; the panel's
+  figures are the ones to read.

@@ -78,6 +78,7 @@ const recorded = (
           ? []
           : [
               {
+                id: `ref_${id}`,
                 amount,
                 created_by: removedBy,
                 created_at: "2027-01-13T10:00:00.000Z",
@@ -97,6 +98,7 @@ const order = (
   payment_collections: collections.map((given) =>
     Array.isArray(given) ? { id: "pay_col_bag", metadata: null, payments: given } : given,
   ),
+  order_refunds: [],
   ...changes,
 });
 
@@ -193,7 +195,7 @@ describe("paymentsOf", () => {
 
   it("does not take another refund for a removal", () => {
     const refunded = cashOnDelivery(AT, {
-      refunds: [{ amount: 1_000, created_by: null, created_at: AT, metadata: null }],
+      refunds: [{ id: "ref_1", amount: 1_000, created_by: null, created_at: AT, metadata: null }],
     });
     expect(paymentsOf(order([[refunded]]))[0]?.removed).toBeNull();
   });
@@ -283,6 +285,8 @@ describe("orderPayment", () => {
       payments: [],
       paid: 0,
       stillToPay: 69_500,
+      refunded: 0,
+      kept: null,
     });
   });
 
@@ -300,6 +304,8 @@ describe("orderPayment", () => {
       ],
       paid: 69_500,
       stillToPay: 0,
+      refunded: 0,
+      kept: null,
     });
   });
 
@@ -342,6 +348,8 @@ describe("orderPayment", () => {
       ],
       paid: 10_000,
       stillToPay: 30_000,
+      refunded: 0,
+      kept: null,
     });
   });
 

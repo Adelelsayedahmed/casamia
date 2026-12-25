@@ -70,9 +70,10 @@ const ensureBasicsStep = createStep(
     const basics = await ensureBasics(container);
     return new StepResponse(basics, basics);
   },
-  // Runs only after the step succeeded, so what it made is always given.
+  // Medusa undoes a step that failed itself too, with nothing given.
   async (basics, { container }) => {
-    const { linkedLocations, madeProfile } = basics as Basics;
+    if (basics === undefined) return;
+    const { linkedLocations, madeProfile } = basics;
     if (linkedLocations.length > 0) {
       await container
         .resolve(ContainerRegistrationKeys.LINK)

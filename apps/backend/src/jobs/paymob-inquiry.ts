@@ -3,8 +3,9 @@
 // or is recorded on the order whose team asked for it (phase 3); an attempt whose page closed unpaid
 // is over, its bag's pieces and code use given back. An attempt declined or let go of is asked about
 // until shortly after its page's end too, as Paymob's page lets the shopper try again. A payment
-// whose recording was cut off is finished. Paymob unreachable: asked again next run. One that goes
-// wrong is logged and never keeps the others waiting.
+// whose recording was cut off is finished. Then it asks about each refund still on its way (phase 4).
+// Paymob unreachable: asked again next run. One that goes wrong is logged and never keeps the others
+// waiting.
 import type { Logger, MedusaContainer } from "@medusajs/framework/types";
 import {
   ContainerRegistrationKeys,
@@ -20,6 +21,7 @@ import { askAbout } from "../workflows/pay-online/ask";
 import { endHold, type HoldCart, paymobSessions, readHoldCart } from "../workflows/pay-online/hold";
 import { endOverdue, finishRecording } from "../workflows/request-payment/confirm";
 import { readRequest, type RequestToPay } from "../workflows/request-payment/read";
+import { askAboutRefunds } from "../workflows/refund/paymob";
 import { PAYMOB } from "../workflows/seed/ensure-region";
 
 const ASK_AFTER_MS = 2 * 60_000;
@@ -136,6 +138,7 @@ export async function askAboutAttempts(container: MedusaContainer): Promise<void
 
 export default async function paymobInquiryJob(container: MedusaContainer): Promise<void> {
   await askAboutAttempts(container);
+  await askAboutRefunds(container);
 }
 
 export const config = { name: "paymob-inquiry", schedule: "*/5 * * * *" };

@@ -8,6 +8,7 @@ import {
   type OrderMoney,
   type OrderMoneyInput,
   poundsFromPiasters,
+  refundableNow,
   refundableOnline,
   refundOnCancelling,
   refundReason,
@@ -256,6 +257,29 @@ describe("Amounts", () => {
     expect(money.paidInFull).toBe(false);
   });
 
+  it("a cancelled order asks for nothing, also when more went back than should have", () => {
+    // Paymob made a refund it was taken to have refused, after a bank transfer of the same money.
+    const money = order({
+      total: 69_500,
+      cancelled: true,
+      kept: 20_000,
+      captures: [69_500],
+      refunds: [sent(49_500, "cancelled"), sent(49_500, "cancelled")],
+    });
+    expect(money).toMatchObject({ net: -29_500, costs: 20_000, stillToPay: 0, owedBack: 0 });
+    expect(money.paidInFull).toBe(false);
+  });
+
+  it("an order never costs less than nothing, cut to less than was given back", () => {
+    const money = order({
+      total: 3_000,
+      captures: [69_500],
+      refunds: [sent(5_000, "given_back")],
+    });
+    expect(money).toMatchObject({ costs: 0, net: 64_500, stillToPay: 0, owedBack: 64_500 });
+    rule9(money);
+  });
+
   it("an order paid in part is not paid in full", () => {
     expect(order({ total: 1_000, captures: [999] }).paidInFull).toBe(false);
   });
@@ -333,6 +357,16 @@ describe("Kept on cancellation", () => {
       }),
     ).toBe(9_500);
     expect(keptAllowed({ total: 69_500, money: order({ total: 69_500 }) })).toBe(0);
+  });
+
+  it("keeps none of the money on its way back", () => {
+    const pending = { amount: 65_000, reason: "given_back", status: "pending" } as const;
+    expect(
+      keptAllowed({
+        total: 69_500,
+        money: order({ total: 69_500, captures: [69_500], refunds: [pending] }),
+      }),
+    ).toBe(4_500);
   });
 
   it("refunds online money first, newest first, then the rest by bank transfer", () => {
@@ -426,12 +460,65 @@ describe("Refunds", () => {
     });
   });
 
+  it("sends back up to what is owed back while anything is, on an order cancelled or not", () => {
+    const card = { id: "pay_1", amount: 69_500, back: 0, method: "card" } as const;
+    const twice = order({ total: 69_500, captures: [69_500, 20_000] });
+    expect(refundableNow(twice, card)).toEqual({ max: 20_000, wholeOnly: false });
+    // Never more than is left on the payment itself.
+    expect(refundableNow(twice, { ...card, back: 60_000 })).toEqual({
+      max: 9_500,
+      wholeOnly: false,
+    });
+    const cancelled = { total: 69_500, cancelled: true, captures: [69_500] };
+    expect(refundableNow(order({ ...cancelled, kept: 20_850 }), card).max).toBe(48_650);
+    // Everything owed is on its way: nothing more goes back on a cancelled order.
+    expect(
+      refundableNow(
+        order({
+          ...cancelled,
+          kept: 0,
+          refunds: [{ amount: 69_500, reason: "cancelled", status: "to_send" }],
+        }),
+        card,
+      ).max,
+    ).toBe(0);
+  });
+
+  it("gives money back up to what is left of what was paid", () => {
+    const card = { id: "pay_1", amount: 69_500, back: 0, method: "card" } as const;
+    expect(refundableNow(order({ total: 69_500, captures: [69_500] }), card).max).toBe(69_500);
+    // Paid twice, the second 69,500 on its way back by bank transfer: only the first is left.
+    expect(
+      refundableNow(
+        order({
+          total: 69_500,
+          captures: [69_500, 69_500],
+          refunds: [{ amount: 69_500, reason: "overpaid", status: "to_send" }],
+        }),
+        { ...card, amount: 139_000 },
+      ).max,
+    ).toBe(69_500);
+  });
+
+  it("sends a seven payment back only when all of it may go back", () => {
+    const seven = { id: "pay_1", amount: 10_000, back: 0, method: "seven" } as const;
+    expect(refundableNow(order({ total: 10_000, captures: [10_000, 10_000] }), seven)).toEqual({
+      max: 10_000,
+      wholeOnly: true,
+    });
+    expect(refundableNow(order({ total: 10_000, captures: [10_000, 4_000] }), seven)).toEqual({
+      max: 0,
+      wholeOnly: true,
+    });
+  });
+
   it("gives the reason: cancelled, overpaid when owed back, otherwise given back", () => {
-    expect(refundReason(order({ total: 10, cancelled: true, kept: 0, captures: [10] }))).toBe(
-      "cancelled",
-    );
-    expect(refundReason(order({ total: 10, captures: [10, 10] }))).toBe("overpaid");
-    expect(refundReason(order({ total: 10, captures: [10] }))).toBe("given_back");
+    const cancelled = order({ total: 10, cancelled: true, kept: 0, captures: [10] });
+    expect(refundReason(cancelled, 10)).toBe("cancelled");
+    expect(refundReason(order({ total: 10, captures: [10, 10] }), 10)).toBe("overpaid");
+    expect(refundReason(order({ total: 10, captures: [10] }), 1)).toBe("given_back");
+    // Made in Paymob's dashboard, for more than is owed back: nothing is asked for again.
+    expect(refundReason(order({ total: 10, captures: [10, 2] }), 5)).toBe("given_back");
   });
 
   it("allows a bank transfer only for money owed back or a cancelled order's rest", () => {

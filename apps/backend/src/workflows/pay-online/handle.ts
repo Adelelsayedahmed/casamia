@@ -2,7 +2,8 @@
 // R4, R7, R9): from a verified notice or from Paymob's answer to the shop's own question, which count
 // alike (constitution II, 2.1.0). Matched against the attempt it names, then, under the bag's lock:
 // paid places the order or records the payment; declined ends the hold; pending waits. A payment the
-// team asked for is handled under its order's lock instead (workflows/request-payment/confirm.ts).
+// team asked for is handled under its order's lock instead (workflows/request-payment/confirm.ts),
+// and so is a refund the team made (workflows/refund/paymob.ts).
 import type { Logger, MedusaContainer } from "@medusajs/framework/types";
 import {
   ContainerRegistrationKeys,
@@ -19,6 +20,7 @@ import { BAG_WAIT } from "../../lib/bag-wait";
 import { underOrderLock } from "../../lib/order-lock";
 import { requestAttemptOver, requestPaid } from "../request-payment/confirm";
 import { readRequest, type RequestSession, type RequestToPay } from "../request-payment/read";
+import { handleRefund, type RefundHandled } from "../refund/paymob";
 import { PAYMOB } from "../seed/ensure-region";
 import { placePaidWorkflow, recordOnOrder } from "./confirm";
 import {
@@ -32,7 +34,15 @@ import {
 
 /** What became of a transaction. */
 export type Handled =
-  "placed" | "recorded" | "already" | "ended" | "waiting" | "ignored" | "mismatch" | "refunded";
+  | "placed"
+  | "recorded"
+  | "already"
+  | "ended"
+  | "waiting"
+  | "ignored"
+  | "mismatch"
+  | "refunded"
+  | RefundHandled;
 
 interface FoundSession {
   id: string;
@@ -198,8 +208,10 @@ export async function handleTransaction(
   if (paymob === null || transaction === null) return "ignored";
   const id = String(transaction.id);
   const outcome = outcomeOf(transaction);
-  if (outcome === "refund") return "ignored";
   const session = await findSession(container, transaction.order.merchant_order_id);
+  if (outcome === "refund") {
+    return session === null ? "ignored" : handleRefund(container, transaction, session);
+  }
   if (session === null) {
     if (outcome !== "paid") return "ignored";
     if (transaction.currency !== "EGP" || poundsFromPiasters(transaction.amount_cents) === null) {

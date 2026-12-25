@@ -29,7 +29,7 @@ import { savedAddress } from "./checks/saved-address";
 import { oneSignInAtATime } from "./checks/one-sign-in";
 import { paymentOpen } from "./checks/payment-open";
 import { publishExisting, publishNew } from "./checks/publish";
-import { useCasamiaPanel } from "./checks/use-casamia-panel";
+import { cancelPaidOnPanel, useCasamiaPanel } from "./checks/use-casamia-panel";
 import { wholePoundFields, wholePounds } from "./checks/whole-pounds";
 import { AskCustomSizePrice } from "./store/custom-size-prices/validators";
 
@@ -48,11 +48,19 @@ export default defineMiddlewares({
       matcher: "/store/payment-collections/:id/payment-sessions/:session_id",
       middlewares: [closed("POST")],
     },
-    // Medusa's own money buttons: payments are recorded on the "Casamia order" panel (feature 004).
+    // Medusa's own money buttons: payments and refunds are made on the "Casamia order" panel, and
+    // an order money was paid on is cancelled there (feature 004).
     { matcher: "/admin/payments/:id/capture", middlewares: [useCasamiaPanel] },
     { matcher: "/admin/payment-collections", middlewares: [useCasamiaPanel] },
     {
       matcher: "/admin/payment-collections/:id/mark-as-paid",
+      middlewares: [useCasamiaPanel],
+    },
+    { matcher: "/admin/payments/:id/refund", middlewares: [useCasamiaPanel] },
+    { matcher: "/admin/orders/:id/cancel", middlewares: [cancelPaidOnPanel] },
+    // Runs any of Medusa's workflows by name, its refund and cancel ones too; no page uses it.
+    {
+      matcher: "/admin/workflows-executions/:workflow_id/run",
       middlewares: [useCasamiaPanel],
     },
     // A bag's codes and metadata are the shop's to set (data-model.md D27), and a guest's email
