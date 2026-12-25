@@ -23,6 +23,7 @@ import {
   statusOf,
   usesOf,
 } from "../helpers";
+import { handleTransaction } from "../../src/workflows/pay-online/handle";
 import { type Prepared, type Transaction, usePaymob } from "../paymob";
 
 // T018 (feature 004): Paymob's notice coming in at `/hooks/paymob` (contracts/paymob.md "The notice
@@ -504,6 +505,24 @@ medusaIntegrationTestRunner({
         expect(await ordersOf(getContainer(), cartId)).toEqual([]);
         expect(await paymob.refunds()).toEqual([]);
         expect(warnings.filter((w) => w.includes("paymob_mismatch"))).toHaveLength(1);
+      });
+
+      it("paid on a changed bag, in another currency at Paymob too: nothing refunded", async () => {
+        const { cartId, paymobUrl } = await changedAfterLettingGo();
+        const sent = await paymob.notice(paymobUrl, "paid", "currency");
+        await paymob.settings({ inquiryTamper: "currency" });
+        expect(await statusOf(paymob.send(api, sent))).toBe(200);
+        expect(await ordersOf(getContainer(), cartId)).toEqual([]);
+        expect(await paymob.refunds()).toEqual([]);
+        expect(warnings.filter((w) => w.includes("paymob_mismatch"))).toHaveLength(1);
+      });
+
+      it("a transaction in Paymob's answer that can't be read: nothing", async () => {
+        const { paymobUrl } = await changedAfterLettingGo();
+        const { transaction } = await paymob.notice(paymobUrl, "paid");
+        const unreadable = { ...transaction, order: null };
+        expect(await handleTransaction(getContainer(), unreadable)).toBe("ignored");
+        expect(await paymob.refunds()).toEqual([]);
       });
 
       it("declined after letting go: the bag stays as it is", async () => {
