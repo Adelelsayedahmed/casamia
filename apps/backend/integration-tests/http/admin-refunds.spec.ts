@@ -406,15 +406,14 @@ medusaIntegrationTestRunner({
         });
       });
 
-      it("a transfer cut off half way is finished, and counts once", async () => {
+      it.each([
+        ["half way", { table: "order_transaction", on: "INSERT" }],
+        ["as it was marked sent", { table: "order_refund", on: "UPDATE" }],
+      ] as const)("a transfer cut off %s is finished, and counts once", async (_, write) => {
         const refund = single((await transfer(69_500)).data.money.refunds);
-        await whileRefused(
-          getContainer(),
-          { table: "order_transaction", on: "INSERT" },
-          async () => {
-            expect(await statusOf(recordSent(refund.id))).toBe(500);
-          },
-        );
+        await whileRefused(getContainer(), write, async () => {
+          expect(await statusOf(recordSent(refund.id))).toBe(500);
+        });
         expect(single((await money()).refunds).status).toBe("to_send");
         await recordSent(refund.id);
         expect(single((await money()).refunds).status).toBe("sent");
@@ -778,7 +777,12 @@ medusaIntegrationTestRunner({
       });
 
       it("the database stopped as it was marked sent: the job finishes it, counted and emailed once", async () => {
-        await whileRefused(getContainer(), { table: "order_refund", on: "UPDATE" }, async () => {
+        const marked = {
+          table: "order_refund",
+          on: "UPDATE",
+          rows: "NEW.status = 'sent'",
+        } as const;
+        await whileRefused(getContainer(), marked, async () => {
           expect(single((await give(5_000)).data.money.refunds).status).toBe("pending");
         });
         await age(3 * 60_000);
