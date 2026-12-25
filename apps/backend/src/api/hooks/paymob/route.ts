@@ -3,7 +3,7 @@ import type { Logger } from "@medusajs/framework/types";
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils";
 import { paymobNow } from "../../../lib/paymob-now";
 import { verifyNotice } from "../../../modules/paymob/hmac";
-import { handleTransaction } from "../../../workflows/pay-online/handle";
+import { handleNotice } from "../../../workflows/pay-online/handle";
 
 /** The transaction id a notice names, for the log line; nothing else of it is logged (SC-002). */
 const idOf = (obj: unknown): string => {
@@ -31,7 +31,7 @@ export async function POST(req: MedusaRequest, res: MedusaResponse): Promise<voi
     return;
   }
   try {
-    await handleTransaction(req.scope, body.obj);
+    await handleNotice(req.scope, body.obj);
   } catch (error) {
     logger.error(`paymob_notice_failed transaction ${idOf(body.obj)}: ${(error as Error).message}`);
   }

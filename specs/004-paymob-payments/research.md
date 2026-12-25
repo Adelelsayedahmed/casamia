@@ -86,7 +86,9 @@ here settles a look.
      mode**: a real callback recorded with the test keys becomes the test fixture, with its HMAC.)
   2. Finds the session by `obj.order.merchant_order_id` (our session id, not signed) and accepts
      it only when the session's `intention_order_id` equals the signed `obj.order.id`, the amount
-     equals the session's, and the currency is EGP. Anything else is refused and logged.
+     equals the session's, and the currency is EGP. Anything else is refused and logged. A paid
+     notice whose reference or way to pay the shop does not know is not taken at its word: Paymob is
+     asked instead (contracts/paymob.md "Match", 26 Dec 2026).
   3. Runs one workflow per transaction, keyed by Paymob's transaction id `obj.id` (Medusa's
      workflow idempotency), so a repeated callback changes nothing (FR-011, SC-003).
   4. Answers 200 once verified, whatever the outcome, so Paymob does not resend a handled

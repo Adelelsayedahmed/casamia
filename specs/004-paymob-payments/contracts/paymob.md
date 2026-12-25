@@ -112,6 +112,17 @@ Paymob's "transaction processed" callback: query `?hmac={hex}`, JSON body `{ "ty
    intention_order_id` equals `obj.order.id` (signed), `obj.amount_cents` equals the session's
    amount × 100 and `obj.currency` is `EGP`. Anything else: 200 (so Paymob stops), logged as
    `paymob_mismatch`, nothing changes.
+
+   The signature leaves two things open: it does not cover `merchant_order_id`, and as the values
+   are joined with no separator, digits can move from the end of `id` to the front of
+   `integration_id`. The customer's browser gets the same signature for their own payment, on its way
+   back from Paymob, so they could send it here again, changed. So a **paid** notice counts by itself
+   only when its `integration_id` is one of `PAYMOB_INTEGRATION_IDS` and its reference is a session
+   there is. For any other, the shop asks Paymob (the inquiry, by the signed `obj.order.id`) and
+   handles Paymob's own answer about the same transaction (`id`, `amount_cents`, `currency`); not
+   there: `paymob_mismatch`; Paymob out of reach: logged as `paymob_notice_failed`, nothing changes.
+   A payment on an attempt gone since (its bag changed), or by a way switched off since, gets there
+   too and is refunded or counted from Paymob's answer (from the fresh-eye review, 26 Dec 2026).
 3. **Handle once**, keyed by `obj.id` (Medusa workflow idempotency, FR-011):
 
 | Notice | Outcome |

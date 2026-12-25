@@ -195,8 +195,40 @@ async function handleRequested(
 }
 
 /**
- * Handles a transaction Paymob gave (its notice, verified, or its answer to the inquiry). Nothing
- * from the shopper's browser ever comes here.
+ * Handles Paymob's notice, once verified. Its signature leaves two things open: it does not cover the
+ * shop's reference, and its fields are joined with nothing between them, so digits can move from the
+ * end of the transaction's id to the way's. The customer's browser carries the signature of their own
+ * payment back from Paymob, so they could send it here again, changed. A paid notice therefore counts by
+ * itself only with a reference and a way the shop knows; for any other, Paymob is asked about its
+ * order (signed), and what it answers of the same transaction is handled instead. An honest one gets
+ * there too: a payment on an attempt gone since, or by a way switched off since.
+ */
+export async function handleNotice(container: MedusaContainer, value: unknown): Promise<Handled> {
+  const paymob = paymobNow();
+  const transaction = transactionOf(value);
+  if (paymob === null || transaction === null) return "ignored";
+  const { id, amount_cents, currency, integration_id, order } = transaction;
+  const sure =
+    outcomeOf(transaction) !== "paid" ||
+    (paymob.settings.integrations.some((way) => way.id === integration_id) &&
+      (await findSession(container, order.merchant_order_id)) !== null);
+  if (sure) return handleTransaction(container, transaction);
+  const answered = (await paymob.client.inquire(order.id)).find(
+    (theirs) =>
+      theirs.id === id && theirs.amount_cents === amount_cents && theirs.currency === currency,
+  );
+  if (answered === undefined) {
+    container
+      .resolve<Logger>(ContainerRegistrationKeys.LOGGER)
+      .warn(`paymob_mismatch transaction ${String(id)}`);
+    return "mismatch";
+  }
+  return handleTransaction(container, answered);
+}
+
+/**
+ * Handles a transaction Paymob gave: its answer to the shop's own question, or its notice
+ * (`handleNotice`). Nothing from the shopper's browser is taken at its word.
  */
 export async function handleTransaction(
   container: MedusaContainer,
