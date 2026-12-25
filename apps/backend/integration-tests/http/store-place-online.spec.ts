@@ -9,6 +9,7 @@ import {
   addCode,
   addOffer,
   addSized,
+  type AddressBody,
   addStocked,
   applyCode,
   type BagViewAnswer,
@@ -162,6 +163,38 @@ medusaIntegrationTestRunner({
       expect(await holdOf(getContainer(), cartId)).toBeNull();
     });
 
+    it("holding refuses on its own when paying online is off", async () => {
+      const { cartId, bag } = await readyBag(api, shop, sofa);
+      const saved = process.env.PAYMOB_SECRET_KEY;
+      delete process.env.PAYMOB_SECRET_KEY;
+      try {
+        // The place route refuses first (above); the hold checks again before it calls Paymob.
+        await expect(
+          holdBagWorkflow(getContainer()).run({
+            input: { cart_id: cartId, locale: "en", amount: bag.total },
+          }),
+        ).rejects.toMatchObject({ message: "Paying online is off" });
+      } finally {
+        process.env.PAYMOB_SECRET_KEY = saved;
+      }
+      expect(await holdOf(getContainer(), cartId)).toBeNull();
+      expect(await bagSessions(getContainer(), cartId)).toEqual([]);
+    });
+
+    it("sends Paymob NA for a floor and apartment the bag doesn't have", async () => {
+      // The shop's pages send them as empty text; the store API takes an address without them.
+      const { cartId, bag } = await readyBag(api, shop, sofa, {
+        shipping_address: { metadata: { building: "12" } as AddressBody["metadata"] },
+      });
+      const { data } = await placeOnline(api, shop, cartId, bag.total);
+      const { billing_data } = await paymob.intention(data.paymobUrl);
+      expect([billing_data.building, billing_data.floor, billing_data.apartment]).toEqual([
+        "12",
+        "NA",
+        "NA",
+      ]);
+    });
+
     it("runs 003's checks first: a changed total holds nothing", async () => {
       const { cartId } = await readyBag(api, shop, sofa);
       const { status, data } = await refusedWith(placeOnline(api, shop, cartId, 60_000));
@@ -212,6 +245,20 @@ medusaIntegrationTestRunner({
         });
         expect(await bagSessions(getContainer(), cartId)).toEqual([]);
       });
+
+      it("takes away the session it made from a collection the bag had already", async () => {
+        const piece = await addStocked(api, shop, "Akhmim throw", { stock: 1, backorder: false });
+        const { cartId, bag } = await readyBag(api, shop, piece.variantId);
+        const left = await leaveCashSession(getContainer(), cartId, bag.total);
+        await setStock(api, shop, piece.productId, piece.variantId, 0);
+        await expect(
+          placeOrderWorkflow(getContainer()).run({ input: { cart_id: cartId, locale: "en" } }),
+        ).rejects.toMatchObject({
+          message: expect.stringMatching(/^Not enough stock available for item /),
+        });
+        const made = (await bagSessions(getContainer(), cartId)).filter((s) => s.id !== left);
+        expect(made).toEqual([]);
+      });
     });
 
     it("a hold refused partway gives back its attempt and its pieces", async () => {
@@ -231,6 +278,26 @@ medusaIntegrationTestRunner({
       expect(await heldReservations(getContainer(), mona.cartId)).toEqual([]);
       expect(await holdOf(getContainer(), mona.cartId)).toBeNull();
       expect(await usesOf(getContainer(), "ONCE")).toBe(1);
+    });
+
+    it("a hold refused when its piece is gone meanwhile gives back its attempt", async () => {
+      const piece = await addStocked(api, shop, "Akhmim throw", { stock: 1, backorder: false });
+      const { cartId, bag } = await readyBag(api, shop, piece.variantId);
+      // A collection from an earlier try, so undoing the hold can't remove the attempt with it.
+      const left = await leaveCashSession(getContainer(), cartId, bag.total);
+      // The place route checks the stock first; holding on its own refuses at setting it aside.
+      await setStock(api, shop, piece.productId, piece.variantId, 0);
+      await expect(
+        holdBagWorkflow(getContainer()).run({
+          input: { cart_id: cartId, locale: "en", amount: bag.total },
+        }),
+      ).rejects.toMatchObject({
+        message: expect.stringMatching(/^Not enough stock available for item /),
+      });
+      const made = (await bagSessions(getContainer(), cartId)).filter((s) => s.id !== left);
+      expect(made).toEqual([]);
+      expect(await heldReservations(getContainer(), cartId)).toEqual([]);
+      expect(await holdOf(getContainer(), cartId)).toBeNull();
     });
   },
 });

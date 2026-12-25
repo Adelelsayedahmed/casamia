@@ -22,6 +22,7 @@ import {
 } from "@medusajs/medusa/core-flows";
 import { addressesOf } from "../../lib/addresses";
 import { HOLD_MS, type Hold, holdOf } from "../../lib/payment-hold";
+import { removeSessionIfThere } from "../../lib/payment-sessions";
 import { paymobNow } from "../../lib/paymob-now";
 import type { Attempt } from "../../modules/paymob/attempt";
 import { PaymobUnavailable } from "../../modules/paymob/client";
@@ -232,7 +233,7 @@ const startAttemptStep = createStep(
   },
   async (sessionId, { container }) => {
     if (sessionId === undefined) return;
-    await container.resolve(Modules.PAYMENT).deletePaymentSession(sessionId);
+    await removeSessionIfThere(container, sessionId);
   },
 );
 

@@ -22,6 +22,7 @@ import {
   refreshPaymentCollectionForCartWorkflow,
 } from "@medusajs/medusa/core-flows";
 import { keyHash, pageKeyFor } from "../../lib/order-key";
+import { removeSessionIfThere } from "../../lib/payment-sessions";
 import { CASH_ON_DELIVERY, PAYMOB } from "../seed/ensure-region";
 
 export interface PlaceOrderInput {
@@ -171,7 +172,7 @@ const cashOnDeliverySessionStep = createStep(
   },
   async (id, { container }) => {
     if (id === undefined) return;
-    await container.resolve(Modules.PAYMENT).deletePaymentSession(id);
+    await removeSessionIfThere(container, id);
   },
 );
 
