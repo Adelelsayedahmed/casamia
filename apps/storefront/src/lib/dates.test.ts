@@ -2,11 +2,13 @@ import { describe, expect, it } from "vitest";
 import {
   bookingDays,
   bookingTimes,
+  clockTime,
   dayAndMonth,
   egyptToday,
   formatDay,
   formatTime,
   formatWeekday,
+  paymentDay,
   reviewDate,
   saleShowing,
   shortDay,
@@ -92,6 +94,32 @@ describe("shortDay and dayAndMonth", () => {
   ] as const)("writes %s in %s as %s and %s", (iso, locale, short, long) => {
     expect(shortDay(iso, locale)).toBe(short);
     expect(dayAndMonth(iso, locale)).toBe(long);
+  });
+});
+
+// T035 (feature 004): the day an online payment was made, on the order page: "24 Dec 2026" /
+// "24 ديسمبر 2026", Egypt time.
+describe("paymentDay", () => {
+  it.each([
+    ["2026-12-24T10:04:00.000Z", "en", "24 Dec 2026"],
+    ["2026-12-24T10:04:00.000Z", "ar", "24 ديسمبر 2026"],
+    // 00:30 on 1 January 2027 in Egypt, still 2026 in UTC.
+    ["2026-12-31T22:30:00.000Z", "en", "1 Jan 2027"],
+  ] as const)("writes %s in %s as %s", (iso, locale, day) => {
+    expect(paymentDay(iso, locale)).toBe(day);
+  });
+});
+
+// T024 (feature 004): until when a bag is kept while its payment is open, Egypt time, on a 24-hour
+// clock with Western digits, the same in both languages (OpenPayment.test.tsx): "14:32".
+describe("clockTime", () => {
+  it.each([
+    ["2026-12-24T12:32:00.000Z", "14:32"],
+    ["2026-12-24T22:05:00.000Z", "00:05"],
+    // Summer time: UTC+3.
+    ["2027-07-01T09:00:00.000Z", "12:00"],
+  ] as const)("writes %s as %s", (iso, time) => {
+    expect(clockTime(iso)).toBe(time);
   });
 });
 

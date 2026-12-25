@@ -20,6 +20,15 @@ export const desktopFrom = 1001;
 export const other = (locale: Locale): Locale => (locale === "en" ? "ar" : "en");
 
 /**
+ * Checkout's "Cash on delivery". Since feature 004, "Pay online" comes first and is picked when the
+ * shop takes payments online (as the e2e backend does), so a test placing a cash order picks this.
+ */
+export const cashOnDelivery = (page: Page, locale: Locale) =>
+  page
+    .getByRole("main")
+    .getByRole("radio", { name: locale === "en" ? /^Cash on delivery/ : /^الدفع عند الاستلام/ });
+
+/**
  * Serious or critical accessibility problems axe finds on the page. The page stands still while axe
  * looks (the visitor's "less motion" setting), so it measures colours as they stay, not the top
  * bar's lines half-way through a fade. It also waits until nothing is still loading: a custom

@@ -16,6 +16,8 @@ export const securityHeaders = [
 export const privatePages = [
   "/:locale(en|ar)/bag",
   "/:locale(en|ar)/checkout",
+  // The page Paymob sends the shopper back to (feature 004).
+  "/:locale(en|ar)/checkout/paying",
   "/:locale(en|ar)/orders/:rest*",
   "/:locale(en|ar)/account/:rest*",
   "/:locale(en|ar)/newsletter/unsubscribe",

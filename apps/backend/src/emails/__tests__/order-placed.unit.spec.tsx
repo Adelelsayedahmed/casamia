@@ -8,7 +8,7 @@ import {
   type OrderPlacedProps,
   orderPlacedSubject,
 } from "../order-placed";
-import { example1, sofa } from "./example-order";
+import { example1, paidOnline, sofa } from "./example-order";
 
 // T043: "Order placed" (contracts/emails.md, contracts/pricing.md example 1, FR-017, FR-027).
 const LINK = "http://localhost:3000/en/orders/order_1/key";
@@ -122,6 +122,68 @@ describe("Order placed, in English", () => {
     expect(text).toContain(
       "Your Nile sofa is made to order in our workshop, ready in about 6 weeks. Our team may call you about your order and its delivery.",
     );
+  });
+});
+
+// T021 (feature 004, Adel's pick 6, 24 Dec 2026): an order paid online says so, with the amount and
+// the way, instead of the cash-on-delivery note.
+describe("an order paid online", () => {
+  beforeAll(loadTexts);
+  const online = (way = paidOnline.payment.payments[0]?.online ?? null) =>
+    props(
+      {},
+      {
+        payment: {
+          ...paidOnline.payment,
+          payments: paidOnline.payment.payments.map((p) => ({ ...p, online: way })),
+        },
+      },
+    );
+
+  it("says it is paid in full online, with the amount and the card's last four digits", async () => {
+    const text = await textOf(online());
+    expect(text).toContain("Your order 1042 is placed and paid in full.");
+    expect(text).toContain("Paid online · EGP 69,500 · Card ending 4242");
+    expect(text).not.toContain("Cash on delivery");
+    expect(text).not.toContain("In some cases, a payment is needed");
+    expect(text).not.toContain("to pay in cash on delivery");
+  });
+
+  it("names the way for a payment without a card", async () => {
+    const ways = [
+      ["wallet", "Mobile wallet"],
+      ["apple_pay", "Apple Pay"],
+      ["valu", "valU"],
+      ["souhoola", "souhoola"],
+      ["seven", "seven"],
+    ] as const;
+    for (const [method, name] of ways) {
+      expect(await textOf(online({ method, cardLast4: null }))).toContain(
+        `Paid online · EGP 69,500 · ${name}`,
+      );
+    }
+  });
+
+  it("says it in Arabic, right to left", async () => {
+    const arabic = { ...online(), locale: "ar" as const, governorate: "الإسكندرية" };
+    const text = await textOf(arabic);
+    expect(text).toContain("تم تسجيل طلبك رقم 1042، وهو مدفوع بالكامل.");
+    expect(text).toContain("مدفوع أونلاين · 69,500 ج.م · بطاقة تنتهي بـ 4242");
+    expect(text).not.toContain("الدفع عند الاستلام");
+    const wallet = await textOf({
+      ...arabic,
+      order: {
+        ...arabic.order,
+        payment: {
+          ...arabic.order.payment,
+          payments: arabic.order.payment.payments.map((p) => ({
+            ...p,
+            online: { method: "wallet" as const, cardLast4: null },
+          })),
+        },
+      },
+    });
+    expect(wallet).toContain("مدفوع أونلاين · 69,500 ج.م · محفظة موبايل");
   });
 });
 

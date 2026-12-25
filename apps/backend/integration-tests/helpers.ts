@@ -2,6 +2,7 @@ import type { CreateOrderDTO, MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils";
 import { createOrderWorkflow } from "@medusajs/medusa/core-flows";
 import { runSeed } from "../src/scripts/seed";
+import type { PaymobDriver } from "./paymob";
 
 /** Owner credentials used by every seed test. */
 export const OWNER_ENV = {
@@ -432,6 +433,8 @@ export interface BagViewAnswer {
   vat: number;
   canPlace: boolean;
   email: string | null;
+  name: string | null;
+  mobile: string | null;
   address: {
     governorate: string;
     city: string;
@@ -504,6 +507,74 @@ export function placeBag(
   );
 }
 
+/** The answer of `place` when paying online (feature 004, contracts/store-api.md). */
+export interface OnlineAnswer {
+  paymobUrl: string;
+  until: string;
+}
+
+/** Start paying the bag online, with the total the shopper saw: the hold and a Paymob attempt. */
+export function placeOnline(
+  api: HttpClient,
+  shop: Shop,
+  cartId: string,
+  expected_total: number,
+  locale = "en",
+  headers: Record<string, string> = { "x-forwarded-for": someAddress() },
+) {
+  const config = shop.store();
+  return api.post<OnlineAnswer>(
+    `/store/carts/${cartId}/place`,
+    { expected_total, locale, payment: "online" },
+    { headers: { ...config.headers, ...headers } },
+  );
+}
+
+/** `GET /store/carts/:id/payment`, the return page's question (contracts/store-api.md). */
+export type CartPaymentAnswer =
+  | ({ state: "placed" } & PlacedAnswer)
+  | { state: "pending"; until: string }
+  | { state: "failed" }
+  | { state: "none" };
+
+export async function cartPayment(
+  api: HttpClient,
+  shop: Shop,
+  cartId: string,
+): Promise<CartPaymentAnswer> {
+  return (await api.get<CartPaymentAnswer>(`/store/carts/${cartId}/payment`, shop.store())).data;
+}
+
+/**
+ * Mona's bag of these pieces to Alexandria (fee 1,500, set first) paid online through the Paymob
+ * stand-in (`usePaymob()`): the order Paymob's paid notice placed.
+ */
+export async function placePaidOnline(
+  api: HttpClient,
+  shop: Shop,
+  paymob: Pick<PaymobDriver, "pay">,
+  lines: { variantId: string; quantity?: number }[],
+  { locale = "en", email }: { locale?: string; email?: string } = {},
+): Promise<PlacedAnswer & { cartId: string; paymobUrl: string }> {
+  const cartId = await openBag(api, shop);
+  for (const { variantId, quantity } of lines) {
+    await addLine(api, shop, cartId, variantId, quantity === undefined ? {} : { quantity });
+  }
+  await fillDetails(api, shop, cartId, email === undefined ? {} : { email });
+  const { total } = await checkBag(api, shop, cartId);
+  const { paymobUrl } = (await placeOnline(api, shop, cartId, total, locale)).data;
+  await paymob.pay(api, paymobUrl);
+  const answer = await cartPayment(api, shop, cartId);
+  if (answer.state !== "placed") throw new Error(`Expected the order placed, got ${answer.state}`);
+  return {
+    orderId: answer.orderId,
+    number: answer.number,
+    pageKey: answer.pageKey,
+    cartId,
+    paymobUrl,
+  };
+}
+
 /** What a refusal answers: our routes' code, Medusa's message, and what some refusals add. */
 export interface Refused {
   code: string;
@@ -547,7 +618,19 @@ export interface OrderViewAnswer {
   statusAt: string | null;
   cancelRequest: { status: "waiting" | "accepted" | "declined"; at: string } | null;
   total: number;
-  payment: { method: "cash_on_delivery"; paid: boolean; toPay: number };
+  /** Feature 004's `OrderPayment`, phase 1 (contracts/store-api.md). */
+  payment: {
+    method: "cash_on_delivery" | "online";
+    payments: {
+      way: "online" | "cash_on_delivery";
+      online: { method: string; cardLast4: string | null } | null;
+      amount: number;
+      paidOn: string;
+      removed: boolean;
+    }[];
+    paid: number;
+    stillToPay: number;
+  };
 }
 
 /**
@@ -764,4 +847,40 @@ export async function medusaTotals(api: HttpClient, shop: Shop, cartId: string) 
   }>(`/store/carts/${cartId}?fields=total,item_total,shipping_total,discount_total`, shop.store());
   const { total, item_total, shipping_total, discount_total } = data.cart;
   return { total, item_total, shipping_total, discount_total };
+}
+
+// Feature 004: what the shop keeps while a bag is being paid (data-model.md D33).
+
+export interface Hold {
+  session_id: string;
+  amount: number;
+  until: string;
+  locale: string;
+}
+
+/** The bag's hold (D33 `Cart.metadata.payment_hold`), or null. */
+export async function holdOf(container: MedusaContainer, cartId: string): Promise<Hold | null> {
+  const { data } = await container.resolve(ContainerRegistrationKeys.QUERY).graph({
+    entity: "cart",
+    fields: ["metadata"],
+    filters: { id: cartId },
+  });
+  const [cart] = data as { metadata: Record<string, unknown> | null }[];
+  return (cart?.metadata?.payment_hold as Hold | undefined) ?? null;
+}
+
+/** The reservations set aside for a bag while it is paid (D33 `ReservationItem.metadata`). */
+export async function heldReservations(container: MedusaContainer, cartId: string) {
+  const all = await container.resolve(Modules.INVENTORY).listReservationItems({}, { take: null });
+  return all.filter((r) => r.metadata?.payment_hold === cartId);
+}
+
+/** A code's uses as Medusa counts them. */
+export async function usesOf(container: MedusaContainer, code: string): Promise<number> {
+  const { data } = await container.resolve(ContainerRegistrationKeys.QUERY).graph({
+    entity: "promotion",
+    fields: ["used"],
+    filters: { code },
+  });
+  return Number((data as { used: number }[])[0]?.used);
 }

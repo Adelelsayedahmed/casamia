@@ -18,6 +18,8 @@ describe("the store from one compose file", () => {
         "mailpit",
         "medusa-server",
         "medusa-worker",
+        // The test stack's stand-in for Paymob (feature 004).
+        "paymob",
         "postgres",
         "redis",
         // The test stack's stand-in for Cloudflare R2.

@@ -475,7 +475,7 @@ medusaIntegrationTestRunner({
           deliveryFee: 1_500,
           deliveryWaived: false,
           total: 62_700,
-          payment: { toPay: 62_700 },
+          payment: { stillToPay: 62_700 },
         });
       });
 

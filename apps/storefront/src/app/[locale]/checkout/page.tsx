@@ -2,7 +2,8 @@
 // governorates' fees. An empty bag, one with a piece that can no longer be ordered, or a shop that
 // cannot answer goes to the bag, which says why. Signed in, the account's email and saved addresses
 // fill it in (FR-035); a session that has ended, or an account the shop cannot read, checks out as
-// a guest. Never indexed or cached (FR-045).
+// a guest. Never indexed or cached (FR-045). Paymob sends a shopper whose payment didn't go through
+// back here with `?payment=failed`, which is said (feature 004); nothing else in the address is read.
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -20,6 +21,7 @@ import { privatePage } from "@/lib/seo";
 
 interface Props {
   params: Promise<{ locale: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -28,8 +30,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return { title: t("title"), ...privatePage() };
 }
 
-export default async function CheckoutPage({ params }: Props) {
+export default async function CheckoutPage({ params, searchParams }: Props) {
   const locale = pageLocale((await params).locale);
+  const paymentFailed = (await searchParams).payment === "failed";
   const toBag = `/${locale}${paths.bag}`;
   const jar = await cookies();
   const id = jar.get(BAG_COOKIE)?.value;
@@ -55,6 +58,12 @@ export default async function CheckoutPage({ params }: Props) {
       ? { email, addresses }
       : null;
   return (
-    <CheckoutScreen bag={result.bag} fees={fees} whatsApp={contact.whatsapp} account={account} />
+    <CheckoutScreen
+      bag={result.bag}
+      fees={fees}
+      whatsApp={contact.whatsapp}
+      account={account}
+      paymentFailed={paymentFailed}
+    />
   );
 }

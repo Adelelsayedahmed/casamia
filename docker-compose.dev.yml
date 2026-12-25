@@ -41,6 +41,19 @@ services:
       - "1025:1025"
       - "8025:8025"
 
+  # A pretend Paymob (feature 004, research R13) on :8030: Paymob's calls, a test payment page with
+  # Pay, Decline and Close, and notices signed as Paymob signs them; never real money. Put the
+  # stand-in values of apps/backend/.env.example's PAYMOB_* settings in apps/backend/.env to use
+  # it. Notices for localhost reach this machine through host.docker.internal.
+  paymob:
+    build: ./tools/paymob-stand-in
+    environment:
+      LOCALHOST_ALIAS: host.docker.internal
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "8030:8030"
+
 volumes:
   postgres-data:
   redis-data:

@@ -21,8 +21,9 @@ EGP). Build it with the Spec Kit skills in `.claude/skills/` (/speckit-constitut
 - Never mention Cairo in brand copy.
 - Checkout follows ariika.com (Adel, 13 Dec 2026): every product is paid in full, online
   through Paymob or cash on delivery; no deposit or review. The team may ask for a payment
-  before a cash-on-delivery order proceeds. Only a verified Paymob webhook marks online money
-  paid.
+  before a cash-on-delivery order proceeds. Only Paymob marks online money paid: a verified
+  Paymob webhook, or Paymob's answer to the backend's own authenticated question (Adel, 24 Dec
+  2026); never the customer's return page.
 - Custom SIZE only (no custom fabrics), set up as size rules in the admin; each product picks a
   rule or none (never by category). To start: Sofa (size = volume, L × W × H; between two
   standard sizes the price moves in a straight line; smaller than the smallest keeps its price;

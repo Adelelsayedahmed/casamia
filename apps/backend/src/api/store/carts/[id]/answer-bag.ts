@@ -1,11 +1,12 @@
 import type { MedusaResponse, MedusaStoreRequest } from "@medusajs/framework/http";
-import { Modules } from "@medusajs/framework/utils";
+import type { MedusaContainer } from "@medusajs/framework/types";
+import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils";
 import { refuse } from "../../../../lib/bag-answers";
-import { readBagView } from "../../../../lib/bag-view";
-import { type BagCheck, bagCheckWorkflow } from "../../../../workflows/bag-check";
-
-/** How long a request for a bag waits for another on the same bag, in seconds. */
-export const BAG_WAIT = 30;
+import { BAG_WAIT } from "../../../../lib/bag-wait";
+import { type BagCodes, type BagView, readBagView } from "../../../../lib/bag-view";
+import { holdOf } from "../../../../lib/payment-hold";
+import { type BagCheck, bagCheckWorkflow, planBagCheck } from "../../../../workflows/bag-check";
+import { readCart } from "../../../../workflows/bag-check/facts";
 
 /**
  * The shopper's address: the first one in X-Forwarded-For, which Caddy sets on every request it
@@ -29,12 +30,81 @@ export async function answerBag(
   coupon?: string | null,
 ): Promise<void> {
   const cartId = req.params.id as string;
-  const result = await req.scope
-    .resolve(Modules.LOCKING)
-    .execute(cartId, async () => (await checkBag(req, cartId, coupon)).result, {
-      timeout: BAG_WAIT,
-    });
+  const result = await req.scope.resolve(Modules.LOCKING).execute(
+    cartId,
+    async () => {
+      // A bag being paid is not changed (feature 004, D33): it answers as it was held.
+      if (await isHeld(req.scope, cartId)) return null;
+      return (await checkBag(req, cartId, coupon)).result;
+    },
+    { timeout: BAG_WAIT },
+  );
+  if (result === null) {
+    const bag = await heldBagView(req.scope, cartId, req.locale);
+    if (coupon === undefined) {
+      res.setHeader("cache-control", "no-store");
+      res.json(bag);
+    } else refuse(res, "payment_open", { bag });
+    return;
+  }
   await answerChecked(req, res, cartId, result);
+}
+
+/** Whether a payment is open for the bag (D33). */
+export async function isHeld(container: MedusaContainer, cartId: string): Promise<boolean> {
+  const cart = await readCart(container, cartId);
+  return holdOf(cart?.metadata) !== null;
+}
+
+/**
+ * The bag while it is being paid, changing nothing: the lines as held (their pieces are set aside
+ * for it, so each can be ordered), and the codes as their discounts stand on it.
+ */
+export async function heldBagView(
+  container: MedusaContainer,
+  cartId: string,
+  locale: string | undefined,
+): Promise<BagView> {
+  const plan = await planBagCheck(container, cartId);
+  const lines = Object.fromEntries(
+    Object.entries(plan.lines).map(([id, line]) => [id, { ...line, unavailable: null }]),
+  );
+  return readBagView(container, cartId, lines, locale, await heldCodes(container, cartId));
+}
+
+/** The codes on a held bag, as its discounts stand (the check would count the hold's own use). */
+async function heldCodes(container: MedusaContainer, cartId: string): Promise<BagCodes> {
+  const { data } = await container.resolve(ContainerRegistrationKeys.QUERY).graph({
+    entity: "cart",
+    fields: [
+      "metadata",
+      "items.adjustments.amount",
+      "items.adjustments.code",
+      "shipping_methods.adjustments.code",
+    ],
+    filters: { id: cartId },
+  });
+  // The bag is held, so it is there; Medusa answers each list asked for, empty when there is none.
+  const [cart] = data as unknown as [
+    {
+      metadata: Record<string, unknown>;
+      items: { adjustments: { amount: unknown; code: string | null }[] }[];
+      shipping_methods: { adjustments: { code: string | null }[] }[];
+    },
+  ];
+  const kept = cart.metadata.code;
+  const code = typeof kept === "string" && kept !== "" ? kept : null;
+  const discount = cart.items
+    .flatMap((item) => item.adjustments)
+    .filter((adjustment) => adjustment.code === code)
+    .reduce((sum, adjustment) => sum + Number(adjustment.amount), 0);
+  const waiver = cart.shipping_methods.flatMap((m) => m.adjustments)[0];
+  return {
+    code,
+    coupon: code !== null && discount > 0 ? { code, discount } : null,
+    waivedBy: waiver?.code ?? null,
+    removed: null,
+  };
 }
 
 /**

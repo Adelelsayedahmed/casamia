@@ -6,6 +6,7 @@
 // logged here and never stops the order. One that cannot be made now (the database answering
 // late) is given without its content, which the SMTP provider refuses: it is kept as `failure`
 // too, and the job makes it again.
+import { originOf } from "./addresses";
 import { formatMobile } from "@casamia/phone";
 import { render } from "@react-email/render";
 import type { ConfigModule, Logger, MedusaContainer } from "@medusajs/framework/types";
@@ -17,6 +18,7 @@ import {
   cancelRequestReceivedSubject,
 } from "../emails/cancel-request-received";
 import { type Locale, loadTexts } from "../emails/format";
+import { MoneyToRefundEmail, moneyToRefundSubject } from "../emails/money-to-refund";
 import { NewCancelRequestEmail, newCancelRequestSubject } from "../emails/new-cancel-request";
 import { NewOrderEmail, newOrderSubject } from "../emails/new-order";
 import { OrderCancelledEmail, orderCancelledSubject } from "../emails/order-cancelled";
@@ -30,9 +32,11 @@ import { keyHash, pageKeyFor } from "./order-key";
 import { ordersEmailOf, readStore } from "./orders-email";
 import { NEWSLETTER_EVENT, unsubscribeUrl, type WelcomeEvent } from "./newsletter";
 import { linkUrl, SIGN_IN_LINK_EVENT as SIGN_IN_LINK_EVENT_NAME } from "./sign-in-links";
+import { OWED_BACK, readOrderMoney } from "../workflows/pay-online/confirm";
 import {
   type CancelRequestRecord,
   type OrderRecord,
+  orderPayment,
   orderTotals,
   orderView,
   readOrder,
@@ -47,15 +51,13 @@ export const ORDER_TEMPLATES = [
   "cancel-request-received",
   "new-cancel-request",
   "cancel-declined",
+  "money-to-refund",
 ] as const;
 
 export type OrderTemplate = (typeof ORDER_TEMPLATES)[number];
 
 /** Products' Arabic names are Medusa translations in the store's Arabic (001, ensure-translations). */
 const PRODUCT_LOCALE: Record<Locale, string | undefined> = { en: undefined, ar: "ar-EG" };
-
-/** The first origin of a CORS setting: the shop's address (STORE_CORS) or the admin's (ADMIN_CORS). */
-const originOf = (cors: string): string => (cors.split(",")[0] as string).trim().replace(/\/$/, "");
 
 function httpOf(container: MedusaContainer) {
   return container.resolve<ConfigModule>(ContainerRegistrationKeys.CONFIG_MODULE).projectConfig
@@ -97,6 +99,7 @@ export async function orderEmail(
           governorate: governorate.name,
           total: orderTotals(order).total,
           ...(await orderCodes(container, order)),
+          paidOnline: orderPayment(order, orderTotals(order).total).method === "online",
           locale,
           link: adminLink,
         };
@@ -116,6 +119,23 @@ export async function orderEmail(
           subject: newCancelRequestSubject(props),
           element: NewCancelRequestEmail(props),
         };
+      }
+      case "money-to-refund": {
+        const money = await readOrderMoney(container, order.id);
+        const props = {
+          number,
+          name: order.shipping_address.first_name as string,
+          why: money.cancelled
+            ? ("cancelled" as const)
+            : money.paidOnline > 1
+              ? ("twice_online" as const)
+              : ("paid_already" as const),
+          total: money.costs,
+          paid: money.net,
+          owedBack: money.owedBack,
+          link: adminLink,
+        };
+        return { subject: moneyToRefundSubject(props), element: MoneyToRefundEmail(props) };
       }
       case "cancel-request-received": {
         const props = { locale, number, reason: request().reason, link: pageLink };
@@ -311,6 +331,23 @@ export async function sendCancelRequested(
     requestId,
     event,
     key: `${event}:${requestId}:team`,
+  });
+}
+
+/**
+ * "Money to refund" to the team when Paymob's money on an order is above what it costs (FR-006,
+ * FR-012): once for each transaction that made it so.
+ */
+export async function sendOwedBack(
+  container: MedusaContainer,
+  owed: { id: string; transaction_id: number },
+): Promise<void> {
+  await sendOrderEmail(container, {
+    to: await teamAddress(container),
+    template: "money-to-refund",
+    orderId: owed.id,
+    event: OWED_BACK,
+    key: `${OWED_BACK}:${String(owed.transaction_id)}`,
   });
 }
 

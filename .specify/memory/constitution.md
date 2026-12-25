@@ -30,7 +30,9 @@ is paid in full, with no deposit and no admin review before paying.
   "Request payment" on the order. The team decides each order (custom sizes included). The amount
   is 30% by default, a store setting the team MAY change per order, and the order stores the
   amount asked for.
-- A payment is confirmed ONLY by an HMAC-verified Paymob webhook, or by a payment that staff
+- A payment is confirmed ONLY by an HMAC-verified Paymob webhook, by Paymob's own answer to the
+  backend's authenticated question about it (asked with the secret key, for when the webhook is
+  lost; Adel, 24 Dec 2026), or by a payment that staff
   record (cash on delivery, showroom cash or card machine). A customer return page MUST NOT mark
   anything paid.
 - No card data ever touches Casamia servers; all card entry happens on Paymob.
@@ -175,7 +177,8 @@ Rationale: a small team (one engineer) must be able to run, move and understand 
 
 - Secrets live only in environment variables; `.env` files are never committed (only
   `.env.example`).
-- Webhooks are verified (Paymob HMAC) and idempotent.
+- Webhooks are verified (Paymob HMAC) and idempotent; Paymob's answer to the backend's own
+  question is handled the same way, once, for the right order, amount and currency.
 - Customer data (phone, address) is visible to staff only according to their role
   (owner, sales, workshop).
 - Largest Contentful Paint under 2.5 s on a mid-range phone over 4G; images served as AVIF/WebP at
@@ -223,7 +226,7 @@ principle, MINOR for a new principle or materially expanded guidance, PATCH for 
 
 Runtime guidance for coding agents lives in `CLAUDE.md`.
 
-**Version**: 2.0.0 | **Ratified**: 2026-12-05 | **Last Amended**: 2026-12-15
+**Version**: 2.1.0 | **Ratified**: 2026-12-05 | **Last Amended**: 2026-12-24
 
 1.5.0 (5 Dec 2026): backend unit tests run on Jest (Medusa's runners need it); approved coverage
 exclusion list added to principle V.
@@ -233,3 +236,7 @@ deployment integration tests.
 Ariika: full payment online or cash on delivery, no deposit or review); the main-dimension
 formula replaced by size rules; rounding to the pound and prices including 14% VAT added;
 principles I and V brought in line (`docs/decisions.md`, 13–15 Dec 2026).
+2.1.0 (24 Dec 2026): principle II and Security: Paymob's own answer to the backend's authenticated
+question also confirms a payment, so a lost webhook never leaves a paid customer without an order
+(Adel, option B, https://claude.ai/artifact/PnZmQZrtLZr6cn5Lf9pRYY; the practice Stripe documents).
+The return page still marks nothing paid. Dependent: CLAUDE.md, feature 004's spec and plan.

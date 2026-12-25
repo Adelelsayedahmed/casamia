@@ -19,10 +19,12 @@ interface Props {
   problem: string | null;
   /** False hides the button: delivery to the governorate picked can't be booked online. */
   canPlace: boolean;
+  /** Paying online (feature 004): "Place order and pay". */
+  online?: boolean;
   onPlace: () => Promise<void>;
 }
 
-export function Place({ problem, canPlace, onPlace, ...summary }: Props) {
+export function Place({ problem, canPlace, online = false, onPlace, ...summary }: Props) {
   const t = useTranslations("checkout");
   const busy = useRef(false);
   const [waiting, setWaiting] = useState(false);
@@ -57,7 +59,7 @@ export function Place({ problem, canPlace, onPlace, ...summary }: Props) {
           }}
           className="mt-[22px] block w-full bg-ink py-[17px] text-center text-[13px] tracking-[.12em] text-paper uppercase disabled:opacity-70 rtl:text-[15px] rtl:tracking-normal"
         >
-          {waiting ? t("placing") : t("place")}
+          {waiting ? t("placing") : online ? t("placePay") : t("place")}
         </button>
       )}
     </OrderSummary>

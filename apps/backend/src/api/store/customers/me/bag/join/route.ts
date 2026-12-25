@@ -2,7 +2,7 @@ import type { AuthenticatedMedusaRequest, MedusaResponse } from "@medusajs/frame
 import { Modules } from "@medusajs/framework/utils";
 import { refuse } from "../../../../../../lib/bag-answers";
 import { joinBag } from "../../../../../../lib/join-bag";
-import { BAG_WAIT } from "../../../../carts/[id]/answer-bag";
+import { BAG_WAIT } from "../../../../../../lib/bag-wait";
 import { JoinBag } from "./validators";
 
 /**

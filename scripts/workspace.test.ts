@@ -61,8 +61,9 @@ function inexactDependencies(pkg: PackageJson): string[] {
 }
 
 describe("pnpm workspace", () => {
-  it("covers apps/* and packages/*", () => {
-    expect(workspaceGlobs()).toEqual(["apps/*", "packages/*"]);
+  // tools/* holds the Paymob stand-in (feature 004, research R13, task T003).
+  it("covers apps/*, packages/* and tools/*", () => {
+    expect(workspaceGlobs()).toEqual(["apps/*", "packages/*", "tools/*"]);
   });
 
   it("reads only the packages list, not the file's other lists", () => {
@@ -72,13 +73,15 @@ describe("pnpm workspace", () => {
     expect(workspaceGlobs("publicHoistPattern:\n  - a\n")).toEqual([]);
   });
 
-  // 001's five, and 003's shared phone rules (specs/003-cart-checkout/research.md R6).
-  it("holds the six planned workspaces", () => {
+  // 001's five, 003's shared phone rules (specs/003-cart-checkout/research.md R6), and 004's
+  // Paymob stand-in (specs/004-paymob-payments/research.md R13).
+  it("holds the seven planned workspaces", () => {
     const names = workspaceDirs().map((dir) => readJson(join(root, dir, "package.json")).name);
     expect(names.sort()).toEqual([
       "@casamia/backend",
       "@casamia/design-tokens",
       "@casamia/eslint-config",
+      "@casamia/paymob-stand-in",
       "@casamia/phone",
       "@casamia/storefront",
       "@casamia/tsconfig",

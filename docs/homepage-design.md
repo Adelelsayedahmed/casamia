@@ -652,6 +652,41 @@ Picked from https://claude.ai/artifact/EYnqKXwd3VVxpxDrA98ZaQ (all A).
   later "Reviewed". An order not delivered shows no link. Each "Write a review" in the "Order
   delivered" email opens the page with that piece's window open.
 
+## Paying online (Adel, 24 Dec 2026, from design samples)
+
+Feature 004, phase 1. Picked from https://claude.ai/artifact/2sB6Ty8E83b9AwNPX7f79n (all A).
+
+- **Checkout's payment: "Pay online" first and picked (A)**: under "Payment", "Pay online" with
+  "On Paymob's secure page." and the ways switched on as small chips (Card, Apple Pay, Mobile
+  wallet, valU, souhoola, seven; brand names as the brands write them), then "Cash on delivery"
+  with 003's note. With paying online off, cash on delivery alone, as in 003. The button reads
+  "Place order and pay" while "Pay online" is picked, and takes the shopper to Paymob's page.
+- **While a payment is open (A)**: checkout and the bag open with a note under the title, "Your
+  payment is open on Paymob's page. Your bag is kept as it is until {time}.", with "Return to
+  payment" (hidden once that time has passed) and "Pay on delivery instead". The bag adds "While
+  your payment is open, the bag can't be changed."; its pieces and checkout's details are
+  dimmed and can't be changed; "Place order" is not offered meanwhile.
+- **The page after Paymob: quiet and centred (A)**: "Confirming your payment…" with "This
+  usually takes a few seconds. Please keep this page open." and a small turning ring (still for
+  "less motion"). After 2 minutes: "We'll email you as soon as your payment is confirmed.",
+  "Your bag is kept. If the payment doesn't go through, you'll find it as you left it." and
+  "View bag". Paid, the order's page opens with the thank-you.
+- **When paying online doesn't work (A)**: a message at the top of checkout, with a dark ink edge
+  on its start side like checkout's other messages (the sample's rust red marks only fields to fix
+  in the shop; listed in the phase 1 PR): "Your payment didn't go through, so no order was placed.
+  Try again, or choose cash on delivery." with the bag and the details as they were; or "Paying
+  online is not available right now. You can place your order with cash on delivery, or try again
+  later." with cash on delivery picked.
+- **The order page of an order paid online (A)**: in the Payment block where cash on delivery
+  shows in 003: "Paid online", then each payment as "Card ending 4242 · 24 Dec 2026" (or the way's
+  name without a card), then "Paid: EGP 69,500". The thank-you says "Your order is paid in full."
+  instead of paying in cash on delivery.
+- **The emails (A)**: "Order placed" says "Paid online · EGP 69,500 · Card ending 4242" instead of
+  the cash-on-delivery note; the team's "New order" says "EGP 69,500, paid online"; the team's
+  new "Money to refund: order {number}" when an order is paid twice, with the amount to give back.
+- **The new texts in the code, in both languages (A)**: as for the bag and checkout
+  (`docs/content-model.md`, Feature 004).
+
 ## Booking drawer
 
 Opens from the right on any "Book a free consultation" link. Title "Book a free consultation",

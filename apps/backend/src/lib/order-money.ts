@@ -1,0 +1,200 @@
+// The money on an order (feature 004, specs/004-paymob-payments/contracts/money.md, research R8).
+// Pure: the order view, the panel and the workflows give it what the order holds and show what it
+// answers. Amounts are whole Egyptian pounds. Money code: 100% coverage (constitution V).
+import { roundFraction } from "./money";
+
+/** A refund the team sends (D32 `order_refund`): only `sent` ones count as refunded. */
+export interface RefundRow {
+  amount: number;
+  reason: "cancelled" | "overpaid" | "given_back";
+  status: "to_send" | "pending" | "sent" | "failed";
+}
+
+export interface OrderMoneyInput {
+  /** The order's total. */
+  total: number;
+  cancelled: boolean;
+  /** `Order.metadata.cancel_kept` (D35): what a cancelled order keeps; null when none was set. */
+  kept: number | null;
+  /** Every capture over every payment collection of the order (D30). */
+  captures: number[];
+  /** Medusa refunds marked `Refund.metadata.removed` (D35): recorded payments removed by mistake. */
+  removed: number[];
+  /** The order's `order_refund` rows (D32), once they exist. */
+  refunds: RefundRow[];
+}
+
+/** What a cancelled order keeps, from its metadata (D35 `cancel_kept`); null when none was set. */
+export function keptOf(metadata: Record<string, unknown> | null): number | null {
+  const kept = metadata?.cancel_kept;
+  return typeof kept === "number" ? kept : null;
+}
+
+export interface OrderMoney {
+  cancelled: boolean;
+  paid: number;
+  refunded: number;
+  costs: number;
+  /** Refunds on their way back: `to_send` or `pending`. */
+  held: number;
+  net: number;
+  stillToPay: number;
+  /** Above 0, the order is flagged for the team (FR-012). */
+  owedBack: number;
+  paidInFull: boolean;
+}
+
+/** The ways Paymob takes money (contracts/store-api.md `OrderPayment`). */
+export type OnlineMethod = "card" | "apple_pay" | "wallet" | "valu" | "souhoola" | "seven";
+
+const DEFAULT_SHARE_PERCENT = 30;
+const KEPT_CAP_PERCENT = 30n;
+
+function whole(value: number, what: string): number {
+  if (!Number.isSafeInteger(value) || value < 0) {
+    throw new RangeError(`${what} must be a whole number of pounds from 0 (got ${String(value)})`);
+  }
+  return value;
+}
+
+const sum = (amounts: number[]) => amounts.reduce((total, amount) => total + amount, 0);
+
+/** contracts/money.md "Amounts", rules 1 to 8; rule 9 holds by construction. */
+export function orderMoney(input: OrderMoneyInput): OrderMoney {
+  const total = whole(input.total, "The order's total");
+  const captures = input.captures.map((amount) => whole(amount, "A capture"));
+  const removed = input.removed.map((amount) => whole(amount, "A removed payment"));
+  const kept = input.kept === null ? 0 : whole(input.kept, "The amount kept");
+  const refunds = input.refunds.map((row) => ({ ...row, amount: whole(row.amount, "A refund") }));
+
+  const paid = sum(captures) - sum(removed);
+  const sentRows = refunds.filter((row) => row.status === "sent");
+  const refunded = sum(sentRows.map((row) => row.amount));
+  const givenBack = sum(
+    sentRows.filter((row) => row.reason === "given_back").map((row) => row.amount),
+  );
+  const costs = input.cancelled ? kept : total - givenBack;
+  const held = sum(
+    refunds
+      .filter((row) => row.status === "to_send" || row.status === "pending")
+      .map((row) => row.amount),
+  );
+  const net = paid - refunded;
+  const stillToPay = Math.max(costs - net, 0);
+  return {
+    cancelled: input.cancelled,
+    paid,
+    refunded,
+    costs,
+    held,
+    net,
+    stillToPay,
+    owedBack: Math.max(net - costs - held, 0),
+    paidInFull: stillToPay === 0 && !input.cancelled,
+  };
+}
+
+/**
+ * An amount from Paymob (piasters) in pounds, or null when it doesn't divide by 100 or isn't a
+ * whole amount from 0 (money example 20: refused as `paymob_mismatch`).
+ */
+export function poundsFromPiasters(amountCents: number): number | null {
+  if (!Number.isSafeInteger(amountCents) || amountCents < 0 || amountCents % 100 !== 0) return null;
+  return amountCents / 100;
+}
+
+/**
+ * contracts/money.md "The amount asked for": the share of the total, rounded half up, but never
+ * more than is still to pay; null when nothing can be asked for. `sharePercent` is D34's
+ * `payment_share_percent` (30 when not set).
+ */
+export function offeredAmount({
+  total,
+  money,
+  sharePercent = null,
+}: {
+  total: number;
+  money: OrderMoney;
+  sharePercent?: number | null;
+}): number | null {
+  const share = sharePercent ?? DEFAULT_SHARE_PERCENT;
+  if (!Number.isInteger(share) || share < 1 || share > 100) {
+    throw new RangeError(
+      `The share must be a whole percentage from 1 to 100 (got ${String(share)})`,
+    );
+  }
+  if (money.cancelled || money.stillToPay === 0) return null;
+  const offered = roundFraction(BigInt(whole(total, "The order's total")) * BigInt(share), 100n);
+  return Math.min(offered, money.stillToPay);
+}
+
+/**
+ * contracts/money.md "Kept on cancellation": the most a cancelled order may keep, 30% of the
+ * total rounded down, and never more than was paid less refunds.
+ */
+export function keptAllowed({ total, money }: { total: number; money: OrderMoney }): number {
+  const cap = Number((BigInt(whole(total, "The order's total")) * KEPT_CAP_PERCENT) / 100n);
+  return Math.min(cap, Math.max(money.net, 0));
+}
+
+/**
+ * contracts/money.md "Refunds": the most that can still go back through Paymob on an online
+ * payment; a seven payment goes back whole or not at all.
+ */
+export function refundableOnline({
+  amount,
+  back,
+  method,
+}: {
+  amount: number;
+  /** What was already refunded, or is on its way back, through Paymob on this payment. */
+  back: number;
+  method: OnlineMethod;
+}): { max: number; wholeOnly: boolean } {
+  if (method === "seven") return { max: back === 0 ? amount : 0, wholeOnly: true };
+  return { max: Math.max(amount - back, 0), wholeOnly: false };
+}
+
+/**
+ * contracts/money.md "Kept on cancellation": what goes back on cancelling, online money first
+ * (`online` newest first, up to what can still go back on each), then the rest by bank transfer.
+ */
+export function refundOnCancelling({
+  net,
+  kept,
+  online,
+}: {
+  net: number;
+  kept: number;
+  online: { id: string; amount: number; back: number; method: OnlineMethod }[];
+}): { paymob: { id: string; amount: number }[]; bankTransfer: number } {
+  if (kept > net) {
+    throw new RangeError(
+      `The amount kept (${String(kept)}) is more than was paid less refunds (${String(net)})`,
+    );
+  }
+  let left = net - kept;
+  const paymob: { id: string; amount: number }[] = [];
+  for (const payment of online) {
+    const { max, wholeOnly } = refundableOnline(payment);
+    const amount = wholeOnly ? (max <= left ? max : 0) : Math.min(max, left);
+    if (amount === 0) continue;
+    paymob.push({ id: payment.id, amount });
+    left -= amount;
+  }
+  return { paymob, bankTransfer: left };
+}
+
+/** contracts/money.md "Refunds": why a refund is sent. */
+export function refundReason(money: OrderMoney): RefundRow["reason"] {
+  if (money.cancelled) return "cancelled";
+  return money.owedBack > 0 ? "overpaid" : "given_back";
+}
+
+/**
+ * contracts/money.md "Refunds", "By bank transfer": only money owed back, which on a cancelled
+ * order is the rest after Paymob. Money given back goes only through Paymob.
+ */
+export function bankTransferAllowed(money: OrderMoney): number {
+  return money.owedBack;
+}

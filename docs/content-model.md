@@ -120,3 +120,18 @@ back office pages of feature 003 (`specs/003-cart-checkout/`), recorded as each 
 | Emails | "Welcome" (both languages): subject, heading, line, "Explore the shop", the foot with "Unsubscribe" | Code | In `apps/backend/src/emails/messages/*.json` (option A, Adel, 24 Dec 2026) | 2026-12-24 |
 | Order page | "Write a review" and its window ("Review the {piece}", "Your review", "At least 10 characters.", "Name to show", "Shown with your review.", the team-reads note, "Send review", "Cancel"), the thank-you, "Reviewed", and its messages | Code | In `messages/*.json` (option A, Adel, 24 Dec 2026) | 2026-12-24 |
 | Back office | The "Newsletter" page (title, line, columns, statuses, "Download CSV") | Code | English, like the rest of the admin (option A, Adel, 24 Dec 2026) | 2026-12-24 |
+
+## Feature 004: payments
+
+Answers for paying online, the payments the team records, payment requests and refunds
+(`specs/004-paymob-payments/`), recorded as each phase asks them. Phase 1's samples:
+https://claude.ai/artifact/2sB6Ty8E83b9AwNPX7f79n (Adel picked A for all seven, 24 Dec 2026).
+
+| Section | Item | Admin or code | Notes | Decided |
+|---|---|---|---|---|
+| Checkout | "How would you like to pay?" with "Pay online" first and chosen ("On Paymob's secure page.", the ways to pay under it) and cash on delivery with 003's note; "Place order and pay" | Code | In `messages/*.json` (Q1 A, Q7 A). The ways shown are the ones switched on in the Paymob settings | 2026-12-24 |
+| Checkout, bag | The open payment note ("Your payment is open on Paymob's page. Your bag is kept as it is until {time}.", "Return to payment", "Pay on delivery instead", "While your payment is open, the bag can't be changed.") | Code | In `messages/*.json` (Q2 A, Q7 A) | 2026-12-24 |
+| Paying page | "Confirming your payment…", "This usually takes a few seconds…", after 2 minutes "We'll email you as soon as your payment is confirmed." with "Your bag is kept…" and "View bag" | Code | In `messages/*.json` (Q3 A, Q7 A) | 2026-12-24 |
+| Checkout | "Your payment didn't go through, so no order was placed…" and "Paying online is not available right now…", at the top of checkout | Code | In `messages/*.json` (Q4 A, Q7 A) | 2026-12-24 |
+| Order page | The payment part of an order paid online ("Paid online", "Card ending {last4} · {date}", "Paid: {amount}") and the thank-you's "Your order is paid in full." | Code | In `messages/*.json` (Q5 A, Q7 A) | 2026-12-24 |
+| Emails | "Order placed"'s paid line ("Paid online · {amount} · {way}"), the team's "New order" payment line, and the team's new "Money to refund" email | Code | In `apps/backend/src/emails/messages/*.json` (Q6 A, Q7 A) | 2026-12-24 |

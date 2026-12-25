@@ -20,6 +20,8 @@ export const paths = {
   bag: "/bag",
   /** Checkout (feature 003, phase 2). */
   checkout: "/checkout",
+  /** The page Paymob sends the shopper back to (feature 004). */
+  paying: "/checkout/paying",
   privacy: "/privacy",
   terms: "/terms",
   sale: "/sale",
@@ -46,6 +48,7 @@ const BUILT: ReadonlySet<string> = new Set([
   paths.looks,
   paths.bag,
   paths.checkout,
+  paths.paying,
   paths.account,
   paths.signIn,
   paths.signInLink,

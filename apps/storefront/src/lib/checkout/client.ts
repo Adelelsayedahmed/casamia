@@ -1,6 +1,8 @@
 // Checkout's routes as the page calls them (feature 003, contracts/routes.md): saving the details
 // answers the whole bag with its fee; placing answers the order page's address, or what went wrong
 // ("try_again" when the shop could not be reached) with the changed bag or the fields to fix.
+// Paying online (feature 004), placing answers Paymob's page; the return page asks where the payment
+// stands, and "Pay on delivery instead" lets go of it.
 import type { Locale } from "@/i18n/locales";
 import type { AddressInputWithDefault } from "@/lib/account/schema";
 import { bagChanged } from "@/lib/bag/count";
@@ -8,24 +10,33 @@ import type { BagView } from "@/lib/bag/schema";
 import type { Details } from "./details";
 
 export type DetailsAnswer = { bag: BagView } | { error: string };
-export type PlaceAnswer = { address: string } | { error: string; bag?: BagView; fields?: string[] };
+export type PlaceAnswer =
+  { address: string } | { paymobUrl: string } | { error: string; bag?: BagView; fields?: string[] };
+export type PaymentAnswer =
+  | { state: "placed"; address: string }
+  | { state: "pending" | "failed" | "none" }
+  | { error: string };
+export type ReleaseAnswer = { bag: BagView } | { address: string } | { error: string };
 
-async function post<T>(
+async function call<T>(
   path: string,
   locale: Locale,
-  body: unknown,
+  init: RequestInit,
 ): Promise<T | { error: string }> {
   try {
-    const response = await fetch(`${path}?locale=${locale}`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(body),
-    });
+    const response = await fetch(`${path}?locale=${locale}`, init);
     return (await response.json()) as T | { error: string };
   } catch {
     return { error: "try_again" };
   }
 }
+
+const post = <T>(path: string, locale: Locale, body: unknown) =>
+  call<T>(path, locale, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
 
 /** Saves the details on the bag; the bag comes back with the governorate's fee. */
 export async function saveDetails(locale: Locale, details: Details): Promise<DetailsAnswer> {
@@ -36,18 +47,43 @@ export async function saveDetails(locale: Locale, details: Details): Promise<Det
 /**
  * Places the order if its total is still `expectedTotal`; "Bag (n)" is told once it is placed.
  * Signed in, `saveAddress` is saved to the account with it ("Save this address for next time").
+ * Paying online, Paymob's page comes back instead, and the bag stays until Paymob confirms.
  */
 export async function placeOrder(
   locale: Locale,
   expectedTotal: number,
-  saveAddress?: AddressInputWithDefault,
+  { saveAddress, payment }: { saveAddress?: AddressInputWithDefault; payment?: "online" } = {},
 ): Promise<PlaceAnswer> {
   const answer = await post<PlaceAnswer>("/api/checkout/place", locale, {
     expectedTotal,
     ...(saveAddress === undefined ? {} : { saveAddress }),
+    ...(payment === undefined ? {} : { payment }),
   });
   if ("address" in answer) bagChanged();
   return answer;
+}
+
+/** Where the bag's payment stands, for the page Paymob sends the shopper back to. Never cached. */
+export async function paymentState(locale: Locale): Promise<PaymentAnswer> {
+  const answer = await call<PaymentAnswer>("/api/checkout/payment", locale, { cache: "no-store" });
+  if ("address" in answer) bagChanged();
+  return answer;
+}
+
+/** "Pay on delivery instead": the bag back, free to change; or the order, paid after all. */
+export async function releasePayment(locale: Locale): Promise<ReleaseAnswer> {
+  const answer = await post<BagView | { state: "placed"; address: string }>(
+    "/api/checkout/payment/release",
+    locale,
+    {},
+  );
+  if ("error" in answer) return answer;
+  // A bag has an address of its own: a placed order says so.
+  if ("state" in answer) {
+    bagChanged();
+    return { address: answer.address };
+  }
+  return { bag: answer };
 }
 
 /**

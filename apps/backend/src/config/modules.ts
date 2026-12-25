@@ -1,6 +1,7 @@
 // Builds Medusa's configuration from the environment (research R9, contracts/environment.md).
 // Pure: medusa-config.ts calls it with process.env; tests call it with plain objects.
 import type { InputConfig } from "@medusajs/framework/types";
+import { paymobSettings } from "../modules/paymob/settings";
 
 export type Env = Readonly<Record<string, string | undefined>>;
 
@@ -188,6 +189,27 @@ const AUTH_MODULE: ModuleEntry = {
 };
 
 /**
+ * Payments (feature 004, research R1): Medusa's built-in cash on delivery (`pp_system_default`,
+ * always there) and the Paymob provider (`pp_paymob_paymob`). The provider is always registered,
+ * so the region keeps it; without PAYMOB_SECRET_KEY its settings are null and checkout offers cash
+ * on delivery only. PAYMOB_SECRET_KEY without the other settings stops the backend here.
+ */
+function paymentModule(env: Env): ModuleEntry {
+  return {
+    resolve: "@medusajs/medusa/payment",
+    options: {
+      providers: [
+        {
+          resolve: "./src/modules/paymob",
+          id: "paymob",
+          options: { settings: paymobSettings(env) },
+        },
+      ],
+    },
+  };
+}
+
+/**
  * Whether the database URL turns SSL off (`ssl_mode=disable` or `false`, or libpq's
  * `sslmode=disable`). Medusa 2.23.2 reads it for its own connection but not for the migration
  * lock and the modules' connections, which then try SSL with any host other than localhost; the
@@ -246,6 +268,7 @@ export function buildMedusaConfig(env: Env) {
       ...fileModules(env),
       notificationModule(env),
       AUTH_MODULE,
+      paymentModule(env),
       // Category photos (data-model.md D2), also fabric photos (feature 002 D9).
       { resolve: "./src/modules/category-media" },
       // A product's lead time, delivery class and care notes (feature 002 D7).

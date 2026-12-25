@@ -4,7 +4,8 @@ import { localHref, paths } from "./routes.ts";
 // FR-026, contracts/routes.md: built pages link to themselves; every other page links to the
 // branded "coming soon" page, so no link is dead. Feature 002 builds the shop, category,
 // collection, sale, product, search and looks pages; `/c/` is retired (FR-040). Feature 003 builds
-// the bag in its phase 1, the checkout in phase 2, the account in phase 5.
+// the bag in its phase 1, the checkout in phase 2, the account in phase 5. Feature 004 builds the
+// page Paymob sends the shopper back to.
 describe("localHref", () => {
   it.each(["en", "ar"] as const)("links built pages to themselves in %s", (locale) => {
     expect(localHref(paths.home, locale)).toBe(`/${locale}`);
@@ -15,6 +16,7 @@ describe("localHref", () => {
     expect(localHref(paths.looks, locale)).toBe(`/${locale}/looks`);
     expect(localHref(paths.bag, locale)).toBe(`/${locale}/bag`);
     expect(localHref(paths.checkout, locale)).toBe(`/${locale}/checkout`);
+    expect(localHref(paths.paying, locale)).toBe(`/${locale}/checkout/paying`);
     expect(localHref(paths.category("living"), locale)).toBe(`/${locale}/shop/living`);
     expect(localHref(paths.collection("picked-for-you"), locale)).toBe(
       `/${locale}/collections/picked-for-you`,

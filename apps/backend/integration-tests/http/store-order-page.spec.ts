@@ -11,16 +11,20 @@ import {
   openShop,
   placeBag,
   type PlacedAnswer,
+  placePaidOnline,
   readyBag,
   refusedWith,
   setFees,
   type Shop,
   statusOf,
 } from "../helpers";
+import { usePaymob } from "../paymob";
 
 // T038: the order's private page (contracts/store-api.md "Orders", research R8, D21, FR-024,
 // FR-025, SC-009): the order for its link, and the same "not found" for any wrong link.
 jest.setTimeout(240_000);
+
+const paymob = usePaymob();
 
 medusaIntegrationTestRunner({
   testSuite: ({ api: runnerApi, getContainer }) => {
@@ -83,7 +87,30 @@ medusaIntegrationTestRunner({
         deliveryWaived: false,
         total: 69_500,
         vat: 8_535,
-        payment: { method: "cash_on_delivery", paid: false, toPay: 69_500 },
+        // Feature 004 (contracts/store-api.md `OrderPayment`, phase 1): nothing paid yet.
+        payment: { method: "cash_on_delivery", payments: [], paid: 0, stillToPay: 69_500 },
+      });
+    });
+
+    // T020 (feature 004, US5): an order paid online shows its payment, its way and the card's last
+    // four digits, and nothing left to pay (money from contracts/money.md).
+    it("shows an order paid online with its payment", async () => {
+      const sofa = await addStocked(api, shop, "Aswan sofa", { stock: 0, backorder: true });
+      const paidOnline = await placePaidOnline(api, shop, paymob, [{ variantId: sofa.variantId }]);
+      const { data } = await page(paidOnline.orderId, paidOnline.pageKey);
+      expect(data.payment).toEqual({
+        method: "online",
+        payments: [
+          {
+            way: "online",
+            online: { method: "card", cardLast4: "4242" },
+            amount: 69_500,
+            paidOn: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/),
+            removed: false,
+          },
+        ],
+        paid: 69_500,
+        stillToPay: 0,
       });
     });
 

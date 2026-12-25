@@ -3,6 +3,8 @@ import {
   inBagOrder,
   isPaid,
   latestRequest,
+  orderPayment,
+  paidOnline,
   type OrderRecord,
   orderStatus,
   orderTotals,
@@ -12,6 +14,38 @@ import {
 // their delivery (store-place.spec.ts); an order the team makes in the back office may have none,
 // and its "Casamia order" panel still shows what to collect.
 type Adjustments = OrderRecord["items"][number]["adjustments"];
+type Payment = OrderRecord["payment_collections"][number]["payments"][number];
+
+/** Cash on delivery, collected at `capturedAt` or still to collect (null). */
+const cashOnDelivery = (capturedAt: string | null, amount = 69_500): Payment => ({
+  provider_id: "pp_cash-on-delivery_cash-on-delivery",
+  data: {},
+  created_at: "2027-01-10T08:00:00.000Z",
+  captured_at: capturedAt,
+  captures: capturedAt === null ? [] : [{ amount }],
+});
+
+/** Paid through Paymob (data-model.md D29), by `method` with the card's last four digits. */
+const online = (
+  method: string,
+  cardLast4: string,
+  { amount = 69_500, createdAt = "2027-01-10T08:00:00.000Z", transaction = 192_837 } = {},
+): Payment => ({
+  provider_id: "pp_paymob_paymob",
+  data: {
+    intention_id: "pi_test_1",
+    intention_order_id: 5_551,
+    client_secret: "csk_test_1",
+    expires_at: "2027-01-10T08:30:00.000Z",
+    transaction_id: transaction,
+    method,
+    card_last4: cardLast4,
+    paid_at: "2027-01-10T08:04:00.000Z",
+  },
+  created_at: createdAt,
+  captured_at: createdAt,
+  captures: [{ amount }],
+});
 const order = (
   shipping: { amount: number; adjustments?: Adjustments }[],
   adjustments: Adjustments = [],
@@ -43,7 +77,7 @@ const order = (
   status: "pending",
   canceled_at: null,
   fulfillments: [],
-  payment_collections: [{ payments: [{ captured_at: null }] }],
+  payment_collections: [{ payments: [cashOnDelivery(null)] }],
   cancel_requests: [],
   reviews: [],
 });
@@ -140,7 +174,10 @@ describe("isPaid", () => {
     expect(isPaid(placed)).toBe(false);
     expect(isPaid({ ...placed, payment_collections: [] })).toBe(false);
     expect(
-      isPaid({ ...placed, payment_collections: [{ payments: [{ captured_at: "2027-02-01" }] }] }),
+      isPaid({
+        ...placed,
+        payment_collections: [{ payments: [cashOnDelivery("2027-02-01T10:00:00.000Z")] }],
+      }),
     ).toBe(true);
   });
 });
@@ -195,5 +232,151 @@ describe("inBagOrder", () => {
       line("ordli_c", null, "2026-12-23T09:00:00.000Z"),
     ];
     expect(inBagOrder(lines).map((l) => l.id)).toEqual(["ordli_c", "ordli_a", "ordli_b"]);
+  });
+});
+
+// T020 (feature 004, US5): the order's payment, phase 1 (contracts/store-api.md `OrderPayment`).
+describe("orderPayment", () => {
+  const withPayments = (payments: Payment[], changes: Partial<OrderRecord> = {}): OrderRecord => ({
+    ...order([{ amount: 1_500 }]),
+    payment_collections: [{ payments }],
+    ...changes,
+  });
+
+  it("is cash on delivery with nothing paid while the cash waits", () => {
+    expect(orderPayment(withPayments([cashOnDelivery(null)]), 69_500)).toEqual({
+      method: "cash_on_delivery",
+      payments: [],
+      paid: 0,
+      stillToPay: 69_500,
+    });
+  });
+
+  it("shows the cash once the team recorded it", () => {
+    expect(
+      orderPayment(withPayments([cashOnDelivery("2027-02-01T22:30:00.000Z")]), 69_500),
+    ).toEqual({
+      method: "cash_on_delivery",
+      payments: [
+        {
+          way: "cash_on_delivery",
+          online: null,
+          amount: 69_500,
+          paidOn: "2027-02-01T22:30:00.000Z",
+          removed: false,
+        },
+      ],
+      paid: 69_500,
+      stillToPay: 0,
+    });
+  });
+
+  it("shows a card payment online with its last four digits, when Paymob took it", () => {
+    expect(orderPayment(withPayments([online("card", "4242")]), 69_500)).toEqual({
+      method: "online",
+      payments: [
+        {
+          way: "online",
+          online: { method: "card", cardLast4: "4242" },
+          amount: 69_500,
+          paidOn: "2027-01-10T08:04:00.000Z",
+          removed: false,
+        },
+      ],
+      paid: 69_500,
+      stillToPay: 0,
+    });
+  });
+
+  it("gives no last four digits for a wallet", () => {
+    expect(orderPayment(withPayments([online("wallet", "")]), 69_500).payments[0]?.online).toEqual({
+      method: "wallet",
+      cardLast4: null,
+    });
+  });
+
+  it("lists payments oldest first and counts a second one as paid twice", () => {
+    const view = orderPayment(
+      withPayments([
+        online("card", "1111", { createdAt: "2027-01-10T09:00:00.000Z", transaction: 2 }),
+        online("card", "4242", { createdAt: "2027-01-10T08:00:00.000Z", transaction: 1 }),
+      ]),
+      69_500,
+    );
+    expect(view.payments.map((p) => p.online?.cardLast4)).toEqual(["4242", "1111"]);
+    expect(view.paid).toBe(139_000);
+    expect(view.stillToPay).toBe(0);
+  });
+
+  it("is ordered by cash on delivery when Paymob's payment came later", () => {
+    const view = orderPayment(
+      withPayments([
+        cashOnDelivery(null),
+        online("card", "4242", { createdAt: "2027-01-11T08:00:00.000Z" }),
+      ]),
+      69_500,
+    );
+    expect(view.method).toBe("cash_on_delivery");
+    expect(view.payments.map((p) => p.way)).toEqual(["online"]);
+  });
+
+  it("leaves nothing to pay on a cancelled order, keeping what the team kept", () => {
+    const cancelled = { status: "canceled" };
+    expect(orderPayment(withPayments([cashOnDelivery(null)], cancelled), 69_500)).toMatchObject({
+      paid: 0,
+      stillToPay: 0,
+    });
+    expect(
+      orderPayment(
+        withPayments([online("card", "4242")], {
+          ...cancelled,
+          metadata: { locale: "en", cancel_kept: 20_850 },
+        }),
+        69_500,
+      ),
+    ).toMatchObject({ paid: 69_500, stillToPay: 0 });
+  });
+
+  it("reads a Paymob payment without the paid attempt as cash collected", () => {
+    const unpaid = { ...online("card", "4242"), data: { intention_id: "pi_test_1" } };
+    expect(orderPayment(withPayments([unpaid]), 69_500).payments[0]).toMatchObject({
+      way: "cash_on_delivery",
+      online: null,
+      paidOn: "2027-01-10T08:00:00.000Z",
+    });
+  });
+
+  it("has no payments for an order with none", () => {
+    expect(orderPayment(withPayments([]), 69_500)).toEqual({
+      method: "cash_on_delivery",
+      payments: [],
+      paid: 0,
+      stillToPay: 69_500,
+    });
+  });
+});
+
+// Feature 004 (quickstart Phase 1 step 1): the team's panel lists each payment made online with
+// its way and Paymob's reference (its transaction); cash and what waits are not among them.
+describe("paidOnline", () => {
+  const withPayments = (payments: Payment[]): OrderRecord => ({
+    ...order([{ amount: 1_500 }]),
+    payment_collections: [{ payments }],
+  });
+
+  it("lists the payments made online, oldest first, with their way and reference", () => {
+    const later = online("wallet", "", { createdAt: "2027-01-10T09:00:00.000Z", transaction: 2 });
+    const first = online("card", "4242", { transaction: 1 });
+    expect(
+      paidOnline(withPayments([later, cashOnDelivery("2027-02-01T10:00:00.000Z"), first])),
+    ).toEqual([
+      { method: "card", cardLast4: "4242", amount: 69_500, reference: 1 },
+      { method: "wallet", cardLast4: null, amount: 69_500, reference: 2 },
+    ]);
+  });
+
+  it("is empty for cash on delivery, paid or waiting", () => {
+    expect(paidOnline(withPayments([cashOnDelivery(null)]))).toEqual([]);
+    expect(paidOnline(withPayments([cashOnDelivery("2027-02-01T10:00:00.000Z")]))).toEqual([]);
   });
 });

@@ -280,6 +280,35 @@ Subscribed or Unsubscribed (with the day). Under the title, how many are subscri
   as it opens and says so; there is nothing to press. The address stays in the list as
   Unsubscribed, and out of the CSV.
 
+## Payments (feature 004)
+
+The owner's guide to the shop's money, extended as each phase of feature 004 adds to it
+(`specs/004-paymob-payments/`): paying online, the payments the team records, payment requests,
+refunds and cancelling a paid order, and the two payment settings.
+
+### Paying online (PR 1)
+
+Shoppers choose **Pay online** or cash on delivery at checkout. Paying online takes them to
+Paymob's own secure page; Casamia never sees a card. The order is placed only once Paymob confirms
+the payment (its signed message, or its answer when the shop asks it), and it arrives paid in
+full: Medusa shows its payment as **Captured**, and the **Casamia order** panel's Payment row says
+"Paid online" with each payment's amount, its way (the card's last four digits) and Paymob's
+reference, the transaction number to look up in Paymob's dashboard. A declined or abandoned
+payment leaves no order.
+
+While a shopper pays, their bag, its pieces and its code are held for them for up to 30 minutes,
+so nothing runs out meanwhile.
+
+If Paymob confirms a payment for a bag that was already ordered (paid twice, or ordered with cash
+on delivery meanwhile), the payment is added to that order, beside the first, and the team gets a
+"Money to refund" email with the amount to give back (the panel shows it as **owed back** from
+PR 2). Refunding it comes with PR 4; until then refund it from Paymob's own
+dashboard.
+
+Paying online is switched on by the server's Paymob settings (`PAYMOB_*`, `deploy/.env.example`):
+Paymob's keys, typed on the server by Adel, and the ways to pay switched on. Without the secret
+key, checkout offers cash on delivery only.
+
 ## Photos of the pieces
 
 The shop shows a product's **first** photo on one solid warm background (`docs/homepage-design.md`

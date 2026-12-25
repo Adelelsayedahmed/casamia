@@ -19,6 +19,7 @@ import {
   type OrderStatus,
   orderStatus,
   orderTotals,
+  paidOnline,
   waitingRequest,
 } from "./order-view";
 
@@ -65,6 +66,7 @@ export async function casamiaPanel(container: MedusaContainer, order: OrderRecor
     paid,
     total,
     toCollect: paid || status === "cancelled" ? 0 : total,
+    onlinePayments: paidOnline(order),
     cancelRequest:
       request === null
         ? null

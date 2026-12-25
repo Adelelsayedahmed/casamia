@@ -302,7 +302,8 @@
       "soldOut": "This piece has just sold out.",
       "notAdded": "This can't be added to the bag.",
       "tryAgain": "We couldn't reach the shop. Please try again."
-    }
+    },
+    "locked": "While your payment is open, the bag can't be changed."
   },
   "checkout": {
     "title": "Checkout",
@@ -331,11 +332,17 @@
     "payment": "Payment",
     "cod": "Cash on delivery",
     "codNote": "In some cases, a payment is needed to proceed with your order. If this applies to yours, we will call you.",
+    "online": "Pay online",
+    "onlineNote": "On Paymob's secure page.",
     "order": "Your order",
     "quantity": "Quantity {count}",
     "priceWas": "The price has changed. It was {price}.",
     "place": "Place order",
     "placing": "Placing your order…",
+    "placePay": "Place order and pay",
+    "open": "Your payment is open on Paymob's page. Your bag is kept as it is until {time}.",
+    "returnToPayment": "Return to payment",
+    "payOnDelivery": "Pay on delivery instead",
     "errors": {
       "name": "Please enter your full name.",
       "mobile": "Please enter a valid mobile number.",
@@ -351,7 +358,9 @@
       "changed": "The total has changed since you opened checkout. Please check the order and place it again.",
       "changedOne": "The total has changed since you opened checkout: the {name} is now {price}. Please check the order and place it again.",
       "noDelivery": "Delivery to this governorate can't be booked online now. Please choose another or message us on WhatsApp.",
-      "tooMany": "Too many orders were placed from your connection just now. Please try again later or message us on WhatsApp."
+      "tooMany": "Too many orders were placed from your connection just now. Please try again later or message us on WhatsApp.",
+      "paymentFailed": "Your payment didn't go through, so no order was placed. Try again, or choose cash on delivery.",
+      "paymentOff": "Paying online is not available right now. You can place your order with cash on delivery, or try again later."
     },
     "saved": "Saved addresses",
     "newAddress": "A new address",
@@ -368,6 +377,7 @@
     "made": "Your {names} {count, plural, one {is made} other {are made}} to order in our workshop, ready in {weeks, plural, =0 {less than a week} one {about # week} other {about # weeks}}.",
     "prepared": "Our team prepares your order for delivery.",
     "call": "Our team may call you on {mobile} about your order and its delivery. You pay in cash when it arrives.",
+    "callPaid": "Our team may call you on {mobile} about your order and its delivery. Your order is paid in full.",
     "keep": "This page shows your order at any time. Keep its link; it's also in your email.",
     "number": "Order {number}",
     "placed": "Placed",
@@ -383,6 +393,8 @@
     "contact": "Contact",
     "payment": "Payment",
     "cod": "Cash on delivery",
+    "paidOnline": "Paid online",
+    "cardEnding": "Card ending {last4}",
     "toPay": "To pay on delivery: {total}",
     "paid": "Paid: {total}",
     "nothing": "Nothing to pay",
@@ -488,5 +500,17 @@
     "removeOne": "Remove {name} from your wishlist",
     "none": "Nothing saved yet. Press \"Save to wishlist\" on any piece to keep it here.",
     "failed": "We couldn't change your wishlist. Please try again."
+  },
+  "payWays": {
+    "card": "Card",
+    "wallet": "Mobile wallet"
+  },
+  "paying": {
+    "title": "Confirming your payment",
+    "confirming": "Confirming your payment…",
+    "confirmingNote": "This usually takes a few seconds. Please keep this page open.",
+    "waitLong": "We'll email you as soon as your payment is confirmed.",
+    "waitLongNote": "Your bag is kept. If the payment doesn't go through, you'll find it as you left it.",
+    "viewBag": "View bag"
   }
 }

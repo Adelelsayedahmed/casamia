@@ -27,6 +27,7 @@ import { guestEmail } from "./checks/guest-email";
 import { lineQuantity } from "./checks/line-quantity";
 import { savedAddress } from "./checks/saved-address";
 import { oneSignInAtATime } from "./checks/one-sign-in";
+import { paymentOpen } from "./checks/payment-open";
 import { publishExisting, publishNew } from "./checks/publish";
 import { wholePoundFields, wholePounds } from "./checks/whole-pounds";
 import { AskCustomSizePrice } from "./store/custom-size-prices/validators";
@@ -39,10 +40,25 @@ export default defineMiddlewares({
     { matcher: "/store/carts/:id/promotions", middlewares: [closed("POST", "DELETE")] },
     { matcher: "/store/carts/:id/complete", middlewares: [closed("POST")] },
     { matcher: "/store/orders/:id", middlewares: [closed("GET")] },
+    // Payments start only through `place` and `pay`, after their checks (feature 004, research R4).
+    { matcher: "/store/payment-collections", middlewares: [closed("POST")] },
+    { matcher: "/store/payment-collections/:id/payment-sessions", middlewares: [closed("POST")] },
+    {
+      matcher: "/store/payment-collections/:id/payment-sessions/:session_id",
+      middlewares: [closed("POST")],
+    },
     // A bag's codes and metadata are the shop's to set (data-model.md D27), and a guest's email
     // keeps their bag their own (research R11).
     { matcher: "/store/carts", middlewares: [bagFields, guestEmail] },
-    { matcher: "/store/carts/:id", middlewares: [bagFields, guestEmail] },
+    // A bag being paid online is not changed (feature 004, data-model.md D33).
+    { matcher: "/store/carts/:id", middlewares: [paymentOpen, bagFields, guestEmail] },
+    // Paymob's notices: at most 64 KB (contracts/paymob.md "The notice coming in").
+    {
+      matcher: "/hooks/paymob",
+      methods: ["POST"],
+      bodyParser: { sizeLimit: "64kb" },
+      middlewares: [],
+    },
     // A sign-in link works once, even opened twice at once (research R10).
     {
       matcher: "/auth/customer/email-link",

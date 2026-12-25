@@ -42,6 +42,22 @@ export const REFUSALS = {
     message: "Delivery to this governorate can't be booked online",
   },
   changed: { status: 409, code: "changed", message: "The total has changed" },
+  // Paying online (feature 004, contracts/store-api.md "The bag while a payment is open").
+  payment_open: {
+    status: 409,
+    code: "payment_open",
+    message: "A payment is open for this bag; finish it or let go of it first",
+  },
+  online_unavailable: {
+    status: 503,
+    code: "online_unavailable",
+    message: "Paying online is not available right now",
+  },
+  too_many_asks: {
+    status: 429,
+    code: "too_many",
+    message: "Too many questions about this payment; please try again later",
+  },
   // A code (contracts/store-api.md "coupon", FR-031): the bag is left as it was.
   unknown: { status: 400, code: "unknown", message: "This code isn't valid" },
   ended: { status: 400, code: "ended", message: "This code has ended" },

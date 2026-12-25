@@ -52,7 +52,28 @@ export function testOrder(changes: Partial<OrderView> = {}): OrderView {
     deliveryWaived: false,
     total: 69_500,
     vat: 8_535,
-    payment: { method: "cash_on_delivery", paid: false, toPay: 69_500 },
+    payment: { method: "cash_on_delivery", payments: [], paid: 0, stillToPay: 69_500 },
     ...changes,
   };
+}
+
+/** An order paid online by card on Paymob's page (feature 004), nothing left to pay. */
+export function paidOnlineOrder(changes: Partial<OrderView> = {}): OrderView {
+  return testOrder({
+    payment: {
+      method: "online",
+      payments: [
+        {
+          way: "online",
+          online: { method: "card", cardLast4: "4242" },
+          amount: 69_500,
+          paidOn: "2026-12-24T10:04:00.000Z",
+          removed: false,
+        },
+      ],
+      paid: 69_500,
+      stillToPay: 0,
+    },
+    ...changes,
+  });
 }

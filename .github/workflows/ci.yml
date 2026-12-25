@@ -290,6 +290,14 @@ jobs:
       SMTP_PORT: "1025"
       EMAIL_FROM: Casamia <orders@casamia.test>
       MAILPIT_URL: http://localhost:8025
+      # Feature 004: paying online goes to the Paymob stand-in started below (research R13), with
+      # its own made-up keys; no real Paymob key is ever in CI.
+      PAYMOB_BASE_URL: http://localhost:8030
+      PAYMOB_SECRET_KEY: sk_stand_in
+      PAYMOB_PUBLIC_KEY: pk_stand_in
+      PAYMOB_HMAC_SECRET: stand-in-hmac-secret
+      PAYMOB_API_KEY: ak_stand_in
+      PAYMOB_INTEGRATION_IDS: card:1001,apple_pay:1002,wallet:1003,valu:1004,souhoola:1005,seven:1006
     steps:
       - name: Check out
         uses: actions/checkout@v7
@@ -330,6 +338,13 @@ jobs:
       - name: Install Chromium's system libraries
         if: steps.playwright-cache.outputs.cache-hit == 'true'
         run: pnpm --filter @casamia/storefront exec playwright install-deps chromium
+
+      # Feature 004 (T004): the pretend Paymob, on this machine as the backend is; its notices go
+      # to the backend's /hooks/paymob.
+      - name: Start the Paymob stand-in
+        run: |
+          nohup node tools/paymob-stand-in/src/main.mjs > "$GITHUB_WORKSPACE/stand-in.log" 2>&1 &
+          timeout 30 bash -c 'until curl -sf http://localhost:8030/__test/intentions > /dev/null; do sleep 1; done'
 
       - name: Set up the backend's database
         run: pnpm --filter @casamia/backend exec medusa db:migrate
@@ -452,6 +467,15 @@ jobs:
         env:
           CI: "true"
 
+      # Feature 004 (T025): paying online on the Paymob stand-in in both languages: paid, declined,
+      # closed and confirmed later, the bag held while paying, paid twice, notices sent again or
+      # forged, and Paymob out of reach; with axe, and no card detail on Casamia's pages.
+      - name: Run the paying online tests against the backend
+        run: pnpm --filter @casamia/storefront test:e2e --project=pay-online --no-deps
+        env:
+          CI: "true"
+          PAYMOB_STAND_IN_URL: http://localhost:8030
+
       # T144: a room added through the Admin API reaches the site; with the backend stopped the
       # site shows its saved copy, or leaves the category cards and links out. Runs last.
       - name: Run the catalogue tests against the backend
@@ -467,6 +491,7 @@ jobs:
           path: |
             apps/storefront/playwright-report/
             backend.log
+            stand-in.log
           retention-days: 14
 
   # Phase 6 (T182): both images built and the whole store run from deploy/docker-compose.yml, with

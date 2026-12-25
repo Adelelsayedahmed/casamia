@@ -52,6 +52,13 @@ x-backend-env: &backend-env
   SMTP_USER: ${SMTP_USER:-}
   SMTP_PASS: ${SMTP_PASS:-}
   EMAIL_FROM: ${EMAIL_FROM:-}
+  # Paying online (feature 004): off while PAYMOB_SECRET_KEY is empty.
+  PAYMOB_BASE_URL: ${PAYMOB_BASE_URL:-https://accept.paymob.com}
+  PAYMOB_SECRET_KEY: ${PAYMOB_SECRET_KEY:-}
+  PAYMOB_PUBLIC_KEY: ${PAYMOB_PUBLIC_KEY:-}
+  PAYMOB_HMAC_SECRET: ${PAYMOB_HMAC_SECRET:-}
+  PAYMOB_API_KEY: ${PAYMOB_API_KEY:-}
+  PAYMOB_INTEGRATION_IDS: ${PAYMOB_INTEGRATION_IDS:-}
 
 services:
   caddy:

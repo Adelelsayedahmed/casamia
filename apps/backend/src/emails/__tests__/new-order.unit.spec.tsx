@@ -12,6 +12,7 @@ const example: NewOrderProps = {
   total: 69_500,
   coupon: null,
   waivedFee: null,
+  paidOnline: false,
   locale: "ar",
   link: "http://localhost:9000/app/orders/order_1",
 };
@@ -37,6 +38,13 @@ describe("New order", () => {
     expect(text).toContain("Total EGP 69,500, cash on delivery");
     expect(text).toContain("Language Arabic");
     expect(await textOf({ ...example, locale: "en" })).toContain("Language English");
+  });
+
+  // T021 (feature 004): an order paid online says so instead of cash on delivery.
+  it("says an order paid online is paid online", async () => {
+    const text = await textOf({ ...example, paidOnline: true });
+    expect(text).toContain("Total EGP 69,500, paid online");
+    expect(text).not.toContain("cash on delivery");
   });
 
   it("has no code or delivery lines when the order has neither", async () => {

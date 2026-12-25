@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { testBag } from "@/test/bag";
-import { askToCancel, placeOrder, saveDetails } from "./client";
+import { askToCancel, paymentState, placeOrder, releasePayment, saveDetails } from "./client";
 import { EMPTY_DETAILS } from "./details";
 
 // T046, contracts/routes.md: checkout's routes as the page calls them.
@@ -41,10 +41,60 @@ describe("checkout's calls", () => {
     expect(changed).toHaveBeenCalledOnce();
   });
 
+  // T022 (feature 004): "Place order and pay" sends the way and answers Paymob's page; the bag stays,
+  // so "Bag (n)" is not told.
+  it("places to pay online, and answers Paymob's page without touching Bag (n)", async () => {
+    const paymobUrl = "https://accept.paymob.com/unifiedcheckout/?publicKey=pk&clientSecret=cs";
+    fetchMock.mockImplementation(() => reply(200, { paymobUrl }));
+    expect(await placeOrder("ar", 69_500, { payment: "online" })).toEqual({ paymobUrl });
+    expect(JSON.parse(fetchMock.mock.calls[0]?.[1]?.body as string)).toEqual({
+      expectedTotal: 69_500,
+      payment: "online",
+    });
+    expect(changed).not.toHaveBeenCalled();
+  });
+
+  it("asks where the payment stands, and tells Bag (n) once the order is placed", async () => {
+    fetchMock.mockImplementationOnce(() => reply(200, { state: "pending" }));
+    expect(await paymentState("ar")).toEqual({ state: "pending" });
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit | undefined];
+    expect(url).toBe("/api/checkout/payment?locale=ar");
+    expect(init?.cache).toBe("no-store");
+    expect(changed).not.toHaveBeenCalled();
+    fetchMock.mockImplementationOnce(() =>
+      reply(200, { state: "placed", address: "/ar/orders/o/k?placed=1" }),
+    );
+    expect(await paymentState("ar")).toEqual({
+      state: "placed",
+      address: "/ar/orders/o/k?placed=1",
+    });
+    expect(changed).toHaveBeenCalledOnce();
+    fetchMock.mockImplementationOnce(() => reply(429, { error: "too_many" }));
+    expect(await paymentState("en")).toEqual({ error: "too_many" });
+  });
+
+  it("lets go of the payment: the bag back, or the order when it was paid after all", async () => {
+    fetchMock.mockImplementationOnce(() => reply(200, testBag()));
+    expect(await releasePayment("en")).toEqual({ bag: testBag() });
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe("/api/checkout/payment/release?locale=en");
+    expect(init.method).toBe("POST");
+    expect(changed).not.toHaveBeenCalled();
+    fetchMock.mockImplementationOnce(() =>
+      reply(200, { state: "placed", address: "/en/orders/o/k?placed=1" }),
+    );
+    expect(await releasePayment("en")).toEqual({ address: "/en/orders/o/k?placed=1" });
+    expect(changed).toHaveBeenCalledOnce();
+    fetchMock.mockImplementationOnce(() => reply(404, { error: "no_bag" }));
+    expect(await releasePayment("en")).toEqual({ error: "no_bag" });
+  });
+
   it("says to try again when the storefront can't be reached", async () => {
     fetchMock.mockImplementation(() => Promise.reject(new TypeError("offline")));
     expect(await placeOrder("en", 1)).toEqual({ error: "try_again" });
     expect(await saveDetails("en", EMPTY_DETAILS)).toEqual({ error: "try_again" });
+    expect(await paymentState("en")).toEqual({ error: "try_again" });
+    expect(await releasePayment("en")).toEqual({ error: "try_again" });
   });
 
   it("asks to cancel with the reason; only an unreachable shop asks to try again", async () => {

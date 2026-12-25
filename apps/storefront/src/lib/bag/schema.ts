@@ -35,6 +35,26 @@ export const addressSchema = z.object({
   landmark: z.string().nullable(),
 });
 
+/** The ways Paymob takes money (feature 004, contracts/store-api.md). */
+export const ONLINE_WAYS = ["card", "apple_pay", "wallet", "valu", "souhoola", "seven"] as const;
+export type OnlineWay = (typeof ONLINE_WAYS)[number];
+
+/**
+ * A payment open on the bag (feature 004, D33): until when the bag is kept, and Paymob's page while
+ * it can still be paid (none once that time is over and until the shop ends the hold); and the ways
+ * to pay online the shop switched on (none: paying online is off).
+ */
+const ways = z.array(z.enum(ONLINE_WAYS));
+const paymentSchema = z.discriminatedUnion("open", [
+  z.object({
+    open: z.literal(true),
+    until: z.string(),
+    paymobUrl: z.url({ protocol: /^https?$/ }).nullable(),
+    ways,
+  }),
+  z.object({ open: z.literal(false), until: z.null(), paymobUrl: z.null(), ways }),
+]);
+
 export const bagViewSchema = z.object({
   id: z.string(),
   lines: z.array(lineSchema),
@@ -58,13 +78,19 @@ export const bagViewSchema = z.object({
   vat: pounds,
   canPlace: z.boolean(),
   email: z.string().nullable(),
+  // The name and mobile checkout saved (feature 004, FR-005); null while none is saved.
+  name: z.string().nullable(),
+  mobile: z.string().nullable(),
   address: addressSchema.nullable(),
+  payment: paymentSchema,
 });
 
 export type BagView = z.infer<typeof bagViewSchema>;
 export type BagLine = BagView["lines"][number];
 export type Address = z.infer<typeof addressSchema>;
 export type CodeRemoved = NonNullable<BagView["codeRemoved"]>;
+export type BagPayment = BagView["payment"];
+export type OpenBagPayment = Extract<BagPayment, { open: true }>;
 
 /** The bag, or null when the backend's answer is not one (said in the server's log). */
 export function parseBag(answer: unknown): BagView | null {

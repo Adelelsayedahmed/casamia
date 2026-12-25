@@ -1,7 +1,7 @@
 import type { BrowserContext, Page } from "@playwright/test";
 import { BASE_URL, emailFor, shopper, signIn } from "./account";
 import { type Admin, type Fee, feesOf, setFees, signIn as signInAdmin } from "./admin";
-import { expect, type Locale, seriousA11yIssues, test, widths } from "./fixtures";
+import { cashOnDelivery, expect, type Locale, seriousA11yIssues, test, widths } from "./fixtures";
 
 // T112, US6, quickstart Phase 5 steps 1–3, in both languages, on the seeded backend: signing in
 // with the link read from Mailpit, the account made the first time, a link that works once; an
@@ -118,7 +118,8 @@ async function fillIn(page: Page, locale: Locale, street: string, email?: string
 
 /** Places the order and gives its number, from its page. */
 async function place(page: Page, locale: Locale) {
-  await page.getByRole("button", { name: words[locale].place }).click();
+  await cashOnDelivery(page, locale).check();
+  await page.getByRole("button", { name: words[locale].place, exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/${locale}/orders/[^/]+/[^/?]+\\?placed=1$`));
   const heading = await page.getByRole("heading", { level: 2, name: /\d/ }).textContent();
   const number = /\d+/.exec(heading ?? "")?.[0];

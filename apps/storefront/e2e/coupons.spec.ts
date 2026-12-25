@@ -1,6 +1,6 @@
 import { type Page } from "@playwright/test";
 import { type Admin, type Fee, feesOf, setFees, signIn } from "./admin";
-import { expect, type Locale, seriousA11yIssues, test, widths } from "./fixtures";
+import { cashOnDelivery, expect, type Locale, seriousA11yIssues, test, widths } from "./fixtures";
 
 // T094, US5, quickstart Phase 4 steps 2–5: the code field in the bag and at checkout, a code kept
 // on the order, and a free-delivery offer, in both languages, on the seeded backend with the
@@ -192,7 +192,8 @@ for (const locale of ["en", "ar"] as const) {
         [t.total, t.egp("62,700")],
       ]);
 
-    await page.getByRole("button", { name: t.place }).click();
+    await cashOnDelivery(page, locale).check();
+    await page.getByRole("button", { name: t.place, exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`/${locale}/orders/[^/]+/[^/?]+\\?placed=1$`));
     expect(await summary(page)).toEqual([
       [t.pieces(1), t.egp("68,000")],

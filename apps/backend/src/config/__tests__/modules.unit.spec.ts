@@ -36,8 +36,10 @@ const CUSTOM = [
 ];
 /** Medusa's auth module, with the password and email-link providers (research R10). */
 const AUTH = "@medusajs/medusa/auth";
-/** The modules every configuration has: notifications, sign-in, then the custom ones. */
-const ALWAYS = [NOTIFICATION, AUTH, ...CUSTOM];
+/** Medusa's payment module, with the Paymob provider (feature 004, research R1). */
+const PAYMENT = "@medusajs/medusa/payment";
+/** The modules every configuration has: notifications, sign-in, payments, then the custom ones. */
+const ALWAYS = [NOTIFICATION, AUTH, PAYMENT, ...CUSTOM];
 
 // Cloudflare R2 through Medusa's S3 file provider (D2, contracts/environment.md).
 const s3: Env = {
@@ -75,6 +77,55 @@ describe("buildMedusaConfig", () => {
         { resolve: "@medusajs/medusa/auth-emailpass", id: "emailpass" },
         { resolve: "./src/modules/email-link-auth", id: "email-link" },
       ],
+    });
+  });
+
+  describe("paying online (feature 004, research R1)", () => {
+    const paymob: Env = {
+      PAYMOB_BASE_URL: "http://localhost:8030/",
+      PAYMOB_SECRET_KEY: "sk_test",
+      PAYMOB_PUBLIC_KEY: "pk_test",
+      PAYMOB_HMAC_SECRET: "hmac-secret",
+      PAYMOB_API_KEY: "ak_test",
+      PAYMOB_INTEGRATION_IDS: "card:1001,wallet:1003",
+    };
+    const providers = (env: Env) =>
+      buildMedusaConfig(env).modules.find((m) => m.resolve === PAYMENT)?.options;
+
+    it("registers the Paymob provider with Paymob's settings when PAYMOB_SECRET_KEY is set", () => {
+      expect(providers({ ...required, ...paymob })).toEqual({
+        providers: [
+          {
+            resolve: "./src/modules/paymob",
+            id: "paymob",
+            options: {
+              settings: {
+                baseUrl: "http://localhost:8030",
+                secretKey: "sk_test",
+                publicKey: "pk_test",
+                hmacSecret: "hmac-secret",
+                apiKey: "ak_test",
+                integrations: [
+                  { method: "card", id: 1001 },
+                  { method: "wallet", id: 1003 },
+                ],
+              },
+            },
+          },
+        ],
+      });
+    });
+
+    it("registers it without settings when paying online is off, so checkout offers cash only", () => {
+      expect(providers(required)).toEqual({
+        providers: [{ resolve: "./src/modules/paymob", id: "paymob", options: { settings: null } }],
+      });
+    });
+
+    it("stops at start when PAYMOB_SECRET_KEY comes without the other settings", () => {
+      expect(() => buildMedusaConfig({ ...required, PAYMOB_SECRET_KEY: "sk_test" })).toThrow(
+        "Paying online needs these settings with PAYMOB_SECRET_KEY",
+      );
     });
   });
 

@@ -36,6 +36,9 @@ export const SIGN_IN_LINKS_ADDRESS: Limit = { name: "sign-in-links-address", mos
 /** Newsletter sign-ups: 10 an hour from one address (FR-038, Adel's pick A, 24 Dec 2026). */
 export const NEWSLETTER_SIGN_UPS: Limit = { name: "newsletter-sign-ups", most: 10 };
 
+/** Where a bag's payment stands: 60 questions an hour per bag (feature 004, contracts/store-api.md). */
+export const PAYMENT_STATE: Limit = { name: "payment-state", most: 60 };
+
 const HOUR_S = 3_600;
 
 const keyOf = (limit: Limit, who: string, now: number) =>

@@ -11,6 +11,7 @@
     "waived": "{governorate}: Free ({fee} waived, “{offer}”)",
     "total": "Total",
     "totalValue": "{total}, cash on delivery",
+    "totalPaidOnline": "{total}, paid online",
     "language": "Language",
     "en": "English",
     "ar": "Arabic",
@@ -28,5 +29,18 @@
     "language": "Language",
     "note": "Nothing is cancelled until you accept it on the order.",
     "open": "Open in the back office"
+  },
+  "moneyToRefund": {
+    "subject": "Money to refund: order {number}",
+    "title": "Money to refund: order {number}",
+    "lead": "Order {number} ({name}) has {amount} more than it costs: {why}",
+    "why_twice_online": "it was paid twice online.",
+    "why_paid_already": "it was paid online after it was already paid.",
+    "why_cancelled": "it was paid after it was cancelled.",
+    "total": "Order total",
+    "paid": "Paid",
+    "toRefund": "To refund",
+    "note": "Refund it through Paymob to the same card or wallet.",
+    "open": "Open the order"
   }
 }

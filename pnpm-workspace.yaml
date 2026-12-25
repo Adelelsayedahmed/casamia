@@ -1,6 +1,7 @@
 packages:
   - "apps/*"
   - "packages/*"
+  - "tools/*"
 allowBuilds:
   "@medusajs/telemetry": false
   "@parcel/watcher": true

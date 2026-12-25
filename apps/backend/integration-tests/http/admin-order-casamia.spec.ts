@@ -13,16 +13,20 @@ import {
   openBag,
   openShop,
   placeBag,
+  placePaidOnline,
   refusedWith,
   ruleIds,
   setFees,
   type Shop,
   statusOf,
 } from "../helpers";
+import { usePaymob } from "../paymob";
 
 // T041: the "Casamia order" panel's route (contracts/admin-api.md "New panels", data-model.md D17,
 // D25): what Medusa's own order page does not show.
 jest.setTimeout(240_000);
+
+const paymob = usePaymob();
 
 medusaIntegrationTestRunner({
   testSuite: ({ api: runnerApi, getContainer }) => {
@@ -86,6 +90,7 @@ medusaIntegrationTestRunner({
         paid: false,
         total: 68_000 + 83_658 + 1_500,
         toCollect: 68_000 + 83_658 + 1_500,
+        onlinePayments: [],
         cancelRequest: null,
         coupon: null,
         waivedFee: null,
@@ -144,6 +149,23 @@ medusaIntegrationTestRunner({
         shop.admin,
       );
       expect(data).toMatchObject({ customSizes: [], locale: "en", toCollect: 68_000 + 1_500 });
+    });
+
+    // Feature 004 (quickstart Phase 1 step 1): an order paid online says so, with each payment's
+    // way and Paymob's reference (its transaction), and nothing to collect.
+    it("shows an order paid online with its way and Paymob's reference", async () => {
+      const sofa = await addStocked(api, shop, "Aswan sofa", { stock: 0, backorder: true });
+      const paid = await placePaidOnline(api, shop, paymob, [{ variantId: sofa.variantId }]);
+      const [transaction] = (await paymob.intention(paid.paymobUrl)).transactions;
+      const { data } = await api.get(`/admin/orders/${paid.orderId}/casamia`, shop.admin);
+      expect(data).toMatchObject({
+        paid: true,
+        total: 69_500,
+        toCollect: 0,
+        onlinePayments: [
+          { method: "card", cardLast4: "4242", amount: 69_500, reference: transaction?.id },
+        ],
+      });
     });
 
     it("answers 404 for an order that does not exist", async () => {

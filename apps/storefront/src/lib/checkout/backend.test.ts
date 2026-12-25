@@ -3,7 +3,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { testBag } from "@/test/bag";
 import { backendEnv } from "@/test/categories";
 import { testFees, testOrder } from "@/test/order";
-import { askToCancel, placeOrder, readFees, readOrderPage, saveDetails } from "./backend";
+import {
+  askToCancel,
+  placeOrder,
+  readFees,
+  readOrderPage,
+  readPayment,
+  releasePayment,
+  saveDetails,
+} from "./backend";
 import { EMPTY_DETAILS } from "./details";
 
 // T046, contracts/store-api.md: the storefront's server asking the backend about checkout.
@@ -155,6 +163,115 @@ describe("placeOrder", () => {
       refused: "try_again",
       status: 503,
     });
+  });
+});
+
+// T022 (feature 004, contracts/store-api.md): placing online, the payment's state, letting go.
+describe("placeOrder online", () => {
+  const paymobUrl = "https://accept.paymob.com/unifiedcheckout/?publicKey=pk&clientSecret=cs";
+
+  it("asks to pay online and answers Paymob's page", async () => {
+    fetchMock.mockImplementationOnce(() =>
+      reply(201, { paymobUrl, until: "2026-12-24T12:32:00.000Z" }),
+    );
+    expect(await placeOrder("cart_01", 69_500, "ar", null, "online")).toEqual({
+      online: { paymobUrl },
+    });
+    expect(sent()).toEqual({ expected_total: 69_500, locale: "ar", payment: "online" });
+  });
+
+  it("answers the order when the bag was ordered already", async () => {
+    fetchMock.mockImplementationOnce(() =>
+      reply(200, { orderId: "order_1", number: 1042, pageKey: "key_1" }),
+    );
+    expect(await placeOrder("cart_01", 69_500, "en", null, "online")).toEqual({
+      placed: { orderId: "order_1", pageKey: "key_1" },
+    });
+  });
+
+  it("passes online_unavailable and payment_open on, with the bag", async () => {
+    fetchMock.mockImplementationOnce(() =>
+      reply(503, { code: "online_unavailable", message: "m" }),
+    );
+    expect(await placeOrder("cart_01", 69_500, "en", null, "online")).toEqual({
+      refused: "online_unavailable",
+      status: 503,
+    });
+    const bag = testBag({
+      payment: { open: true, until: "2026-12-24T12:32:00.000Z", paymobUrl, ways: ["card"] },
+    });
+    fetchMock.mockImplementationOnce(() => reply(409, { code: "payment_open", message: "m", bag }));
+    expect(await placeOrder("cart_01", 69_500, "en", null)).toEqual({
+      refused: "payment_open",
+      status: 409,
+      bag,
+    });
+  });
+
+  it("says to try again for an online answer that isn't one", async () => {
+    fetchMock.mockImplementationOnce(() => reply(201, { paymobUrl: "javascript:alert(1)" }));
+    expect(await placeOrder("cart_01", 69_500, "en", null, "online")).toEqual({
+      refused: "try_again",
+      status: 503,
+    });
+  });
+});
+
+describe("readPayment", () => {
+  it("asks where the bag's payment stands, never cached", async () => {
+    fetchMock.mockImplementationOnce(() =>
+      reply(200, { state: "pending", until: "2026-12-24T12:32:00.000Z" }),
+    );
+    expect(await readPayment("cart_01", "ar")).toEqual({
+      state: "pending",
+      until: "2026-12-24T12:32:00.000Z",
+    });
+    expect(call()[0]).toBe("http://localhost:9000/store/carts/cart_01/payment");
+    expect(call()[1].method).toBe("GET");
+    fetchMock.mockImplementationOnce(() =>
+      reply(200, { state: "placed", orderId: "order_1", number: 1043, pageKey: "k" }),
+    );
+    expect(await readPayment("cart_01", "en")).toEqual({
+      state: "placed",
+      orderId: "order_1",
+      number: 1043,
+      pageKey: "k",
+    });
+  });
+
+  it("passes a refusal on, and says to try again when the shop can't say", async () => {
+    fetchMock.mockImplementationOnce(() => reply(429, { code: "too_many", message: "m" }));
+    expect(await readPayment("cart_01", "en")).toEqual({ refused: "too_many", status: 429 });
+    fetchMock.mockImplementationOnce(() => reply(502, {}));
+    expect(await readPayment("cart_01", "en")).toEqual({ refused: "try_again", status: 503 });
+    fetchMock.mockImplementationOnce(() => reply(200, { state: "paid" }));
+    expect(await readPayment("cart_01", "en")).toEqual({ refused: "try_again", status: 503 });
+  });
+});
+
+describe("releasePayment", () => {
+  it("lets go of the payment and answers the bag", async () => {
+    const bag = testBag();
+    fetchMock.mockImplementationOnce(() => reply(200, bag));
+    expect(await releasePayment("cart_01", "en")).toEqual({ bag });
+    expect(call()[0]).toBe("http://localhost:9000/store/carts/cart_01/payment/release");
+    expect(call()[1].method).toBe("POST");
+  });
+
+  it("answers the order when Paymob says it was paid after all", async () => {
+    fetchMock.mockImplementationOnce(() =>
+      reply(200, { state: "placed", orderId: "order_1", number: 1043, pageKey: "k" }),
+    );
+    expect(await releasePayment("cart_01", "en")).toEqual({
+      placed: { orderId: "order_1", pageKey: "k" },
+    });
+  });
+
+  it("passes a refusal on, and says to try again when the shop can't say", async () => {
+    fetchMock.mockImplementationOnce(() => reply(404, { code: "no_bag", message: "m" }));
+    expect(await releasePayment("cart_01", "en")).toEqual({ refused: "no_bag", status: 404 });
+    fetchMock.mockImplementationOnce(() => reply(200, { id: 1 }));
+    expect(await releasePayment("cart_01", "en")).toEqual({ refused: "try_again", status: 503 });
   });
 });
 

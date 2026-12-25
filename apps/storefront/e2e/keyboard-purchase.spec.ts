@@ -1,7 +1,7 @@
 import { type Locator, type Page } from "@playwright/test";
 import { shopper } from "./account";
 import { type Admin, type Fee, feesOf, setFees, signIn } from "./admin";
-import { expect, type Locale, test } from "./fixtures";
+import { cashOnDelivery, expect, type Locale, test } from "./fixtures";
 
 // T145, SC-010: a whole purchase with the keyboard alone, in both languages: from a product page
 // (a size picked with the arrow keys), "Add to bag", the bag, checkout's fields and governorate,
@@ -149,8 +149,14 @@ for (const locale of ["en", "ar"] as const satisfies readonly Locale[]) {
         );
     await expect.poll(summary, { timeout: 15_000 }).toContainEqual([...t.total]);
 
+    // "Cash on delivery": paying online comes first and picked (feature 004); the arrow key moves
+    // to cash in both languages.
+    await tabTo(page, page.getByRole("main").getByRole("radio", { checked: true }));
+    await page.keyboard.press("ArrowDown");
+    await expect(cashOnDelivery(page, locale)).toBeChecked();
+
     // "Place order": the confirmation.
-    await tabTo(page, page.getByRole("button", { name: t.place }));
+    await tabTo(page, page.getByRole("button", { name: t.place, exact: true }));
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL(/\/orders\/[^/]+\/[^/?]+\?placed=1$/, { timeout: 30_000 });
     await expect(page.getByRole("heading", { level: 1, name: t.thanks })).toBeVisible();

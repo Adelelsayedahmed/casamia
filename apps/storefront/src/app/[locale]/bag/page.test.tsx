@@ -1,12 +1,15 @@
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PAUSE_MS } from "@/components/bag/useQuantity";
-import { testBag, testLine } from "@/test/bag";
+import { openBag, testBag, testLine } from "@/test/bag";
+import { renderIn, testRouter } from "@/test/intl";
 import { drawPage, pageProps, useTestShop } from "@/test/shop-page";
 import BagPage, { generateMetadata } from "./page";
 
 // T017, contracts/routes.md /bag: drawn from the bag cookie with the bag check's prices; the empty
 // bag without one; the shop out of reach; a change of quantity and the last piece removed.
+// T024 (feature 004; docs/homepage-design.md "Paying online", question 2 A): while a payment is open,
+// the note, and the bag locked until it is let go of.
 const cookie = vi.hoisted(() => ({ value: undefined as string | undefined }));
 vi.mock("next/headers", () => ({
   cookies: () =>
@@ -293,6 +296,64 @@ describe("the bag page", () => {
       expect(screen.getByText("Your bag is empty.")).toBeTruthy();
     });
     expect(called().slice(1)).toEqual(["GET /api/bag?locale=en", "GET /api/bag?locale=en"]);
+  });
+
+  describe("while a payment is open (feature 004)", () => {
+    const locked = (field: HTMLElement) => field.closest("fieldset:disabled") !== null;
+
+    it("says until when the bag is kept, and locks its pieces and code", async () => {
+      fetchMock.mockImplementation(() => reply(200, openBag()));
+      await drawPage("ar", BagPage(pageProps("ar")));
+      expect(
+        screen.getByText("دفعتك مفتوحة على صفحة Paymob. حقيبتك محفوظة كما هي حتى 14:32."),
+      ).toBeTruthy();
+      expect(screen.getByText("لا يمكن تغيير الحقيبة ما دامت دفعتك مفتوحة.")).toBeTruthy();
+      for (const button of screen.getAllByRole("button")) {
+        const name = button.textContent;
+        if (name === "الدفع عند الاستلام بدلًا من ذلك") expect(locked(button)).toBe(false);
+        else expect(locked(button)).toBe(true);
+      }
+    });
+
+    it("lets go of the payment: the bag back, free to change", async () => {
+      fetchMock.mockImplementationOnce(() => reply(200, openBag()));
+      await drawPage("en", BagPage(pageProps("en")));
+      fetchMock.mockImplementationOnce(() => reply(200, testBag()));
+      await press("Pay on delivery instead");
+      await waitFor(() => {
+        expect(screen.queryByText(/Your payment is open/)).toBeNull();
+      });
+      expect(
+        screen.queryByText("While your payment is open, the bag can't be changed."),
+      ).toBeNull();
+      expect(locked(screen.getByRole("button", { name: "One more Nile sofa" }))).toBe(false);
+      expect(called()[1]).toBe("POST /api/checkout/payment/release?locale=en");
+    });
+
+    it("goes to the order when the payment went through after all, and says when it couldn't", async () => {
+      fetchMock.mockImplementationOnce(() => reply(200, openBag()));
+      const push = vi.fn();
+      renderIn("en", await BagPage(pageProps("en")), "/en/bag", testRouter(push));
+      fetchMock.mockImplementationOnce(() =>
+        reply(200, { state: "placed", address: "/en/orders/o_1/k_1?placed=1" }),
+      );
+      await press("Pay on delivery instead");
+      await waitFor(() => {
+        expect(push).toHaveBeenCalledWith("/en/orders/o_1/k_1?placed=1");
+      });
+      fetchMock.mockImplementationOnce(() => Promise.reject(new TypeError("offline")));
+      await press("Pay on delivery instead");
+      expect(await screen.findByText("We couldn't reach the shop. Please try again.")).toBeTruthy();
+      expect(screen.getByText(/Your payment is open/)).toBeTruthy();
+      // The bag gone meanwhile: read again, it shows the empty bag.
+      fetchMock
+        .mockImplementationOnce(() => reply(404, { error: "no_bag" }))
+        .mockImplementationOnce(() => reply(200, testBag({ lines: [], count: 0 })));
+      await press("Pay on delivery instead");
+      await waitFor(() => {
+        expect(screen.queryByText(/Your payment is open/)).toBeNull();
+      });
+    });
   });
 
   it("shows the empty bag once the last piece is removed", async () => {
