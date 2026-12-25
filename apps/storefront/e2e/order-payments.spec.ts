@@ -109,7 +109,12 @@ for (const locale of ["en", "ar"] as const) {
     const { context: customer, page } = await shopper(browser);
     const order = await placeSofa(page, admin, variant, locale, "payments");
     const started = new Date();
-    const office = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+    const office = await browser.newContext({
+      viewport: { width: 1440, height: 1000 },
+      // As the proxy in front of the admin says in production: a production backend, as CI runs,
+      // gives the admin its session cookie over https only.
+      extraHTTPHeaders: { "x-forwarded-proto": "https" },
+    });
     const team = await office.newPage();
     await openPanel(team, order.id);
 
