@@ -38,8 +38,18 @@ const minimumSchema = z.object({ min_order: z.number().int() });
 const cartSchema = z.object({ cart: z.object({ id: z.string() }) });
 
 /**
- * One call to the backend; null when it is down or slower than 2.5 s. `headers` adds to the shop's
- * key and the language.
+ * How long a call that places an order or has the backend ask Paymob may take: Paymob itself is
+ * given 10 s. Given up sooner, the shopper is told to try again while it goes through.
+ */
+export const PAYMENT_WAIT_MS = 15_000;
+
+/** A path as the log may hold it: a private link's key is left out. */
+const withoutKey = (path: string) =>
+  path.replace(/^(\/store\/(?:order-pages|payment-requests)\/[^/]+)\/[^/]+/, "$1/…");
+
+/**
+ * One call to the backend; null when it is down or slower than 2.5 s, or `ms`. `headers` adds to the
+ * shop's key and the language.
  */
 export async function send(
   path: string,
@@ -47,6 +57,7 @@ export async function send(
   locale: Locale,
   body?: unknown,
   headers: Record<string, string> = {},
+  ms?: number,
 ): Promise<Reply | null> {
   const env = readEnv(process.env);
   try {
@@ -64,9 +75,9 @@ export async function send(
       });
       const answer: unknown = await response.json().catch(() => null);
       return { status: response.status, answer };
-    });
+    }, ms);
   } catch (error) {
-    console.error(`The backend could not be asked (${method} ${path}):`, error);
+    console.error(`The backend could not be asked (${method} ${withoutKey(path)}):`, error);
     return null;
   }
 }

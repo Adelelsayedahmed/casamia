@@ -11,6 +11,7 @@ import { Link } from "@/components/ui/Link";
 import { shownName } from "@/lib/checkout/shown-name";
 import type { OrderView as Order } from "@/lib/checkout/schema";
 import { formatMobile } from "@casamia/phone";
+import { AskedPayment } from "./AskedPayment";
 import { AskToCancel } from "./AskToCancel";
 import { OrderPayment } from "./OrderPayment";
 import { OrderStatus } from "./OrderStatus";
@@ -116,6 +117,7 @@ export function OrderView({
               {t("number", { number: order.number })}
             </Heading>
             <OrderStatus order={order} whatsApp={whatsApp} />
+            {order.payment.request !== null && <AskedPayment request={order.payment.request} />}
             <div className="mt-[26px] grid gap-x-10 gap-y-[26px] desktop:grid-cols-2">
               <div className={block}>
                 <h3 className={blockTitle}>{t("address")}</h3>

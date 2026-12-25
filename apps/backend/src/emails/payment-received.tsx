@@ -1,24 +1,29 @@
 // "Payment received", to the customer in the checkout's language (feature 004, contracts/emails.md,
-// FR-022, Adel's pick A, 25 Dec 2026): sent when the team records a payment, with how it was paid,
+// FR-022, Adel's pick A, 25 Dec 2026): sent when the team records a payment, or the customer paid
+// one the team asked for, with how it was paid,
 // its day, what is paid so far and what is still to pay ("Paid in full" once nothing is), and "View
 // your order". Not sent for the cash collected while marking delivered: "Order delivered" says it
 // is paid instead (research R12). Every word is in messages/*.json.
-import type { RecordedWay } from "../lib/order-payments";
+import type { OrderPaymentLine } from "../lib/order-payments";
 import { customerText, dayMonth, firstName, type Locale, money } from "./format";
 import { Button, Foot, Layout, rule, SERIF } from "./layout";
+import { wayText } from "./way-text";
 
 export interface PaymentReceivedProps {
   locale: Locale;
   number: number;
   name: string;
-  /** The payment the team recorded. */
-  way: RecordedWay;
+  /** The payment that came in. */
+  way: OrderPaymentLine["way"];
+  online: OrderPaymentLine["online"];
   amount: number;
-  /** The day it was paid, YYYY-MM-DD. */
+  /** When it was paid: a day, YYYY-MM-DD, or a moment. */
   paidOn: string;
   /** Paid so far, this payment included (contracts/money.md `net`). */
   paid: number;
   stillToPay: number;
+  /** A payment on an order cancelled meanwhile: the money comes back, so nothing says "in full". */
+  cancelled: boolean;
   /** The order's private page. */
   link: string;
 }
@@ -57,9 +62,9 @@ export function PaymentReceivedEmail(props: PaymentReceivedProps) {
         style={{ fontSize: "14.5px" }}
       >
         <tbody>
-          {row(t("paymentReceived.how"), t(`ways.${props.way}`))}
+          {row(t("paymentReceived.how"), wayText(locale, props))}
           {row(t("paymentReceived.date"), dayMonth(props.paidOn, locale))}
-          {props.stillToPay === 0 ? (
+          {props.stillToPay === 0 && !props.cancelled ? (
             <tr style={{ fontWeight: 600 }}>
               <td style={cell} colSpan={2}>
                 {t("paymentReceived.full", { amount: m(props.paid) })}
@@ -68,7 +73,7 @@ export function PaymentReceivedEmail(props: PaymentReceivedProps) {
           ) : (
             <>
               {row(t("paymentReceived.soFar"), m(props.paid))}
-              {row(t("paymentReceived.left"), m(props.stillToPay), true)}
+              {!props.cancelled && row(t("paymentReceived.left"), m(props.stillToPay), true)}
             </>
           )}
         </tbody>

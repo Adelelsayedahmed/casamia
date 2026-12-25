@@ -1,7 +1,7 @@
 // Paymob confirmed a payment (feature 004, research R4, R5): on a held or unchanged bag the order is
 // placed, paid in full, with 003's steps; on a bag already ordered the payment is recorded on that
 // order, and money paid beyond what the order costs is flagged for the team (FR-012).
-import type { MedusaContainer } from "@medusajs/framework/types";
+import type { MedusaContainer, PaymentSessionDTO } from "@medusajs/framework/types";
 import { Modules, PaymentSessionStatus } from "@medusajs/framework/utils";
 import {
   createStep,
@@ -12,7 +12,7 @@ import {
 } from "@medusajs/framework/workflows-sdk";
 import { completeCartWorkflow } from "@medusajs/medusa/core-flows";
 import { moneyOf, paymentsOf, readOrderPayments } from "../../lib/order-payments";
-import type { PaidAttempt } from "../../modules/paymob/attempt";
+import { attemptOf, isPaid, type PaidAttempt } from "../../modules/paymob/attempt";
 import { markOrderStep, stockRecordsStep } from "../place-order";
 import { PAYMOB } from "../seed/ensure-region";
 import { cancelAttempt, endHold, type HoldCart, readHoldCart } from "./hold";
@@ -96,28 +96,75 @@ export async function readOrderMoney(container: MedusaContainer, orderId: string
   };
 }
 
+/** Counts a captured payment on Medusa's own order page, as its own workflows do. Once. */
+async function countOnOrder(
+  container: MedusaContainer,
+  input: { order_id: string; payment_id: string; amount: number; transaction_id: number },
+): Promise<void> {
+  const [capture] = (await container
+    .resolve(Modules.PAYMENT)
+    .listCaptures({ payment_id: input.payment_id }, { select: ["id"] })) as unknown as [
+    { id: string },
+  ];
+  const orders = container.resolve(Modules.ORDER);
+  const counted = await orders.listOrderTransactions(
+    { order_id: input.order_id, reference: "capture", reference_id: capture.id },
+    { select: ["id"] },
+  );
+  if (counted.length > 0) return;
+  // Above what the order costs, the team is told (FR-012), before the payment counts: cut off in
+  // between, both are done again, and the team is still told once for each transaction.
+  const { owedBack } = await readOrderMoney(container, input.order_id);
+  if (owedBack > 0) {
+    await container.resolve(Modules.EVENT_BUS).emit({
+      name: OWED_BACK,
+      data: { id: input.order_id, amount: owedBack, transaction_id: input.transaction_id },
+    });
+  }
+  await orders.addOrderTransactions({
+    order_id: input.order_id,
+    amount: input.amount,
+    currency_code: "egp",
+    reference: "capture",
+    reference_id: capture.id,
+  });
+}
+
 /**
- * A payment on a bag already ordered (research R4), or a second payment on the same attempt
- * (two tabs, FR-006): recorded on the order, captured in full. The attempt's own session takes it
- * if it holds no payment yet, else a new session of the same attempt does. Above what the order
- * costs, the team is told (FR-012).
+ * A payment on a bag already ordered (research R4), one the team asked for (D31), or a second
+ * payment on the same attempt (two tabs, FR-006): recorded on the order, captured in full. The
+ * attempt's own session takes it if it holds no payment yet, else a new session of the same attempt
+ * does. Called again for a payment Paymob already gave, it does only what is missing (`already`: the
+ * payment was there), so one cut off half way is finished.
  */
 export async function recordOnOrder(
   container: MedusaContainer,
-  input: {
-    order_id: string;
-    collection_id: string;
-    session: { id: string; amount: number; hasPayment: boolean };
-    paid: PaidAttempt;
-  },
-): Promise<void> {
+  input: { order_id: string; collection_id: string; session_id: string; paid: PaidAttempt },
+): Promise<{ paymentId: string; already: boolean }> {
   const payments = container.resolve(Modules.PAYMENT);
-  let sessionId = input.session.id;
-  if (input.session.hasPayment) {
+  const { payment_sessions } = await payments.retrievePaymentCollection(input.collection_id, {
+    relations: ["payment_sessions", "payment_sessions.payment"],
+  });
+  const sessions = payment_sessions as PaymentSessionDTO[];
+  const own = sessions.find((session) => session.id === input.session_id) as PaymentSessionDTO;
+  const { transaction_id } = input.paid;
+  const known = sessions.find((session) => {
+    const attempt = attemptOf(session.data);
+    return isPaid(attempt) && attempt.transaction_id === transaction_id;
+  });
+  const amount = Number(own.amount);
+  const count = (payment_id: string) =>
+    countOnOrder(container, { order_id: input.order_id, payment_id, amount, transaction_id });
+  if (known?.payment) {
+    await count(known.payment.id);
+    return { paymentId: known.payment.id, already: true };
+  }
+  let sessionId = (known ?? own).id;
+  if (known === undefined && own.payment) {
     const made = await payments.createPaymentSession(input.collection_id, {
       provider_id: PAYMOB,
       currency_code: "egp",
-      amount: input.session.amount,
+      amount,
       data: { ...input.paid },
     });
     sessionId = made.id;
@@ -125,21 +172,14 @@ export async function recordOnOrder(
     await payments.updatePaymentSession({
       id: sessionId,
       data: { ...input.paid },
-      amount: input.session.amount,
+      amount,
       currency_code: "egp",
       status: PaymentSessionStatus.PENDING,
     });
   }
-  await payments.authorizePaymentSession(sessionId, {});
-  const money = await readOrderMoney(container, input.order_id);
-  if (money.owedBack > 0) {
-    await container.resolve(Modules.EVENT_BUS).emit({
-      name: OWED_BACK,
-      data: {
-        id: input.order_id,
-        amount: money.owedBack,
-        transaction_id: input.paid.transaction_id,
-      },
-    });
-  }
+  // Paid at Paymob, so authorizing it (the provider's `authorizePayment`) always makes a payment,
+  // captured at once.
+  const payment = (await payments.authorizePaymentSession(sessionId, {})) as { id: string };
+  await count(payment.id);
+  return { paymentId: payment.id, already: false };
 }

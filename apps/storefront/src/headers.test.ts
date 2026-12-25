@@ -41,6 +41,8 @@ describe("pages for one shopper (FR-045)", () => {
       "/checkout",
       "/checkout/paying",
       "/orders/order_01/k3y",
+      "/pay/preq_01/k3y",
+      "/pay/preq_01/k3y/done",
       "/account",
       "/account/sign-in",
       "/account/sign-in/link",
@@ -78,6 +80,7 @@ describe("pages for one shopper (FR-045)", () => {
       "/:locale(en|ar)/checkout",
       "/:locale(en|ar)/checkout/paying",
       "/:locale(en|ar)/orders/:rest*",
+      "/:locale(en|ar)/pay/:rest*",
       "/:locale(en|ar)/account/:rest*",
       "/:locale(en|ar)/newsletter/unsubscribe",
     ]);

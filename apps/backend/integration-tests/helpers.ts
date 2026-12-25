@@ -632,6 +632,8 @@ export interface OrderViewAnswer {
     }[];
     paid: number;
     stillToPay: number;
+    /** The payment the team asked for, while its link works. */
+    request: { id: string; key: string; amount: number; until: string } | null;
   };
 }
 
@@ -676,14 +678,28 @@ export interface PanelMoneyAnswer {
     note: string | null;
     recordedBy: string | null;
     removed: { by: string | null; at: string } | null;
+    requestedOn: string | null;
   }[];
+  /** The payment the team asked for last (data-model.md D31). */
+  request: {
+    id: string;
+    amount: number;
+    status: "waiting" | "paid" | "ended" | "replaced";
+    until: string;
+    askedAt: string;
+    askedBy: string | null;
+    link: string;
+    whatsapp: string;
+  } | null;
+  /** What "Request payment" offers; null when nothing can be asked for. */
+  offer: { amount: number; sharePercent: number; linkDays: number } | null;
   paid: number;
   refunded: number;
   costs: number;
   stillToPay: number;
   owedBack: number;
   kept: number | null;
-  can: { record: boolean };
+  can: { record: boolean; request: boolean };
 }
 
 /** The "Casamia order" panel, the parts tests check. */
@@ -714,6 +730,26 @@ export function recordPayment(
     { way: "cash_showroom", paidOn: egyptDay(new Date()), ...body },
     shop.admin,
   );
+}
+
+/** "Request payment" on the panel. */
+export function requestPayment(
+  api: HttpClient,
+  shop: Shop,
+  orderId: string,
+  amount: unknown,
+): Promise<HttpResponse<PanelAnswer>> {
+  return api.post<PanelAnswer>(`/admin/orders/${orderId}/payment-requests`, { amount }, shop.admin);
+}
+
+/** The panel's latest request, which the caller has made. */
+export const requestIn = (panel: PanelAnswer) =>
+  defined(panel.money.request, "the payment request");
+
+/** The store routes of a request's link: `/pay/{id}/{key}` on the shop. */
+export function payPath(link: string): string {
+  const [id, key] = new URL(link).pathname.split("/").slice(-2) as [string, string];
+  return `/store/payment-requests/${id}/${key}`;
 }
 
 /** "Mark delivered" on the panel, collecting the cash still to pay, if any. */
@@ -926,6 +962,78 @@ export async function holdOf(container: MedusaContainer, cartId: string): Promis
   });
   const [cart] = data as { metadata: Record<string, unknown> | null }[];
   return (cart?.metadata?.payment_hold as Hold | undefined) ?? null;
+}
+
+/** The bag's Paymob attempts, as their sessions keep them. */
+export async function bagAttempts(container: MedusaContainer, cartId: string) {
+  const { data } = await container.resolve(ContainerRegistrationKeys.QUERY).graph({
+    entity: "cart",
+    fields: ["payment_collection.id", "payment_collection.payment_sessions.*"],
+    filters: { id: cartId },
+  });
+  const [cart] = data as unknown as [
+    {
+      payment_collection: {
+        id: string;
+        payment_sessions: {
+          id: string;
+          provider_id: string;
+          status: string;
+          amount: number;
+          data: Record<string, unknown>;
+        }[];
+      };
+    },
+  ];
+  return {
+    collectionId: cart.payment_collection.id,
+    sessions: cart.payment_collection.payment_sessions.filter(
+      (s) => s.provider_id === "pp_paymob_paymob",
+    ),
+  };
+}
+
+/** Moves the end of a held bag's payment: the hold's, and its attempt's at Paymob, always the same. */
+export async function moveHoldEnd(
+  container: MedusaContainer,
+  cartId: string,
+  move: (until: Date) => Date,
+): Promise<void> {
+  const hold = (await holdOf(container, cartId)) as Hold;
+  const until = move(new Date(hold.until)).toISOString();
+  await container
+    .resolve(Modules.CART)
+    .updateCarts(cartId, { metadata: { payment_hold: { ...hold, until } } });
+  const session = (await bagAttempts(container, cartId)).sessions.find(
+    (s) => s.id === hold.session_id,
+  ) as { id: string; amount: number; data: Record<string, unknown> };
+  await container.resolve(Modules.PAYMENT).updatePaymentSession({
+    id: session.id,
+    amount: session.amount,
+    currency_code: "egp",
+    data: { ...session.data, expires_at: until },
+  });
+}
+
+/** While `act` runs, the database refuses to write the rows of `table` that `rows` says (SQL). */
+export async function whileRefused(
+  container: MedusaContainer,
+  { table, on, rows = "true" }: { table: string; on: "INSERT" | "UPDATE"; rows?: string },
+  act: () => Promise<void>,
+): Promise<void> {
+  const pg = container.resolve(ContainerRegistrationKeys.PG_CONNECTION);
+  await pg.raw(
+    "CREATE FUNCTION refuse_write() RETURNS trigger AS $$ BEGIN " +
+      "RAISE EXCEPTION 'The database refused it'; END $$ LANGUAGE plpgsql",
+  );
+  await pg.raw(
+    `CREATE TRIGGER refuse_write BEFORE ${on} ON "${table}" FOR EACH ROW WHEN (${rows}) EXECUTE FUNCTION refuse_write()`,
+  );
+  try {
+    await act();
+  } finally {
+    await pg.raw(`DROP TRIGGER refuse_write ON "${table}"; DROP FUNCTION refuse_write()`);
+  }
 }
 
 /** The reservations set aside for a bag while it is paid (D33 `ReservationItem.metadata`). */

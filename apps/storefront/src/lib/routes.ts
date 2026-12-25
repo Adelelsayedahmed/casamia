@@ -22,6 +22,11 @@ export const paths = {
   checkout: "/checkout",
   /** The page Paymob sends the shopper back to (feature 004). */
   paying: "/checkout/paying",
+  /** An order's private page: its id and key are its link. */
+  order: (id: string, key: string) =>
+    `/orders/${encodeURIComponent(id)}/${encodeURIComponent(key)}`,
+  /** A payment the team asked for (feature 004): the request's id and key are its link. */
+  pay: (id: string, key: string) => `/pay/${encodeURIComponent(id)}/${encodeURIComponent(key)}`,
   privacy: "/privacy",
   terms: "/terms",
   sale: "/sale",
@@ -65,9 +70,13 @@ const BUILT_UNDER = [
   paths.accountOrder(""),
 ];
 
+/** Pages whose link is an id and a key. */
+const BUILT_BY_KEY = /^\/(orders|pay)\/[^/]+\/[^/]+$/;
+
 /** A built page, or a handle's page under one: one more part, not empty. */
 const isBuilt = (path: string) =>
   BUILT.has(path) ||
+  BUILT_BY_KEY.test(path) ||
   BUILT_UNDER.some((start) => path.startsWith(start) && /^[^/]+$/.test(path.slice(start.length)));
 
 /** The address of a site path (e.g. "/showroom", "/#rooms") or https link for a language. */

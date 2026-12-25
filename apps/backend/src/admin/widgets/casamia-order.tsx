@@ -8,6 +8,9 @@
 // The "Payments" part (feature 004 T057, Adel's picks A, 25 Dec 2026) sits above the rows: every
 // payment, then the totals like a receipt; "Record payment" slides in from the side; "Remove" asks
 // first and leaves the payment struck through; "Mark delivered" names the cash it records.
+// "Request payment" slides in the same way, and while the customer has not paid, a strip above the
+// payments sends the link on WhatsApp, copies it, records it as paid or asks for another amount
+// (T083, Adel's picks A, 25 Dec 2026).
 import { defineWidgetConfig } from "@medusajs/admin-sdk";
 import type { DetailWidgetProps, HttpTypes } from "@medusajs/framework/types";
 import {
@@ -47,6 +50,22 @@ interface Payment {
   note: string | null;
   recordedBy: string | null;
   removed: { by: string | null; at: string } | null;
+  /** When the team asked for it, if it was paid through that link. */
+  requestedOn: string | null;
+}
+
+/** The payment the team asked for last. */
+interface PaymentRequest {
+  id: string;
+  amount: number;
+  status: "waiting" | "paid" | "ended" | "replaced";
+  /** The last day its link works (YYYY-MM-DD). */
+  until: string;
+  askedAt: string;
+  askedBy: string | null;
+  link: string;
+  /** The team's own WhatsApp, with the message written. */
+  whatsapp: string;
 }
 
 export interface CasamiaOrder {
@@ -77,10 +96,13 @@ export interface CasamiaOrder {
   /** The payments and the money (contracts/admin-api.md `PanelMoney`). */
   money: {
     payments: Payment[];
+    request: PaymentRequest | null;
+    /** What "Request payment" offers; null when nothing can be asked for. */
+    offer: { amount: number; sharePercent: number; linkDays: number } | null;
     paid: number;
     stillToPay: number;
     owedBack: number;
-    can: { record: boolean };
+    can: { record: boolean; request: boolean };
   };
   /** The request to cancel that waits for the team's answer. */
   cancelRequest: { id: string; reason: string | null; at: string } | null;
@@ -141,9 +163,12 @@ function wayName({ way, online }: Payment): string {
 }
 
 /** Under a payment's way: who recorded or removed it, or Paymob's reference. */
-function trace({ online, recordedBy, removed }: Payment): string | null {
+function trace({ online, recordedBy, removed, requestedOn }: Payment): string | null {
   if (removed !== null) return `Removed by ${removed.by ?? "the team"} on ${day(removed.at)}`;
-  if (online !== null) return `Paymob ${String(online.reference)}`;
+  if (online !== null) {
+    const asked = requestedOn === null ? "" : ` · the payment requested on ${day(requestedOn)}`;
+    return `Paymob ${String(online.reference)}${asked}`;
+  }
   return recordedBy === null ? null : `Recorded by ${recordedBy}`;
 }
 
@@ -230,17 +255,169 @@ const Field = ({
   </div>
 );
 
+const AmountInput = ({
+  id,
+  max,
+  value,
+  onChange,
+}: {
+  id: string;
+  max: number;
+  value: string;
+  onChange: (value: string) => void;
+}) => (
+  <Input
+    id={id}
+    type="number"
+    required
+    min={1}
+    max={max}
+    step={1}
+    aria-describedby={`${id}-hint`}
+    value={value}
+    onChange={(event) => {
+      onChange(event.target.value);
+    }}
+  />
+);
+
+const FormButtons = ({ submit, busy }: { submit: string; busy: boolean }) => (
+  <Drawer.Footer>
+    <Drawer.Close asChild>
+      <Button size="small" variant="secondary">
+        Cancel
+      </Button>
+    </Drawer.Close>
+    <Button size="small" type="submit" isLoading={busy}>
+      {submit}
+    </Button>
+  </Drawer.Footer>
+);
+
+/**
+ * "Request payment", with the share of the settings filled in; "Change amount" with the waiting
+ * one's amount, whose link the new request ends.
+ */
+const RequestPaymentForm = ({
+  number,
+  stillToPay,
+  offer,
+  waiting,
+  busy,
+  onSend,
+}: {
+  number: string;
+  stillToPay: number;
+  offer: NonNullable<CasamiaOrder["money"]["offer"]>;
+  waiting: PaymentRequest | null;
+  busy: boolean;
+  onSend: (body: { amount: number }) => void;
+}) => {
+  const [amount, setAmount] = useState(String(waiting?.amount ?? offer.amount));
+  // Less than the share when less is still to pay.
+  const isShare = waiting === null && offer.amount < stillToPay;
+  const upTo = `up to ${egp(stillToPay)}, what is still to pay`;
+  const days = offer.linkDays === 1 ? "1 day" : `${String(offer.linkDays)} days`;
+  return (
+    <form
+      className="flex flex-1 flex-col overflow-hidden"
+      onSubmit={(event) => {
+        event.preventDefault();
+        onSend({ amount: Number(amount) });
+      }}
+    >
+      <Drawer.Header>
+        <Drawer.Title>{`${waiting === null ? "Request payment" : "Change amount"} · order ${number}`}</Drawer.Title>
+      </Drawer.Header>
+      <Drawer.Body className="flex flex-1 flex-col gap-y-5 overflow-y-auto">
+        <Field
+          id="request-amount"
+          label="Amount (EGP)"
+          hint={
+            isShare
+              ? `${String(offer.sharePercent)}% of the order. Change it to any amount ${upTo}`
+              : `Any amount ${upTo}`
+          }
+        >
+          <AmountInput id="request-amount" max={stillToPay} value={amount} onChange={setAmount} />
+        </Field>
+        <Text size="small" className="text-ui-fg-subtle">
+          {`The customer is emailed a link to pay, which works for ${days}. You can then send it on WhatsApp too.`}
+          {waiting !== null && " The link sent before stops working."}
+        </Text>
+      </Drawer.Body>
+      <FormButtons submit="Send request" busy={busy} />
+    </form>
+  );
+};
+
+/** Copies the link; a browser that refuses says so. */
+async function copyLink(link: string) {
+  try {
+    await navigator.clipboard.writeText(link);
+    toast.success("Link copied");
+  } catch {
+    toast.error("The link could not be copied");
+  }
+}
+
+/** The payment the customer was asked for and has not paid yet. */
+const WaitingStrip = ({
+  request,
+  busy,
+  onRecord,
+  onChange,
+}: {
+  request: PaymentRequest;
+  busy: boolean;
+  onRecord: () => void;
+  onChange: () => void;
+}) => (
+  <div className="bg-ui-tag-orange-bg grid gap-1.5 rounded-md px-4 py-3">
+    <Text size="small" weight="plus">
+      {`Waiting for ${egp(request.amount)}`}
+    </Text>
+    <Text size="small" className="text-ui-fg-subtle">
+      {`Asked on ${day(request.askedAt)}${request.askedBy === null ? "" : ` by ${request.askedBy}`} · the link works until ${day(request.until)}`}
+    </Text>
+    <div className="mt-1 flex flex-wrap gap-2">
+      <Button size="small" variant="primary" asChild>
+        <a href={request.whatsapp} target="_blank" rel="noreferrer">
+          Send on WhatsApp
+        </a>
+      </Button>
+      <Button size="small" variant="secondary" onClick={() => void copyLink(request.link)}>
+        Copy link
+      </Button>
+      <Button size="small" variant="secondary" disabled={busy} onClick={onRecord}>
+        Record as paid
+      </Button>
+      <Button size="small" variant="secondary" disabled={busy} onClick={onChange}>
+        Change amount
+      </Button>
+    </div>
+  </div>
+);
+
+/** What the form records: an amount typed in, or the waiting request, whose amount stands. */
+type Recorded = { way: RecordedWay; paidOn: string; note: string } & (
+  { amount: number } | { requestId: string }
+);
+
 /** "Record payment": the browser checks each field; the backend checks them again. */
 const RecordPaymentForm = ({
   number,
   stillToPay,
+  asked,
   busy,
   onRecord,
 }: {
   number: string;
   stillToPay: number;
+  /** "Record as paid": the waiting request. */
+  asked: PaymentRequest | null;
   busy: boolean;
-  onRecord: (body: { way: RecordedWay; amount: number; paidOn: string; note: string }) => void;
+  onRecord: (body: Recorded) => void;
 }) => {
   const today = egyptDay(new Date());
   const [way, setWay] = useState<RecordedWay>("cash_showroom");
@@ -249,7 +426,12 @@ const RecordPaymentForm = ({
   const [note, setNote] = useState("");
   const submit = (event: SyntheticEvent) => {
     event.preventDefault();
-    onRecord({ way, amount: Number(amount), paidOn, note });
+    onRecord({
+      way,
+      paidOn,
+      note,
+      ...(asked === null ? { amount: Number(amount) } : { requestId: asked.id }),
+    });
   };
   return (
     <form className="flex flex-1 flex-col overflow-hidden" onSubmit={submit}>
@@ -278,25 +460,19 @@ const RecordPaymentForm = ({
             ))}
           </RadioGroup>
         </div>
-        <Field
-          id="payment-amount"
-          label="Amount (EGP)"
-          hint={`Up to ${egp(stillToPay)} still to pay`}
-        >
-          <Input
+        {asked === null ? (
+          <Field
             id="payment-amount"
-            type="number"
-            required
-            min={1}
-            max={stillToPay}
-            step={1}
-            aria-describedby="payment-amount-hint"
-            value={amount}
-            onChange={(event) => {
-              setAmount(event.target.value);
-            }}
-          />
-        </Field>
+            label="Amount (EGP)"
+            hint={`Up to ${egp(stillToPay)} still to pay`}
+          >
+            <AmountInput id="payment-amount" max={stillToPay} value={amount} onChange={setAmount} />
+          </Field>
+        ) : (
+          <Text size="small">
+            {`${egp(asked.amount)}, the payment requested on ${day(asked.askedAt)}. Its link then stops working.`}
+          </Text>
+        )}
         <Field id="payment-day" label="Date paid" hint="Today or earlier">
           <Input
             id="payment-day"
@@ -326,16 +502,7 @@ const RecordPaymentForm = ({
           The customer is emailed “Payment received”.
         </Text>
       </Drawer.Body>
-      <Drawer.Footer>
-        <Drawer.Close asChild>
-          <Button size="small" variant="secondary">
-            Cancel
-          </Button>
-        </Drawer.Close>
-        <Button size="small" type="submit" isLoading={busy}>
-          Record payment
-        </Button>
-      </Drawer.Footer>
+      <FormButtons submit="Record payment" busy={busy} />
     </form>
   );
 };
@@ -375,7 +542,13 @@ const CasamiaOrderWidget = ({ data }: DetailWidgetProps<HttpTypes.AdminOrder>) =
   const [order, setOrder] = useState<CasamiaOrder | null>(null);
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [recording, setRecording] = useState(false);
+  // The form in the drawer: to ask for a payment, with what it offers, or to record one; and the
+  // waiting request it is about. Kept as it was opened, also while the drawer slides away.
+  const [form, setForm] = useState<{
+    offer: CasamiaOrder["money"]["offer"];
+    asked: PaymentRequest | null;
+    open: boolean;
+  }>({ offer: null, asked: null, open: false });
   const confirm = usePrompt();
   const queryClient = useQueryClient();
 
@@ -439,6 +612,17 @@ const CasamiaOrderWidget = ({ data }: DetailWidgetProps<HttpTypes.AdminOrder>) =
   };
   const { money } = order;
   const number = String(data.display_id);
+  const asked = money.request?.status === "waiting" ? money.request : null;
+  const openForm = (offer: CasamiaOrder["money"]["offer"], about: PaymentRequest | null) => {
+    setForm({ offer, asked: about, open: true });
+  };
+  const closeForm = () => {
+    setForm((shown) => ({ ...shown, open: false }));
+  };
+  /** Sends a form, and closes it once the backend took it. */
+  const submit = async (path: string, body: unknown) => {
+    if (await change(path, send(body))) closeForm();
+  };
   const request = order.cancelRequest;
 
   const a = order.address;
@@ -531,19 +715,50 @@ const CasamiaOrderWidget = ({ data }: DetailWidgetProps<HttpTypes.AdminOrder>) =
       <div className="flex flex-col gap-y-3 px-6 py-4">
         <div className="flex items-center justify-between gap-3">
           <Heading level="h3">Payments</Heading>
-          {money.can.record && (
-            <Button
-              size="small"
-              variant="secondary"
-              disabled={busy}
-              onClick={() => {
-                setRecording(true);
-              }}
-            >
-              Record payment
-            </Button>
-          )}
+          <div className="flex gap-2">
+            {money.can.request && asked === null && (
+              <Button
+                size="small"
+                variant="secondary"
+                disabled={busy}
+                onClick={() => {
+                  openForm(money.offer, asked);
+                }}
+              >
+                Request payment
+              </Button>
+            )}
+            {money.can.record && (
+              <Button
+                size="small"
+                variant="secondary"
+                disabled={busy}
+                onClick={() => {
+                  openForm(null, null);
+                }}
+              >
+                Record payment
+              </Button>
+            )}
+          </div>
         </div>
+        {asked !== null && (
+          <WaitingStrip
+            request={asked}
+            busy={busy}
+            onRecord={() => {
+              openForm(null, asked);
+            }}
+            onChange={() => {
+              openForm(money.offer, asked);
+            }}
+          />
+        )}
+        {money.request?.status === "ended" && money.can.request && (
+          <Text size="small" className="text-ui-fg-subtle">
+            {`The link to pay ${egp(money.request.amount)}, asked for on ${day(money.request.askedAt)}, has ended unpaid`}
+          </Text>
+        )}
         {money.payments.length === 0 ? (
           <Text size="small" className="text-ui-fg-subtle">
             {order.status === "cancelled"
@@ -579,18 +794,26 @@ const CasamiaOrderWidget = ({ data }: DetailWidgetProps<HttpTypes.AdminOrder>) =
           <Total label="Still to pay" amount={money.stillToPay} bold />
         </div>
       </div>
-      <Drawer open={recording} onOpenChange={setRecording}>
+      <Drawer open={form.open} onOpenChange={closeForm}>
         <Drawer.Content aria-describedby={undefined}>
-          <RecordPaymentForm
-            number={number}
-            stillToPay={money.stillToPay}
-            busy={busy}
-            onRecord={(body) =>
-              void change(`/admin/orders/${data.id}/payments`, send(body)).then((done) => {
-                if (done) setRecording(false);
-              })
-            }
-          />
+          {form.offer !== null ? (
+            <RequestPaymentForm
+              number={number}
+              stillToPay={money.stillToPay}
+              offer={form.offer}
+              waiting={form.asked}
+              busy={busy}
+              onSend={(body) => void submit(`/admin/orders/${data.id}/payment-requests`, body)}
+            />
+          ) : (
+            <RecordPaymentForm
+              number={number}
+              stillToPay={money.stillToPay}
+              asked={form.asked}
+              busy={busy}
+              onRecord={(body) => void submit(`/admin/orders/${data.id}/payments`, body)}
+            />
+          )}
         </Drawer.Content>
       </Drawer>
       <Row label="Delivery address">

@@ -21,6 +21,8 @@ const REVIEW = "./src/modules/review";
 const CANCEL_REQUEST = "./src/modules/cancel-request";
 const WISHLIST = "./src/modules/wishlist";
 const NEWSLETTER = "./src/modules/newsletter";
+// Feature 004 D31: the payments the team asks for.
+const PAYMENT_REQUEST = "./src/modules/payment-request";
 /** Medusa's notification module, with its providers (feature 003, research R9). */
 const NOTIFICATION = "@medusajs/medusa/notification";
 /** The custom modules, registered after Medusa's own. */
@@ -33,6 +35,7 @@ const CUSTOM = [
   CANCEL_REQUEST,
   WISHLIST,
   NEWSLETTER,
+  PAYMENT_REQUEST,
 ];
 /** Medusa's auth module, with the password and email-link providers (research R10). */
 const AUTH = "@medusajs/medusa/auth";

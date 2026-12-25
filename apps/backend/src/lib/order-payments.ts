@@ -51,6 +51,8 @@ export interface Recorded {
   /** The day it was paid, YYYY-MM-DD, Egypt time. */
   paid_on: string;
   note: string | null;
+  /** The request it paid, when the team recorded it on one (D31). */
+  request_id?: string;
 }
 
 export interface RefundRecord {
@@ -128,6 +130,7 @@ export function recordedOf(metadata: Record<string, unknown> | null): Recorded |
     way: recorded.way as RecordedWay,
     paid_on: recorded.paid_on as string,
     note: recorded.note ?? null,
+    ...(recorded.request_id === undefined ? {} : { request_id: recorded.request_id }),
   };
 }
 
@@ -144,6 +147,8 @@ export interface PaymentEntry {
   note: string | null;
   /** The team member who recorded it (their user id); null for one paid online. */
   recordedBy: string | null;
+  /** The request the team recorded it on, if any (D31). */
+  requestId?: string;
   /** Removed as a mistake (D35 `Refund.metadata.removed`): by whom (user id) and when. */
   removed: { by: string | null; at: string; amount: number } | null;
 }
@@ -216,6 +221,7 @@ export function paymentsOf(order: PaidOrder): PaymentEntry[] {
               paidOn: recorded.paid_on,
               note: recorded.note,
               recordedBy,
+              ...(recorded.request_id === undefined ? {} : { requestId: recorded.request_id }),
             },
       ];
     });

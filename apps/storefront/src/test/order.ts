@@ -1,6 +1,7 @@
 // Checkout's and the order page's backend answers (contracts/store-api.md), for their tests: the
 // governorates' fees and an order as its page shows it, Mona's sofa to Alexandria.
 import type { GovernorateFee, OrderView } from "@/lib/checkout/schema";
+import type { PayPage } from "@/lib/pay/schema";
 
 /** Three of the 27, enough for each case: a fee, Free, and none. */
 export const testFees = (changes: Partial<Record<string, number | null>> = {}): GovernorateFee[] =>
@@ -52,7 +53,13 @@ export function testOrder(changes: Partial<OrderView> = {}): OrderView {
     deliveryWaived: false,
     total: 69_500,
     vat: 8_535,
-    payment: { method: "cash_on_delivery", payments: [], paid: 0, stillToPay: 69_500 },
+    payment: {
+      method: "cash_on_delivery",
+      payments: [],
+      paid: 0,
+      stillToPay: 69_500,
+      request: null,
+    },
     ...changes,
   };
 }
@@ -73,7 +80,24 @@ export function paidOnlineOrder(changes: Partial<OrderView> = {}): OrderView {
       ],
       paid: 69_500,
       stillToPay: 0,
+      request: null,
     },
     ...changes,
   });
+}
+
+/** The payment asked for in contracts/money.md example 2: 25,547 of 85,158 (feature 004). */
+export function testPayPage(changes: Partial<PayPage> = {}): PayPage {
+  return {
+    orderNumber: 1045,
+    orderPage: { id: "order_1045", key: "k_1045" },
+    name: "Karim",
+    amount: 25_547,
+    rest: 59_611,
+    until: "2027-01-01",
+    locale: "en",
+    status: "waiting",
+    ways: ["card", "wallet"],
+    ...changes,
+  };
 }

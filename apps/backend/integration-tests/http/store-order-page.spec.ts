@@ -93,7 +93,13 @@ medusaIntegrationTestRunner({
         total: 69_500,
         vat: 8_535,
         // Feature 004 (contracts/store-api.md `OrderPayment`, phase 1): nothing paid yet.
-        payment: { method: "cash_on_delivery", payments: [], paid: 0, stillToPay: 69_500 },
+        payment: {
+          method: "cash_on_delivery",
+          payments: [],
+          paid: 0,
+          stillToPay: 69_500,
+          request: null,
+        },
       });
     });
 
@@ -116,6 +122,7 @@ medusaIntegrationTestRunner({
         ],
         paid: 69_500,
         stillToPay: 0,
+        request: null,
       });
     });
 
@@ -135,6 +142,7 @@ medusaIntegrationTestRunner({
         ],
         paid: 20_000,
         stillToPay: 20_000,
+        request: null,
       });
 
       const mistake = (twice.data.money.payments[1] as { id: string }).id;
@@ -149,6 +157,7 @@ medusaIntegrationTestRunner({
         ],
         paid: 40_000,
         stillToPay: 0,
+        request: null,
       });
     });
 

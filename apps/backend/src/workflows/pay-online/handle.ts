@@ -1,16 +1,24 @@
 // A Paymob transaction handled once (feature 004, contracts/paymob.md "Handle once", research R3,
-// R4, R7): from a verified notice or from Paymob's answer to the shop's own question, which count
+// R4, R7, R9): from a verified notice or from Paymob's answer to the shop's own question, which count
 // alike (constitution II, 2.1.0). Matched against the attempt it names, then, under the bag's lock:
-// paid places the order or records the payment; declined ends the hold; pending waits.
+// paid places the order or records the payment; declined ends the hold; pending waits. A payment the
+// team asked for is handled under its order's lock instead (workflows/request-payment/confirm.ts).
 import type { Logger, MedusaContainer } from "@medusajs/framework/types";
-import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils";
+import {
+  ContainerRegistrationKeys,
+  Modules,
+  PaymentSessionStatus,
+} from "@medusajs/framework/utils";
 import { poundsFromPiasters } from "../../lib/order-money";
 import { holdOf } from "../../lib/payment-hold";
 import { type Paymob, paymobNow } from "../../lib/paymob-now";
-import { attemptOf, isPaid } from "../../modules/paymob/attempt";
+import { type Attempt, attemptOf, isPaid } from "../../modules/paymob/attempt";
 import type { PaymobTransaction } from "../../modules/paymob/client";
 import { matches, outcomeOf, paidAttempt, transactionOf } from "../../modules/paymob/transaction";
 import { BAG_WAIT } from "../../lib/bag-wait";
+import { underOrderLock } from "../../lib/order-lock";
+import { requestAttemptOver, requestPaid } from "../request-payment/confirm";
+import { readRequest, type RequestSession, type RequestToPay } from "../request-payment/read";
 import { PAYMOB } from "../seed/ensure-region";
 import { placePaidWorkflow, recordOnOrder } from "./confirm";
 import {
@@ -49,14 +57,17 @@ async function findSession(container: MedusaContainer, id: string): Promise<Foun
   return session === undefined ? null : { ...session, amount: Number(session.amount) };
 }
 
-/** The bag a payment collection belongs to: every Paymob attempt is made for a bag (D29). */
-async function cartOf(container: MedusaContainer, collectionId: string): Promise<string> {
+/** What a Paymob attempt is for: a bag (D29), or a payment the team asked for (D31). */
+async function payeeOf(
+  container: MedusaContainer,
+  collectionId: string,
+): Promise<{ cart?: { id: string } | null; payment_request?: { id: string } | null }> {
   const { data } = await container.resolve(ContainerRegistrationKeys.QUERY).graph({
     entity: "payment_collection",
-    fields: ["cart.id"],
+    fields: ["cart.id", "payment_request.id"],
     filters: { id: collectionId },
   });
-  return (data as unknown as [{ cart: { id: string } }])[0].cart.id;
+  return (data as unknown as [Awaited<ReturnType<typeof payeeOf>>])[0];
 }
 
 /**
@@ -95,7 +106,12 @@ async function handlePaid(
     const kept = attemptOf(data);
     return isPaid(kept) ? kept.transaction_id : null;
   };
-  if (sessions.some((s) => paidBefore(s.data) === transaction.id)) return "already";
+  const before = sessions.find((s) => paidBefore(s.data) === transaction.id);
+  // Paid, and let go of since: its order could not be placed, so its money goes back, once. One
+  // still open, with no order, is a placing cut off half way (the server stopped): placed now.
+  if (before?.status === PaymentSessionStatus.CANCELED) {
+    return refundInFull(container, paymob, transaction, logger, "the order could not be placed");
+  }
   const attempt = attemptOf(session.data);
   const paid = paidAttempt(
     attempt as NonNullable<typeof attempt>,
@@ -104,18 +120,13 @@ async function handlePaid(
     new Date(),
   );
   if (cart.order !== null) {
-    const own = sessions.find((s) => s.id === session.id);
-    await recordOnOrder(container, {
+    const { already } = await recordOnOrder(container, {
       order_id: cart.order.id,
       collection_id: session.payment_collection_id,
-      session: {
-        id: session.id,
-        amount: session.amount,
-        hasPayment: paidBefore(own?.data) !== null,
-      },
+      session_id: session.id,
       paid,
     });
-    return "recorded";
+    return already ? "already" : "recorded";
   }
   if (Number(cart.total) !== session.amount) {
     return refundInFull(container, paymob, transaction, logger, "the bag changed");
@@ -143,6 +154,34 @@ async function handlePaid(
     return refundInFull(container, paymob, transaction, logger, "the order could not be placed");
   }
   return "placed";
+}
+
+/** Handles a transaction on a payment the team asked for, under its order's lock. */
+async function handleRequested(
+  container: MedusaContainer,
+  paymob: Paymob,
+  transaction: PaymobTransaction,
+  sessionId: string,
+  requestId: string,
+): Promise<Handled> {
+  const { order } = (await readRequest(container, requestId)) as RequestToPay;
+  return underOrderLock(container, order.id, async (): Promise<Handled> => {
+    const request = (await readRequest(container, requestId)) as RequestToPay;
+    // The attempt's session is on the request's own collection.
+    const session = request.payment_collection.payment_sessions.find(
+      (s) => s.id === sessionId,
+    ) as RequestSession;
+    if (outcomeOf(transaction) === "declined") {
+      return (await requestAttemptOver(container, session)) ? "ended" : "ignored";
+    }
+    const paid = paidAttempt(
+      attemptOf(session.data) as Attempt,
+      transaction,
+      paymob.settings,
+      new Date(),
+    );
+    return (await requestPaid(container, request, session.id, paid)) ? "recorded" : "already";
+  });
 }
 
 /**
@@ -175,7 +214,12 @@ export async function handleTransaction(
     return "mismatch";
   }
   if (outcome === "pending") return "waiting";
-  const cartId = await cartOf(container, session.payment_collection_id);
+  const payee = await payeeOf(container, session.payment_collection_id);
+  if (payee.payment_request) {
+    return handleRequested(container, paymob, transaction, session.id, payee.payment_request.id);
+  }
+  // Every other attempt is a bag's.
+  const cartId = (payee.cart as { id: string }).id;
   return container.resolve(Modules.LOCKING).execute(
     cartId,
     async (): Promise<Handled> => {

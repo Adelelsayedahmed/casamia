@@ -56,10 +56,11 @@ For the return page (research R6). Answer one of:
 
 - `{ state: "placed", orderId, number, pageKey }`: the order was placed, paid;
 - `{ state: "pending", until }`: no answer from Paymob yet. Asked 20 seconds or more after the
-  attempt started, the backend asks Paymob itself first (`contracts/paymob.md`, Inquiry);
+  attempt started, or on one just declined whose page is still open (Paymob lets the shopper try
+  again there), the backend asks Paymob itself first (`contracts/paymob.md`, Inquiry);
 - `{ state: "failed" }`: declined, failed or abandoned; the bag is open again;
 - `{ state: "none" }`: no online payment on this bag.
-  Limited to 60 an hour per bag. The cart must be the caller's (its id is in the storefront's cookie).
+  Limited to 240 an hour per bag. The cart must be the caller's (its id is in the storefront's cookie).
 
 ## Orders
 
@@ -87,9 +88,9 @@ type OrderPayment = {
     status: "to_send" | "pending" | "sent"; // "failed" shows as "pending" to the
     at: string;
   }[]; // customer: the team is on it
-  request: { amount: number; until: string; payUrl: string | null } | null;
-  // a waiting request; payUrl null once
-  // its link ended (phase 3)
+  request: { id: string; key: string; amount: number; until: string } | null;
+  // the waiting request, with its link's id and
+  // key; null once paid or ended (phase 3)
   paid: number;
   refunded: number;
   stillToPay: number; // contracts/money.md
@@ -105,20 +106,23 @@ account's order (003, `GET /store/customers/me/orders/:id`) answers the same.
 
 ### `GET /store/payment-requests/:id/:key`
 
-Answer: `{ orderNumber, orderPage: { id, key }, amount, until, locale,
-status: "waiting" | "paid" | "ended" | "replaced", paymobUrl: string | null }`. `orderPage` is the
-order's own page ("View your order"), whose link the request's email holds too (FR-022). A wrong
-id or key gives `not_found` (404), the same for both. `paymobUrl` is an open attempt's address, if
-one is open.
+Answer: `{ orderNumber, orderPage: { id, key }, name, amount, rest, until, locale,
+status: "waiting" | "paid" | "ended" | "replaced", ways }`. `orderPage` is the order's own page
+("View your order"), whose link the request's email holds too (FR-022); `name` the customer's first
+name; `rest` what is left for delivery once it is paid; `until` the last day the link works, in
+Egypt (YYYY-MM-DD); `ways` as the bag's, none while paying online is off. Never what was ordered. A
+wrong id or key gives `not_found` (404), the same for both. An open attempt's address is not here:
+`…/pay` answers the same one while it is open.
 
 ### `POST /store/payment-requests/:id/:key/pay`
 
 Starts a Paymob attempt for the request's amount on the request's own collection (research R2, R9)
-and answers `{ paymobUrl, until }` (201); while one is open, the same one. Errors: `not_found`;
-`ended` (409) for a request paid, ended or replaced, with the GET's answer; `online_unavailable`
-(503); `too_many` (429, 10 an hour per request).
+and answers `{ paymobUrl, until }` (201); while one is open, the same one. Once its page has closed,
+Paymob is asked first whether it was paid, so a customer never pays twice. Errors: `not_found`;
+`ended` (409) for a request paid, ended or replaced, or on a cancelled order, with the GET's answer;
+`online_unavailable` (503); `too_many` (429, 10 an hour per request).
 
 ### `GET /store/payment-requests/:id/:key/payment`
 
 For the request's return page: `{ state: "paid" | "pending" | "failed" | "none" }`, as
-`GET /store/carts/:id/payment` (the same check with Paymob after 20 seconds).
+`GET /store/carts/:id/payment` (the same checks with Paymob). 240 an hour per request.

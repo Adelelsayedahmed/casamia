@@ -23,6 +23,7 @@ import {
 } from "@medusajs/medusa/core-flows";
 import { keyHash, pageKeyFor } from "../../lib/order-key";
 import { removeSessionIfThere } from "../../lib/payment-sessions";
+import { attemptOf } from "../../modules/paymob/attempt";
 import { CASH_ON_DELIVERY, PAYMOB } from "../seed/ensure-region";
 
 export interface PlaceOrderInput {
@@ -143,8 +144,9 @@ export const markOrderStep = createStep(
 
 /**
  * The bag's cash-on-delivery session, the only one Medusa can complete it with: one from an
- * earlier try goes, and an online attempt let go of stays `canceled` on the bag, so a payment
- * Paymob confirms late is still recorded on the order (feature 004, research R4).
+ * earlier try goes, as does an online attempt cut off before Paymob gave its page. One let go of
+ * stays `canceled` on the bag, so a payment Paymob confirms late is still recorded on the order
+ * (feature 004, research R4).
  */
 const cashOnDeliverySessionStep = createStep(
   "cash-on-delivery-session",
@@ -152,10 +154,14 @@ const cashOnDeliverySessionStep = createStep(
     const payments = container.resolve(Modules.PAYMENT);
     const sessions = await payments.listPaymentSessions(
       { payment_collection_id: input.collection_id },
-      { select: ["id", "provider_id", "status"] },
+      { select: ["id", "provider_id", "status", "data"] },
     );
     for (const session of sessions) {
-      if (session.provider_id !== PAYMOB && session.status !== "canceled") {
+      const over =
+        session.provider_id === PAYMOB
+          ? attemptOf(session.data) === null
+          : session.status !== "canceled";
+      if (over) {
         await payments.deletePaymentSession(session.id);
       }
     }

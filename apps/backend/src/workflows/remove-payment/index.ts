@@ -5,8 +5,16 @@
 // order's total. Its order transaction is added as Medusa's would, so Medusa's own order page shows
 // the money as it is. Nothing goes back to anyone: the customer is not emailed.
 import type { RefundDTO } from "@medusajs/framework/types";
-import { createWorkflow, transform, WorkflowResponse } from "@medusajs/framework/workflows-sdk";
+import {
+  createStep,
+  createWorkflow,
+  StepResponse,
+  transform,
+  when,
+  WorkflowResponse,
+} from "@medusajs/framework/workflows-sdk";
 import { addOrderTransactionStep, refundPaymentStep } from "@medusajs/medusa/core-flows";
+import { requestService } from "../../lib/payment-requests";
 
 export interface RemovePaymentInput {
   order_id: string;
@@ -16,7 +24,18 @@ export interface RemovePaymentInput {
   amount: number;
   /** The team member who removed it (their user id). */
   removed_by: string;
+  /** The request it was recorded on, if any (D31). */
+  request_id?: string;
 }
+
+/** The request it paid is not paid after all: it has ended, and the team may ask again. */
+const endUnpaidRequestStep = createStep(
+  "end-unpaid-request",
+  async ({ request_id }: { request_id: string }, { container }) => {
+    await requestService(container).updatePaymentRequests({ id: request_id, status: "ended" });
+    return new StepResponse(null);
+  },
+);
 
 export const removePaymentWorkflow = createWorkflow(
   "remove-payment",
@@ -43,6 +62,13 @@ export const removePaymentWorkflow = createWorkflow(
           reference_id: (refund as RefundDTO).id,
         };
       }),
+    );
+    when("end-the-request-it-paid", { input }, ({ input }) => input.request_id !== undefined).then(
+      () => {
+        endUnpaidRequestStep(
+          transform({ input }, ({ input }) => ({ request_id: input.request_id as string })),
+        );
+      },
     );
     return new WorkflowResponse(input.payment_id);
   },

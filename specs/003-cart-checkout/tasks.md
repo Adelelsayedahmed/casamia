@@ -436,7 +436,7 @@ with a download (FR-038 to FR-040).
 - [ ] T149 ⏸ Adel: a Resend account and its SMTP key (research R9), put in the server's `deploy/.env` (Adel, 24 Dec 2026: later, with the domain; until then staging writes emails to its log)
 - [X] T150 [P] Check SC-001 to SC-012 with their evidence (SC-005: the email times of the browser tests, and on staging the order emails' send times in Resend) in `specs/003-cart-checkout/checklists/success-criteria.md`
 - [X] T151 [P] Bring `docs/decisions.md`, `docs/tech-spec.md`, `docs/content-model.md` and `apps/backend/src/admin/README.md` up to date with what was built
-- [ ] T152 ⏸ Adel: when he says so, update staging (migrations, the delivery fees, the team's email), run the post-deploy check (`deploy/tests/post-deploy.test.ts`), and ask for his final review on his phone and 2560 px screen in both languages (SC-012)
+- [X] T152 ⏸ Adel: when he says so, update staging (migrations, the delivery fees, the team's email), run the post-deploy check (`deploy/tests/post-deploy.test.ts`), and ask for his final review on his phone and 2560 px screen in both languages (SC-012) Reviewed by Adel (25 Dec 2026).
 
 ---
 

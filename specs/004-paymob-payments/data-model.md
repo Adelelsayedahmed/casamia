@@ -70,8 +70,11 @@ uses the same fields on its own collection.
 | **A (recommended)** | Module `payment_request`, table `payment_request`: `id` (prefix `preq`), `amount` (whole pounds, 1 up to what is still to pay), `key_hash` (SHA-256 of the link's key, which is made from the request's id and the server's secret as the order page's is, 003 D21; the key itself is never stored), `expires_at` (date), `status` (`waiting` \| `paid` \| `ended` \| `replaced`, starts `waiting`), `created_by` (the team member's user id), timestamps (`created_at` is when it was asked). Links: payment_request → order (several over time; at most one waiting), payment_request → payment collection (one each: the request's own collection for its amount, paid online through Paymob or recorded by the team, D30). Removed with its order | Each request kept with its status and who asked; the link is found by its key alone; typed fields | One small module and migration |
 | B | The request is its payment collection: `PaymentCollection.metadata.request` = `{ key_hash, expires_at, status, created_by }`, and the link's address carries the order id and the key | No migration | Untyped; finding a link means reading the order first; a request's status lives inside a JSON field |
 
-Status: `waiting` until paid; `paid` when its collection is paid (online or recorded);
-`ended` when its link runs out (7 days to start, D34) or the order is cancelled; `replaced` when the
+Status: `waiting` until paid; `paid` when it is paid online on its own collection, or recorded by the
+team (a recorded collection of its own, D30; the request's is then cancelled, as Medusa drops a
+collection's other sessions when it is marked paid, and a customer still on Paymob's page would be
+lost); `ended` when its link runs out (7 days to start, D34), the order is cancelled, or less than
+its amount is still to pay; `replaced` when the
 team changes the amount (a new request is made). An ended or replaced request's unpaid collection is
 cancelled in Medusa.
 
@@ -109,7 +112,7 @@ Two settings on 003's "Casamia settings" panel (Store page), kept in `Store.meta
 | Record | Field | What it holds |
 |---|---|---|
 | Payment session and payment (`pp_paymob_paymob`) | `data` | D29 |
-| Payment collection (recorded by the team) | `metadata.recorded` | `{ way, paid_on, note }` (D30) |
+| Payment collection (recorded by the team) | `metadata.recorded` | `{ way, paid_on, note }` (D30), and `request_id` when the team recorded it on a request (D31; added 25 Dec 2026) |
 | Refund | `metadata.removed` | `true` when the team removed a recorded payment made by mistake (D30) |
 | Refund | `metadata.order_refund_id` | The refund it belongs to (D32 A) |
 | Order | `metadata.cancel_kept` | The amount kept when a paid order was cancelled, whole pounds (D32) |

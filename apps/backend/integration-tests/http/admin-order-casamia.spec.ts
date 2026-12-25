@@ -91,13 +91,16 @@ medusaIntegrationTestRunner({
         money: {
           method: "cash_on_delivery",
           payments: [],
+          // Feature 004 phase 3: nothing asked for yet, and 30% offered (contracts/money.md).
+          request: null,
+          offer: { amount: 45_947, sharePercent: 30, linkDays: 7 },
           paid: 0,
           refunded: 0,
           costs: 153_158,
           stillToPay: 153_158,
           owedBack: 0,
           kept: null,
-          can: { record: true },
+          can: { record: true, request: true },
         },
         cancelRequest: null,
         coupon: null,

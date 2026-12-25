@@ -122,6 +122,25 @@ export const REFUSALS = {
     message: "Nothing is left to pay on this order",
   },
   too_much: { status: 409, code: "too_much", message: "This is more than is still to pay" },
+  online_order: {
+    status: 409,
+    code: "online_order",
+    message: "This order was paid online in full",
+  },
+  no_request_waiting: {
+    status: 409,
+    code: "request_ended",
+    message: "This payment request is no longer waiting",
+  },
+  // A payment request's page (contracts/store-api.md "Payment requests"): a wrong id and a wrong
+  // key alike.
+  no_request: { status: 404, code: "not_found", message: "This payment link was not found" },
+  link_ended: { status: 409, code: "ended", message: "This payment link no longer works" },
+  too_many_payments: {
+    status: 429,
+    code: "too_many",
+    message: "Too many payments started from this link; please try again later",
+  },
   no_payment: { status: 404, code: "not_found", message: "This payment was not found" },
   online_payment: {
     status: 409,

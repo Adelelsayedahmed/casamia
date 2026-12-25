@@ -46,6 +46,20 @@ export const coverageThreshold = {
     functions: 100,
     statements: 100,
   },
+  // The payments the team asks for: their link, their end and what is offered.
+  "./src/workflows/request-payment/": {
+    lines: 100,
+    branches: 100,
+    functions: 100,
+    statements: 100,
+  },
+  "./src/lib/payment-requests.ts": {
+    lines: 100,
+    branches: 100,
+    functions: 100,
+    statements: 100,
+  },
+  "./src/lib/ask-settings.ts": { lines: 100, branches: 100, functions: 100, statements: 100 },
   "./src/modules/paymob/": { lines: 100, branches: 100, functions: 100, statements: 100 },
   "./src/workflows/bag-check/": { lines: 100, branches: 100, functions: 100, statements: 100 },
   "./src/modules/custom-size/pricing.ts": {

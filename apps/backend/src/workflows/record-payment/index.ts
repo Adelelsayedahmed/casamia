@@ -4,6 +4,9 @@
 // collection's metadata. Once the order is paid in full, 003's cash-on-delivery authorization is
 // cancelled, so Medusa has nothing left to capture. The customer gets "Payment received", except
 // for the cash collected while marking delivered: "Order delivered" says it is paid (research R12).
+// Paying a request the team made (phase 3, D31) is one more recorded payment: the request is then
+// paid and its link stops working, as does any waiting request for more than is left to pay.
+import type { MedusaContainer } from "@medusajs/framework/types";
 import { Modules } from "@medusajs/framework/utils";
 import {
   createStep,
@@ -20,8 +23,9 @@ import {
   markPaymentCollectionAsPaid,
 } from "@medusajs/medusa/core-flows";
 import { cashToCollect, moneyOf, readOrderPayments, type Recorded } from "../../lib/order-payments";
+import { closeWaiting } from "../../lib/payment-requests";
 
-/** Emitted when the team recorded a payment the customer is told about (contracts/emails.md). */
+/** Emitted when a payment the customer is told about came in (contracts/emails.md). */
 export const PAYMENT_RECEIVED = "casamia.payment.received";
 
 export interface RecordPaymentInput extends Recorded {
@@ -35,14 +39,27 @@ export interface RecordPaymentInput extends Recorded {
 }
 
 /** Paid in full: 003's cash-on-delivery authorization is cancelled (research R8). */
-export const settleCashOnDeliveryStep = createStep(
-  "settle-cash-on-delivery",
-  async (orderId: string, { container }) => {
-    const { order, total } = await readOrderPayments(container, orderId);
-    const ids = moneyOf(order, total).stillToPay === 0 ? cashToCollect(order) : [];
-    const payments = container.resolve(Modules.PAYMENT);
-    for (const id of ids) await payments.cancelPayment(id);
-    return new StepResponse(ids);
+export async function settleCashOnDelivery(
+  container: MedusaContainer,
+  orderId: string,
+): Promise<number> {
+  const { order, total } = await readOrderPayments(container, orderId);
+  const { stillToPay } = moneyOf(order, total);
+  const payments = container.resolve(Modules.PAYMENT);
+  for (const id of stillToPay === 0 ? cashToCollect(order) : []) await payments.cancelPayment(id);
+  return stillToPay;
+}
+
+const settleOrderStep = createStep(
+  "settle-order",
+  async (
+    { order_id, request_id }: { order_id: string; request_id: string | null },
+    { container },
+  ) => {
+    const stillToPay = await settleCashOnDelivery(container, order_id);
+    await closeWaiting(container, order_id, "paid", (request) => request.id === request_id);
+    await closeWaiting(container, order_id, "ended", (request) => request.amount > stillToPay);
+    return new StepResponse(null);
   },
 );
 
@@ -54,7 +71,14 @@ export const recordPaymentWorkflow = createWorkflow(
         {
           currency_code: "egp",
           amount: input.amount,
-          metadata: { recorded: { way: input.way, paid_on: input.paid_on, note: input.note } },
+          metadata: {
+            recorded: {
+              way: input.way,
+              paid_on: input.paid_on,
+              note: input.note,
+              ...(input.request_id === undefined ? {} : { request_id: input.request_id }),
+            },
+          },
         },
       ]),
     );
@@ -70,20 +94,25 @@ export const recordPaymentWorkflow = createWorkflow(
         },
       ]),
     );
-    markPaymentCollectionAsPaid.runAsStep({
+    const payment = markPaymentCollectionAsPaid.runAsStep({
       input: transform({ input, collectionId }, ({ input, collectionId }) => ({
         payment_collection_id: collectionId,
         order_id: input.order_id,
         captured_by: input.recorded_by,
       })),
     });
-    settleCashOnDeliveryStep(input.order_id);
+    settleOrderStep(
+      transform({ input }, ({ input }) => ({
+        order_id: input.order_id,
+        request_id: input.request_id ?? null,
+      })),
+    );
     when("tell-the-customer", { input }, ({ input }) => input.notify).then(() => {
       emitEventStep({
         eventName: PAYMENT_RECEIVED,
-        data: transform({ input, collectionId }, ({ input, collectionId }) => ({
+        data: transform({ input, payment }, ({ input, payment }) => ({
           id: input.order_id,
-          collection_id: collectionId,
+          payment_id: (payment as { id: string }).id,
         })),
       });
     });

@@ -42,5 +42,13 @@
     "toRefund": "To refund",
     "note": "Refund it through Paymob to the same card or wallet.",
     "open": "Open the order"
+  },
+  "requestedPaymentPaid": {
+    "subject": "Requested payment paid: order {number}",
+    "lead": "{name} paid {amount} online ({way}).",
+    "total": "Order total",
+    "paid": "Paid",
+    "left": "Still to pay",
+    "open": "Open the order"
   }
 }

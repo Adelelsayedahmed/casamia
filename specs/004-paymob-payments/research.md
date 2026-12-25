@@ -174,6 +174,11 @@ order id}` with a token from `POST {base}/api/auth/tokens` and `PAYMOB_API_KEY`,
   last 30 minutes without an answer. A transaction found paid is handled exactly as a callback (R3,
   same idempotency key); a hold past its end with nothing paid is ended (R4). The return page's
   20-second check (R6) uses the same call.
+- **Added in phase 3's review (25 Dec 2026)**: an attempt declined or let go of is asked about until
+  15 minutes after its page's end too, as the customer can try again on the same Paymob page and
+  that second notice can be lost; a payment Paymob gave whose recording was cut off is finished; an
+  attempt the server stopped making (no page yet) is ended; one that goes wrong is logged and never
+  keeps the others waiting.
 - **Rationale**: a callback can be lost (our server restarting), and Paymob's docs promise no
   resend; the money must still become an order or a recorded payment. Paymob's answer comes from
   Paymob over TLS to a request made with the secret key, so it counts like the notice (constitution

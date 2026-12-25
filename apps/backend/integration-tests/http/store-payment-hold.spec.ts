@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import type { MedusaContainer } from "@medusajs/framework/types";
-import { Modules } from "@medusajs/framework/utils";
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils";
 import paymobInquiryJob from "../../src/jobs/paymob-inquiry";
 import {
@@ -13,6 +12,7 @@ import {
   heldReservations,
   holdOf,
   type HttpClient,
+  moveHoldEnd,
   openBag,
   openShop,
   orderPage,
@@ -41,14 +41,8 @@ const WAYS = ["card", "apple_pay", "wallet", "valu", "souhoola", "seven"];
 const NOT_HELD = { open: false, until: null, paymobUrl: null, ways: WAYS };
 
 /** Moves the hold's end into the past, as if 30 minutes went by. */
-async function runOut(container: MedusaContainer, cartId: string): Promise<void> {
-  const carts = container.resolve(Modules.CART);
-  const cart = await carts.retrieveCart(cartId, { select: ["metadata"] });
-  const hold = (cart.metadata as Record<string, Record<string, unknown>>).payment_hold;
-  await carts.updateCarts(cartId, {
-    metadata: { ...cart.metadata, payment_hold: { ...hold, until: "2026-01-01T00:00:00.000Z" } },
-  });
-}
+const runOut = (container: MedusaContainer, cartId: string) =>
+  moveHoldEnd(container, cartId, () => new Date("2026-01-01T00:00:00.000Z"));
 
 medusaIntegrationTestRunner({
   testSuite: ({ api: runnerApi, getContainer }) => {

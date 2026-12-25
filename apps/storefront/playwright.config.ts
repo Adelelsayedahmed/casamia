@@ -47,6 +47,7 @@ export default defineConfig<SiteOptions>({
         "**/errors.spec.ts",
         "**/pay-online.spec.ts",
         "**/order-payments.spec.ts",
+        "**/pay-request.spec.ts",
       ],
       use: { siteLocale: "en" },
       dependencies: ["speed-ar"],
@@ -69,6 +70,7 @@ export default defineConfig<SiteOptions>({
         "**/errors.spec.ts",
         "**/pay-online.spec.ts",
         "**/order-payments.spec.ts",
+        "**/pay-request.spec.ts",
       ],
       use: { siteLocale: "ar" },
       dependencies: ["speed-ar"],
@@ -113,6 +115,13 @@ export default defineConfig<SiteOptions>({
       testMatch: "**/order-payments.spec.ts",
       dependencies: ["pay-online"],
     },
+    // Feature 004 (T072): the team asks for a payment in the admin and the customer pays it on the
+    // Paymob stand-in; sets Alexandria's fee, so after the recorded payments.
+    {
+      name: "pay-request",
+      testMatch: "**/pay-request.spec.ts",
+      dependencies: ["order-payments"],
+    },
     // T144: adds a room through the backend's Admin API and starts storefronts of its own, then
     // stops the backend, so it runs last.
     {
@@ -133,6 +142,7 @@ export default defineConfig<SiteOptions>({
         "keyboard",
         "pay-online",
         "order-payments",
+        "pay-request",
       ],
     },
     // The quiet error page, on a storefront of its own with an invalid setting: once per language,

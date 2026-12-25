@@ -192,8 +192,13 @@ the fees and press Save once; the page says how many governorates have a fee.
 
 ### Casamia settings (D24)
 
-A panel on the Store page (Settings → Store). **Email for orders**: new orders, and later
-cancellation requests, are emailed to this address. Empty: the owner's account email.
+A panel on the Store page (Settings → Store).
+
+- **Email for orders**: new orders, cancellation requests and requested payments are emailed to this
+  address. Empty: the owner's account email.
+- **Share to ask for (%)**: what "Request payment" fills in, 1 to 100. Empty: 30. The team can change
+  the amount on each order.
+- **Days a payment link works**: 1 to 30. Empty: 7. A link works until the end of its last day.
 
 ### An order's page
 
@@ -327,6 +332,36 @@ collected.
 
 Medusa's own **Capture payment** and **Mark as paid** are closed and answer "Use the Casamia order
 panel", so every payment has its way and day.
+
+### Asking for a payment (PR 3)
+
+On a cash-on-delivery order, **Request payment** on the **Casamia order** panel asks the customer to
+pay part of it (or all) before you start. The form fills in the share from the settings; change it to
+any whole amount up to what is still to pay.
+
+The customer is emailed a link to pay on Paymob's page, and their order's page shows it with "Pay
+now". While it waits, a strip above the payments says how much, who asked and until when the link
+works, with:
+
+- **Send on WhatsApp**: see below;
+- **Copy link**: to send it yourself;
+- **Record as paid**: the customer paid at the showroom instead; the link then stops working;
+- **Change amount**: sends a new request and email; the earlier link stops working.
+
+Once paid online, the payment joins the list by itself, the customer gets "Payment received" and the
+team "Requested payment paid". A link that ran out, or an order cancelled meanwhile, ends the
+request; ask again whenever you like. Recording another payment that leaves less to pay than was
+asked for ends it too.
+
+A customer who had Paymob's page open when the link ended can still finish paying. The payment is
+recorded all the same, and shows as **Owed back** if it is more than the order costs.
+
+### Sending the link on WhatsApp (PR 3)
+
+**Send on WhatsApp** opens your own WhatsApp, on the customer's number, with the message written in
+the language they ordered in: the amount, what is left for delivery, the link and until when it
+works. Read it, change it if you like, and press send. Nothing is sent by itself, and the shop can't
+tell whether you sent it.
 
 ### Removing a mistake (PR 2)
 

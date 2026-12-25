@@ -23,10 +23,12 @@ const TOTAL = 153_158;
 /** The money with this much paid, by these payments. */
 const paidSo = (paid: number, payments: Money["payments"] = []): Money => ({
   payments,
+  request: null,
+  offer: paid < TOTAL ? { amount: 45_947, sharePercent: 30, linkDays: 7 } : null,
   paid,
   stillToPay: TOTAL - paid,
   owedBack: 0,
-  can: { record: paid < TOTAL },
+  can: { record: paid < TOTAL, request: paid < TOTAL },
 });
 const cash: Money["payments"][number] = {
   id: "pay_col_1",
@@ -37,10 +39,27 @@ const cash: Money["payments"][number] = {
   note: null,
   recordedBy: "sara@casamia.test",
   removed: null,
+  requestedOn: null,
+};
+/** The payment asked for: 30% of the order, on 25 December 2026. */
+const asked: NonNullable<Money["request"]> = {
+  id: "preq_1",
+  amount: 45_947,
+  status: "waiting",
+  until: "2027-01-01",
+  askedAt: "2026-12-25T09:00:00.000Z",
+  askedBy: "sara@casamia.test",
+  link: "https://casamia.test/ar/pay/preq_1/key",
+  whatsapp: "https://wa.me/201012345678?text=hello",
 };
 const allCash = paidSo(TOTAL, [{ ...cash, way: "cash_on_delivery", amount: TOTAL }]);
 /** Cancelled with nothing paid. */
-const nothing: Money = { ...paidSo(0), stillToPay: 0, can: { record: false } };
+const nothing: Money = {
+  ...paidSo(0),
+  offer: null,
+  stillToPay: 0,
+  can: { record: false, request: false },
+};
 const online = (
   method: NonNullable<Money["payments"][number]["online"]>["method"],
   cardLast4: string | null,
@@ -232,6 +251,25 @@ describe("the Casamia order panel", () => {
       expect(server.calls.filter((call) => call.path === PATH)).toHaveLength(4);
     });
 
+    it("keeps an open form as it was opened", async () => {
+      let answer: CasamiaOrder = mona;
+      const server = fakeBackend(({ path }) =>
+        path === PATH ? { status: 200, body: answer } : undefined,
+      );
+      globalThis.fetch = server.fetch;
+      const { rerender } = render(panel(placedOrder));
+      const user = userEvent.setup({ pointerEventsCheck: 0 });
+      await user.click(await screen.findByRole("button", { name: "Request payment" }));
+      const form = within(await screen.findByRole("dialog"));
+
+      answer = { ...mona, money: allCash };
+      rerender(panel({ ...placedOrder, payment_status: "captured" }));
+      await waitFor(() => {
+        expect(text()).toContain("Still to payEGP 0");
+      });
+      expect(form.getByText("Request payment · order 1042")).toBeTruthy();
+    });
+
     it("keeps the newer details when an older answer comes late", async () => {
       let late: (value: Response) => void = () => undefined;
       const reply = (body: CasamiaOrder) =>
@@ -403,6 +441,192 @@ describe("the Casamia order panel", () => {
         expect(screen.queryByRole("dialog")).toBeNull();
       });
       expect(server.changes()).toEqual([]);
+    });
+  });
+
+  describe("Request payment", () => {
+    const ROUTE = `POST /admin/orders/${ID}/payment-requests`;
+    const button = (name: string) => screen.queryByRole("button", { name });
+    const openForm = async (order: CasamiaOrder, name: string, answers: Answers = {}) => {
+      const opened = open(order, answers);
+      await opened.user.click(await screen.findByRole("button", { name }));
+      return { ...opened, form: within(await screen.findByRole("dialog")) };
+    };
+    const waitingOrder: CasamiaOrder = { ...mona, money: { ...paidSo(0), request: asked } };
+
+    it("offers the share, says how long the link works, and sends it", async () => {
+      const { server, user, form } = await openForm(mona, "Request payment", {
+        [ROUTE]: { status: 201, body: waitingOrder },
+      });
+      expect(form.getByText("Request payment · order 1042")).toBeTruthy();
+      const amount = form.getByLabelText<HTMLInputElement>("Amount (EGP)");
+      expect(amount.value).toBe("45947");
+      expect(
+        form.getByText(
+          "30% of the order. Change it to any amount up to EGP 153,158, what is still to pay",
+        ),
+      ).toBeTruthy();
+      expect(
+        form.getByText(
+          "The customer is emailed a link to pay, which works for 7 days. You can then send it on WhatsApp too.",
+        ),
+      ).toBeTruthy();
+      await user.click(form.getByRole("button", { name: "Send request" }));
+      expect(await screen.findByText("Waiting for EGP 45,947")).toBeTruthy();
+      await waitFor(() => {
+        expect(screen.queryByRole("dialog")).toBeNull();
+      });
+      expect(server.changes()).toEqual([
+        expect.objectContaining({
+          path: `/admin/orders/${ID}/payment-requests`,
+          body: { amount: 45_947 },
+        }),
+      ]);
+    });
+
+    it("less than the share is left: names no share; a link of one day", async () => {
+      const left: Money = {
+        ...paidSo(TOTAL - 5_000),
+        offer: { amount: 5_000, sharePercent: 30, linkDays: 1 },
+      };
+      const { form } = await openForm({ ...mona, money: left }, "Request payment");
+      expect(form.getByText("Any amount up to EGP 5,000, what is still to pay")).toBeTruthy();
+      expect(form.getByText(/which works for 1 day\./)).toBeTruthy();
+    });
+
+    it.each(["", "0", "153159", "10.5"])("does not send “%s”", async (value) => {
+      const { server, user, form } = await openForm(mona, "Request payment");
+      const amount = form.getByLabelText<HTMLInputElement>("Amount (EGP)");
+      fireEvent.change(amount, { target: { value } });
+      await user.click(form.getByRole("button", { name: "Send request" }));
+      expect(amount.validity.valid).toBe(false);
+      expect(server.changes()).toEqual([]);
+    });
+
+    it("stays open with the backend's message when it is refused", async () => {
+      const { server, user, form } = await openForm(mona, "Request payment");
+      server.failing.push(ROUTE);
+      await user.click(form.getByRole("button", { name: "Send request" }));
+      expect(await screen.findByText(server.refusal.message)).toBeTruthy();
+      expect(form.getByText("Request payment · order 1042")).toBeTruthy();
+    });
+
+    it("while it waits: says so with the link's end, and opens WhatsApp in a new tab", async () => {
+      open(waitingOrder);
+      expect(await screen.findByText("Waiting for EGP 45,947")).toBeTruthy();
+      expect(
+        screen.getByText(
+          "Asked on 25 Dec 2026 by sara@casamia.test · the link works until 1 Jan 2027",
+        ),
+      ).toBeTruthy();
+      const whatsapp = screen.getByRole("link", { name: "Send on WhatsApp" });
+      expect(whatsapp.getAttribute("href")).toBe(asked.whatsapp);
+      expect(whatsapp.getAttribute("target")).toBe("_blank");
+      expect(button("Request payment")).toBeNull();
+      expect(button("Record payment")).not.toBeNull();
+    });
+
+    it("leaves out who asked when that is not known", async () => {
+      open({ ...mona, money: { ...paidSo(0), request: { ...asked, askedBy: null } } });
+      expect(
+        await screen.findByText("Asked on 25 Dec 2026 · the link works until 1 Jan 2027"),
+      ).toBeTruthy();
+    });
+
+    it("copies the link, and says when the browser refuses", async () => {
+      const { user } = open(waitingOrder);
+      await user.click(await screen.findByRole("button", { name: "Copy link" }));
+      expect(await screen.findByText("Link copied")).toBeTruthy();
+      expect(await navigator.clipboard.readText()).toBe(asked.link);
+
+      const { clipboard } = navigator;
+      Object.defineProperty(navigator, "clipboard", { configurable: true, value: undefined });
+      try {
+        await user.click(screen.getByRole("button", { name: "Copy link" }));
+        expect(await screen.findByText("The link could not be copied")).toBeTruthy();
+      } finally {
+        Object.defineProperty(navigator, "clipboard", { configurable: true, value: clipboard });
+      }
+    });
+
+    it("Record as paid records the request itself, whose amount stands", async () => {
+      const after: Money = {
+        ...paidSo(45_947, [{ ...cash, amount: 45_947 }]),
+        request: { ...asked, status: "paid" },
+      };
+      const { server, user, form } = await openForm(waitingOrder, "Record as paid", {
+        [`POST /admin/orders/${ID}/payments`]: { status: 201, body: { ...mona, money: after } },
+      });
+      expect(
+        form.getByText(
+          "EGP 45,947, the payment requested on 25 Dec 2026. Its link then stops working.",
+        ),
+      ).toBeTruthy();
+      expect(form.queryByLabelText("Amount (EGP)")).toBeNull();
+      await user.click(form.getByRole("button", { name: "Record payment" }));
+      expect(await screen.findByText("Cash at the showroom · 24 Dec 2026")).toBeTruthy();
+      expect(screen.queryByText("Waiting for EGP 45,947")).toBeNull();
+      expect(button("Request payment")).not.toBeNull();
+      expect(server.changes()[0]?.body).toEqual({
+        way: "cash_showroom",
+        paidOn: egyptDay(new Date()),
+        note: "",
+        requestId: "preq_1",
+      });
+    });
+
+    it("Change amount starts from the waiting one, and says its link ends", async () => {
+      const changed: Money = { ...paidSo(0), request: { ...asked, id: "preq_2", amount: 20_000 } };
+      const { server, user, form } = await openForm(waitingOrder, "Change amount", {
+        [ROUTE]: { status: 201, body: { ...mona, money: changed } },
+      });
+      expect(form.getByText("Change amount · order 1042")).toBeTruthy();
+      expect(form.getByText("Any amount up to EGP 153,158, what is still to pay")).toBeTruthy();
+      expect(form.getByText(/The link sent before stops working\.$/)).toBeTruthy();
+      const amount = form.getByLabelText<HTMLInputElement>("Amount (EGP)");
+      expect(amount.value).toBe("45947");
+      fireEvent.change(amount, { target: { value: "20000" } });
+      await user.click(form.getByRole("button", { name: "Send request" }));
+      expect(await screen.findByText("Waiting for EGP 20,000")).toBeTruthy();
+      expect(server.changes()[0]?.body).toEqual({ amount: 20_000 });
+    });
+
+    it("paid online: the payment says when it was asked for", async () => {
+      const paid = {
+        ...online("card", "4242"),
+        amount: 45_947,
+        requestedOn: "2026-12-25T09:00:00.000Z",
+      };
+      open({
+        ...mona,
+        money: { ...paidSo(45_947, [paid]), request: { ...asked, status: "paid" } },
+      });
+      expect(
+        await screen.findByText("Paymob 31415926 · the payment requested on 25 Dec 2026"),
+      ).toBeTruthy();
+      expect(screen.queryByText(/^Waiting for/)).toBeNull();
+    });
+
+    it("ended unpaid: says so, and offers to ask again", async () => {
+      open({ ...mona, money: { ...paidSo(0), request: { ...asked, status: "ended" } } });
+      expect(
+        await screen.findByText(
+          "The link to pay EGP 45,947, asked for on 25 Dec 2026, has ended unpaid",
+        ),
+      ).toBeTruthy();
+      expect(button("Request payment")).not.toBeNull();
+    });
+
+    it("nothing to ask for on a cancelled order, even one that was asked", async () => {
+      open({
+        ...mona,
+        status: "cancelled",
+        statusAt: DELIVERED,
+        money: { ...nothing, request: { ...asked, status: "ended" } },
+      });
+      expect(await screen.findByText("Nothing was paid")).toBeTruthy();
+      expect(button("Request payment")).toBeNull();
+      expect(screen.queryByText(/has ended unpaid/)).toBeNull();
     });
   });
 

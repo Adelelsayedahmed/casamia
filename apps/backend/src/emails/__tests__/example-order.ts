@@ -43,7 +43,7 @@ export const example1: OrderView = {
   deliveryWaived: false,
   total: 69_500,
   vat: 8_535,
-  payment: { method: "cash_on_delivery", payments: [], paid: 0, stillToPay: 69_500 },
+  payment: { method: "cash_on_delivery", payments: [], paid: 0, stillToPay: 69_500, request: null },
 };
 
 /** Delivered on 2 February 2027 at 00:30 in Egypt (22:30 the day before in UTC), and paid. */
@@ -64,6 +64,7 @@ export const delivered: OrderView = {
     ],
     paid: 69_500,
     stillToPay: 0,
+    request: null,
   },
 };
 
@@ -83,6 +84,7 @@ export const paidOnline: OrderView = {
     ],
     paid: 69_500,
     stillToPay: 0,
+    request: null,
   },
 };
 

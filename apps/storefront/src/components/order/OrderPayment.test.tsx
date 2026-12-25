@@ -87,6 +87,7 @@ describe("OrderPayment", () => {
         payments: [cash, { ...cash, removed: true }],
         paid: 10_000,
         stillToPay: 30_000,
+        request: null,
       });
       expect(lines()).toEqual(shown);
       expect(struck()).toEqual(removed);
@@ -107,6 +108,7 @@ describe("OrderPayment", () => {
         })),
         paid: 30_000,
         stillToPay: 0,
+        request: null,
       });
       expect(
         screen.getAllByRole("listitem").map((item) => item.querySelector("span")?.textContent),

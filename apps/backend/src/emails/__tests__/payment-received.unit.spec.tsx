@@ -17,10 +17,12 @@ const props = (changes: Partial<PaymentReceivedProps> = {}): PaymentReceivedProp
   number: 1044,
   name: "Nadia Fathy",
   way: "cash_showroom",
+  online: null,
   amount: 10_000,
   paidOn: "2026-12-24",
   paid: 10_000,
   stillToPay: 30_000,
+  cancelled: false,
   link: LINK,
   ...changes,
 });
@@ -63,6 +65,22 @@ describe("Payment received", () => {
     ["ar", "bank_transfer", "تحويل بنكي"],
   ] as const)("names each way (%s, %s)", async (locale, way, name) => {
     expect(wordsOf(await html(props({ locale, way })))).toContain(name);
+  });
+
+  it.each([
+    ["en", { method: "card", cardLast4: "4242" }, "How Card ending 4242 Date 26 December"],
+    ["en", { method: "wallet", cardLast4: null }, "How Mobile wallet Date 26 December"],
+    ["ar", { method: "valu", cardLast4: null }, "طريقة الدفع valU التاريخ 26 ديسمبر"],
+  ] as const)("says how one asked for was paid online (%s, %j)", async (locale, online, text) => {
+    const paid = props({ locale, way: "online", online, paidOn: "2026-12-26T10:00:00.000Z" });
+    expect(wordsOf(await html(paid))).toContain(text);
+  });
+
+  it("on an order cancelled meanwhile, says what came in and nothing about the rest", async () => {
+    const words = wordsOf(await html(props({ cancelled: true, stillToPay: 0 })));
+    expect(words).toContain("Paid so far EGP 10,000 View your order");
+    expect(words).not.toContain("Paid in full");
+    expect(words).not.toContain("Still to pay");
   });
 
   it("runs right to left in Arabic, with Western digits", async () => {

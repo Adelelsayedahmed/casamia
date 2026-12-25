@@ -14,7 +14,13 @@ import { GOVERNORATES, type Governorate, provinceCode } from "../scripts/seed-da
 import { customSizeOf } from "./bag-check";
 import { addressView, type AddressView } from "./checkout-details";
 import { type PromotionRecord, readPromotions } from "./codes-and-offers";
-import { keptOf } from "./order-money";
+import { loadTexts } from "../emails/format";
+import { whatsappText } from "../emails/payment-requested";
+import { askSettingsOf, DEFAULT_LINK_DAYS, DEFAULT_SHARE_PERCENT, lastDayOf } from "./ask-settings";
+import { keptOf, offeredAmount, type OrderMoney } from "./order-money";
+import { readStore } from "./orders-email";
+import { latestPaymentRequest, type PaymentRequestRecord, statusNow } from "./payment-requests";
+import { requestedProps } from "./requested-props";
 import { methodOf, moneyOf, type PaymentEntry, paymentsOf } from "./order-payments";
 import {
   type OrderRecord,
@@ -79,13 +85,18 @@ export async function casamiaPanel(container: MedusaContainer, order: OrderRecor
 /**
  * The panel's "Payments" part (contracts/admin-api.md `PanelMoney`, feature 004 phase 2): every
  * payment with its way, day, note and who recorded it, a removed one with who removed it and when,
- * and the money from contracts/money.md. Requests and refunds join it in phases 3 and 4.
+ * the payment the team asked for last with its link and the WhatsApp message that sends it, what
+ * asking again offers (D34), and the money from contracts/money.md. Refunds join it in phase 4.
  */
 async function panelMoney(container: MedusaContainer, order: OrderRecord, total: number) {
   const entries = paymentsOf(order);
   const money = moneyOf(order, total);
+  const asked = latestPaymentRequest(order.payment_requests);
   const ids = [
-    ...new Set(entries.flatMap((entry) => [entry.recordedBy, entry.removed?.by ?? null])),
+    ...new Set([
+      ...entries.flatMap((entry) => [entry.recordedBy, entry.removed?.by ?? null]),
+      asked?.created_by ?? null,
+    ]),
   ].filter((id): id is string => id !== null);
   // A team member removed since is still found, as Medusa only soft-deletes users.
   const users =
@@ -107,15 +118,64 @@ async function panelMoney(container: MedusaContainer, order: OrderRecord, total:
       recordedBy: emailOf(entry.recordedBy),
       removed:
         entry.removed === null ? null : { by: emailOf(entry.removed.by), at: entry.removed.at },
+      // Paid through a request's link, or recorded on one: the day it was asked for.
+      requestedOn:
+        order.payment_requests.find(
+          (r) => r.payment_collection.id === entry.collectionId || r.id === entry.requestId,
+        )?.created_at ?? null,
     })),
+    request:
+      asked === null
+        ? null
+        : {
+            id: asked.id,
+            amount: asked.amount,
+            status: statusNow(asked),
+            until: lastDayOf(asked.expires_at),
+            askedAt: asked.created_at,
+            askedBy: emailOf(asked.created_by),
+            ...(await requestLinks(container, order, asked)),
+          },
+    offer: await requestOffer(container, total, money),
     paid: money.paid,
     refunded: money.refunded,
     costs: money.costs,
     stillToPay: money.stillToPay,
     owedBack: money.owedBack,
     kept: keptOf(order.metadata),
-    can: { record: !money.cancelled && money.stillToPay > 0 },
+    can: {
+      record: !money.cancelled && money.stillToPay > 0,
+      request: !money.cancelled && money.stillToPay > 0,
+    },
   };
+}
+
+/** The request's link, and the team's own WhatsApp opened with the message (research R9). */
+async function requestLinks(
+  container: MedusaContainer,
+  order: OrderRecord,
+  request: PaymentRequestRecord,
+) {
+  await loadTexts();
+  const props = requestedProps(container, order, request);
+  const mobile = (order.shipping_address.phone as string).replace(/\D/g, "");
+  return {
+    link: props.payLink,
+    whatsapp: `https://wa.me/${mobile}?text=${encodeURIComponent(whatsappText(props))}`,
+  };
+}
+
+/** What "Request payment" offers (contracts/money.md, D34); null when nothing can be asked for. */
+async function requestOffer(container: MedusaContainer, total: number, money: OrderMoney) {
+  const { sharePercent, linkDays } = askSettingsOf((await readStore(container)).metadata);
+  const amount = offeredAmount({ total, money, sharePercent });
+  return amount === null
+    ? null
+    : {
+        amount,
+        sharePercent: sharePercent ?? DEFAULT_SHARE_PERCENT,
+        linkDays: linkDays ?? DEFAULT_LINK_DAYS,
+      };
 }
 
 export type PanelMoney = Awaited<ReturnType<typeof panelMoney>>;

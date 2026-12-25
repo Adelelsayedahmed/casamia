@@ -202,6 +202,7 @@ medusaIntegrationTestRunner({
           note: null,
           recordedBy: OWNER_ENV.ADMIN_EMAIL,
           removed: null,
+          requestedOn: null,
         });
       });
 
