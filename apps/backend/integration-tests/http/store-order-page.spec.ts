@@ -21,6 +21,7 @@ import {
   readyBag,
   recordPayment,
   refusedWith,
+  retryRefund,
   setFees,
   type Shop,
   single,
@@ -165,7 +166,7 @@ medusaIntegrationTestRunner({
 
       await paymob.settings({ refunds: "succeed" });
       const { id } = single((await orderPanel(api, shop, order.orderId)).money.refunds);
-      await api.post(`/admin/orders/${order.orderId}/refunds/${id}/retry`, {}, shop.admin);
+      await retryRefund(api, shop, order.orderId, id);
       expect((await page(order.orderId, order.pageKey)).data.payment).toMatchObject({
         refunds: [{ ...refund, status: "sent" }],
         paid: 69_500,
