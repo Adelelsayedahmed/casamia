@@ -82,8 +82,8 @@ export async function markDelivered(admin: Admin, orderId: string, collected?: n
   expect(answer.status()).toBe(200);
 }
 
-/** The order's page in the admin, in a browser of the team's own signed in as the owner. */
-export async function openPanel(browser: Browser, orderId: string) {
+/** A page of the admin ("/orders/…"), in a browser of the team's own signed in as the owner. */
+export async function openAdmin(browser: Browser, path: string) {
   const office = await browser.newContext({
     viewport: { width: 1440, height: 1000 },
     // As the proxy in front of the admin says in production: a production backend, as CI runs,
@@ -97,7 +97,13 @@ export async function openPanel(browser: Browser, orderId: string) {
   await team.getByPlaceholder("Password").fill(setting("ADMIN_PASSWORD"));
   await team.getByRole("button", { name: "Continue with Email" }).click();
   await expect(team).not.toHaveURL(/\/login/);
-  await team.goto(`${app}/orders/${orderId}`);
+  await team.goto(`${app}${path}`);
+  return { office, team };
+}
+
+/** The order's page in the admin, with its "Casamia order" panel. */
+export async function openPanel(browser: Browser, orderId: string) {
+  const { office, team } = await openAdmin(browser, `/orders/${orderId}`);
   await expect(team.getByRole("heading", { name: "Casamia order" })).toBeVisible();
   return { office, team };
 }

@@ -3,6 +3,7 @@
 import type { MedusaContainer } from "@medusajs/framework/types";
 import { ContainerRegistrationKeys, MedusaError } from "@medusajs/framework/utils";
 import type { Measure, PriceMethod } from "../modules/custom-size/models/custom-size-rule";
+import type { SoldAs } from "../modules/product-detail/models/product-detail";
 import {
   type Choice,
   type SizedProduct,
@@ -49,6 +50,11 @@ export interface ProductRecord {
   options: { id: string; is_exclusive: boolean }[];
   variants: VariantRecord[];
   custom_size_rule?: RuleRecord | null;
+}
+
+/** A product as a rule is picked or checked for it, with how it is sold once that is saved. */
+export interface RuledProduct extends ProductRecord {
+  product_detail?: { sold_as: SoldAs } | null;
 }
 
 export const PRODUCT_FIELDS = [
@@ -100,11 +106,12 @@ const regularPrice = (variant: VariantRecord): number | null =>
 export async function readProducts(
   container: MedusaContainer,
   ids: string[],
-): Promise<ProductRecord[]> {
+): Promise<RuledProduct[]> {
   const { data } = await container.resolve(ContainerRegistrationKeys.QUERY).graph({
     entity: "product",
     fields: [
       ...PRODUCT_FIELDS,
+      "product_detail.sold_as",
       "variants.price_set.prices.amount",
       "variants.price_set.prices.currency_code",
       "variants.price_set.prices.price_list_id",
@@ -114,7 +121,7 @@ export async function readProducts(
   });
   // Read as unknown first: Medusa's generated types (.medusa/types) do not know the link.
   const records: unknown[] = data;
-  return records as ProductRecord[];
+  return records as RuledProduct[];
 }
 
 /**

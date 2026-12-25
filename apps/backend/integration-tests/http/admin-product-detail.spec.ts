@@ -18,6 +18,7 @@ jest.setTimeout(240_000);
 
 interface Detail {
   id: string;
+  sold_as: string;
   lead_time_weeks: number;
   delivery_class: string;
   care_notes: string;
@@ -33,8 +34,8 @@ medusaIntegrationTestRunner({
     /** The details as the panel reads them: through Medusa's own product route. */
     const read = async () => {
       const { data } = await api.get<{ product: { product_detail?: Detail | null } }>(
-        `/admin/products/${productId}?fields=id,product_detail.id,product_detail.lead_time_weeks,` +
-          "product_detail.delivery_class,product_detail.care_notes",
+        `/admin/products/${productId}?fields=id,product_detail.id,product_detail.sold_as,` +
+          "product_detail.lead_time_weeks,product_detail.delivery_class,product_detail.care_notes",
         shop.admin,
       );
       return data.product.product_detail ?? null;
@@ -69,6 +70,7 @@ medusaIntegrationTestRunner({
       const second = await save({ lead_time_weeks: 8, delivery_class: "team" });
       expect(second.data.product_detail).toEqual({
         id: first.data.product_detail.id,
+        sold_as: "made_to_order",
         lead_time_weeks: 8,
         delivery_class: "team",
         care_notes: "",
@@ -100,6 +102,10 @@ medusaIntegrationTestRunner({
       [
         { lead_time_weeks: 6, delivery_class: "pallet" },
         "Expected: 'parcel, team' for field 'delivery_class', but got: 'pallet'",
+      ],
+      [
+        { lead_time_weeks: 6, sold_as: "preorder" },
+        "Expected: 'made_to_order, from_stock' for field 'sold_as', but got: 'preorder'",
       ],
       [{ lead_time_weeks: 6, colour: "green" }, "Unrecognized fields: 'colour'"],
     ])("refuses %j and saves nothing", async (body, message) => {

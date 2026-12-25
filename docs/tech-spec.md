@@ -58,6 +58,7 @@ A product has a small set of standard options that become Medusa variants. A cus
 | Custom request | Line-item metadata: custom length, width and height in cm, and notes. Custom sizes are size rules in the admin; each product picks one or none (to start: Sofa, size = volume, L × W × H; Mattress, size = area, W × L); a sofa between two standard sizes moves in a straight line between their prices; a mattress takes the bigger size's price, scales by area past the biggest; each side 70–300 cm (`decisions.md`, Products) | 220 × 95 × 80 cm at EGP 68,000, custom 242 × 100 × 85 cm = EGP 83,658 |
 | Lead time | `product_detail` module, with the delivery class (parcel or team) and care notes, shown on the product page (feature 002, D7) | Made to order in 4 to 6 weeks |
 | Ready to ship | Variant with stock above zero | Pillows, throws, decor |
+| Made to order or sold from stock | `product_detail` module, one choice per product (never by category); it sets Medusa's "Allow backorder" and "Managed inventory" on the variants, so a piece sold from stock shows "Sold out" at 0 (feature 002, D7) | A sofa; a cushion |
 | Dimensions and weight | Variant fields, used for delivery pricing | 220 x 95 x 80 cm, 65 kg |
 | Arabic and English text | Translations per product, option and category | Name, description, care notes |
 | Look | `look` module: a room photo with a pin on each piece, linked to the products (feature 002, D14) | The lakeside living room |

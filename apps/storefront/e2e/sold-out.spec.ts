@@ -1,4 +1,5 @@
 import { type APIRequestContext, expect, type Page, test } from "@playwright/test";
+import { openAdmin } from "./admin";
 import { seriousA11yIssues } from "./fixtures";
 import { type Storefront, startStorefront } from "./storefront";
 
@@ -7,9 +8,10 @@ import { type Storefront, startStorefront } from "./storefront";
 // unticked in the admin its page shows "Sold out", and a bag that held it marks it and cannot go to
 // checkout. A piece taken off the shop (a draft) is marked as no longer available. The bag check
 // asks the backend on each visit; the product page reads it within the saved-copy time (2 s on this
-// test's own storefront, port 3205). The test puts both pieces back as they were. Runs against the
-// seeded backend with the placeholder catalogue and signs in as the owner (ADMIN_EMAIL,
-// ADMIN_PASSWORD), as CI does.
+// test's own storefront, port 3205). The team then sells the same table from stock on its "Casamia
+// details" panel, and makes it to order again (Adel, 25 Dec 2026). The test puts both pieces back as
+// they were. Runs against the seeded backend with the placeholder catalogue and signs in as the
+// owner (ADMIN_EMAIL, ADMIN_PASSWORD), as CI does.
 test.describe.configure({ mode: "serial" });
 
 function setting(name: string): string {
@@ -21,6 +23,7 @@ function setting(name: string): string {
 
 interface AdminProduct {
   id: string;
+  product_detail: { lead_time_weeks: number; delivery_class: string; care_notes: string };
   variants: { id: string }[];
 }
 
@@ -52,7 +55,10 @@ let table: AdminProduct;
 let vases: AdminProduct;
 
 const productOf = async (handle: string) => {
-  const answer = await api.get(`/admin/products?handle=${handle}&fields=id,variants.id`, owner);
+  const answer = await api.get(
+    `/admin/products?handle=${handle}&fields=id,variants.id,*product_detail`,
+    owner,
+  );
   expect(answer.status()).toBe(200);
   const [product] = ((await answer.json()) as { products: AdminProduct[] }).products;
   expect(product?.variants).toHaveLength(1);
@@ -93,6 +99,12 @@ test.beforeAll(async ({ playwright }) => {
 
 test.afterAll(async () => {
   // Back as they were, even when a test failed half-way.
+  const { lead_time_weeks, delivery_class, care_notes } = table.product_detail;
+  const answer = await api.post(`/admin/products/${table.id}/detail`, {
+    ...owner,
+    data: { sold_as: "made_to_order", lead_time_weeks, delivery_class, care_notes },
+  });
+  expect(answer.status()).toBe(200);
   await backorder(true);
   await publish(vases, "published");
   storefront.process.kill();
@@ -120,6 +132,48 @@ test("a one-off piece with none left shows Sold out, and the bag marks it", asyn
     await expect(page.getByRole("link", { name: t.checkout })).toHaveCount(0);
     expect(await seriousA11yIssues(page)).toEqual([]);
   }
+});
+
+test("the team sells it from stock on its panel, then makes it to order again", async ({
+  page,
+  browser,
+}) => {
+  await backorder(true);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const shows = async (locale: "en" | "ar", button: "add" | "soldOut") => {
+    await expect(async () => {
+      await page.goto(`${storefront.url}/${locale}/products/luxor-coffee-table`);
+      await expect(
+        page.getByRole("button", { name: words[locale][button], exact: true }),
+      ).toBeVisible({ timeout: 2_000 });
+    }).toPass({ timeout: 20_000 });
+  };
+  await shows("en", "add");
+
+  const { office, team } = await openAdmin(browser, `/products/${table.id}`);
+  const leadTime = team.getByLabel("Lead time, weeks");
+  const weeks = await leadTime.inputValue();
+  const choose = async (name: string) => {
+    await team.getByRole("radio", { name }).click();
+    // The panel's own Save: the page has others.
+    await team
+      .getByRole("radiogroup", { name: "How it is sold" })
+      .locator("xpath=ancestor::*[.//button[normalize-space()='Save']][1]")
+      .getByRole("button", { name: "Save" })
+      .click();
+    await expect(team.getByText("Casamia details saved")).toBeVisible();
+  };
+  await choose("Sold from stock");
+  await expect(leadTime).toHaveCount(0);
+  await shows("en", "soldOut");
+  await shows("ar", "soldOut");
+
+  await team.reload();
+  await expect(team.getByRole("radio", { name: "Sold from stock" })).toBeChecked();
+  await choose("Made to order");
+  await expect(leadTime).toHaveValue(weeks);
+  await shows("en", "add");
+  await office.close();
 });
 
 test("a piece taken off the shop is marked as no longer available", async ({ page }) => {

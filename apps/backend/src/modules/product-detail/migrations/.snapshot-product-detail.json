@@ -20,6 +20,22 @@
           "enumItems": [],
           "mappedType": "text"
         },
+        "sold_as": {
+          "name": "sold_as",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": "'made_to_order'",
+          "comment": null,
+          "enumItems": ["made_to_order", "from_stock"],
+          "mappedType": "enum"
+        },
         "lead_time_weeks": {
           "name": "lead_time_weeks",
           "type": "real",
