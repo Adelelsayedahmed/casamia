@@ -15,10 +15,17 @@ function mailpitUrl(): string {
   return url.replace(/\/$/, "");
 }
 
-/** The emails whose subject holds `subject`, newest first. */
-export async function emailsAbout(api: APIRequestContext, subject: string): Promise<Email[]> {
+/**
+ * The emails whose subject holds `subject`, newest first, to `to` when given: "order 28" is also in
+ * "order 282", which another database sharing the inbox may have.
+ */
+export async function emailsAbout(
+  api: APIRequestContext,
+  subject: string,
+  to?: string,
+): Promise<Email[]> {
   const answer = await api.get(`${mailpitUrl()}/api/v1/search`, {
-    params: { query: `subject:"${subject}"` },
+    params: { query: `subject:"${subject}"${to === undefined ? "" : ` to:"${to}"`}` },
   });
   expect(answer.status()).toBe(200);
   return ((await answer.json()) as { messages: Email[] }).messages;
@@ -46,10 +53,8 @@ export async function oneEmailAbout(
   await expect
     .poll(
       async () => {
-        found = (await emailsAbout(api, subject)).filter(
-          (email) =>
-            new Date(email.Created).getTime() >= since.getTime() - 1_000 &&
-            (to === undefined || email.To.some((address) => address.Address === to)),
+        found = (await emailsAbout(api, subject, to)).filter(
+          (email) => new Date(email.Created).getTime() >= since.getTime() - 1_000,
         );
         return found.length;
       },

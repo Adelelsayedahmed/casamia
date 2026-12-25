@@ -140,16 +140,19 @@ for (const locale of ["en", "ar"] as const) {
     ]);
     // One "Payment received" for each payment recorded, none for the cash collected.
     await expect
-      .poll(async () => (await emailsAbout(request, t.received(order.number))).length, {
-        timeout: 60_000,
-      })
+      .poll(
+        async () => (await emailsAbout(request, t.received(order.number), order.email)).length,
+        {
+          timeout: 60_000,
+        },
+      )
       .toBe(2);
     const mail = await oneEmailAbout(request, t.delivered(order.number), {
       since: started,
       to: order.email,
     });
     expect(plain(await textOf(request, mail))).toContain(t.inFull);
-    expect(await emailsAbout(request, t.received(order.number))).toHaveLength(2);
+    expect(await emailsAbout(request, t.received(order.number), order.email)).toHaveLength(2);
     await customer.close();
   });
 }

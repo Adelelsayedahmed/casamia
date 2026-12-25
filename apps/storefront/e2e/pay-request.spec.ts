@@ -2,7 +2,7 @@ import { type APIRequestContext, type Page } from "@playwright/test";
 import { shopper } from "./account";
 import { type Admin, type Fee, feesOf, nileSofa, openPanel, setFees, signIn } from "./admin";
 import { expect, fits, type Locale, test } from "./fixtures";
-import { type Email, emailsAbout, emailsTo, htmlOf, oneEmailAbout, textOf } from "./mailpit";
+import { type Email, emailsTo, htmlOf, oneEmailAbout, textOf } from "./mailpit";
 import { placeSofa } from "./orders";
 import { standInUrl } from "./paymob";
 
@@ -201,7 +201,8 @@ for (const locale of ["en", "ar"] as const satisfies Locale[]) {
     await expect(team.getByText(/^Cash at the showroom · /)).toBeVisible();
     await page.goto(last.pay);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(t.thanks);
-    expect(await emailsAbout(request, told)).toHaveLength(1);
+    // Still the only one: the showroom's payment is not told.
+    expect((await oneEmailAbout(request, told, { since: started })).ID).toBe(toTeam.ID);
     await office.close();
     await customer.close();
   });

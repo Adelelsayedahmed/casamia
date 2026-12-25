@@ -210,11 +210,11 @@ for (const locale of ["en", "ar"] as const) {
     expect(after).toContain(t.refunded("48,650"));
     expect(after).not.toContain(t.onWay);
     await expect
-      .poll(async () => (await emailsAbout(request, t.refund(order.number))).length, {
+      .poll(async () => (await emailsAbout(request, t.refund(order.number), order.email)).length, {
         timeout: 60_000,
       })
       .toBe(2);
-    const [transfer] = await emailsAbout(request, t.refund(order.number));
+    const [transfer] = await emailsAbout(request, t.refund(order.number), order.email);
     expect(plain(await textOf(request, transfer as NonNullable<typeof transfer>))).toContain(
       t.byTransfer,
     );
@@ -254,7 +254,7 @@ for (const locale of ["en", "ar"] as const) {
       t.onWay,
       t.paid,
     ]);
-    expect(await emailsAbout(request, t.refund(order.number))).toEqual([]);
+    expect(await emailsAbout(request, t.refund(order.number), order.email)).toEqual([]);
 
     await team.getByRole("button", { name: "Try the refund of EGP 5,000 again" }).click();
     await team.getByRole("alertdialog").getByRole("button", { name: "Try again" }).click();
