@@ -36,8 +36,6 @@ export interface RecordPaymentInput extends Recorded {
   recorded_by: string;
   /** "Payment received" to the customer: not for the cash recorded while marking delivered. */
   notify: boolean;
-  /** The waiting request it pays, if any (D31). */
-  request_id?: string;
 }
 
 /** Paid in full: 003's cash-on-delivery authorization is cancelled (research R8). */
@@ -73,7 +71,14 @@ export const recordPaymentWorkflow = createWorkflow(
         {
           currency_code: "egp",
           amount: input.amount,
-          metadata: { recorded: { way: input.way, paid_on: input.paid_on, note: input.note } },
+          metadata: {
+            recorded: {
+              way: input.way,
+              paid_on: input.paid_on,
+              note: input.note,
+              ...(input.request_id === undefined ? {} : { request_id: input.request_id }),
+            },
+          },
         },
       ]),
     );

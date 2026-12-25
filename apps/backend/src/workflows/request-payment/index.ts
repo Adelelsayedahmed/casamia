@@ -52,7 +52,7 @@ const createRequestStep = createStep(
   },
 );
 
-/** Last, once the new request is kept: if it can't be, the one before it still works. */
+/** Last, once all of the new request is done: if it can't be, the one before it still works. */
 const replaceWaitingStep = createStep(
   "replace-waiting-payment-request",
   async ({ order_id, requestId }: { order_id: string; requestId: string }, { container }) => {
@@ -84,7 +84,6 @@ export const requestPaymentWorkflow = createWorkflow(
         },
       ]),
     ).config({ name: "link-request-to-its-order" });
-    replaceWaitingStep({ order_id: input.order_id, requestId });
     emitEventStep({
       eventName: PAYMENT_REQUEST_CREATED,
       data: transform({ input, requestId }, ({ input, requestId }) => ({
@@ -92,6 +91,7 @@ export const requestPaymentWorkflow = createWorkflow(
         request_id: requestId,
       })),
     });
+    replaceWaitingStep({ order_id: input.order_id, requestId });
     return new WorkflowResponse(requestId);
   },
 );

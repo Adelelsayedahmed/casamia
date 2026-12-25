@@ -24,6 +24,7 @@ import {
   type Shop,
   single,
   waitingRequest,
+  whileRefused,
 } from "../helpers";
 import { type Email, emailsTo, freshAddress, waitForEmail } from "../mailpit";
 import { usePaymob } from "../paymob";
@@ -82,8 +83,8 @@ medusaIntegrationTestRunner({
       )[0].payment_collection.payment_sessions;
     };
     /** Moves the open attempt's start `seconds` into the past (its end with it). */
-    const age = async (seconds: number) => {
-      const session = single((await sessions()).filter((s) => s.status === "pending"));
+    const age = async (seconds: number, status = "pending") => {
+      const session = single((await sessions()).filter((s) => s.status === status));
       const until = new Date(Date.parse(session.data.expires_at as string) - seconds * 1_000);
       await getContainer()
         .resolve(Modules.PAYMENT)
@@ -308,6 +309,17 @@ medusaIntegrationTestRunner({
         expect(data.paymobUrl).toContain("clientSecret=");
       });
 
+      it("refuses once its order is cancelled, even before its request is ended", async () => {
+        await getContainer().resolve(Modules.ORDER).cancel(placed.orderId);
+        expect((await requests().retrievePaymentRequest(requestId)).status).toBe("waiting");
+        expect((await page()).status).toBe("ended");
+        expect(await refusedWith(pay())).toMatchObject({
+          status: 409,
+          data: { code: "ended", page: { status: "ended" } },
+        });
+        expect(await sessions()).toEqual([]);
+      });
+
       it("10 an hour per request", async () => {
         for (let i = 0; i < 10; i++) await pay();
         expect(await refusedWith(pay())).toMatchObject({
@@ -316,8 +328,8 @@ medusaIntegrationTestRunner({
         });
       });
 
-      it("asked where it stands 60 times an hour per request", async () => {
-        for (let i = 0; i < 60; i++) await state();
+      it("asked where it stands 240 times an hour per request", async () => {
+        for (let i = 0; i < 240; i++) await state();
         expect(await refusedWith(api.get(`${payPath(link)}/payment`, shop.store()))).toMatchObject({
           status: 429,
           data: { code: "too_many" },
@@ -420,7 +432,179 @@ medusaIntegrationTestRunner({
         const first = (await pay()).data.paymobUrl;
         await age(31 * 60);
         expect(await state()).toBe("failed");
-        expect((await pay()).data.paymobUrl).not.toBe(first);
+        const second = (await pay()).data.paymobUrl;
+        expect(second).not.toBe(first);
+        // One page to pay on from here: pressed again, the same.
+        expect((await pay()).data.paymobUrl).toBe(second);
+        expect(await state()).toBe("pending");
+        expect((await sessions()).map((s) => s.status).sort()).toEqual(["canceled", "pending"]);
+      });
+
+      it("a page closed after it was paid: Paymob is asked before a new one opens", async () => {
+        await paymob.notice((await pay()).data.paymobUrl, "paid");
+        await age(31 * 60);
+        await paymob.settings({ outage: true });
+        expect(await refusedWith(pay())).toMatchObject({
+          status: 503,
+          data: { code: "online_unavailable" },
+        });
+        expect((await sessions()).map((s) => s.status)).toEqual(["pending"]);
+        await paymob.settings({ outage: false });
+        expect(await refusedWith(pay())).toMatchObject({
+          status: 409,
+          data: { code: "ended", page: { status: "paid" } },
+        });
+        expect(await sessions()).toHaveLength(1);
+      });
+
+      it("declined, then paid on the same page: the page back from Paymob asks", async () => {
+        const { paymobUrl } = (await pay()).data;
+        await paymob.decline(api, paymobUrl);
+        expect(await state()).toBe("failed");
+        await paymob.notice(paymobUrl, "paid");
+        expect(await state()).toBe("paid");
+      });
+
+      it("declined, then paid on the same page: the job asks", async () => {
+        const { paymobUrl } = (await pay()).data;
+        await paymob.decline(api, paymobUrl);
+        await paymob.notice(paymobUrl, "paid");
+        await age(121, "canceled");
+        await paymobInquiryJob(getContainer());
+        expect((await page()).status).toBe("paid");
+      });
+    });
+
+    describe("cut off half way (the database or the server stopped)", () => {
+      let errors: string[];
+      beforeEach(() => {
+        errors = [];
+        const logger = getContainer().resolve(ContainerRegistrationKeys.LOGGER);
+        jest.spyOn(logger, "error").mockImplementation((message: unknown) => {
+          errors.push(String(message));
+        });
+      });
+
+      const received = () => `We received your payment for order ${String(placed.number)}`;
+      const paidOnce = async () => {
+        expect((await panel()).money).toMatchObject({
+          payments: [{ way: "online", amount: 25_547 }],
+          request: { id: requestId, status: "paid" },
+          paid: 25_547,
+          stillToPay: 59_611,
+        });
+        const { data } = await getContainer()
+          .resolve(ContainerRegistrationKeys.QUERY)
+          .graph({ entity: "order", fields: ["summary.*"], filters: { id: placed.orderId } });
+        const [order] = JSON.parse(JSON.stringify(data)) as [{ summary: { paid_total: number } }];
+        expect(order.summary.paid_total).toBe(25_547);
+      };
+      /** The customer pays, and the database refuses `table`'s rows while it is recorded. */
+      const payCutOff = async (table: string, on: "INSERT" | "UPDATE") => {
+        const { paymobUrl } = (await pay()).data;
+        const notice = await paymob.notice(paymobUrl, "paid");
+        await whileRefused(getContainer(), { table, on }, async () => {
+          // Answered all the same, and logged: the job, or the customer's page, does the rest.
+          expect((await paymob.send(api, notice)).status).toBe(200);
+        });
+        expect(errors).toEqual([
+          expect.stringMatching(
+            `^paymob_notice_failed transaction ${String(notice.transaction.id)}: .*refused it`,
+          ),
+        ]);
+        expect((await requests().retrievePaymentRequest(requestId)).status).toBe("waiting");
+        return notice;
+      };
+
+      it("before the order counts it: the job, and Paymob's notice again, do the rest once", async () => {
+        const notice = await payCutOff("order_transaction", "INSERT");
+        await paymobInquiryJob(getContainer());
+        await paymob.send(api, notice);
+        await paidOnce();
+        await waitForEmail(customer, received());
+        await new Promise((resolve) => setTimeout(resolve, 2_000));
+        expect((await emailsTo(customer)).filter((e) => e.Subject === received())).toHaveLength(1);
+      });
+
+      it("before the payment is made: the job asks Paymob, and records it", async () => {
+        await payCutOff("payment", "INSERT");
+        await age(121);
+        await paymobInquiryJob(getContainer());
+        await paidOnce();
+      });
+
+      it("before the request is paid: the job does the rest, whoever else does at once", async () => {
+        await payCutOff("payment_request", "UPDATE");
+        await Promise.all([
+          paymobInquiryJob(getContainer()),
+          paymobInquiryJob(getContainer()),
+          state(),
+        ]);
+        await paidOnce();
+        await paymobInquiryJob(getContainer());
+        await paidOnce();
+      });
+
+      it("before the request is paid: “Pay” finishes it, and opens no second page", async () => {
+        await payCutOff("payment_request", "UPDATE");
+        expect(await refusedWith(pay())).toMatchObject({
+          status: 409,
+          data: { code: "ended", page: { status: "paid" } },
+        });
+        await paidOnce();
+      });
+
+      it("asking Paymob for a page: that attempt is over, and the customer pays with a new one", async () => {
+        const half = () =>
+          getContainer().resolve(Modules.PAYMENT).createPaymentSession(collection, {
+            provider_id: "pp_paymob_paymob",
+            currency_code: "egp",
+            amount: 25_547,
+            data: {},
+          });
+        const { data } = await getContainer()
+          .resolve(ContainerRegistrationKeys.QUERY)
+          .graph({
+            entity: "payment_request",
+            fields: ["payment_collection.id"],
+            filters: { id: requestId },
+          });
+        const collection = (data as unknown as [{ payment_collection: { id: string } }])[0]
+          .payment_collection.id;
+        await half();
+        expect(await state()).toBe("failed");
+        await paymobInquiryJob(getContainer());
+        expect((await sessions()).map((s) => s.status)).toEqual(["canceled"]);
+        await half();
+        await paymob.pay(api, (await pay()).data.paymobUrl);
+        expect(await state()).toBe("paid");
+        expect((await sessions()).map((s) => s.status).sort()).toEqual([
+          "authorized",
+          "canceled",
+          "canceled",
+        ]);
+      });
+
+      it("one payment that can't be recorded never keeps the others waiting", async () => {
+        await paymob.notice((await pay()).data.paymobUrl, "paid");
+        await age(121);
+        const first = { link, id: requestId };
+        placed = await placeLines(api, shop, [{ variantId }]);
+        ({ link, id: requestId } = await ask(25_547));
+        await paymob.notice((await pay()).data.paymobUrl, "paid");
+        await age(121);
+        await whileRefused(
+          getContainer(),
+          { table: "payment_request", on: "UPDATE", rows: `NEW.id = '${first.id}'` },
+          () => paymobInquiryJob(getContainer()),
+        );
+        expect((await page()).status).toBe("paid");
+        expect((await page(first.link)).status).toBe("waiting");
+        expect(errors.filter((e) => e.startsWith("paymob_inquiry_failed"))).toEqual([
+          expect.stringContaining(`request ${first.id}`),
+        ]);
+        await paymobInquiryJob(getContainer());
+        expect((await page(first.link)).status).toBe("paid");
       });
     });
 

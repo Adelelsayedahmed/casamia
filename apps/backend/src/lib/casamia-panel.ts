@@ -118,10 +118,11 @@ async function panelMoney(container: MedusaContainer, order: OrderRecord, total:
       recordedBy: emailOf(entry.recordedBy),
       removed:
         entry.removed === null ? null : { by: emailOf(entry.removed.by), at: entry.removed.at },
-      // Paid through a request's link: the day it was asked for.
+      // Paid through a request's link, or recorded on one: the day it was asked for.
       requestedOn:
-        order.payment_requests.find((r) => r.payment_collection.id === entry.collectionId)
-          ?.created_at ?? null,
+        order.payment_requests.find(
+          (r) => r.payment_collection.id === entry.collectionId || r.id === entry.requestId,
+        )?.created_at ?? null,
     })),
     request:
       asked === null

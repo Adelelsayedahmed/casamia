@@ -112,7 +112,7 @@ Two settings on 003's "Casamia settings" panel (Store page), kept in `Store.meta
 | Record | Field | What it holds |
 |---|---|---|
 | Payment session and payment (`pp_paymob_paymob`) | `data` | D29 |
-| Payment collection (recorded by the team) | `metadata.recorded` | `{ way, paid_on, note }` (D30) |
+| Payment collection (recorded by the team) | `metadata.recorded` | `{ way, paid_on, note }` (D30), and `request_id` when the team recorded it on a request (D31; added 25 Dec 2026) |
 | Refund | `metadata.removed` | `true` when the team removed a recorded payment made by mistake (D30) |
 | Refund | `metadata.order_refund_id` | The refund it belongs to (D32 A) |
 | Order | `metadata.cancel_kept` | The amount kept when a paid order was cancelled, whole pounds (D32) |

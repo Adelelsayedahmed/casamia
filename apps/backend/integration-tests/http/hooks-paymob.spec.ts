@@ -479,6 +479,21 @@ medusaIntegrationTestRunner({
       });
     });
 
+    it("placing and its refund both fail: the refund is tried again with the next notice", async () => {
+      const piece = await addStocked(api, shop, "Akhmim throw", { stock: 1, backorder: false });
+      const { cartId, bag } = await readyBag(api, shop, piece.variantId);
+      const { data } = await placeOnline(api, shop, cartId, bag.total);
+      await release(cartId);
+      await setStock(api, shop, piece.productId, piece.variantId, 0);
+      await paymob.settings({ refunds: "refuse" });
+      const sent = await paymob.pay(api, data.paymobUrl);
+      await paymob.settings({ refunds: "succeed" });
+      await paymob.send(api, sent);
+      await paymob.send(api, sent);
+      expect((await paymob.refunds()).map((r) => r.result)).toEqual(["refused", "succeeded"]);
+      expect(await ordersOf(getContainer(), cartId)).toEqual([]);
+    });
+
     it("a cash-on-delivery session left by an interrupted placing: placed paid, that session gone", async () => {
       const { cartId, bag } = await readyBag(api, shop, sofa);
       // Made as placing by cash makes it, then left on the bag as if placing was cut short.

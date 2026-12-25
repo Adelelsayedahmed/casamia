@@ -5,15 +5,19 @@ import { medusaIntegrationTestRunner } from "@medusajs/test-utils";
 import paymobInquiryJob from "../../src/jobs/paymob-inquiry";
 import {
   addSized,
+  bagAttempts,
   cartPayment,
   holdOf,
   type HttpClient,
+  moveHoldEnd,
   openShop,
+  placeBag,
   placeOnline,
   readyBag,
   refusedWith,
   setFees,
   type Shop,
+  single,
 } from "../helpers";
 import { usePaymob } from "../paymob";
 
@@ -28,17 +32,8 @@ const paymob = usePaymob();
 const HOLD_MS = 30 * 60_000;
 
 /** Moves the hold's start `seconds` into the past (its end with it). */
-async function age(container: MedusaContainer, cartId: string, seconds: number): Promise<void> {
-  const carts = container.resolve(Modules.CART);
-  const cart = await carts.retrieveCart(cartId, { select: ["metadata"] });
-  const hold = (cart.metadata as Record<string, Record<string, unknown>>).payment_hold as {
-    until: string;
-  };
-  const until = new Date(new Date(hold.until).getTime() - seconds * 1000).toISOString();
-  await carts.updateCarts(cartId, {
-    metadata: { ...cart.metadata, payment_hold: { ...hold, until } },
-  });
-}
+const age = (container: MedusaContainer, cartId: string, seconds: number) =>
+  moveHoldEnd(container, cartId, (until) => new Date(until.getTime() - seconds * 1000));
 
 async function orderOf(container: MedusaContainer, cartId: string): Promise<string | null> {
   const { data } = await container.resolve(ContainerRegistrationKeys.QUERY).graph({
@@ -78,7 +73,7 @@ medusaIntegrationTestRunner({
     async function held() {
       const { cartId, bag } = await readyBag(api, shop, sofa);
       const { data } = await placeOnline(api, shop, cartId, bag.total);
-      return { cartId, ...data };
+      return { cartId, total: bag.total, ...data };
     }
 
     describe("the states", () => {
@@ -180,14 +175,114 @@ medusaIntegrationTestRunner({
       });
     });
 
-    it("answers 60 an hour per bag", async () => {
+    it("answers 240 an hour per bag", async () => {
       const { cartId } = await held();
-      for (let i = 0; i < 60; i++) await cartPayment(api, shop, cartId);
+      for (let i = 0; i < 240; i++) await cartPayment(api, shop, cartId);
       const { status, data } = await refusedWith(
         api.get(`/store/carts/${cartId}/payment`, shop.store()),
       );
       expect(status).toBe(429);
       expect(data.code).toBe("too_many");
+    });
+
+    describe("declined, then paid on the same Paymob page, that notice lost", () => {
+      async function declinedThenPaid() {
+        const { cartId, paymobUrl } = await held();
+        await paymob.decline(api, paymobUrl);
+        await paymob.notice(paymobUrl, "paid");
+        return cartId;
+      }
+
+      it("the page back from Paymob asks, and the order is placed", async () => {
+        const cartId = await declinedThenPaid();
+        expect((await cartPayment(api, shop, cartId)).state).toBe("placed");
+      });
+
+      it("the job asks until 15 minutes after its page closed", async () => {
+        const cartId = await declinedThenPaid();
+        const attempt = single((await bagAttempts(getContainer(), cartId)).sessions);
+        const started = (minutesAgo: number) =>
+          getContainer()
+            .resolve(Modules.PAYMENT)
+            .updatePaymentSession({
+              id: attempt.id,
+              amount: attempt.amount,
+              currency_code: "egp",
+              data: {
+                ...attempt.data,
+                expires_at: new Date(Date.now() + HOLD_MS - minutesAgo * 60_000).toISOString(),
+              },
+            });
+        await started(46);
+        await paymobInquiryJob(getContainer());
+        expect(await orderOf(getContainer(), cartId)).toBeNull();
+        await started(44);
+        await paymobInquiryJob(getContainer());
+        expect(await orderOf(getContainer(), cartId)).not.toBeNull();
+      });
+    });
+
+    describe("the server stopped half way", () => {
+      /** A bag whose attempt was made, but not yet Paymob's page for it. */
+      async function halfMade() {
+        const { cartId, total } = await held();
+        await letHoldGo(cartId);
+        const payments = getContainer().resolve(Modules.PAYMENT);
+        const { collectionId, sessions } = await bagAttempts(getContainer(), cartId);
+        await payments.deletePaymentSession(single(sessions).id);
+        await payments.createPaymentSession(collectionId, {
+          provider_id: "pp_paymob_paymob",
+          currency_code: "egp",
+          amount: total,
+          data: {},
+        });
+        return { cartId, total };
+      }
+      const letHoldGo = (cartId: string) =>
+        getContainer()
+          .resolve(Modules.CART)
+          .updateCarts(cartId, { metadata: { payment_hold: "" } });
+
+      it("placing a paid bag: the job places it, paid", async () => {
+        const { cartId, paymobUrl } = await held();
+        const { transaction } = await paymob.notice(paymobUrl, "paid");
+        await age(getContainer(), cartId, 121);
+        const attempt = single((await bagAttempts(getContainer(), cartId)).sessions);
+        // As placing leaves the bag before its order is made.
+        await letHoldGo(cartId);
+        await getContainer()
+          .resolve(Modules.PAYMENT)
+          .updatePaymentSession({
+            id: attempt.id,
+            amount: attempt.amount,
+            currency_code: "egp",
+            data: {
+              ...attempt.data,
+              transaction_id: transaction.id,
+              method: "card",
+              card_last4: "2346",
+              paid_at: new Date().toISOString(),
+            },
+          });
+        await paymobInquiryJob(getContainer());
+        expect(await orderOf(getContainer(), cartId)).not.toBeNull();
+        expect(await paymob.refunds()).toEqual([]);
+      });
+
+      it("asking Paymob for a page: the job ends that attempt", async () => {
+        const { cartId } = await halfMade();
+        await paymobInquiryJob(getContainer());
+        const { sessions } = await bagAttempts(getContainer(), cartId);
+        expect(sessions.map((s) => s.status)).toEqual(["canceled"]);
+        expect(await orderOf(getContainer(), cartId)).toBeNull();
+      });
+
+      it("asking Paymob for a page: the bag is ordered with cash on delivery all the same", async () => {
+        const { cartId, total } = await halfMade();
+        await placeBag(api, shop, cartId, total);
+        expect(await orderOf(getContainer(), cartId)).not.toBeNull();
+        expect((await bagAttempts(getContainer(), cartId)).sessions).toEqual([]);
+      });
     });
 
     describe("the inquiry job", () => {

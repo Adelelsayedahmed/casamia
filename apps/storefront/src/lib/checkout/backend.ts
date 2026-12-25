@@ -8,6 +8,7 @@ import {
   cartPath,
   checkBag,
   codeOf,
+  PAYMENT_WAIT_MS,
   send,
   TRY_AGAIN,
 } from "@/lib/bag/backend";
@@ -105,6 +106,7 @@ export async function placeOrder(
       ...(payment === "online" ? { payment } : {}),
     },
     client === null ? {} : { "x-forwarded-for": client },
+    PAYMENT_WAIT_MS,
   );
   // Paying online off or Paymob unreachable (503) is said, and cash on delivery offered.
   if (reply === null || (reply.status >= 500 && codeOf(reply) !== "online_unavailable")) {
@@ -160,7 +162,8 @@ export async function releasePayment(
   id: string,
   locale: Locale,
 ): Promise<BagResult | { placed: PlacedPage }> {
-  const reply = await send(`${cartPath(id)}/payment/release`, "POST", locale, {});
+  const path = `${cartPath(id)}/payment/release`;
+  const reply = await send(path, "POST", locale, {}, {}, PAYMENT_WAIT_MS);
   const placed = paymentStateSchema.safeParse(reply?.answer);
   if (reply !== null && reply.status < 400 && placed.data?.state === "placed") {
     return { placed: { orderId: placed.data.orderId, pageKey: placed.data.pageKey } };

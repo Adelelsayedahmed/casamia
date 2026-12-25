@@ -320,6 +320,32 @@ medusaIntegrationTestRunner({
         expect((await orderPage(api, shop, placed)).payment.request).toBeNull();
       });
 
+      it("says which request it paid; removed as a mistake, the request has ended", async () => {
+        const first = requestIn((await requestPayment(api, shop, placed.orderId, 25_547)).data);
+        const { data } = await api.post<Awaited<ReturnType<typeof orderPanel>>>(
+          `/admin/orders/${placed.orderId}/payments`,
+          { way: "cash_showroom", paidOn: egyptDay(new Date()), requestId: first.id },
+          shop.admin,
+        );
+        const paid = single(data.money.payments);
+        expect(paid.requestedOn).toEqual(expect.any(String));
+        const removed = await api.delete<Awaited<ReturnType<typeof orderPanel>>>(
+          `/admin/orders/${placed.orderId}/payments/${paid.id}`,
+          shop.admin,
+        );
+        expect(removed.data.money).toMatchObject({
+          payments: [{ id: paid.id, requestedOn: paid.requestedOn }],
+          request: { id: first.id, status: "ended" },
+          paid: 0,
+          stillToPay: 85_158,
+          can: { request: true },
+        });
+        expect(await linkStatus(first.link)).toBe("ended");
+        // Another payment, not taken on a request, says none.
+        const other = await recordPayment(api, shop, placed.orderId, { amount: 1 });
+        expect(other.data.money.payments.at(-1)).toMatchObject({ requestedOn: null });
+      });
+
       it("refuses a request no longer waiting, and an amount beside one", async () => {
         const first = requestIn((await requestPayment(api, shop, placed.orderId, 25_547)).data);
         await requestPayment(api, shop, placed.orderId, 20_000);

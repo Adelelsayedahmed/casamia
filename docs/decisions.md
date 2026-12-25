@@ -631,3 +631,20 @@ things found while building):
 - If paying online is off, the pay page says so in place of the button.
 - Arabic: four phase 1 texts that addressed a woman ("حاولي", "لكِ", "ستجدينها") now read like the
   rest of the site, as men and women both see them.
+
+From the fresh-eye review of phase 3 (25 Dec 2026):
+
+- **For Adel to decide**: whoever holds a pay link can also open the order's page from it ("View your
+  order", as in the picked sample), and so sees the address and the pieces. Kept as picked, since the
+  link goes only to the customer's own email and WhatsApp. If links may be passed on to someone else
+  who pays, the button can go, or show only once signed in.
+- **Data model**: a payment the team records on a request keeps that request's id
+  (`metadata.recorded.request_id`, beside its way, day and note). The panel then says which request
+  it paid, and removing the payment as a mistake ends the request, so the team can ask again.
+- The page back from Paymob may ask where a payment stands 240 times an hour for one bag or request
+  (was 60): a customer who tries four times in an hour never meets the limit.
+- "Payment requested" that the mail service could not send is not sent again once its link has
+  stopped working.
+- Left for phase 4: cancelling a cash-on-delivery order with a payment already made through a link
+  still lets Medusa refund it through Paymob on its own. Phase 4 closes that button on paid orders;
+  nothing goes to staging before then.

@@ -251,6 +251,25 @@ describe("the Casamia order panel", () => {
       expect(server.calls.filter((call) => call.path === PATH)).toHaveLength(4);
     });
 
+    it("keeps an open form as it was opened", async () => {
+      let answer: CasamiaOrder = mona;
+      const server = fakeBackend(({ path }) =>
+        path === PATH ? { status: 200, body: answer } : undefined,
+      );
+      globalThis.fetch = server.fetch;
+      const { rerender } = render(panel(placedOrder));
+      const user = userEvent.setup({ pointerEventsCheck: 0 });
+      await user.click(await screen.findByRole("button", { name: "Request payment" }));
+      const form = within(await screen.findByRole("dialog"));
+
+      answer = { ...mona, money: allCash };
+      rerender(panel({ ...placedOrder, payment_status: "captured" }));
+      await waitFor(() => {
+        expect(text()).toContain("Still to payEGP 0");
+      });
+      expect(form.getByText("Request payment · order 1042")).toBeTruthy();
+    });
+
     it("keeps the newer details when an older answer comes late", async () => {
       let late: (value: Response) => void = () => undefined;
       const reply = (body: CasamiaOrder) =>

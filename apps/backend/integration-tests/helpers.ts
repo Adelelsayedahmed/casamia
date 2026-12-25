@@ -964,6 +964,78 @@ export async function holdOf(container: MedusaContainer, cartId: string): Promis
   return (cart?.metadata?.payment_hold as Hold | undefined) ?? null;
 }
 
+/** The bag's Paymob attempts, as their sessions keep them. */
+export async function bagAttempts(container: MedusaContainer, cartId: string) {
+  const { data } = await container.resolve(ContainerRegistrationKeys.QUERY).graph({
+    entity: "cart",
+    fields: ["payment_collection.id", "payment_collection.payment_sessions.*"],
+    filters: { id: cartId },
+  });
+  const [cart] = data as unknown as [
+    {
+      payment_collection: {
+        id: string;
+        payment_sessions: {
+          id: string;
+          provider_id: string;
+          status: string;
+          amount: number;
+          data: Record<string, unknown>;
+        }[];
+      };
+    },
+  ];
+  return {
+    collectionId: cart.payment_collection.id,
+    sessions: cart.payment_collection.payment_sessions.filter(
+      (s) => s.provider_id === "pp_paymob_paymob",
+    ),
+  };
+}
+
+/** Moves the end of a held bag's payment: the hold's, and its attempt's at Paymob, always the same. */
+export async function moveHoldEnd(
+  container: MedusaContainer,
+  cartId: string,
+  move: (until: Date) => Date,
+): Promise<void> {
+  const hold = (await holdOf(container, cartId)) as Hold;
+  const until = move(new Date(hold.until)).toISOString();
+  await container
+    .resolve(Modules.CART)
+    .updateCarts(cartId, { metadata: { payment_hold: { ...hold, until } } });
+  const session = (await bagAttempts(container, cartId)).sessions.find(
+    (s) => s.id === hold.session_id,
+  ) as { id: string; amount: number; data: Record<string, unknown> };
+  await container.resolve(Modules.PAYMENT).updatePaymentSession({
+    id: session.id,
+    amount: session.amount,
+    currency_code: "egp",
+    data: { ...session.data, expires_at: until },
+  });
+}
+
+/** While `act` runs, the database refuses to write the rows of `table` that `rows` says (SQL). */
+export async function whileRefused(
+  container: MedusaContainer,
+  { table, on, rows = "true" }: { table: string; on: "INSERT" | "UPDATE"; rows?: string },
+  act: () => Promise<void>,
+): Promise<void> {
+  const pg = container.resolve(ContainerRegistrationKeys.PG_CONNECTION);
+  await pg.raw(
+    "CREATE FUNCTION refuse_write() RETURNS trigger AS $$ BEGIN " +
+      "RAISE EXCEPTION 'The database refused it'; END $$ LANGUAGE plpgsql",
+  );
+  await pg.raw(
+    `CREATE TRIGGER refuse_write BEFORE ${on} ON "${table}" FOR EACH ROW WHEN (${rows}) EXECUTE FUNCTION refuse_write()`,
+  );
+  try {
+    await act();
+  } finally {
+    await pg.raw(`DROP TRIGGER refuse_write ON "${table}"; DROP FUNCTION refuse_write()`);
+  }
+}
+
 /** The reservations set aside for a bag while it is paid (D33 `ReservationItem.metadata`). */
 export async function heldReservations(container: MedusaContainer, cartId: string) {
   const all = await container.resolve(Modules.INVENTORY).listReservationItems({}, { take: null });

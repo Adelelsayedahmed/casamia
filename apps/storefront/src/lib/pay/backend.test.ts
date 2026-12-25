@@ -18,6 +18,7 @@ afterEach(() => {
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
+  vi.useRealTimers();
   fetchMock.mockReset();
 });
 const REQUEST = "http://localhost:9000/store/payment-requests/preq_1/k%2F1";
@@ -52,6 +53,29 @@ describe("startPayment", () => {
     fetchMock.mockImplementation(() => reply(201, { paymobUrl, until: "x" }));
     expect(await startPayment("preq_1", "k/1", "en")).toEqual({ paymobUrl });
     expect(asked()).toEqual(["POST", `${REQUEST}/pay`]);
+  });
+
+  it("waits for Paymob, given 15 s, and keeps the link's key out of the log", async () => {
+    vi.useFakeTimers();
+    fetchMock.mockImplementation(
+      (_input, init) =>
+        new Promise((_resolve, reject) => {
+          init?.signal?.addEventListener("abort", () => {
+            reject(new DOMException("aborted", "AbortError"));
+          });
+        }),
+    );
+    const answered = vi.fn();
+    const started = startPayment("preq_1", "k/1", "en");
+    void started.then(answered);
+    await vi.advanceTimersByTimeAsync(14_999);
+    expect(answered).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(await started).toEqual(TRY_AGAIN);
+    expect(console.error).toHaveBeenCalledWith(
+      "The backend could not be asked (POST /store/payment-requests/preq_1/…/pay):",
+      expect.any(DOMException),
+    );
   });
 
   it.each([

@@ -7,12 +7,15 @@ import type { z } from "zod";
 /** How long one request to the backend may take. */
 export const REQUEST_TIMEOUT_MS = 2_500;
 
-/** One request to the backend, given up when it takes longer than REQUEST_TIMEOUT_MS. */
-export async function timed<T>(request: (signal: AbortSignal) => Promise<T>): Promise<T> {
+/** One request to the backend, given up when it takes longer than `ms`. */
+export async function timed<T>(
+  request: (signal: AbortSignal) => Promise<T>,
+  ms = REQUEST_TIMEOUT_MS,
+): Promise<T> {
   const controller = new AbortController();
   const timer = setTimeout(() => {
     controller.abort();
-  }, REQUEST_TIMEOUT_MS);
+  }, ms);
   try {
     return await request(controller.signal);
   } finally {

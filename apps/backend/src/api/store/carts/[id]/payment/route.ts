@@ -2,22 +2,23 @@ import type { MedusaResponse, MedusaStoreRequest } from "@medusajs/framework/htt
 import { Modules } from "@medusajs/framework/utils";
 import { refuse } from "../../../../../lib/bag-answers";
 import { allows, type LimitCache, PAYMENT_STATE, record } from "../../../../../lib/limits";
-import { ASK_AFTER_MS, holdOf, startedAt } from "../../../../../lib/payment-hold";
+import { holdOf } from "../../../../../lib/payment-hold";
 import { PaymobUnavailable } from "../../../../../modules/paymob/client";
 import { placedOrder } from "../../../../../workflows/place-order";
-import { askAboutHold } from "../../../../../workflows/pay-online/ask";
+import { askAbout } from "../../../../../workflows/pay-online/ask";
 import {
   type HoldCart,
   paymobSessions,
   readHoldCart,
 } from "../../../../../workflows/pay-online/hold";
+import { askedOnReturn } from "../../../../../workflows/request-payment/read";
 
 /**
  * Where the bag's payment stands, for the page Paymob sends the shopper back to (contracts/
  * store-api.md `GET /store/carts/:id/payment`, research R6): `placed` with the order, `pending`
  * until Paymob answers, `failed` when declined or let go of, `none`. Nothing in the request is read
- * as an answer: 20 seconds after the attempt started, the shop asks Paymob itself. 60 an hour per
- * bag.
+ * as an answer: 20 seconds after the attempt started, or on one just declined, the shop asks Paymob
+ * itself. 240 an hour per bag.
  */
 export async function GET(req: MedusaStoreRequest, res: MedusaResponse): Promise<void> {
   const cartId = req.params.id as string;
@@ -34,10 +35,10 @@ export async function GET(req: MedusaStoreRequest, res: MedusaResponse): Promise
     return;
   }
   let cart: HoldCart = found;
-  const hold = holdOf(cart.metadata);
-  if (cart.order === null && hold !== null && Date.now() - startedAt(hold) >= ASK_AFTER_MS) {
+  const asked = cart.order === null ? askedOnReturn(paymobSessions(cart)) : [];
+  if (asked.length > 0) {
     try {
-      await askAboutHold(req.scope, cartId);
+      for (const attempt of asked) await askAbout(req.scope, attempt);
     } catch (error) {
       if (!(error instanceof PaymobUnavailable)) throw error;
     }

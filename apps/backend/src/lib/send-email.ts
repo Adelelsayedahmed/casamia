@@ -42,7 +42,7 @@ import { OWED_BACK, readOrderMoney } from "../workflows/pay-online/confirm";
 import { PAYMENT_RECEIVED } from "../workflows/record-payment";
 import { PAYMENT_REQUEST_CREATED } from "../workflows/request-payment";
 import { orderPayment, type PaymentEntry, paymentsOf } from "./order-payments";
-import type { PaymentRequestRecord } from "./payment-requests";
+import { type PaymentRequestRecord, requestService, statusNow } from "./payment-requests";
 import { requestedProps } from "./requested-props";
 import {
   type CancelRequestRecord,
@@ -513,6 +513,11 @@ export async function resendFailedEmails(
       request_id?: string;
       payment_id?: string;
     };
+    // A link that stopped working since is not sent.
+    if (notification.template === "payment-requested") {
+      const asked = await requestService(container).listPaymentRequests({ id: data.request_id });
+      if (!asked.some((request) => statusNow(request) === "waiting")) continue;
+    }
     const done = await sendOrderEmail(container, {
       to: notification.to,
       template: notification.template as OrderTemplate,

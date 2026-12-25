@@ -542,13 +542,13 @@ const CasamiaOrderWidget = ({ data }: DetailWidgetProps<HttpTypes.AdminOrder>) =
   const [order, setOrder] = useState<CasamiaOrder | null>(null);
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
-  // The form in the drawer, with the waiting request it is about; kept as it was opened while the
-  // drawer slides away.
+  // The form in the drawer: to ask for a payment, with what it offers, or to record one; and the
+  // waiting request it is about. Kept as it was opened, also while the drawer slides away.
   const [form, setForm] = useState<{
-    kind: "record" | "request";
+    offer: CasamiaOrder["money"]["offer"];
     asked: PaymentRequest | null;
     open: boolean;
-  }>({ kind: "record", asked: null, open: false });
+  }>({ offer: null, asked: null, open: false });
   const confirm = usePrompt();
   const queryClient = useQueryClient();
 
@@ -613,8 +613,8 @@ const CasamiaOrderWidget = ({ data }: DetailWidgetProps<HttpTypes.AdminOrder>) =
   const { money } = order;
   const number = String(data.display_id);
   const asked = money.request?.status === "waiting" ? money.request : null;
-  const openForm = (kind: "record" | "request", about: PaymentRequest | null) => {
-    setForm({ kind, asked: about, open: true });
+  const openForm = (offer: CasamiaOrder["money"]["offer"], about: PaymentRequest | null) => {
+    setForm({ offer, asked: about, open: true });
   };
   const closeForm = () => {
     setForm((shown) => ({ ...shown, open: false }));
@@ -722,7 +722,7 @@ const CasamiaOrderWidget = ({ data }: DetailWidgetProps<HttpTypes.AdminOrder>) =
                 variant="secondary"
                 disabled={busy}
                 onClick={() => {
-                  openForm("request", asked);
+                  openForm(money.offer, asked);
                 }}
               >
                 Request payment
@@ -734,7 +734,7 @@ const CasamiaOrderWidget = ({ data }: DetailWidgetProps<HttpTypes.AdminOrder>) =
                 variant="secondary"
                 disabled={busy}
                 onClick={() => {
-                  openForm("record", null);
+                  openForm(null, null);
                 }}
               >
                 Record payment
@@ -747,10 +747,10 @@ const CasamiaOrderWidget = ({ data }: DetailWidgetProps<HttpTypes.AdminOrder>) =
             request={asked}
             busy={busy}
             onRecord={() => {
-              openForm("record", asked);
+              openForm(null, asked);
             }}
             onChange={() => {
-              openForm("request", asked);
+              openForm(money.offer, asked);
             }}
           />
         )}
@@ -796,11 +796,11 @@ const CasamiaOrderWidget = ({ data }: DetailWidgetProps<HttpTypes.AdminOrder>) =
       </div>
       <Drawer open={form.open} onOpenChange={closeForm}>
         <Drawer.Content aria-describedby={undefined}>
-          {form.kind === "request" && money.offer !== null ? (
+          {form.offer !== null ? (
             <RequestPaymentForm
               number={number}
               stillToPay={money.stillToPay}
-              offer={money.offer}
+              offer={form.offer}
               waiting={form.asked}
               busy={busy}
               onSend={(body) => void submit(`/admin/orders/${data.id}/payment-requests`, body)}

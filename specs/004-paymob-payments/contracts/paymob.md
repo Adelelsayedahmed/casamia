@@ -102,7 +102,10 @@ Paymob's "transaction processed" callback: query `?hmac={hex}`, JSON body `{ "ty
 | A refund (`has_parent_transaction`, `is_refunded`, parent = a known transaction) | The matching `order_refund` turns `sent` (or `failed`), if it was `pending` |
 
 4. **Answer 200** once verified and matched, whatever the outcome (an error inside is logged and
-   left to the inquiry job).
+   left to the inquiry job). Each step of recording a payment can be done again and does only what is
+   missing, so one cut off half way (the database or the server stopping) is finished by Paymob's
+   notice again or, for a requested payment, by the job and the customer's page, and still counts,
+   and emails, once.
 
 ## The stand-in (`tools/paymob-stand-in`, research R13)
 

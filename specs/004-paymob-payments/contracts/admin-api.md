@@ -27,7 +27,7 @@ type PanelMoney = {
               amount: number; paidOn: string; note: string | null
               recordedBy: string | null                 // the team member's email
               removed: { by: string | null; at: string } | null
-              requestedOn: string | null                // when it was asked for, if paid through a request
+              requestedOn: string | null                // when it was asked for, if paid through or recorded on a request
               refundableOnline: number }[]              // what can still go back through Paymob (phase 4)
   request: { id: string; amount: number; until: string; status: "waiting" | "paid" | "ended" | "replaced"
              askedAt: string; askedBy: string | null

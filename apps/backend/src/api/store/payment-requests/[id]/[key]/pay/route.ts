@@ -7,13 +7,20 @@ import { type OrderRecord, readOrder } from "../../../../../../lib/order-view";
 import { payPage, requestOf } from "../../../../../../lib/pay-page";
 import { statusNow } from "../../../../../../lib/payment-requests";
 import { PaymobUnavailable } from "../../../../../../modules/paymob/client";
-import type { RequestToPay } from "../../../../../../workflows/request-payment/read";
+import { askAbout } from "../../../../../../workflows/pay-online/ask";
+import { finishRecording } from "../../../../../../workflows/request-payment/confirm";
+import {
+  pageOpen,
+  type RequestToPay,
+  unanswered,
+} from "../../../../../../workflows/request-payment/read";
 import { startRequestPayment } from "../../../../../../workflows/request-payment/start-payment";
 
 /**
  * "Pay" on a payment request's page (feature 004, FR-008, contracts/store-api.md): Paymob's page for
- * the request's amount, the same one while it is open. Refused once the request is paid, ended or
- * replaced, with what the page shows now. 10 an hour per request.
+ * the request's amount, the same one while it is open. Once it has closed, Paymob is asked first
+ * whether it was paid, so nobody pays twice. Refused once the request is paid, ended or replaced, or
+ * its order cancelled, with what the page shows now. 10 an hour per request.
  */
 export async function POST(req: MedusaStoreRequest, res: MedusaResponse): Promise<void> {
   res.setHeader("cache-control", "no-store");
@@ -29,13 +36,15 @@ export async function POST(req: MedusaStoreRequest, res: MedusaResponse): Promis
   }
   await record(cache, START_PAYMENT, found.id);
   try {
+    await finishRecording(req.scope, found);
+    for (const attempt of unanswered(found.payment_collection.payment_sessions)) {
+      if (!pageOpen(attempt)) await askAbout(req.scope, attempt);
+    }
     const started = await underOrderLock(req.scope, found.order.id, async () => {
       // Read again under the lock: it may have been paid or replaced meanwhile.
       const request = (await requestOf(req)) as RequestToPay;
-      if (statusNow(request) !== "waiting") {
-        return null;
-      }
       const order = (await readOrder(req.scope, request.order.id)) as OrderRecord;
+      if (statusNow(request) !== "waiting" || order.status === "canceled") return null;
       return startRequestPayment(req.scope, request, order);
     });
     if (started === null) {

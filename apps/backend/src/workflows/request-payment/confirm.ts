@@ -8,47 +8,68 @@ import {
   Modules,
   PaymentSessionStatus,
 } from "@medusajs/framework/utils";
+import { underOrderLock } from "../../lib/order-lock";
 import { closeWaiting, requestService } from "../../lib/payment-requests";
-import { attemptOf, isPaid, type PaidAttempt } from "../../modules/paymob/attempt";
+import { attemptOf, type PaidAttempt } from "../../modules/paymob/attempt";
 import { recordOnOrder } from "../pay-online/confirm";
-import { cancelAttempt } from "../pay-online/hold";
+import { cancelAttempt, type SessionRecord } from "../pay-online/hold";
 import { PAYMENT_RECEIVED, settleCashOnDelivery } from "../record-payment";
-import type { RequestSession, RequestToPay } from "./read";
+import { cutOff, overdue, readRequest, type RequestSession, type RequestToPay } from "./read";
 
-/** Records the payment once, however many times Paymob says it: false when it already was. */
+/**
+ * Records the payment once, however many times Paymob says it: false when it already was. Every
+ * step can be done again, and "paid" is written last: when the database or the server stops half
+ * way, Paymob's next notice, the customer's page or the job does what is left (`finishRecording`).
+ * An email about a payment goes once, however often its event is sent.
+ */
 export async function requestPaid(
   container: MedusaContainer,
   request: RequestToPay,
-  session: RequestSession,
+  sessionId: string,
   paid: PaidAttempt,
 ): Promise<boolean> {
-  const known = request.payment_collection.payment_sessions.some((s) => {
-    const attempt = attemptOf(s.data);
-    return Boolean(s.payment) && isPaid(attempt) && attempt.transaction_id === paid.transaction_id;
-  });
-  if (known) return false;
   const orderId = request.order.id;
   await container.resolve(ContainerRegistrationKeys.LINK).create({
     [Modules.ORDER]: { order_id: orderId },
     [Modules.PAYMENT]: { payment_collection_id: request.payment_collection.id },
   });
-  const paymentId = await recordOnOrder(container, {
+  const { paymentId, already } = await recordOnOrder(container, {
     order_id: orderId,
     collection_id: request.payment_collection.id,
-    session: { id: session.id, amount: session.amount, hasPayment: Boolean(session.payment) },
+    session_id: sessionId,
     paid,
   });
-  await requestService(container).updatePaymentRequests({ id: request.id, status: "paid" });
   const stillToPay = await settleCashOnDelivery(container, orderId);
-  await closeWaiting(container, orderId, "ended", (waiting) => waiting.amount > stillToPay);
+  await closeWaiting(
+    container,
+    orderId,
+    "ended",
+    (waiting) => waiting.id !== request.id && waiting.amount > stillToPay,
+  );
   await container.resolve(Modules.EVENT_BUS).emit({
     name: PAYMENT_RECEIVED,
     data: { id: orderId, payment_id: paymentId },
   });
-  return true;
+  await requestService(container).updatePaymentRequests({ id: request.id, status: "paid" });
+  return !already;
 }
 
-/** An attempt declined, or whose page closed unpaid, is over: false when it already was. */
+/** Does what is left of recording a payment that was cut off, if one was. */
+export async function finishRecording(
+  container: MedusaContainer,
+  request: RequestToPay,
+): Promise<void> {
+  if (cutOff(request) === null) return;
+  await underOrderLock(container, request.order.id, async () => {
+    // Read again under the lock: it may only have been on its way.
+    const now = (await readRequest(container, request.id)) as RequestToPay;
+    const session = cutOff(now);
+    if (session === null) return;
+    await requestPaid(container, now, session.id, attemptOf(session.data) as PaidAttempt);
+  });
+}
+
+/** An attempt declined is over: false when it already was. */
 export async function requestAttemptOver(
   container: MedusaContainer,
   session: RequestSession,
@@ -56,4 +77,12 @@ export async function requestAttemptOver(
   if (session.status !== PaymentSessionStatus.PENDING) return false;
   await cancelAttempt(container, session);
   return true;
+}
+
+/** Ends the attempts nobody can pay on any more. The caller holds the order's or bag's lock. */
+export async function endOverdue(
+  container: MedusaContainer,
+  sessions: readonly SessionRecord[],
+): Promise<void> {
+  for (const session of overdue(sessions)) await cancelAttempt(container, session);
 }

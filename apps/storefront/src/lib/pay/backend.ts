@@ -2,7 +2,7 @@
 // contracts/store-api.md "Payment requests"): its page, Paymob's page to pay it on, and where it
 // stands. The request's id and key are its link.
 import type { Locale } from "@/i18n/locales";
-import { codeOf, send, TRY_AGAIN } from "@/lib/bag/backend";
+import { codeOf, PAYMENT_WAIT_MS, send, TRY_AGAIN } from "@/lib/bag/backend";
 import { onlineSchema } from "@/lib/checkout/schema";
 import { type PayPage, payPageSchema, type RequestState, requestStateSchema } from "./schema";
 
@@ -34,7 +34,8 @@ export async function startPayment(
   key: string,
   locale: Locale,
 ): Promise<{ paymobUrl: string } | Refused> {
-  const reply = await send(`${pathOf(id, key)}/pay`, "POST", locale, {});
+  const path = `${pathOf(id, key)}/pay`;
+  const reply = await send(path, "POST", locale, {}, {}, PAYMENT_WAIT_MS);
   if (reply === null || (reply.status >= 500 && codeOf(reply) !== "online_unavailable")) {
     return TRY_AGAIN;
   }

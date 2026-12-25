@@ -1,6 +1,6 @@
 // The page a payment request's link opens (feature 004, contracts/store-api.md "Payment requests",
 // Adel's pick A, 25 Dec 2026): who is asked, how much, until when, and what is left for delivery;
-// never what was ordered, as the link can be passed on.
+// what was ordered is on the order's own page, which "View your order" opens.
 import type { MedusaRequest } from "@medusajs/framework/http";
 import type { MedusaContainer } from "@medusajs/framework/types";
 import { firstName } from "../emails/format";
@@ -43,8 +43,10 @@ export async function requestOf(
 export async function payPage(container: MedusaContainer, request: RequestToPay): Promise<PayPage> {
   // Requests are removed with their order, so it is there.
   const order = (await readOrder(container, request.order.id)) as OrderRecord;
-  const status = statusNow(request);
-  const { stillToPay } = moneyOf(order, orderTotals(order).total);
+  const { stillToPay, cancelled } = moneyOf(order, orderTotals(order).total);
+  const now = statusNow(request);
+  // Cancelling an order ends its request; one just being cancelled may still say it waits.
+  const status = cancelled && now === "waiting" ? "ended" : now;
   return {
     orderNumber: order.display_id,
     orderPage: { id: order.id, key: pageKeyFor(order.id, secretOf(container)) },

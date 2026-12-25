@@ -29,6 +29,7 @@ export async function DELETE(req: AuthenticatedMedusaRequest, res: MedusaRespons
         payment_id: payment.paymentId,
         amount: payment.amount,
         removed_by: req.auth_context.actor_id,
+        ...(payment.requestId === undefined ? {} : { request_id: payment.requestId }),
       },
     });
     return casamiaPanel(req.scope, (await readOrder(req.scope, orderId)) as OrderRecord);

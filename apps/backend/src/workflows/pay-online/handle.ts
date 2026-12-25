@@ -4,7 +4,11 @@
 // paid places the order or records the payment; declined ends the hold; pending waits. A payment the
 // team asked for is handled under its order's lock instead (workflows/request-payment/confirm.ts).
 import type { Logger, MedusaContainer } from "@medusajs/framework/types";
-import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils";
+import {
+  ContainerRegistrationKeys,
+  Modules,
+  PaymentSessionStatus,
+} from "@medusajs/framework/utils";
 import { poundsFromPiasters } from "../../lib/order-money";
 import { holdOf } from "../../lib/payment-hold";
 import { type Paymob, paymobNow } from "../../lib/paymob-now";
@@ -102,7 +106,12 @@ async function handlePaid(
     const kept = attemptOf(data);
     return isPaid(kept) ? kept.transaction_id : null;
   };
-  if (sessions.some((s) => paidBefore(s.data) === transaction.id)) return "already";
+  const before = sessions.find((s) => paidBefore(s.data) === transaction.id);
+  // Paid, and let go of since: its order could not be placed, so its money goes back, once. One
+  // still open, with no order, is a placing cut off half way (the server stopped): placed now.
+  if (before?.status === PaymentSessionStatus.CANCELED) {
+    return refundInFull(container, paymob, transaction, logger, "the order could not be placed");
+  }
   const attempt = attemptOf(session.data);
   const paid = paidAttempt(
     attempt as NonNullable<typeof attempt>,
@@ -111,18 +120,13 @@ async function handlePaid(
     new Date(),
   );
   if (cart.order !== null) {
-    const own = sessions.find((s) => s.id === session.id);
-    await recordOnOrder(container, {
+    const { already } = await recordOnOrder(container, {
       order_id: cart.order.id,
       collection_id: session.payment_collection_id,
-      session: {
-        id: session.id,
-        amount: session.amount,
-        hasPayment: paidBefore(own?.data) !== null,
-      },
+      session_id: session.id,
       paid,
     });
-    return "recorded";
+    return already ? "already" : "recorded";
   }
   if (Number(cart.total) !== session.amount) {
     return refundInFull(container, paymob, transaction, logger, "the bag changed");
@@ -176,7 +180,7 @@ async function handleRequested(
       paymob.settings,
       new Date(),
     );
-    return (await requestPaid(container, request, session, paid)) ? "recorded" : "already";
+    return (await requestPaid(container, request, session.id, paid)) ? "recorded" : "already";
   });
 }
 
