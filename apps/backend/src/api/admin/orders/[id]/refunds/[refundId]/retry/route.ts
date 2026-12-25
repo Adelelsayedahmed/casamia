@@ -1,0 +1,38 @@
+import type { AuthenticatedMedusaRequest, MedusaResponse } from "@medusajs/framework/http";
+import { refuse } from "../../../../../../../lib/bag-answers";
+import { casamiaPanel } from "../../../../../../../lib/casamia-panel";
+import { underOrderLock } from "../../../../../../../lib/order-lock";
+import { moneyOf } from "../../../../../../../lib/order-payments";
+import { openFailures } from "../../../../../../../lib/order-refunds";
+import { type OrderRecord, orderTotals, readOrder } from "../../../../../../../lib/order-view";
+import { refundService, sendRefunds } from "../../../../../../../workflows/refund";
+
+/**
+ * "Try again" on a refund Paymob did not make (feature 004 phase 4, FR-018,
+ * contracts/admin-api.md): while its money has still to go back. Pressed twice, it is sent once.
+ * Answers the panel.
+ */
+export async function POST(req: AuthenticatedMedusaRequest, res: MedusaResponse): Promise<void> {
+  const { id: orderId, refundId } = req.params as { id: string; refundId: string };
+  const again = await underOrderLock(req.scope, orderId, async () => {
+    const order = await readOrder(req.scope, orderId);
+    if (order === null) return "no_order" as const;
+    const refund = order.order_refunds.find(({ id }) => id === refundId);
+    if (refund === undefined) return "no_refund" as const;
+    if (refund.status !== "failed") return "wrong_status" as const;
+    const open = openFailures(order, moneyOf(order, orderTotals(order).total));
+    if (!open.some(({ id }) => id === refundId)) return "nothing_to_refund" as const;
+    await refundService(req.scope).updateOrderRefunds({
+      id: refundId,
+      status: "pending",
+      failure: null,
+    });
+    return [refund];
+  });
+  if (typeof again === "string") {
+    refuse(res, again);
+    return;
+  }
+  await sendRefunds(req.scope, orderId, again);
+  res.json(await casamiaPanel(req.scope, (await readOrder(req.scope, orderId)) as OrderRecord));
+}

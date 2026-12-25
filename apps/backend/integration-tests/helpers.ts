@@ -630,8 +630,19 @@ export interface OrderViewAnswer {
       paidOn: string;
       removed: boolean;
     }[];
+    /** The refunds, oldest first (phase 4). */
+    refunds: {
+      way: "paymob" | "bank_transfer";
+      online: { method: string; cardLast4: string | null } | null;
+      amount: number;
+      status: "to_send" | "pending" | "sent";
+      at: string;
+    }[];
     paid: number;
+    refunded: number;
     stillToPay: number;
+    /** What a cancelled order keeps. */
+    kept: number | null;
     /** The payment the team asked for, while its link works. */
     request: { id: string; key: string; amount: number; until: string } | null;
   };
@@ -671,6 +682,7 @@ export interface PanelMoneyAnswer {
   method: "cash_on_delivery" | "online";
   payments: {
     id: string;
+    paymentId: string;
     way: "online" | RecordedWay;
     online: { method: string; cardLast4: string | null; reference: number } | null;
     amount: number;
@@ -679,7 +691,30 @@ export interface PanelMoneyAnswer {
     recordedBy: string | null;
     removed: { by: string | null; at: string } | null;
     requestedOn: string | null;
+    removable: boolean;
   }[];
+  /** The refunds the team made, oldest first (feature 004 phase 4). */
+  refunds: {
+    id: string;
+    way: "paymob" | "bank_transfer";
+    reason: "cancelled" | "overpaid" | "given_back";
+    amount: number;
+    status: "to_send" | "pending" | "sent" | "failed";
+    failure: string | null;
+    at: string;
+    by: string | null;
+    sentAt: string | null;
+    sentBy: string | null;
+    paymentId: string | null;
+    canRetry: boolean;
+  }[];
+  /** What one refund can send back now. */
+  refundable: {
+    online: { paymentId: string; max: number; wholeOnly: boolean }[];
+    bankTransfer: number;
+  };
+  /** What cancelling it asks, with money paid on it. */
+  cancel: { most: number; net: number } | null;
   /** The payment the team asked for last (data-model.md D31). */
   request: {
     id: string;
@@ -699,7 +734,7 @@ export interface PanelMoneyAnswer {
   stillToPay: number;
   owedBack: number;
   kept: number | null;
-  can: { record: boolean; request: boolean };
+  can: { record: boolean; request: boolean; cancel: boolean };
 }
 
 /** The "Casamia order" panel, the parts tests check. */
@@ -730,6 +765,66 @@ export function recordPayment(
     { way: "cash_showroom", paidOn: egyptDay(new Date()), ...body },
     shop.admin,
   );
+}
+
+/** "Refund" on the panel: through Paymob on one payment, or by bank transfer. */
+export function makeRefund(
+  api: HttpClient,
+  shop: Shop,
+  orderId: string,
+  body: Record<string, unknown>,
+): Promise<HttpResponse<PanelAnswer>> {
+  return api.post<PanelAnswer>(`/admin/orders/${orderId}/refunds`, body, shop.admin);
+}
+
+/** "Cancel order" on the panel, keeping `kept` of the money paid. */
+export function cancelPaid(
+  api: HttpClient,
+  shop: Shop,
+  orderId: string,
+  body: Record<string, unknown> = {},
+): Promise<HttpResponse<PanelAnswer>> {
+  return api.post<PanelAnswer>(`/admin/orders/${orderId}/cancel-paid`, body, shop.admin);
+}
+
+/** What Medusa itself has as refunded on the order, with what each of its refunds stands for. */
+export async function medusaRefunds(container: MedusaContainer, orderId: string) {
+  const query = container.resolve(ContainerRegistrationKeys.QUERY);
+  const { data } = await query.graph({
+    entity: "order",
+    fields: [
+      "payment_collections.payments.id",
+      "payment_collections.payments.refunds.amount",
+      "payment_collections.payments.refunds.metadata",
+      "payment_collections.payments.refunds.created_by",
+      "transactions.amount",
+      "transactions.reference",
+    ],
+    filters: { id: orderId },
+  });
+  const [order] = JSON.parse(JSON.stringify(data)) as [
+    {
+      payment_collections: {
+        payments: {
+          id: string;
+          refunds: {
+            amount: number;
+            metadata: Record<string, unknown> | null;
+            created_by: string;
+          }[];
+        }[];
+      }[];
+      transactions: { amount: number; reference: string }[];
+    },
+  ];
+  return {
+    refunds: order.payment_collections
+      .flatMap((collection) => collection.payments)
+      .flatMap(({ id, refunds }) => refunds.map((refund) => ({ paymentId: id, ...refund }))),
+    counted: order.transactions
+      .filter(({ reference }) => reference === "refund")
+      .map(({ amount }) => amount),
+  };
 }
 
 /** "Request payment" on the panel. */

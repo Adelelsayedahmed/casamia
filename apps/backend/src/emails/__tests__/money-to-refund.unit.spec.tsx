@@ -54,6 +54,18 @@ describe("Money to refund", () => {
     );
   });
 
+  // T093 (phase 4): one that failed after the team had left the panel.
+  it("says when Paymob did not make a refund, and what the team can do", async () => {
+    const words = wordsOf(await html(props({ why: "refund_failed" })));
+    expect(words).toContain(
+      "Order 1043 (Mona Hassan) has EGP 69,500 more than it costs: Paymob did not make a refund on it.",
+    );
+    expect(words).toContain(
+      "On the order's “Casamia order” panel, try it again or send it by bank transfer.",
+    );
+    expect(words).not.toContain("to the same card or wallet");
+  });
+
   it("says why when the order was cancelled", async () => {
     const words = wordsOf(
       await html(props({ why: "cancelled", total: 0, paid: 69_500, owedBack: 69_500 })),

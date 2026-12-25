@@ -157,6 +157,38 @@ export const REFUSALS = {
     code: "collected",
     message: "The cash collected must be what is still to pay",
   },
+  has_refunds: {
+    status: 409,
+    code: "has_refunds",
+    message: "Money from this payment has gone back, or is on its way back",
+  },
+  // The refunds the team makes (feature 004 phase 4, contracts/admin-api.md).
+  nothing_to_refund: {
+    status: 409,
+    code: "nothing_to_refund",
+    message: "Nothing can go back this way",
+  },
+  too_much_back: {
+    status: 409,
+    code: "too_much",
+    message: "This is more than can go back this way",
+  },
+  whole_only: {
+    status: 409,
+    code: "whole_only",
+    message: "A seven payment goes back whole or not at all",
+  },
+  no_refund: { status: 404, code: "not_found", message: "This refund was not found" },
+  wrong_status: {
+    status: 409,
+    code: "wrong_status",
+    message: "This refund has changed meanwhile",
+  },
+  too_much_kept: {
+    status: 409,
+    code: "too_much_kept",
+    message: "At most 30% of the order's total can be kept, and never more than was paid",
+  },
   // Medusa's own money buttons, closed: every payment goes through the panel (research R8).
   use_casamia_panel: {
     status: 403,

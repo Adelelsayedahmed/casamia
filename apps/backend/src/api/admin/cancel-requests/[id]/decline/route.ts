@@ -7,7 +7,8 @@ import { declineCancelRequestWorkflow } from "../../../../../workflows/cancel-re
  * Answers the panel.
  */
 export async function POST(req: AuthenticatedMedusaRequest, res: MedusaResponse): Promise<void> {
-  await answerRequest(req, res, (_orderId, requestId) =>
-    declineCancelRequestWorkflow(req.scope).run({ input: { id: requestId } }),
-  );
+  await answerRequest(req, res, async (_order, requestId) => {
+    await declineCancelRequestWorkflow(req.scope).run({ input: { id: requestId } });
+    return { refunds: [] };
+  });
 }

@@ -84,14 +84,17 @@ type OrderPayment = {
   }[]; // oldest first
   refunds: {
     way: "paymob" | "bank_transfer";
+    online: { method: string; cardLast4: string | null } | null; // what it goes back to; null for
+    // a bank transfer
     amount: number;
     status: "to_send" | "pending" | "sent"; // "failed" shows as "pending" to the
-    at: string;
-  }[]; // customer: the team is on it
+    // customer: the team is on it
+    at: string; // when it was sent, or made
+  }[]; // oldest first
   request: { id: string; key: string; amount: number; until: string } | null;
   // the waiting request, with its link's id and
   // key; null once paid or ended (phase 3)
-  paid: number;
+  paid: number; // in all; what went back of it is in `refunded`
   refunded: number;
   stillToPay: number; // contracts/money.md
   kept: number | null; // a cancelled order's amount kept

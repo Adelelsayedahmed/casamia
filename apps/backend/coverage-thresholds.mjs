@@ -33,6 +33,16 @@ export const coverageThreshold = {
   // workflow (constitution V).
   "./src/lib/order-money.ts": { lines: 100, branches: 100, functions: 100, statements: 100 },
   "./src/lib/order-payments.ts": { lines: 100, branches: 100, functions: 100, statements: 100 },
+  // Refunds and cancelling a paid order: what goes back, once, and what is kept.
+  "./src/lib/order-refunds.ts": { lines: 100, branches: 100, functions: 100, statements: 100 },
+  "./src/lib/cancel-order.ts": { lines: 100, branches: 100, functions: 100, statements: 100 },
+  "./src/workflows/refund/": { lines: 100, branches: 100, functions: 100, statements: 100 },
+  "./src/workflows/cancel-paid-order/": {
+    lines: 100,
+    branches: 100,
+    functions: 100,
+    statements: 100,
+  },
   // The payments the team records, and one removed by mistake.
   "./src/workflows/record-payment/": {
     lines: 100,

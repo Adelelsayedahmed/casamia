@@ -1,12 +1,12 @@
 // The `paymob` payment provider (feature 004, research R1): Medusa's record of an attempt to pay
-// through Paymob (data-model.md D29). It never asks Paymob whether something is paid: an attempt is
-// captured only once the shop's own confirmation (a verified notice, or Paymob's answer to the
-// shop's own question, research R3, R7) has written Paymob's transaction on it. The attempt itself
-// is made at Paymob by the hold workflow, with the session's id as its reference (research R2), so
-// the shopper's details are never copied into the session.
+// through Paymob (data-model.md D29). It never calls Paymob: an attempt is captured only
+// once the shop's own confirmation (a verified notice, or Paymob's answer to the shop's own
+// question, research R3, R7) has written Paymob's transaction on it, and a refund is recorded only
+// once its money went back. The attempt itself is made at Paymob by the hold workflow, with the
+// session's id as its reference (research R2), so the shopper's details are never copied into the
+// session.
 import {
   AbstractPaymentProvider,
-  MathBN,
   MedusaError,
   PaymentActions,
   PaymentSessionStatus,
@@ -33,25 +33,16 @@ import type {
   WebhookActionResult,
 } from "@medusajs/framework/types";
 import { attemptOf, isPaid } from "./attempt";
-import { PaymobClient } from "./client";
-import type { PaymobSettings } from "./settings";
-
-export interface PaymobProviderOptions {
-  /** Paymob's settings, or null when paying online is off (no PAYMOB_SECRET_KEY). */
-  settings: PaymobSettings | null;
-}
+import { REFUND_KEY } from "./refund-key";
 
 /** The attempt's data alone (D29), or nothing. */
 const kept = (data: unknown): Record<string, unknown> => ({ ...attemptOf(data) });
 
-export default class PaymobProviderService extends AbstractPaymentProvider<PaymobProviderOptions> {
+export default class PaymobProviderService extends AbstractPaymentProvider {
   static override identifier = "paymob";
 
-  private readonly client: PaymobClient | null;
-
-  constructor(cradle: Record<string, unknown>, options: PaymobProviderOptions) {
+  constructor(cradle: Record<string, unknown>, options: Record<string, unknown> = {}) {
     super(cradle, options);
-    this.client = options.settings === null ? null : new PaymobClient(options.settings);
   }
 
   private status(data: unknown) {
@@ -101,38 +92,21 @@ export default class PaymobProviderService extends AbstractPaymentProvider<Paymo
   }
 
   /**
-   * A refund through Paymob (research R10). A refusal throws with Paymob's reason, so Medusa marks
-   * the refund failed and it can be tried again; still working on it keeps the data as it is.
+   * The money went back before Medusa hears of it: the shop's own refund flow asks Paymob, or the
+   * team makes a bank transfer, and Medusa's refund is written then (workflows/refund, research
+   * R10). A refund Medusa starts by itself is refused, so no money ever goes back that the team did
+   * not send (FR-021).
    */
-  async refundPayment(input: RefundPaymentInput): Promise<RefundPaymentOutput> {
-    if (this.client === null) {
-      throw new MedusaError(
-        MedusaError.Types.NOT_ALLOWED,
-        "Paying online is off: PAYMOB_SECRET_KEY is not set",
+  refundPayment(input: RefundPaymentInput): Promise<RefundPaymentOutput> {
+    if (input.context?.idempotency_key?.startsWith(REFUND_KEY) !== true) {
+      return Promise.reject(
+        new MedusaError(
+          MedusaError.Types.NOT_ALLOWED,
+          "A payment made online is refunded on the order's “Casamia order” panel",
+        ),
       );
     }
-    const attempt = attemptOf(input.data);
-    if (!isPaid(attempt)) {
-      throw new MedusaError(
-        MedusaError.Types.INVALID_DATA,
-        "This payment has no Paymob transaction to refund",
-      );
-    }
-    const amount = MathBN.convert(input.amount).toNumber();
-    if (!Number.isSafeInteger(amount) || amount < 1) {
-      throw new MedusaError(
-        MedusaError.Types.INVALID_DATA,
-        `A refund must be a whole number of pounds from 1 (got ${String(amount)})`,
-      );
-    }
-    const answer = await this.client.refund(attempt.transaction_id, amount);
-    if (answer.status === "failed") {
-      throw new MedusaError(
-        MedusaError.Types.NOT_ALLOWED,
-        `Paymob refused the refund: ${answer.failure}`,
-      );
-    }
-    return { data: { ...input.data } };
+    return Promise.resolve({ data: input.data ?? {} });
   }
 
   /** Paymob's notices come to the shop's own route, /hooks/paymob (research R3). */

@@ -1,16 +1,20 @@
 import type { AuthenticatedMedusaRequest, MedusaResponse } from "@medusajs/framework/http";
-import { cancelOrderWorkflow } from "@medusajs/medusa/core-flows";
 import { answerRequest } from "../../../../../lib/answer-request";
+import { refuse } from "../../../../../lib/bag-answers";
+import { CancelBody, cancelPlaced } from "../../../../../lib/cancel-order";
 
 /**
- * "Accept and cancel" (research R15, FR-023): Medusa's own cancel, which gives the stock back and
- * voids the payment; its hook counts the request as accepted (workflows/cancel-request). Answers
- * the panel.
+ * "Accept and cancel" (research R15, FR-023): the order is cancelled, its stock given back, and the
+ * request counts as accepted. With money paid on it (feature 004, FR-017), the body says what is
+ * kept and the rest goes back. Answers the panel.
  */
 export async function POST(req: AuthenticatedMedusaRequest, res: MedusaResponse): Promise<void> {
-  await answerRequest(req, res, (orderId) =>
-    cancelOrderWorkflow(req.scope).run({
-      input: { order_id: orderId, canceled_by: req.auth_context.actor_id },
-    }),
+  const body = CancelBody.safeParse(req.body ?? {});
+  if (!body.success) {
+    refuse(res, "invalid");
+    return;
+  }
+  await answerRequest(req, res, (order) =>
+    cancelPlaced(req.scope, order, { kept: body.data.kept, by: req.auth_context.actor_id }),
   );
 }

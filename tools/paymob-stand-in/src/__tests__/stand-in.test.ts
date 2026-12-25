@@ -499,6 +499,47 @@ describe("refunds", () => {
     );
   });
 
+  it("takes its time when asked to, until a test says what became of the refund", async () => {
+    const { transaction } = await paid();
+    const refund = (amount_cents: number) =>
+      call(
+        "POST",
+        "/api/acceptance/void_refund/refund",
+        { transaction_id: transaction.id, amount_cents },
+        TOKEN,
+      );
+    const settle = (transaction_id: unknown, outcome: string) =>
+      call("POST", "/__test/refund-outcome", { transaction_id, outcome });
+    await call("POST", "/__test/settings", { refunds: "wait", refuseMessage: "Card closed" });
+    const first = await refund(6950000);
+    assert.equal(first.json.pending, true);
+    assert.equal(first.json.success, false);
+    assert.equal(receiver.received.length, 0);
+    // Set aside meanwhile, given back once it fails.
+    assert.equal((await refund(100)).json.id, null);
+    assert.equal((await settle(first.json.id, "maybe")).status, 400);
+    const failed = await settle(first.json.id, "failed");
+    const obj = (failed.json.notice as Json).obj as Json;
+    assert.equal(obj.pending, false);
+    assert.equal(obj.success, false);
+    assert.equal(obj.parent_transaction, transaction.id);
+    assert.equal((obj.data as Json).message, "Card closed");
+    assert.equal(failed.json.hmac, hmacOf(obj));
+    const second = await refund(6950000);
+    const made = await settle(second.json.id, "succeeded");
+    assert.equal((made.json.transaction as Json).success, true);
+    // Known no more as waiting, nor is a payment, an unknown number or no body at all.
+    assert.equal((await settle(second.json.id, "succeeded")).status, 404);
+    assert.equal((await settle(transaction.id, "succeeded")).status, 404);
+    assert.equal((await settle(1, "succeeded")).status, 404);
+    assert.equal((await call("POST", "/__test/refund-outcome", [])).status, 404);
+    const refunds = await call("GET", "/__test/refunds");
+    assert.deepEqual(
+      refunds.json.map((r) => r.result),
+      ["waiting", "refused", "waiting"],
+    );
+  });
+
   it("refuses a declined transaction", async () => {
     const intention = await createIntention();
     await press(intention, "decline");

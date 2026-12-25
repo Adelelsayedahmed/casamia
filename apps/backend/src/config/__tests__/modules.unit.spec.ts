@@ -23,6 +23,7 @@ const WISHLIST = "./src/modules/wishlist";
 const NEWSLETTER = "./src/modules/newsletter";
 // Feature 004 D31: the payments the team asks for.
 const PAYMENT_REQUEST = "./src/modules/payment-request";
+const ORDER_REFUND = "./src/modules/order-refund";
 /** Medusa's notification module, with its providers (feature 003, research R9). */
 const NOTIFICATION = "@medusajs/medusa/notification";
 /** The custom modules, registered after Medusa's own. */
@@ -36,6 +37,7 @@ const CUSTOM = [
   WISHLIST,
   NEWSLETTER,
   PAYMENT_REQUEST,
+  ORDER_REFUND,
 ];
 /** Medusa's auth module, with the password and email-link providers (research R10). */
 const AUTH = "@medusajs/medusa/auth";
@@ -95,34 +97,10 @@ describe("buildMedusaConfig", () => {
     const providers = (env: Env) =>
       buildMedusaConfig(env).modules.find((m) => m.resolve === PAYMENT)?.options;
 
-    it("registers the Paymob provider with Paymob's settings when PAYMOB_SECRET_KEY is set", () => {
-      expect(providers({ ...required, ...paymob })).toEqual({
-        providers: [
-          {
-            resolve: "./src/modules/paymob",
-            id: "paymob",
-            options: {
-              settings: {
-                baseUrl: "http://localhost:8030",
-                secretKey: "sk_test",
-                publicKey: "pk_test",
-                hmacSecret: "hmac-secret",
-                apiKey: "ak_test",
-                integrations: [
-                  { method: "card", id: 1001 },
-                  { method: "wallet", id: 1003 },
-                ],
-              },
-            },
-          },
-        ],
-      });
-    });
-
-    it("registers it without settings when paying online is off, so checkout offers cash only", () => {
-      expect(providers(required)).toEqual({
-        providers: [{ resolve: "./src/modules/paymob", id: "paymob", options: { settings: null } }],
-      });
+    it("registers the Paymob provider whether paying online is on or off", () => {
+      const registered = { providers: [{ resolve: "./src/modules/paymob", id: "paymob" }] };
+      expect(providers({ ...required, ...paymob })).toEqual(registered);
+      expect(providers(required)).toEqual(registered);
     });
 
     it("stops at start when PAYMOB_SECRET_KEY comes without the other settings", () => {

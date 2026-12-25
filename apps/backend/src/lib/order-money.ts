@@ -128,13 +128,16 @@ export function offeredAmount({
   return Math.min(offered, money.stillToPay);
 }
 
+/** What is left of the money paid once the refunds on their way have gone back too. */
+const inHand = (money: OrderMoney) => Math.max(money.net - money.held, 0);
+
 /**
  * contracts/money.md "Kept on cancellation": the most a cancelled order may keep, 30% of the
- * total rounded down, and never more than was paid less refunds.
+ * total rounded down, and never more than was paid less refunds, sent or on their way.
  */
 export function keptAllowed({ total, money }: { total: number; money: OrderMoney }): number {
   const cap = Number((BigInt(whole(total, "The order's total")) * KEPT_CAP_PERCENT) / 100n);
-  return Math.min(cap, Math.max(money.net, 0));
+  return Math.min(cap, inHand(money));
 }
 
 /**
@@ -155,9 +158,33 @@ export function refundableOnline({
   return { max: Math.max(amount - back, 0), wholeOnly: false };
 }
 
+/** A payment made online, with what already went back on it, or is on its way back. */
+export interface OnlinePaid {
+  id: string;
+  amount: number;
+  back: number;
+  method: OnlineMethod;
+}
+
+/**
+ * contracts/money.md "Refunds": the most one refund through Paymob can send back on this payment
+ * now. While money is owed back, a refund is of that money; on an order not cancelled with nothing
+ * owed back, it is money given back, up to what is left of what was paid.
+ */
+export function refundableNow(
+  money: OrderMoney,
+  payment: OnlinePaid,
+): { max: number; wholeOnly: boolean } {
+  const { max, wholeOnly } = refundableOnline(payment);
+  const cap = money.cancelled || money.owedBack > 0 ? money.owedBack : inHand(money);
+  if (wholeOnly) return { max: max <= cap ? max : 0, wholeOnly };
+  return { max: Math.min(max, cap), wholeOnly };
+}
+
 /**
  * contracts/money.md "Kept on cancellation": what goes back on cancelling, online money first
  * (`online` newest first, up to what can still go back on each), then the rest by bank transfer.
+ * `net` is what was paid less refunds, sent or on their way.
  */
 export function refundOnCancelling({
   net,
@@ -166,7 +193,7 @@ export function refundOnCancelling({
 }: {
   net: number;
   kept: number;
-  online: { id: string; amount: number; back: number; method: OnlineMethod }[];
+  online: OnlinePaid[];
 }): { paymob: { id: string; amount: number }[]; bankTransfer: number } {
   if (kept > net) {
     throw new RangeError(

@@ -4,15 +4,20 @@
 // is left as it is, and the panel no longer shows it.
 import type { AuthenticatedMedusaRequest, MedusaResponse } from "@medusajs/framework/http";
 import { ContainerRegistrationKeys, MedusaError } from "@medusajs/framework/utils";
+import { type AddedRefund, sendRefunds } from "../workflows/refund";
+import { type Refusal, refuse } from "./bag-answers";
 import { casamiaPanel } from "./casamia-panel";
 import { underOrderLock } from "./order-lock";
 import { type CancelRequestRecord, type OrderRecord, orderStatus, readOrder } from "./order-view";
 
-/** Answers the request in the address with `answer`, then the order's panel. */
+/**
+ * Answers the request in the address with `answer`, under its order's lock, then sends the refunds
+ * it leaves to send through Paymob and answers the order's panel.
+ */
 export async function answerRequest(
   req: AuthenticatedMedusaRequest,
   res: MedusaResponse,
-  answer: (orderId: string, requestId: string) => Promise<unknown>,
+  answer: (order: OrderRecord, requestId: string) => Promise<Refusal | { refunds: AddedRefund[] }>,
 ): Promise<void> {
   const requestId = req.params.id as string;
   const { data } = await req.scope.resolve(ContainerRegistrationKeys.QUERY).graph({
@@ -25,7 +30,7 @@ export async function answerRequest(
     throw new MedusaError(MedusaError.Types.NOT_FOUND, "This request was not found");
   }
   const orderId = request.order.id;
-  const panel = await underOrderLock(req.scope, orderId, async () => {
+  const answered = await underOrderLock(req.scope, orderId, async () => {
     const order = (await readOrder(req.scope, orderId)) as OrderRecord;
     // The request is linked to this order, so it is among its requests.
     const current = order.cancel_requests.find((r) => r.id === requestId) as CancelRequestRecord;
@@ -42,8 +47,12 @@ export async function answerRequest(
         status === "delivered" ? "This order is already delivered" : "This order is cancelled",
       );
     }
-    await answer(orderId, requestId);
-    return casamiaPanel(req.scope, (await readOrder(req.scope, orderId)) as OrderRecord);
+    return answer(order, requestId);
   });
-  res.json(panel);
+  if (typeof answered === "string") {
+    refuse(res, answered);
+    return;
+  }
+  await sendRefunds(req.scope, orderId, answered.refunds);
+  res.json(await casamiaPanel(req.scope, (await readOrder(req.scope, orderId)) as OrderRecord));
 }

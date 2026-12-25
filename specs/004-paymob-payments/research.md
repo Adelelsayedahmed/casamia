@@ -261,6 +261,14 @@ order id}` with a token from `POST {base}/api/auth/tokens` and `PAYMOB_API_KEY`,
     to what was paid online.
   - Every refund emails the customer (how much, how) (FR-022).
 - **Rationale**: Medusa's refund records and idempotency are already built and tested.
+- **As built (phase 4, 25 Dec 2026)**: not Medusa's `refundPaymentWorkflow`. It asks Paymob while it
+  holds the payment, and writes its refund as made before the answer is known, so a slow or lost
+  answer would show money as gone back that was not. Our own flow writes the `order_refund` as
+  `pending` first, asks Paymob with no lock held, and writes Medusa's refund (and the order's
+  transaction) only once Paymob says it made it. The provider's `refundPayment` only records, and
+  refuses a refund that is not ours, so nothing else in Medusa can send money back. Paymob's refund
+  call takes no idempotency key: what keeps a refund from going twice is that one still `pending` is
+  never sent again until Paymob says it failed or has no record of it after an hour.
 
 ## R11. Cancelling a paid order
 
@@ -274,8 +282,11 @@ order id}` with a token from `POST {base}/api/auth/tokens` and `PAYMOB_API_KEY`,
   the kept part too and record refunds no one made, FR-021); the refunds chosen are made as in R10.
   The kept amount is stored on the order (D32). Medusa's own "Cancel order" stays for an order with
   nothing paid, as in 003.
-- **Rationale**: the feature 003 review's finding (`docs/decisions.md`, Still open) and Orders and
-  money 11.
+- **Rationale**: the feature 003 review's finding (`docs/decisions.md`, Orders and money 11).
+- **As built (phase 4, 25 Dec 2026)**: Medusa's own cancel also writes a credit line for the refunds
+  it makes. Ours makes no credit line, as Paymob's refunds come after; the panel and the order's page
+  work the money out from `contracts/money.md`, while Medusa's own summary on its order page can show
+  an "outstanding amount" once money was given back.
 
 ## R12. Emails
 

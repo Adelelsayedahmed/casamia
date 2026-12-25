@@ -6,15 +6,19 @@ import type { MedusaContainer } from "@medusajs/framework/types";
 import { holdOf } from "../../lib/payment-hold";
 import { paymobNow } from "../../lib/paymob-now";
 import { type Attempt, attemptOf } from "../../modules/paymob/attempt";
+import { outcomeOf } from "../../modules/paymob/transaction";
 import { handleTransaction } from "./handle";
 import { paymobSessions, readHoldCart } from "./hold";
 
-/** Asks Paymob about an attempt and handles what it answers. */
+/**
+ * Asks Paymob about an attempt and handles what it answers. The refunds made on it are left to the
+ * job, which asks about each refund on its way (workflows/refund/paymob.ts).
+ */
 export async function askAbout(container: MedusaContainer, attempt: Attempt): Promise<void> {
   const paymob = paymobNow();
   if (paymob === null) return;
   for (const transaction of await paymob.client.inquire(attempt.intention_order_id)) {
-    await handleTransaction(container, transaction);
+    if (outcomeOf(transaction) !== "refund") await handleTransaction(container, transaction);
   }
 }
 

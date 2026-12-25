@@ -32,9 +32,32 @@ describe("checkout's answers", () => {
     expect(
       orderViewSchema.safeParse({
         ...testOrder(),
-        payment: { method: "card", payments: [], paid: 0, stillToPay: 0 },
+        payment: { ...testOrder().payment, method: "card" },
       }).success,
     ).toBe(false);
+  });
+
+  // T095 (feature 004): a refund says where it went; a failed one never reaches the customer.
+  it("takes an order with a refund on its way, and refuses a failed one", () => {
+    const refunded = (status: string) => ({
+      ...paidOnlineOrder(),
+      payment: {
+        ...paidOnlineOrder().payment,
+        refunds: [
+          {
+            way: "paymob",
+            online: { method: "card", cardLast4: "4242" },
+            amount: 5_000,
+            status,
+            at: "2026-12-25T09:00:00.000Z",
+          },
+        ],
+        refunded: 5_000,
+        kept: 0,
+      },
+    });
+    expect(orderViewSchema.parse(refunded("pending"))).toEqual(refunded("pending"));
+    expect(orderViewSchema.safeParse(refunded("failed")).success).toBe(false);
   });
 
   // T022 (feature 004): an order paid online, its payment with its way; 003's shape is refused.

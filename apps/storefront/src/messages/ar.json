@@ -399,6 +399,11 @@
     "paid": "تم الدفع",
     "stillToPay": "المتبقي",
     "removed": "أُلغيت",
+    "refund": "استرداد · {way}",
+    "refundSent": "تم الإرسال",
+    "refundOnWay": "في الطريق إليك",
+    "refunded": "تم استرداده",
+    "kept": "ما احتفظت به كازاميا",
     "ways": {
       "cash_showroom": "نقدًا في المعرض",
       "card_machine": "بالبطاقة في المعرض",

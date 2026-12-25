@@ -8,7 +8,14 @@ import { type CustomSize, madeToOrder } from "./bag-check";
 import { bagTotal, lineTotal, pieces, vatShown } from "./bag-money";
 import { type KeptLine, pieceShown, VIEW_FIELDS, type ViewPiece } from "./bag-view";
 import { addressView, type AddressView, type SavedAddress } from "./checkout-details";
-import { type OrderPayment, orderPayment, PAYMENT_FIELDS, type PaidOrder } from "./order-payments";
+import {
+  moneyOf,
+  type OrderPayment,
+  orderPayment,
+  PAYMENT_FIELDS,
+  type PaidOrder,
+} from "./order-payments";
+import { type OrderRefundLine, refundLines } from "./order-refunds";
 import {
   type OpenRequestView,
   openRequestView,
@@ -61,8 +68,11 @@ export interface OrderView {
   deliveryWaived: boolean;
   total: number;
   vat: number;
-  /** With the payment the team asked for while its link works (feature 004 phase 3, FR-009). */
-  payment: OrderPayment & { request: OpenRequestView | null };
+  /**
+   * With its refunds (feature 004 phase 4, FR-024), and the payment the team asked for while its
+   * link works (phase 3, FR-009).
+   */
+  payment: OrderPayment & { refunds: OrderRefundLine[]; request: OpenRequestView | null };
 }
 
 /** A discount Medusa keeps on a line or on the delivery, with the code that gave it. */
@@ -357,6 +367,7 @@ export async function orderView(
     vat: vatShown(total),
     payment: {
       ...orderPayment(order, total),
+      refunds: refundLines(order, moneyOf(order, total)),
       request: openRequestView(container, order.payment_requests),
     },
   };

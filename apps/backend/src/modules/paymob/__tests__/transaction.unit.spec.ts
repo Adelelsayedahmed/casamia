@@ -1,7 +1,14 @@
 import { describe, expect, it } from "@jest/globals";
 import type { PaymobTransaction } from "../client";
 import type { PaymobSettings } from "../settings";
-import { lastFour, matches, outcomeOf, paidAttempt, transactionOf } from "../transaction";
+import {
+  lastFour,
+  matches,
+  outcomeOf,
+  paidAttempt,
+  refundOutcome,
+  transactionOf,
+} from "../transaction";
 import fixture from "./fixtures/stand-in-notice.json";
 
 // A transaction coming in (contracts/paymob.md steps 2 and 3): read, matched, understood.
@@ -84,6 +91,55 @@ describe("matches", () => {
     // Money example 20: 69,500 sent as if it were piasters is 695 pounds, not 69,500.
     expect(matches({ ...notice, amount_cents: 69_500 }, session)).toBe(false);
     expect(matches({ ...notice, amount_cents: 6_950_050 }, session)).toBe(false);
+  });
+});
+
+// Phase 4, contracts/paymob.md: a refund is a transaction of its own, with the payment as parent.
+describe("refundOutcome", () => {
+  const refund: PaymobTransaction = {
+    ...notice,
+    id: 9_001,
+    amount_cents: 500_000,
+    success: true,
+    pending: false,
+    is_refunded: true,
+    has_parent_transaction: true,
+    parent_transaction: notice.id,
+    data: { message: "Refunded" },
+  };
+  const read = (changes: Partial<PaymobTransaction>) =>
+    refundOutcome({ ...refund, ...changes }, notice.order.id);
+
+  it("reads a refund made, on its way and refused, in pounds", () => {
+    expect(read({})).toEqual({
+      refundId: 9_001,
+      parentId: notice.id,
+      amount: 5_000,
+      outcome: "succeeded",
+      failure: "Refunded",
+    });
+    expect(read({ pending: true, success: false })?.outcome).toBe("pending");
+    expect(read({ success: false, data: { message: "Card expired" } })).toMatchObject({
+      outcome: "failed",
+      failure: "Card expired",
+    });
+  });
+
+  it.each([undefined, null, "declined", {}, { message: 5 }])(
+    "gives its own words when Paymob says no reason (%j)",
+    (data) => {
+      expect(read({ success: false, data })?.failure).toBe("Paymob refused the refund");
+    },
+  );
+
+  it.each([
+    ["is a payment", { has_parent_transaction: false, parent_transaction: null }],
+    ["names no payment", { parent_transaction: null }],
+    ["is in piasters", { amount_cents: 500_050 }],
+    ["is in another currency", { currency: "USD" }],
+    ["is of another Paymob order", { order: { ...notice.order, id: notice.order.id + 1 } }],
+  ])("is nothing when it %s", (_, changes) => {
+    expect(read(changes)).toBeNull();
   });
 });
 

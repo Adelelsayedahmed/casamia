@@ -492,6 +492,15 @@ jobs:
           CI: "true"
           PAYMOB_STAND_IN_URL: http://localhost:8030
 
+      # Feature 004 (T096): a paid order cancelled in the admin with part of it kept, its money back
+      # through the Paymob stand-in and by bank transfer; and money given back on a delivered order,
+      # which the stand-in refuses first; both languages, with axe.
+      - name: Run the refund tests against the backend
+        run: pnpm --filter @casamia/storefront test:e2e --project=refunds --no-deps
+        env:
+          CI: "true"
+          PAYMOB_STAND_IN_URL: http://localhost:8030
+
       # T144: a room added through the Admin API reaches the site; with the backend stopped the
       # site shows its saved copy, or leaves the category cards and links out. Runs last.
       - name: Run the catalogue tests against the backend

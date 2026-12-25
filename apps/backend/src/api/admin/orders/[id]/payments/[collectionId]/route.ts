@@ -2,14 +2,16 @@ import type { AuthenticatedMedusaRequest, MedusaResponse } from "@medusajs/frame
 import { refuse } from "../../../../../../lib/bag-answers";
 import { casamiaPanel } from "../../../../../../lib/casamia-panel";
 import { underOrderLock } from "../../../../../../lib/order-lock";
-import { paymentsOf } from "../../../../../../lib/order-payments";
-import { type OrderRecord, readOrder } from "../../../../../../lib/order-view";
+import { moneyOf, paymentsOf } from "../../../../../../lib/order-payments";
+import { removable } from "../../../../../../lib/order-refunds";
+import { type OrderRecord, orderTotals, readOrder } from "../../../../../../lib/order-view";
 import { removePaymentWorkflow } from "../../../../../../workflows/remove-payment";
 
 /**
  * "Remove" on the "Casamia order" panel (feature 004, FR-015, contracts/admin-api.md): a payment
  * the team recorded by mistake stops counting, and stays on the order with who removed it and when.
- * A payment made online can't be removed. Under the order's lock, so it is removed once. No email.
+ * A payment made online can't be removed, nor one whose money went back, or is on its way (phase
+ * 4). Under the order's lock, so it is removed once. No email.
  * Answers the panel.
  */
 export async function DELETE(req: AuthenticatedMedusaRequest, res: MedusaResponse): Promise<void> {
@@ -23,6 +25,9 @@ export async function DELETE(req: AuthenticatedMedusaRequest, res: MedusaRespons
     if (payment === undefined) return "no_payment" as const;
     if (payment.way === "online") return "online_payment" as const;
     if (payment.removed !== null) return "already_removed" as const;
+    if (!removable(order, moneyOf(order, orderTotals(order).total), payment)) {
+      return "has_refunds" as const;
+    }
     await removePaymentWorkflow(req.scope).run({
       input: {
         order_id: orderId,

@@ -48,6 +48,7 @@ const cash = {
   removed: false,
 };
 const codPaid = {
+  ...testOrder().payment,
   method: "cash_on_delivery" as const,
   payments: [cash],
   paid: 69_500,
@@ -202,6 +203,7 @@ describe("OrderView", () => {
         status: "cancelled",
         statusAt: "2026-12-24T10:00:00.000Z",
         payment: {
+          ...testOrder().payment,
           method: "cash_on_delivery",
           payments: [],
           paid: 0,

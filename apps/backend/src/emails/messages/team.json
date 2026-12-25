@@ -37,10 +37,12 @@
     "why_twice_online": "it was paid twice online.",
     "why_paid_already": "it was paid online after it was already paid.",
     "why_cancelled": "it was paid after it was cancelled.",
+    "why_refund_failed": "Paymob did not make a refund on it.",
     "total": "Order total",
     "paid": "Paid",
     "toRefund": "To refund",
     "note": "Refund it through Paymob to the same card or wallet.",
+    "noteFailed": "On the order's “Casamia order” panel, try it again or send it by bank transfer.",
     "open": "Open the order"
   },
   "requestedPaymentPaid": {

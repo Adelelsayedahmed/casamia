@@ -61,8 +61,15 @@ Answer used: `id` (intention id), `intention_order_id`, `client_secret`. The sho
 `POST {base}/api/acceptance/void_refund/refund`, `Authorization: Token {secret key}`, JSON
 `{ "transaction_id": 123456, "amount_cents": 2554700 }` (**check in test mode**: the header or an
 `auth_token` field). Answer used: `success`, `pending`, `id` (the refund transaction), and the
-message when `success` is false, kept as the refund's `failure` (D32). A timeout (15 s) is
-`pending`: the refund's own notice, or the inquiry, settles it.
+message when `success` is false, kept as the refund's `failure` (D32). A timeout (15 s) or a
+connection cut after the request left is `pending`: Paymob may have made it, so it is not sent again,
+and the refund's own notice, or the inquiry, settles it. Only a request that never left (no
+connection) is `failed` at once.
+
+The refund is written on the order as `pending` before Paymob is asked, and no lock is held while
+Paymob answers. The inquiry job asks about refunds still `pending` after 2 minutes; one Paymob
+refused, or has no record of, is `failed` after an hour. While Paymob says it is working on it, it
+waits, however long.
 
 ### Inquiry
 
@@ -99,7 +106,7 @@ Paymob's "transaction processed" callback: query `?hmac={hex}`, JSON body `{ "ty
 | The same, on a requested payment's attempt | The request's collection is paid; the request is `paid`; emails (`contracts/emails.md`) |
 | `success: false`, `pending: false` | The attempt failed: a bag's hold ends; nothing else |
 | `pending: true` | Nothing yet; the inquiry job asks again (research R7) |
-| A refund (`has_parent_transaction`, `is_refunded`, parent = a known transaction) | The matching `order_refund` turns `sent` (or `failed`), if it was `pending` |
+| A refund (`has_parent_transaction`, `is_refunded`, parent = a known transaction) | The matching `order_refund` (the same payment and amount) turns `sent`, once, even if it was given up on; or `failed`, if it was `pending`. A refund the order knows nothing of (made in Paymob's own dashboard) is logged (`paymob_refund_unknown`). A failure heard within 20 seconds of the team's own try is left to that try's answer |
 
 4. **Answer 200** once verified and matched, whatever the outcome (an error inside is logged and
    left to the inquiry job). Each step of recording a payment can be done again and does only what is

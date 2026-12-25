@@ -227,11 +227,14 @@ https://claude.ai/artifact/85zeYSqt42d8y4e9mbKsUb#q3): option A, all in the one 
   cancelled, and while a cancellation request waits (answer the request first).
 - **A cancellation request**, as a tinted strip at the top of the panel: the day it was asked and
   the customer's reason, with **Decline** and **Accept and cancel**, each asking to confirm.
-  Accept cancels the order with Medusa's own cancel: its stock comes back, the payment is voided,
-  and the customer gets the "Order cancelled" email ("as you asked"). Decline keeps the order
-  going and emails the customer, who may ask again. The team is emailed about each request.
-- Medusa's own **Cancel order** still works at any time before delivery; a waiting request is
-  then counted as accepted.
+  Accept cancels the order: its stock comes back, and the customer gets the "Order cancelled" email
+  ("as you asked"). With money paid on the order, it asks what Casamia keeps first (see "Cancelling
+  a paid order", under Payments). Decline keeps the order going and emails the customer, who may ask
+  again. The team is emailed about each request.
+- **Cancel order**, beside "Mark delivered", for a customer who asked by phone or on WhatsApp, at any
+  time before delivery. Medusa's own **Cancel order** still works while nothing was paid; with money
+  paid it answers "Use the Casamia order panel". Either way, a waiting request is then counted as
+  accepted.
 
 ### Codes and offers (D19, D26)
 
@@ -306,8 +309,8 @@ so nothing runs out meanwhile.
 
 If Paymob confirms a payment for a bag that was already ordered (paid twice, or ordered with cash
 on delivery meanwhile), the payment is added to that order, beside the first, and the team gets a
-"Money to refund" email with the amount to give back (the panel shows it as **Owed back**). Refunding it comes with PR 4; until then refund it from Paymob's own
-dashboard.
+"Money to refund" email with the amount to give back (the panel shows it as **Owed back**). Send it
+back with **Refund** (see "Refunding" below).
 
 Paying online is switched on by the server's Paymob settings (`PAYMOB_*`, `deploy/.env.example`):
 Paymob's keys, typed on the server by Adel, and the ways to pay switched on. Without the secret
@@ -368,7 +371,48 @@ tell whether you sent it.
 **Remove**, beside a payment the team recorded, asks first. The payment stays on the order struck
 through, with who removed it and when, and no longer counts as paid. The customer's page shows it
 struck through with "Removed"; they are not emailed. It can't be put back: record it again. A
-payment made online can't be removed.
+payment made online can't be removed, and neither can one whose money already went back: see
+"Refunding".
+
+### Refunding (PR 4)
+
+**Refund**, beside the other payment buttons, shows whenever money can go back:
+
+- **Money owed back** (paid twice, or paid after the order was cancelled): the amount is filled in. It
+  goes back through Paymob to the same card or wallet, or by bank transfer.
+- **Money you give back** as a kindness, on an order that goes on or was delivered: type the amount.
+  It goes back through Paymob only, and the order then costs that much less, so nothing more is asked
+  of the customer. Money paid by hand can't be given back this way.
+
+Through Paymob, the money leaves at once and can't be called back. By bank transfer, the panel shows
+**To send**: make the transfer from your bank, then press **Record as sent**. Either way the customer
+gets the "Refund" email once the money is on its way, and their order's page shows it. A payment made
+with seven goes back whole or not at all.
+
+Each refund says where it stands:
+
+- **On its way**: Paymob has not answered yet. There is nothing to do; it settles by itself.
+- **Sent**: done.
+- **Failed**: Paymob did not make it, with its reason. Press **Try again**, or, for money owed back,
+  use **Refund** to send it by bank transfer. The customer only sees that it is on its way. If it
+  fails after you have left the page, the team is emailed "Money to refund".
+
+Always refund from this panel. A refund made in Paymob's own dashboard does not show on the order,
+and Medusa's own refund button is closed. After money is given back, Medusa's own summary may show an
+"outstanding amount": the panel's figures are the right ones.
+
+### Cancelling a paid order (PR 4)
+
+**Cancel order** (or **Accept and cancel**, when the customer asked) opens a form when money was paid:
+
+- **Casamia keeps**: 0 filled in. Once production has started you may keep up to 30% of the order,
+  never more than was paid.
+- **Goes back to the customer**: what is left and how, worked out as you type: money paid online first,
+  back to its card or wallet, then the rest by bank transfer.
+
+The order is cancelled, its stock comes back, and the customer is emailed what they paid, what is
+kept and what comes back. A bank transfer then waits for you as **To send**. If Paymob does not make
+its refund, the order stays cancelled and the refund shows as **Failed**, to try again.
 
 ## Photos of the pieces
 

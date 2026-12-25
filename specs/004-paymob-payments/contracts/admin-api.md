@@ -28,7 +28,8 @@ type PanelMoney = {
               recordedBy: string | null                 // the team member's email
               removed: { by: string | null; at: string } | null
               requestedOn: string | null                // when it was asked for, if paid through or recorded on a request
-              refundableOnline: number }[]              // what can still go back through Paymob (phase 4)
+              paymentId: string                         // the payment a refund through Paymob names (phase 4)
+              removable: boolean }[]                    // recorded by hand, and none of its money went back
   request: { id: string; amount: number; until: string; status: "waiting" | "paid" | "ended" | "replaced"
              askedAt: string; askedBy: string | null
              link: string; whatsapp: string } | null    // the latest request (phase 3)
@@ -36,11 +37,18 @@ type PanelMoney = {
                                                         // what "Request payment" fills in; null: nothing to ask for
   refunds: { id: string; way: "paymob" | "bank_transfer"; reason: "cancelled" | "overpaid" | "given_back"
              amount: number; status: "to_send" | "pending" | "sent" | "failed"; failure: string | null
-             at: string; by: string | null }[]          // phase 4
+             at: string; by: string | null
+             sentAt: string | null; sentBy: string | null
+             paymentId: string | null; canRetry: boolean }[]  // phase 4, oldest first
+  refundable: { online: { paymentId: string; max: number; wholeOnly: boolean }[]
+                bankTransfer: number }                  // the most one refund can send back now (phase 4)
+  cancel: { most: number; net: number                   // what can be kept, and what there is to share
+            online: { id: string; amount: number; back: number; method: string }[] } | null
+                                                        // null: cancelling asks nothing (phase 4)
   paid: number; refunded: number; costs: number; stillToPay: number; owedBack: number
   kept: number | null
-  can: { record: boolean                                // phase 2; request in 3, refund and cancel in 4
-         request: boolean; refund: boolean; cancel: boolean }
+  can: { record: boolean                                // phase 2; request in 3, cancel in 4
+         request: boolean; cancel: boolean }
 }
 ```
 
@@ -63,7 +71,8 @@ payment, a waiting request for more than what is still to pay ends.
 Writes a Medusa refund of the whole payment marked `metadata.removed` (D30). Answer: the whole
 panel, with `money`.
 Errors: `online_payment` (409: a Paymob payment can't be removed, FR-015), `already_removed`,
-`not_found`. No email.
+`has_refunds` (409: money of it went back, or refunds on their way need it; phase 4), `not_found`.
+No email.
 
 ### `POST /admin/orders/:id/mark-delivered` (003, changed in phase 2)
 
@@ -82,33 +91,37 @@ A waiting request is replaced (its link ends, `replaced`). Answer: the whole pan
 
 ### `POST /admin/orders/:id/refunds` (phase 4): refund
 
-Body: `{ amount, way: "paymob" | "bank_transfer", collectionId? }` (`collectionId`: which online
-payment, when there are several), on an order that is not cancelled. While money is owed back
-(paid twice), the refund is of that money: up to owed back, `reason` `overpaid`. With nothing owed
+Body: `{ way: "paymob", paymentId, amount }` (`paymentId`: which payment made online) or
+`{ way: "bank_transfer", amount }`. While money is owed back (paid twice; or on a cancelled order, a
+late payment or a refund that failed), the refund is of that money: up to owed back, `reason`
+`overpaid`, or `cancelled` on a cancelled order. With nothing owed
 back, it is money given back (FR-020: a goodwill amount), `reason` `given_back`, which lowers what
 the order costs, and goes only through Paymob. Through Paymob, up to what can still go back on that
-payment (a seven payment: its whole amount only); by bank transfer, only money owed back, up to
-owed back (`too_much` otherwise). A cancelled order's bank transfer is made by the cancel (below).
-Answer:
-`PanelMoney` (201). A Paymob refund that Paymob refuses answers `PanelMoney` with the refund
-`failed` and its `failure` (not an error). Sends "Refund" when sent.
+payment (a seven payment: its whole amount only, else `whole_only`), and up to what is left of the
+money paid; by bank transfer, only money owed back, up to owed back (`too_much` otherwise;
+`nothing_to_refund` when nothing can go back that way; all 409).
+Answer: the whole panel, with `money` (201). A Paymob refund that Paymob refuses answers it with the
+refund `failed` and its `failure` (not an error). Sends "Refund" when sent.
 
 ### `POST /admin/orders/:id/refunds/:refundId/retry` and `/sent` (phase 4)
 
-`retry`: a `failed` Paymob refund is sent again with a new idempotency key. `sent`: a `to_send`
-bank transfer is recorded as sent today, by the caller; the Medusa refund is written then (D32).
-Both answer `PanelMoney`. Errors: `wrong_status` (409).
+`retry`: a `failed` Paymob refund is sent again, while its money is still to go back
+(`nothing_to_refund`, 409, once it went back another way). `sent`: a `to_send` bank transfer is
+recorded as sent today, by the caller; the Medusa refund is written then (D32). Both answer the whole
+panel. Errors: `wrong_status` (409), `not_found`.
 
 ### Cancelling a paid order (phase 4)
 
-`POST /admin/orders/:id/cancel-request/accept` (003) and the new `POST /admin/orders/:id/cancel-paid`
+`POST /admin/cancel-requests/:id/accept` (003) and the new `POST /admin/orders/:id/cancel-paid`
 (the panel's "Cancel order", for a request made on WhatsApp; its own path, so Medusa's own
 `…/cancel` stays as it is) take `{ kept }` when money was paid: 0 up to the smaller of 30% of the
-total (rounded down) and what was paid less refunds (FR-017, contracts/money.md); missing means 0.
-Then: `order.metadata.cancel_kept` is set; the rest is refunded, online money first back through
-Paymob (one refund per online payment, newest first) and the remainder as a `to_send` bank transfer;
-then the order is cancelled with Medusa's own steps but without its automatic refund (research
-R11). Errors as 003 plus `too_much_kept`. With nothing paid, `kept` is refused (`invalid`) and the
+total (rounded down) and what was paid less refunds, sent or on their way (FR-017,
+contracts/money.md); missing means 0.
+Then, in one step that is undone whole if any part fails: `order.metadata.cancel_kept` is set; the
+rest is written as refunds, online money first back through Paymob (one refund per online payment,
+newest first) and the remainder as a `to_send` bank transfer; and the order is cancelled with
+Medusa's own steps but without its automatic refund (research R11). Only then is Paymob asked for its
+refunds. Errors as 003 plus `too_much_kept` (409). With nothing paid, `kept` is refused (`invalid`) and the
 cancel is 003's. A Paymob refund that fails here leaves the order cancelled and the refund
 `failed`, to retry (spec, Edge cases).
 

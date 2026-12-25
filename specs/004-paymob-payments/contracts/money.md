@@ -40,15 +40,17 @@ Over every payment collection of the order (D30):
 
 ## Kept on cancellation (FR-017)
 
-- **Allowed** = 0 up to min(floor(30% × the order's total), paid − refunded): never more than was
-  paid less refunds. Default 0.
-- **Refunded on cancelling** = net − kept, online money first (each online payment newest first, up
+- **Allowed** = 0 up to min(floor(30% × the order's total), paid − refunded − held): never more than
+  was paid less refunds, sent or on their way. Default 0.
+- **Refunded on cancelling** = net − held − kept, online money first (each online payment newest first, up
   to what can still go back on it), then the rest by bank transfer (`to_send`).
 
 ## Refunds (FR-018 to FR-020)
 
 - **On an online payment** = up to its amount less what was already refunded or is on its way back
-  through Paymob on it. A seven payment: its whole amount only, or nothing.
+  through Paymob on it, and never more than owed back while money is owed back or the order is
+  cancelled, or than what is left of the money paid otherwise. A seven payment: its whole amount
+  only, or nothing.
 - **Reason**: on a cancelled order, `cancelled`; otherwise `overpaid` when owed back is above 0
   (amount up to owed back), else `given_back`.
 - **By bank transfer** = only money owed back (up to owed back), or a cancelled order's rest after

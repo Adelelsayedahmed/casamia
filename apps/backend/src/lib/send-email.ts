@@ -1,6 +1,6 @@
 // Sends the emails about an order (contracts/emails.md, research R9): placed, delivered, cancelled,
-// a request to cancel it received or declined, a payment asked for, and one that came in. Each one is made from the order as it is when
-// it is sent, in its language, and given to Medusa's notification module with an idempotency key
+// a request to cancel it received or declined, a payment asked for, one that came in, and a refund
+// sent. Each one is made from the order as it is when it is sent, in its language, and given to Medusa's notification module with an idempotency key
 // `<event>:<id>`, so a repeated event sends nothing twice. A refused send is
 // marked `failure` and sent again by the retry job (jobs/resend-failed-emails.ts, FR-028); it is
 // logged here and never stops the order. One that cannot be made now (the database answering
@@ -18,7 +18,11 @@ import {
   cancelRequestReceivedSubject,
 } from "../emails/cancel-request-received";
 import { type Locale, loadTexts } from "../emails/format";
-import { MoneyToRefundEmail, moneyToRefundSubject } from "../emails/money-to-refund";
+import {
+  MoneyToRefundEmail,
+  moneyToRefundSubject,
+  type OwedBackWhy,
+} from "../emails/money-to-refund";
 import { NewCancelRequestEmail, newCancelRequestSubject } from "../emails/new-cancel-request";
 import { NewOrderEmail, newOrderSubject } from "../emails/new-order";
 import { OrderCancelledEmail, orderCancelledSubject } from "../emails/order-cancelled";
@@ -26,6 +30,7 @@ import { OrderDeliveredEmail, orderDeliveredSubject } from "../emails/order-deli
 import { OrderPlacedEmail, orderPlacedSubject } from "../emails/order-placed";
 import { PaymentReceivedEmail, paymentReceivedSubject } from "../emails/payment-received";
 import { PaymentRequestedEmail, paymentRequestedSubject } from "../emails/payment-requested";
+import { RefundEmail, refundSubject } from "../emails/refund";
 import {
   RequestedPaymentPaidEmail,
   requestedPaymentPaidSubject,
@@ -40,8 +45,16 @@ import { NEWSLETTER_EVENT, unsubscribeUrl, type WelcomeEvent } from "./newslette
 import { linkUrl, SIGN_IN_LINK_EVENT as SIGN_IN_LINK_EVENT_NAME } from "./sign-in-links";
 import { OWED_BACK, readOrderMoney } from "../workflows/pay-online/confirm";
 import { PAYMENT_RECEIVED } from "../workflows/record-payment";
+import { REFUND_SENT } from "../workflows/refund";
 import { PAYMENT_REQUEST_CREATED } from "../workflows/request-payment";
-import { orderPayment, type PaymentEntry, paymentsOf } from "./order-payments";
+import {
+  type OrderRefundRecord,
+  orderPayment,
+  type PaymentEntry,
+  paymentsOf,
+} from "./order-payments";
+import type { OrderMoney } from "./order-money";
+import { openFailures } from "./order-refunds";
 import { type PaymentRequestRecord, requestService, statusNow } from "./payment-requests";
 import { requestedProps } from "./requested-props";
 import {
@@ -65,6 +78,7 @@ export const ORDER_TEMPLATES = [
   "payment-received",
   "payment-requested",
   "requested-payment-paid",
+  "refund",
 ] as const;
 
 export type OrderTemplate = (typeof ORDER_TEMPLATES)[number];
@@ -77,15 +91,29 @@ function httpOf(container: MedusaContainer) {
     .http as { storeCors: string; adminCors: string; cookieSecret: string };
 }
 
+/** What an email is about: its order, and the request, payment or refund on it. */
+export interface EmailSubject {
+  template: OrderTemplate;
+  orderId: string;
+  /** The request the email is about: to cancel the order, or for a payment. */
+  requestId?: string;
+  /** The payment that came in, for "Payment received" and "Requested payment paid". */
+  paymentId?: string;
+  /** The refund sent, for "Refund". */
+  refundId?: string;
+}
+
+/** Why an order has more money than it costs, for "Money to refund". */
+function owedBackWhy(order: OrderRecord, money: OrderMoney & { paidOnline: number }): OwedBackWhy {
+  if (openFailures(order, money).length > 0) return "refund_failed";
+  if (money.cancelled) return "cancelled";
+  return money.paidOnline > 1 ? "twice_online" : "paid_already";
+}
+
 /** An email about an order, made now: its subject, HTML and text. */
 export async function orderEmail(
   container: MedusaContainer,
-  template: OrderTemplate,
-  orderId: string,
-  /** The request the email is about: to cancel the order, or for a payment. */
-  requestId?: string,
-  /** The payment that came in, for "Payment received" and "Requested payment paid". */
-  paymentId?: string,
+  { template, orderId, requestId, paymentId, refundId }: EmailSubject,
 ): Promise<{ subject: string; html: string; text: string }> {
   await loadTexts();
   // Orders are never deleted, so the order an email is about is there.
@@ -144,11 +172,7 @@ export async function orderEmail(
         const props = {
           number,
           name: order.shipping_address.first_name as string,
-          why: money.cancelled
-            ? ("cancelled" as const)
-            : money.paidOnline > 1
-              ? ("twice_online" as const)
-              : ("paid_already" as const),
+          why: owedBackWhy(order, money),
           total: money.costs,
           paid: money.net,
           owedBack: money.owedBack,
@@ -169,7 +193,7 @@ export async function orderEmail(
       }
       case "payment-received": {
         const payment = cameIn();
-        const { paid, stillToPay } = orderPayment(order, orderTotals(order).total);
+        const { paid, refunded, stillToPay } = orderPayment(order, orderTotals(order).total);
         const props = {
           locale,
           number,
@@ -178,7 +202,8 @@ export async function orderEmail(
           online: payment.online,
           amount: payment.amount,
           paidOn: payment.paidOn,
-          paid,
+          // What went back is not paid any more: with what is left, it makes what the order costs.
+          paid: paid - refunded,
           stillToPay,
           cancelled: order.status === "canceled",
           link: pageLink,
@@ -188,7 +213,7 @@ export async function orderEmail(
       case "requested-payment-paid": {
         const payment = cameIn();
         const { total } = orderTotals(order);
-        const { paid, stillToPay } = orderPayment(order, total);
+        const { paid, refunded, stillToPay } = orderPayment(order, total);
         const props = {
           number,
           name: order.shipping_address.first_name as string,
@@ -196,7 +221,8 @@ export async function orderEmail(
           // Sent only for a request paid through Paymob.
           online: payment.online as NonNullable<PaymentEntry["online"]>,
           total,
-          paid,
+          // What went back is not paid any more: with what is left, it makes what the order costs.
+          paid: paid - refunded,
           stillToPay,
           link: adminLink,
         };
@@ -211,6 +237,21 @@ export async function orderEmail(
         ) as PaymentRequestRecord;
         const props = { ...requestedProps(container, order, asked), link: pageLink };
         return { subject: paymentRequestedSubject(props), element: PaymentRequestedEmail(props) };
+      }
+      case "refund": {
+        const refund = order.order_refunds.find(({ id }) => id === refundId) as OrderRefundRecord;
+        const on = paymentsOf(order).find((entry) => entry.paymentId === refund.payment_id);
+        const props = {
+          locale,
+          number,
+          amount: refund.amount,
+          way: refund.way,
+          online: on?.online ?? null,
+          // Its event goes out just before the refund is marked sent.
+          sentOn: refund.sent_at ?? new Date().toISOString(),
+          link: pageLink,
+        };
+        return { subject: refundSubject(props), element: RefundEmail(props) };
       }
       case "order-delivered": {
         const props = { locale, order: await view(), link: pageLink };
@@ -255,14 +296,8 @@ export async function teamAddress(container: MedusaContainer): Promise<string> {
   return (owner as { email: string }).email;
 }
 
-export interface EmailToSend {
+export interface EmailToSend extends EmailSubject {
   to: string;
-  template: OrderTemplate;
-  orderId: string;
-  /** The request the email is about: to cancel the order, or for a payment. */
-  requestId?: string;
-  /** The payment that came in, for "Payment received" and "Requested payment paid". */
-  paymentId?: string;
   /** The event that sends it, e.g. "order.placed". */
   event: string;
   /** `<event>:<id>`, the same each time this email is sent. */
@@ -275,13 +310,7 @@ export async function sendOrderEmail(
   email: EmailToSend,
 ): Promise<boolean> {
   const logger = container.resolve<Logger>(ContainerRegistrationKeys.LOGGER);
-  const content = await orderEmail(
-    container,
-    email.template,
-    email.orderId,
-    email.requestId,
-    email.paymentId,
-  ).catch((error: unknown) => {
+  const content = await orderEmail(container, email).catch((error: unknown) => {
     logger.warn(
       `[emails] ${email.template} for ${email.orderId} not made: ${(error as Error).message}`,
     );
@@ -299,6 +328,7 @@ export async function sendOrderEmail(
         order_id: email.orderId,
         ...(email.requestId === undefined ? {} : { request_id: email.requestId }),
         ...(email.paymentId === undefined ? {} : { payment_id: email.paymentId }),
+        ...(email.refundId === undefined ? {} : { refund_id: email.refundId }),
       },
       idempotency_key: email.key,
       ...(content === undefined ? {} : { content }),
@@ -407,11 +437,11 @@ export async function sendCancelRequested(
 
 /**
  * "Money to refund" to the team when Paymob's money on an order is above what it costs (FR-006,
- * FR-012): once for each transaction that made it so.
+ * FR-012): once for each transaction that made it so, and for each refund Paymob did not make.
  */
 export async function sendOwedBack(
   container: MedusaContainer,
-  owed: { id: string; transaction_id: number },
+  owed: { id: string; transaction_id: number | string },
 ): Promise<void> {
   await sendOrderEmail(container, {
     to: await teamAddress(container),
@@ -467,6 +497,22 @@ export async function sendPaymentReceived(
   });
 }
 
+/** "Refund" to the customer, once for each refund sent (feature 004 phase 4, FR-022). */
+export async function sendRefundSent(
+  container: MedusaContainer,
+  refund: { id: string; refund_id: string },
+): Promise<void> {
+  const order = (await readOrder(container, refund.id)) as OrderRecord;
+  await sendOrderEmail(container, {
+    to: order.email,
+    template: "refund",
+    orderId: order.id,
+    refundId: refund.refund_id,
+    event: REFUND_SENT,
+    key: `${REFUND_SENT}:${refund.refund_id}`,
+  });
+}
+
 /** A request declined: "your order goes on" to the customer (FR-023). */
 export async function sendCancelDeclined(
   container: MedusaContainer,
@@ -512,6 +558,7 @@ export async function resendFailedEmails(
       order_id: string;
       request_id?: string;
       payment_id?: string;
+      refund_id?: string;
     };
     // A link that stopped working since is not sent.
     if (notification.template === "payment-requested") {
@@ -524,6 +571,7 @@ export async function resendFailedEmails(
       orderId: data.order_id,
       ...(data.request_id === undefined ? {} : { requestId: data.request_id }),
       ...(data.payment_id === undefined ? {} : { paymentId: data.payment_id }),
+      ...(data.refund_id === undefined ? {} : { refundId: data.refund_id }),
       event: notification.trigger_type as string,
       key: (notification as unknown as { idempotency_key: string }).idempotency_key,
     });
