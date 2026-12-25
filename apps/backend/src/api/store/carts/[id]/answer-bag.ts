@@ -2,13 +2,11 @@ import type { MedusaResponse, MedusaStoreRequest } from "@medusajs/framework/htt
 import type { MedusaContainer } from "@medusajs/framework/types";
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils";
 import { refuse } from "../../../../lib/bag-answers";
+import { BAG_WAIT } from "../../../../lib/bag-wait";
 import { type BagCodes, type BagView, readBagView } from "../../../../lib/bag-view";
 import { holdOf } from "../../../../lib/payment-hold";
 import { type BagCheck, bagCheckWorkflow, planBagCheck } from "../../../../workflows/bag-check";
 import { readCart } from "../../../../workflows/bag-check/facts";
-
-/** How long a request for a bag waits for another on the same bag, in seconds. */
-export const BAG_WAIT = 30;
 
 /**
  * The shopper's address: the first one in X-Forwarded-For, which Caddy sets on every request it

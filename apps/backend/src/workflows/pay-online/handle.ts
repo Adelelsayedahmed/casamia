@@ -10,7 +10,7 @@ import { type Paymob, paymobNow } from "../../lib/paymob-now";
 import { attemptOf, isPaid } from "../../modules/paymob/attempt";
 import type { PaymobTransaction } from "../../modules/paymob/client";
 import { matches, outcomeOf, paidAttempt, transactionOf } from "../../modules/paymob/transaction";
-import { BAG_WAIT } from "../../api/store/carts/[id]/answer-bag";
+import { BAG_WAIT } from "../../lib/bag-wait";
 import { PAYMOB } from "../seed/ensure-region";
 import { placePaidWorkflow, recordOnOrder } from "./confirm";
 import {

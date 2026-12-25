@@ -6,7 +6,7 @@ import type { Logger, MedusaContainer } from "@medusajs/framework/types";
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils";
 import { holdOf, startedAt, stillOpen } from "../lib/payment-hold";
 import { PaymobUnavailable } from "../modules/paymob/client";
-import { BAG_WAIT } from "../api/store/carts/[id]/answer-bag";
+import { BAG_WAIT } from "../lib/bag-wait";
 import { askAboutHold } from "../workflows/pay-online/ask";
 import { endHold, readHoldCart } from "../workflows/pay-online/hold";
 import { PAYMOB } from "../workflows/seed/ensure-region";

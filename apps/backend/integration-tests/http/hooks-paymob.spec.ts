@@ -44,7 +44,7 @@ interface PlacedOrder {
 }
 
 /** The orders placed from a bag, with their payments and sessions. */
-async function ordersOf(container: MedusaContainer, cartId: string): Promise<PlacedOrder[]> {
+async function ordersOf(container: MedusaContainer, cartId: string) {
   const query = container.resolve(ContainerRegistrationKeys.QUERY);
   const { data: carts } = await query.graph({
     entity: "cart",

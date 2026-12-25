@@ -5,7 +5,8 @@ import { PaymobUnavailable } from "../../../../../../modules/paymob/client";
 import { placedOrder } from "../../../../../../workflows/place-order";
 import { askAboutHold } from "../../../../../../workflows/pay-online/ask";
 import { endHold, readHoldCart } from "../../../../../../workflows/pay-online/hold";
-import { answerBag, BAG_WAIT } from "../../answer-bag";
+import { BAG_WAIT } from "../../../../../../lib/bag-wait";
+import { answerBag } from "../../answer-bag";
 
 /**
  * The shopper lets go of the open payment ("Pay on delivery instead", "Change the bag",

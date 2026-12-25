@@ -11,7 +11,8 @@ import {
   record,
 } from "../../../../../lib/limits";
 import { type BagCheck, planBagCheck } from "../../../../../workflows/bag-check";
-import { answerBag, answerChecked, BAG_WAIT, checkBag, clientAddress } from "../answer-bag";
+import { BAG_WAIT } from "../../../../../lib/bag-wait";
+import { answerBag, answerChecked, checkBag, clientAddress } from "../answer-bag";
 
 const AskCode = z.object({ code: z.string().max(100) }).strict();
 

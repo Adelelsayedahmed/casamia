@@ -7,7 +7,8 @@ import { paymobNow } from "../../../../../lib/paymob-now";
 import { PaymobUnavailable } from "../../../../../modules/paymob/client";
 import { bagCheckWorkflow } from "../../../../../workflows/bag-check";
 import { holdBagWorkflow } from "../../../../../workflows/pay-online/hold";
-import { BAG_WAIT, clientAddress, heldBagView, isHeld } from "../answer-bag";
+import { BAG_WAIT } from "../../../../../lib/bag-wait";
+import { clientAddress, heldBagView, isHeld } from "../answer-bag";
 import {
   type PlacedOrder,
   placedOrder,
