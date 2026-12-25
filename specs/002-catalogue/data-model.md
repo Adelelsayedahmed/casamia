@@ -163,10 +163,11 @@ homepage". Customers write them from a delivered order in feature 003.
 
 - **Product**: `draft` ⇄ `published` (the owner); hidden products leave pages, counts, search,
   sitemaps and recently viewed within 5 minutes (FR-051).
-- **Variant**: created with `allow_backorder: true` (Adel, 16 Dec 2026); the owner may set it to
-  false later. On a product sold from stock (D7; Adel, 25 Dec 2026): false, with `manage_inventory`
-  true, for every variant each time the panel is saved, and for one added later; back to made to
-  order, true again.
+- **Variant**: created with `manage_inventory: true` and `allow_backorder: true` (Adel, 16 Dec 2026);
+  the owner may untick either later. On a product sold from stock (D7; Adel, 25 Dec 2026):
+  `allow_backorder` false for every variant each time the panel is saved, and for one added later;
+  back to made to order, true again. A variant with `manage_inventory` unticked is not switched while
+  an order for it is open.
 - **Sale price**: `scheduled` (before `starts_at`) → `on` → `ended` (after `ends_at`, Egypt
   time); with no end date it stays `on` until the owner ends it.
 - **Review**: `waiting` → `approved` or `rejected`; `approved` → `rejected` is allowed (the team

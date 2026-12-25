@@ -15,8 +15,8 @@ Every route validates its body with zod and answers 400 with a plain message.
 
 Variant sizes are kept as typed, fractions included (no check). A subscriber on
 `product-variant.created` sets `allow_backorder: true` on each new variant; the owner may untick it
-(Adel, 16 Dec 2026). A hook of Medusa's own workflow now does it, and on a product sold from stock
-sets `allow_backorder: false` and `manage_inventory: true` instead (Adel, 25 Dec 2026).
+(Adel, 16 Dec 2026). A hook of Medusa's own workflow now does it, with `manage_inventory: true`; on a
+product sold from stock it sets `allow_backorder: false` instead (Adel, 25 Dec 2026).
 
 ## Custom routes
 

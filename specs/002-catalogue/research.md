@@ -176,7 +176,8 @@ Model Decisions).
 ## R17. Ready to ship
 
 - **Decision**: variants keep `manage_inventory: true` and `allow_backorder: true` at the
-  Workshop location; a subscriber sets `allow_backorder` on every new variant (Adel, 16 Dec 2026),
+  Workshop location; a hook sets both on every new variant (Adel, 16 Dec 2026; the first since 26
+  Dec 2026),
   and the owner may untick it for a one-off piece. The snapshot asks for
   `+variants.inventory_quantity`; above 0 shows "Ready to ship", otherwise the product's lead
   time. Ordering stays possible either way (spec Assumptions).

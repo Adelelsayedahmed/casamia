@@ -31,10 +31,14 @@ Panel designs Adel picked from samples on 16 Dec 2026
     cannot be made again.
   - **Sold from stock**, for textiles, tableware and decor: a size or colour shows "Sold out" when
     its stock reaches 0, and nobody can order more than there are. Saving it unticks "Allow
-    backorder" and ticks "Managed inventory" on every size and colour, and does the same for ones
-    you add later. Then type how many you have: Inventory, open the piece, Manage locations, tick
-    Workshop, and type the number. Until then it is sold out. A product with custom sizes can't be
-    sold from stock.
+    backorder" on every size and colour, and does the same for ones you add later. Then **type how
+    many you have straight away**: Inventory, open the piece, Manage locations, tick Workshop, and
+    type the number, with the ones already ordered and not delivered yet included. Until then it is
+    sold out, and a customer paying online at that moment gets their money back instead of the piece.
+    A product with custom sizes can't be sold from stock.
+  - Leave **Managed inventory** ticked, as the shop ticks it on every new size and colour: orders
+    keep their pieces with it. If it was unticked and an order is open, the panel asks you to deliver
+    or cancel that order before it switches.
 - **A stock number below zero** on the Inventory page is harmless for a made-to-order piece: it was
   delivered without its stock being typed. Typing the real number replaces it.
 

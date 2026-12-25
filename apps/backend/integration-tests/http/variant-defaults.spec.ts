@@ -5,7 +5,8 @@ import { type HttpClient, openShop, productBody, type Shop } from "../helpers";
 
 // T017: every new choice can be ordered while out of stock (Adel, 16 Dec 2026; data-model.md
 // ProductVariant.allow_backorder), set in the request that creates it (a workflow hook since the
-// code review of 16 Dec 2026, so nothing is waited for); the owner can untick it afterwards.
+// code review of 16 Dec 2026, so nothing is waited for); the owner can untick it afterwards. Its
+// stock is counted (ProductVariant.manage_inventory), so every order reserves its pieces.
 jest.setTimeout(240_000);
 
 medusaIntegrationTestRunner({
@@ -13,12 +14,13 @@ medusaIntegrationTestRunner({
     const api = runnerApi as HttpClient;
     let shop: Shop;
 
-    const backorder = async (productId: string) => {
+    const ticked = async (productId: string, setting: "allow_backorder" | "manage_inventory") => {
       const variants = await getContainer()
         .resolve(Modules.PRODUCT)
         .listProductVariants({ product_id: productId });
-      return Object.fromEntries(variants.map((v) => [v.title, v.allow_backorder]));
+      return Object.fromEntries(variants.map((v) => [v.title, v[setting]]));
     };
+    const backorder = (productId: string) => ticked(productId, "allow_backorder");
     beforeEach(async () => {
       shop = await openShop(getContainer(), api);
     });
@@ -32,12 +34,17 @@ medusaIntegrationTestRunner({
             title: size,
             options: { Size: size },
             allow_backorder: false,
+            manage_inventory: false,
             prices: [{ currency_code: "egp", amount: 68_000 }],
           })),
         }),
         shop.admin,
       );
       expect(await backorder(data.product.id)).toEqual({ "220 cm": true, "250 cm": true });
+      expect(await ticked(data.product.id, "manage_inventory")).toEqual({
+        "220 cm": true,
+        "250 cm": true,
+      });
     });
 
     it("ticks it on a choice added on its own, and leaves it unticked once the owner unticks it", async () => {

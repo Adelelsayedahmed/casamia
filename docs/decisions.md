@@ -646,13 +646,21 @@ From the fresh-eye review of phase 3 (25 Dec 2026):
 
 "Made to order" or "Sold from stock" (Adel's pick and data model stand; the small things):
 
-- "Sold from stock" also ticks Medusa's "Managed inventory" on every size and colour: Medusa's own
-  form for a new product leaves it unticked, and a piece whose stock is not counted never sells out.
+- Every new size and colour has its stock counted from the start (Medusa's "Managed inventory", which
+  its own form for a new product leaves unticked), whether made to order or sold from stock, as the
+  data model of feature 002 says. Each order then reserves its pieces, so a product can be switched
+  while orders are open: they can still be delivered, and their pieces are not sold twice (from the
+  fresh-eye review, 26 Dec 2026).
+- A size or colour not counted until now (unticked by hand, or made before this) with an open order
+  can't be switched: Medusa could never deliver that order. The panel names the orders to deliver or
+  cancel first.
 - A product with custom sizes is always made to order: the panel refuses "Sold from stock" for it,
   and the "Custom size rule" panel refuses a rule for a product sold from stock. Each says what to do.
 - Back to "Made to order", every size and colour can be ordered with none in stock again. A one-off
   piece the team unticked by hand on a made-to-order product stays unticked.
 - A piece sold from stock keeps the lead time it had, hidden, for the day it goes back.
+- A customer already on Paymob's page when a product is switched, and none is typed in stock yet, gets
+  their money back by itself and no order: the owner's guide says to type the stock straight away.
 
 Phase 4 of feature 004, refunds and cancelling a paid order. No samples were picked for it, so its
 look and texts follow the forms and lists Adel picked for phases 2 and 3, and best practice for
