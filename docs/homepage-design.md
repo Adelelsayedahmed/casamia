@@ -708,6 +708,24 @@ Feature 004, phase 2. Picked from https://claude.ai/artifact/K5TCfKaMFNWZQhdEXaT
   for each payment recorded; "Order delivered" gains "Paid in full · EGP 40,000".
 - **The new texts in the code (A)**: `docs/content-model.md`, Feature 004.
 
+## Asking for a payment (Adel, 25 Dec 2026, from design samples)
+
+Feature 004, phase 3. Picked from https://claude.ai/artifact/WHP5Ye4gQdvNdEEfxzdYgN (A for all but the WhatsApp message, B).
+
+- **"Request payment" (A)**: a form sliding in from the side, like "Record payment", with 30% of the
+  order filled in.
+- **While it waits (A)**: a tinted strip above the payments, "Waiting for EGP 25,547", who asked and
+  until when the link works, with "Send on WhatsApp" (dark), "Copy link", "Record as paid" and
+  "Change amount". Once paid the strip goes, and the payment says which request it was.
+- **The WhatsApp message (B)**: the fuller one: who writes, what it is for, the amount, the rest for
+  delivery, the link and until when.
+- **The pay page (A)**: quiet and centred: "Payment for order 1045", the amount large, "Pay EGP
+  25,547", the ways to pay, the rest for delivery, until when, WhatsApp to ask, "View your order".
+  Paid: "Thank you, Karim". Ended or replaced: says so, with the way on.
+- **The order page (A)**: a strip under the status with "Pay now", on the soft paper with an ink
+  line at its start; its text is ink, as the soft grey is too faint on that background.
+- **The two emails, the two settings and all texts in the code (A)**: `docs/content-model.md`.
+
 ## Booking drawer
 
 Opens from the right on any "Book a free consultation" link. Title "Book a free consultation",

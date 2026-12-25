@@ -9,6 +9,7 @@ import type { OrderView } from "../lib/order-view";
 import { sizeText } from "../lib/size-text";
 import { customerText, listOf, type Locale, money } from "./format";
 import { Button, Foot, h2, Layout, LINE, rule, SERIF, small, TILE } from "./layout";
+import { onlineWayText } from "./way-text";
 
 export interface OrderPlacedProps {
   locale: Locale;
@@ -52,14 +53,6 @@ const row = (label: string, value: ReactNode, strong = false) => (
     </td>
   </tr>
 );
-
-/** How Paymob took the money: "Card ending 4242", or the way's name (feature 004). */
-function wayText(locale: Locale, online: NonNullable<OrderPaymentLine["online"]>): string {
-  const t = customerText(locale);
-  return online.method === "card" && online.cardLast4 !== null
-    ? t("orderPlaced.wayCardEnding", { last4: online.cardLast4 })
-    : t(`orderPlaced.way_${online.method}`);
-}
 
 export function OrderPlacedEmail({ locale, order, governorate, link }: OrderPlacedProps) {
   const t = customerText(locale);
@@ -199,7 +192,7 @@ export function OrderPlacedEmail({ locale, order, governorate, link }: OrderPlac
           {t("orderPlaced.paidOnline", {
             amount: m(paid.amount),
             // A payment made online carries how it was made.
-            way: wayText(locale, paid.online as NonNullable<OrderPaymentLine["online"]>),
+            way: onlineWayText(locale, paid.online as NonNullable<OrderPaymentLine["online"]>),
           })}
         </p>
       )}

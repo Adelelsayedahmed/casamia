@@ -572,10 +572,16 @@ Decided while building the bag, checkout and accounts (PRs #29–#36); the looks
     the team records cash only on delivery, and a delivered order can't be cancelled, so it
     doesn't arise there; feature 004 must decide what is kept, refunded and said (PR #32 code
     review, finding 2, 23 Dec 2026).
-- Stock below zero (PR #32 code review, finding 7): delivering a made-to-order piece that had no
-  stock typed takes its stock below zero on Medusa's Inventory page (the Nile sofa read -3 on the
-  dev shop). Orders, the bag and the shop are not affected, and typing a real stock count replaces
-  it. Adel decides whether to leave it or handle it differently.
+- Stock below zero (PR #32 code review, finding 7): decided by Adel, 25 Dec 2026. Made-to-order
+  pieces are left as they are: delivering one with no stock typed takes its number below zero on
+  Medusa's Inventory page, which is harmless (a line in the team's guide explains it). Pieces sold
+  from stock (textiles, tableware, decor) must not oversell: the product's page in the admin gets
+  one choice, "Made to order" or "Sold from stock"; "Sold from stock" unticks "Allow backorder" for
+  all its sizes and colours, including ones added later. Set on each product, never by category.
+  Look and data model approved from samples (25 Dec 2026, question 9 A,
+  https://claude.ai/artifact/WHP5Ye4gQdvNdEEfxzdYgN): "How it is sold" on the product's "Casamia
+  details" panel, kept as one new field on the product's Casamia details; products already in the
+  shop start as "Made to order". Built as its own small PR after phase 3 of feature 004.
 - Emails on staging and the live shop: Adel's Resend account and its SMTP key in the server's
   `deploy/.env` (`deploy/README.md`), set up later, with the domain (Adel, 24 Dec 2026, option
   B). Until then staging writes its emails to the backend's log. Before the domain is verified in
@@ -604,3 +610,24 @@ Decided while building the bag, checkout and accounts (PRs #29–#36); the looks
   in its forms. Options shown: hide those cards, a "Product guide" page in the back office, or
   changing Medusa's own forms (https://claude.ai/artifact/GVsC23Mbqo1grNW38HUGSx). Adel decides
   at stabilization.
+
+## Decided while Adel was away (from 25 Dec 2026)
+
+Adel, 25 Dec 2026: while he is away, each phase is reviewed by an agent with a fresh eye, fixed and
+merged once every check is green, and the choices he would have picked from samples are made from
+best practice and written here (and in the PR) for him to review later. Any of them can be changed.
+
+Phase 3 of feature 004, asking for a payment (his picks from the samples stand; these are the small
+things found while building):
+
+- After any payment, a waiting request for more than what is still to pay ends, so nobody is asked
+  to pay more than the order costs. A request for less stays open.
+- A request that ended unpaid leaves one quiet line on the panel ("The link to pay EGP 25,547, asked
+  for on 25 Dec 2026, has ended unpaid"), so the team knows to ask again.
+- A request recorded as paid at the showroom is kept as a payment of its own, and the request's own
+  Paymob collection is closed. A customer already on Paymob's page can still finish: that money is
+  recorded too, and shows as owed back if it is too much.
+- The pay page's WhatsApp link opens with "Hello, I'm writing about the payment for order 1045."
+- If paying online is off, the pay page says so in place of the button.
+- Arabic: four phase 1 texts that addressed a woman ("حاولي", "لكِ", "ستجدينها") now read like the
+  rest of the site, as men and women both see them.

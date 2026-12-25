@@ -46,6 +46,7 @@ const order = (
   payment_collections: [],
   cancel_requests: [],
   reviews: [],
+  payment_requests: [],
 });
 
 describe("orderTotals", () => {

@@ -632,6 +632,8 @@ export interface OrderViewAnswer {
     }[];
     paid: number;
     stillToPay: number;
+    /** The payment the team asked for, while its link works. */
+    request: { id: string; key: string; amount: number; until: string } | null;
   };
 }
 
@@ -676,14 +678,28 @@ export interface PanelMoneyAnswer {
     note: string | null;
     recordedBy: string | null;
     removed: { by: string | null; at: string } | null;
+    requestedOn: string | null;
   }[];
+  /** The payment the team asked for last (data-model.md D31). */
+  request: {
+    id: string;
+    amount: number;
+    status: "waiting" | "paid" | "ended" | "replaced";
+    until: string;
+    askedAt: string;
+    askedBy: string | null;
+    link: string;
+    whatsapp: string;
+  } | null;
+  /** What "Request payment" offers; null when nothing can be asked for. */
+  offer: { amount: number; sharePercent: number; linkDays: number } | null;
   paid: number;
   refunded: number;
   costs: number;
   stillToPay: number;
   owedBack: number;
   kept: number | null;
-  can: { record: boolean };
+  can: { record: boolean; request: boolean };
 }
 
 /** The "Casamia order" panel, the parts tests check. */
@@ -714,6 +730,26 @@ export function recordPayment(
     { way: "cash_showroom", paidOn: egyptDay(new Date()), ...body },
     shop.admin,
   );
+}
+
+/** "Request payment" on the panel. */
+export function requestPayment(
+  api: HttpClient,
+  shop: Shop,
+  orderId: string,
+  amount: unknown,
+): Promise<HttpResponse<PanelAnswer>> {
+  return api.post<PanelAnswer>(`/admin/orders/${orderId}/payment-requests`, { amount }, shop.admin);
+}
+
+/** The panel's latest request, which the caller has made. */
+export const requestIn = (panel: PanelAnswer) =>
+  defined(panel.money.request, "the payment request");
+
+/** The store routes of a request's link: `/pay/{id}/{key}` on the shop. */
+export function payPath(link: string): string {
+  const [id, key] = new URL(link).pathname.split("/").slice(-2) as [string, string];
+  return `/store/payment-requests/${id}/${key}`;
 }
 
 /** "Mark delivered" on the panel, collecting the cash still to pay, if any. */

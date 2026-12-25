@@ -285,6 +285,8 @@ export function buildMedusaConfig(env: Env) {
       { resolve: "./src/modules/wishlist" },
       // The addresses signed up for the newsletter from the footer (feature 003 D23).
       { resolve: "./src/modules/newsletter" },
+      // The payments the team asks for on an order (feature 004 D31).
+      { resolve: "./src/modules/payment-request" },
     ],
   } satisfies InputConfig;
 }

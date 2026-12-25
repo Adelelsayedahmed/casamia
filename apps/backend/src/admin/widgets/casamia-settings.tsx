@@ -1,6 +1,7 @@
 // The "Casamia settings" panel on the Store page (feature 003 D24, as shown to Adel, 22 Dec 2026):
-// the address new orders, and later cancellation requests, are emailed to. Empty: the owner's
-// account email. Nothing changes until Save; an address the backend refuses shows its message.
+// the address new orders, cancellation requests and requested payments are emailed to. And, for a
+// payment the team asks for (feature 004 D34, Adel's pick A, 25 Dec 2026), the share offered and
+// the days its link works. Nothing changes until Save; what the backend refuses shows its message.
 import { defineWidgetConfig } from "@medusajs/admin-sdk";
 import { Button, Container, Heading, Input, Label, Text, toast } from "@medusajs/ui";
 import { useEffect, useState } from "react";
@@ -8,15 +9,57 @@ import { call, send } from "../lib/request";
 
 const PATH = "/admin/casamia-settings";
 
+/** As the backend keeps them; null for one left empty. */
+interface Settings {
+  ordersEmail: string | null;
+  paymentSharePercent: number | null;
+  paymentLinkDays: number | null;
+}
+type Fields = Record<keyof Settings, string>;
+
+const FIELDS: { name: keyof Settings; id: string; label: string; hint: string }[] = [
+  {
+    name: "ordersEmail",
+    id: "orders-email",
+    label: "Email for orders",
+    hint: "New orders, cancellation requests and requested payments are emailed here. Empty: the owner's account email",
+  },
+  {
+    name: "paymentSharePercent",
+    id: "payment-share",
+    label: "Share to ask for (%)",
+    hint: "Offered when the team requests a payment, 1 to 100. The team can change the amount on each order. Empty: 30",
+  },
+  {
+    name: "paymentLinkDays",
+    id: "payment-link-days",
+    label: "Days a payment link works",
+    hint: "1 to 30. Empty: 7",
+  },
+];
+
+const typed = (settings: Settings): Fields => ({
+  ordersEmail: settings.ordersEmail ?? "",
+  paymentSharePercent: String(settings.paymentSharePercent ?? ""),
+  paymentLinkDays: String(settings.paymentLinkDays ?? ""),
+});
+
+/** Digits as a number and empty as none; anything else as typed, for the backend to refuse. */
+function numberIn(value: string): number | string | null {
+  const given = value.trim();
+  if (given === "") return null;
+  return /^\d+$/.test(given) ? Number(given) : given;
+}
+
 const CasamiaSettingsWidget = () => {
-  const [email, setEmail] = useState<string | null>(null);
+  const [fields, setFields] = useState<Fields | null>(null);
   const [failed, setFailed] = useState(false);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    void call<{ ordersEmail: string | null }>(PATH).then(
-      ({ ordersEmail }) => {
-        setEmail(ordersEmail ?? "");
+    void call<Settings>(PATH).then(
+      (settings) => {
+        setFields(typed(settings));
       },
       () => {
         setFailed(true);
@@ -24,15 +67,19 @@ const CasamiaSettingsWidget = () => {
     );
   }, []);
 
-  const save = async () => {
+  const save = async (given: Fields) => {
     setSaving(true);
     try {
-      const { ordersEmail } = await call<{ ordersEmail: string | null }>(
+      const saved = await call<Settings>(
         PATH,
-        send({ ordersEmail: email }),
+        send({
+          ordersEmail: given.ordersEmail,
+          paymentSharePercent: numberIn(given.paymentSharePercent),
+          paymentLinkDays: numberIn(given.paymentLinkDays),
+        }),
       );
-      setEmail(ordersEmail ?? "");
-      toast.success("Email for orders saved");
+      setFields(typed(saved));
+      toast.success("Settings saved");
     } catch (error) {
       toast.error((error as Error).message);
     } finally {
@@ -42,44 +89,47 @@ const CasamiaSettingsWidget = () => {
 
   return (
     <Container className="divide-y p-0">
-      <div className="flex items-start justify-between gap-4 px-6 py-4">
-        <div>
-          <Heading level="h2">Casamia settings</Heading>
-          <Text size="small" className="text-ui-fg-subtle">
-            New orders, and later cancellation requests, are emailed to this address. Empty: the
-            owner&apos;s account email.
-          </Text>
-        </div>
+      <div className="flex items-center justify-between gap-4 px-6 py-4">
+        <Heading level="h2">Casamia settings</Heading>
         <Button
           size="small"
           isLoading={saving}
-          disabled={email === null}
-          onClick={() => void save()}
+          disabled={fields === null}
+          onClick={() => {
+            if (fields !== null) void save(fields);
+          }}
         >
           Save
         </Button>
       </div>
-      <div className="flex flex-col gap-y-2 px-6 py-4">
-        {email === null ? (
+      <div className="flex flex-col gap-y-5 px-6 py-4">
+        {fields === null ? (
           <Text size="small" className="text-ui-fg-subtle">
             {failed
               ? "The settings could not be loaded. Reload the page to try again."
               : "Loading the settings…"}
           </Text>
         ) : (
-          <>
-            <Label htmlFor="orders-email" size="small" weight="plus">
-              Email for orders
-            </Label>
-            <Input
-              id="orders-email"
-              type="email"
-              value={email}
-              onChange={(event) => {
-                setEmail(event.target.value);
-              }}
-            />
-          </>
+          FIELDS.map(({ name, id, label, hint }) => (
+            <div key={name} className="flex flex-col gap-y-2">
+              <Label htmlFor={id} size="small" weight="plus">
+                {label}
+              </Label>
+              <Input
+                id={id}
+                type={name === "ordersEmail" ? "email" : "text"}
+                inputMode={name === "ordersEmail" ? "email" : "numeric"}
+                aria-describedby={`${id}-hint`}
+                value={fields[name]}
+                onChange={(event) => {
+                  setFields({ ...fields, [name]: event.target.value });
+                }}
+              />
+              <Text id={`${id}-hint`} size="xsmall" className="text-ui-fg-subtle">
+                {hint}
+              </Text>
+            </div>
+          ))
         )}
       </div>
     </Container>

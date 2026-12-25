@@ -94,6 +94,15 @@ export const orderViewSchema = z.object({
     payments: z.array(orderPaymentLineSchema),
     paid: pounds,
     stillToPay: pounds,
+    /** The payment the team asked for, while its link works (phase 3). */
+    request: z
+      .object({
+        id: z.string().min(1),
+        key: z.string().min(1),
+        amount: pounds,
+        until: z.iso.date(),
+      })
+      .nullable(),
   }),
 });
 

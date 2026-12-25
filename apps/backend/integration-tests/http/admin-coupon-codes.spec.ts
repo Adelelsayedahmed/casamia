@@ -355,14 +355,14 @@ medusaIntegrationTestRunner({
     describe("signed out", () => {
       it("answers 401 on every route", async () => {
         const { id } = await create(SHOWROOM10);
-        for (const request of [
-          api.get("/admin/coupon-codes"),
-          api.post("/admin/coupon-codes", SHOWROOM10),
-          api.post(`/admin/coupon-codes/${id}`, { limit: 5 }),
-          api.post(`/admin/coupon-codes/${id}/end`, {}),
-          api.delete(`/admin/coupon-codes/${id}`),
+        for (const ask of [
+          () => api.get("/admin/coupon-codes"),
+          () => api.post("/admin/coupon-codes", SHOWROOM10),
+          () => api.post(`/admin/coupon-codes/${id}`, { limit: 5 }),
+          () => api.post(`/admin/coupon-codes/${id}/end`, {}),
+          () => api.delete(`/admin/coupon-codes/${id}`),
         ]) {
-          expect(await statusOf(request)).toBe(401);
+          expect(await statusOf(ask())).toBe(401);
         }
         expect(await list()).toEqual([expect.objectContaining({ id, limit: null })]);
       });

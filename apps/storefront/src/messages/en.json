@@ -434,6 +434,12 @@
       "short": "Please write at least 10 characters.",
       "noName": "Please enter the name to show.",
       "failed": "We couldn't send your review. Please try again."
+    },
+    "request": {
+      "label": "A payment to make",
+      "please": "Please pay {amount} so we can start your order.",
+      "until": "Until {date}",
+      "payNow": "Pay now"
     }
   },
   "account": {
@@ -520,5 +526,34 @@
     "waitLong": "We'll email you as soon as your payment is confirmed.",
     "waitLongNote": "Your bag is kept. If the payment doesn't go through, you'll find it as you left it.",
     "viewBag": "View bag"
+  },
+  "pay": {
+    "pageTitle": "Your payment",
+    "title": "Payment for order {number}",
+    "hello": "{name}, please pay this amount so we can start your order.",
+    "pay": "Pay {amount}",
+    "secure": "On Paymob's secure page.",
+    "rest": "The rest, {rest}, you pay on delivery.",
+    "nothingLeft": "Nothing is left to pay on delivery.",
+    "until": "This link works until {date}.",
+    "ask": "A question, or prefer to pay at the showroom? <wa>Message us on WhatsApp</wa>",
+    "whatsAppText": "Hello, I'm writing about the payment for order {number}.",
+    "view": "View your order",
+    "thanks": "Thank you, {name}",
+    "paid": "{amount} is paid. We've emailed you the details.",
+    "ended": {
+      "title": "This link has ended",
+      "text": "To get a new one, <wa>message us on WhatsApp</wa>."
+    },
+    "replaced": {
+      "title": "This link was replaced",
+      "text": "We sent you a newer one. Please use the latest link."
+    },
+    "failed": "Your payment didn't go through. You can try again.",
+    "off": "Paying online is not available right now. Please try again later, or message us on WhatsApp.",
+    "tryAgain": "We couldn't open the payment page. Please try again in a moment.",
+    "unavailable": "This payment can't be shown right now. Please try again in a moment.",
+    "waitLongNote": "If the payment doesn't go through, you can pay again with the same link.",
+    "back": "Back to the payment"
   }
 }

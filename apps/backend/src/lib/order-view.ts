@@ -9,6 +9,12 @@ import { bagTotal, lineTotal, pieces, vatShown } from "./bag-money";
 import { type KeptLine, pieceShown, VIEW_FIELDS, type ViewPiece } from "./bag-view";
 import { addressView, type AddressView, type SavedAddress } from "./checkout-details";
 import { type OrderPayment, orderPayment, PAYMENT_FIELDS, type PaidOrder } from "./order-payments";
+import {
+  type OpenRequestView,
+  openRequestView,
+  type PaymentRequestRecord,
+  REQUEST_FIELDS,
+} from "./payment-requests";
 
 export interface OrderViewLine {
   productId: string;
@@ -55,7 +61,8 @@ export interface OrderView {
   deliveryWaived: boolean;
   total: number;
   vat: number;
-  payment: OrderPayment;
+  /** With the payment the team asked for while its link works (feature 004 phase 3, FR-009). */
+  payment: OrderPayment & { request: OpenRequestView | null };
 }
 
 /** A discount Medusa keeps on a line or on the delivery, with the code that gave it. */
@@ -100,6 +107,8 @@ export interface OrderRecord extends PaidOrder {
   shipping_methods: { amount: number; adjustments: Adjustment[] }[];
   fulfillments: { delivered_at: string | null; canceled_at: string | null }[];
   cancel_requests: CancelRequestRecord[];
+  /** The payments the team asked for on it (feature 004, data-model.md D31); empty when none. */
+  payment_requests: PaymentRequestRecord[];
   /** The reviews written from it (data-model.md D15, link review-order); empty when none. */
   reviews: { id: string }[];
 }
@@ -154,6 +163,7 @@ const ORDER_FIELDS = [
   "fulfillments.delivered_at",
   "fulfillments.canceled_at",
   ...PAYMENT_FIELDS,
+  ...REQUEST_FIELDS,
   "cancel_requests.id",
   "cancel_requests.reason",
   "cancel_requests.status",
@@ -345,6 +355,9 @@ export async function orderView(
     deliveryWaived,
     total,
     vat: vatShown(total),
-    payment: orderPayment(order, total),
+    payment: {
+      ...orderPayment(order, total),
+      request: openRequestView(container, order.payment_requests),
+    },
   };
 }

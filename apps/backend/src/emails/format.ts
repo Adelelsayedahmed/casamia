@@ -63,5 +63,14 @@ const DAY_MONTH: Record<Locale, Intl.DateTimeFormat> = {
 export const dayMonth = (iso: string, locale: Locale): string =>
   DAY_MONTH[locale].format(new Date(iso));
 
+const DAY_MONTH_YEAR: Record<Locale, Intl.DateTimeFormat> = {
+  en: new Intl.DateTimeFormat("en-GB", { dateStyle: "long", timeZone: "Africa/Cairo" }),
+  ar: new Intl.DateTimeFormat("ar-EG-u-nu-latn", { dateStyle: "long", timeZone: "Africa/Cairo" }),
+};
+
+/** With the year: "1 January 2027" / "1 يناير 2027". */
+export const dayMonthYear = (iso: string, locale: Locale): string =>
+  DAY_MONTH_YEAR[locale].format(new Date(iso));
+
 /** The first word of a name, as the site greets: "Mona Hassan" → "Mona". */
 export const firstName = (name: string): string => name.trim().split(/\s+/)[0] as string;

@@ -1,7 +1,8 @@
 import { act, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderIn, testRouter } from "@/test/intl";
-import { ASK_EVERY_MS, Paying, WAIT_MS } from "./Paying";
+import { ASK_EVERY_MS, WAIT_MS } from "./Confirming";
+import { Paying } from "./Paying";
 
 // T035 (feature 004, research R6; docs/homepage-design.md "Paying online", question 3 A): the page
 // Paymob sends the shopper back to asks the shop every 2 s for up to 2 minutes. Placed, the order's

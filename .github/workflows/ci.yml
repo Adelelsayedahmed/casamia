@@ -483,6 +483,15 @@ jobs:
         env:
           CI: "true"
 
+      # Feature 004 (T072): the team asks for a payment in the admin's order page; the customer opens
+      # the link from the email and the order's page, is declined, then pays on the Paymob stand-in;
+      # another is recorded at the showroom; both languages, with axe.
+      - name: Run the requested payment tests against the backend
+        run: pnpm --filter @casamia/storefront test:e2e --project=pay-request --no-deps
+        env:
+          CI: "true"
+          PAYMOB_STAND_IN_URL: http://localhost:8030
+
       # T144: a room added through the Admin API reaches the site; with the backend stopped the
       # site shows its saved copy, or leaves the category cards and links out. Runs last.
       - name: Run the catalogue tests against the backend

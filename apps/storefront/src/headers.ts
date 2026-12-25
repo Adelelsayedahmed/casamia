@@ -19,6 +19,8 @@ export const privatePages = [
   // The page Paymob sends the shopper back to (feature 004).
   "/:locale(en|ar)/checkout/paying",
   "/:locale(en|ar)/orders/:rest*",
+  // A payment the team asked for, and its return page (feature 004).
+  "/:locale(en|ar)/pay/:rest*",
   "/:locale(en|ar)/account/:rest*",
   "/:locale(en|ar)/newsletter/unsubscribe",
 ];

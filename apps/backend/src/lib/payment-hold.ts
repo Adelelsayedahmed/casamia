@@ -38,8 +38,14 @@ export function holdOf(metadata: Record<string, unknown> | null | undefined): Ho
   };
 }
 
-/** When the attempt started. */
-export const startedAt = (hold: Hold): number => Date.parse(hold.until) - HOLD_MS;
+/** How long a return page waits for Paymob's notice before the shop asks Paymob itself. */
+export const ASK_AFTER_MS = 20_000;
+
+/** When an attempt whose page is open until then started. */
+export const attemptStart = (until: string): number => Date.parse(until) - HOLD_MS;
+
+/** When the hold's attempt started. */
+export const startedAt = (hold: Hold): number => attemptStart(hold.until);
 
 /** Whether Paymob's page for the hold is still open. */
 export const stillOpen = (hold: Hold, now = Date.now()): boolean => Date.parse(hold.until) > now;

@@ -45,3 +45,13 @@ export async function waitForEmails(address: string, count = 1, ms = 20_000): Pr
 export function freshAddress(name: string): string {
   return `${name}+${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}@example.com`;
 }
+
+/** The address's emails whose subject is `subject`, waiting up to 20 s for one. */
+export async function waitForEmail(address: string, subject: string): Promise<Email[]> {
+  const until = Date.now() + 20_000;
+  for (;;) {
+    const found = (await emailsTo(address)).filter((email) => email.Subject === subject);
+    if (found.length > 0 || Date.now() >= until) return found;
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  }
+}

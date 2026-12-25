@@ -47,7 +47,7 @@ export interface OrderMoney {
 /** The ways Paymob takes money (contracts/store-api.md `OrderPayment`). */
 export type OnlineMethod = "card" | "apple_pay" | "wallet" | "valu" | "souhoola" | "seven";
 
-const DEFAULT_SHARE_PERCENT = 30;
+export const DEFAULT_SHARE_PERCENT = 30;
 const KEPT_CAP_PERCENT = 30n;
 
 function whole(value: number, what: string): number {

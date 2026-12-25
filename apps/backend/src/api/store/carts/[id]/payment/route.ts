@@ -2,7 +2,7 @@ import type { MedusaResponse, MedusaStoreRequest } from "@medusajs/framework/htt
 import { Modules } from "@medusajs/framework/utils";
 import { refuse } from "../../../../../lib/bag-answers";
 import { allows, type LimitCache, PAYMENT_STATE, record } from "../../../../../lib/limits";
-import { holdOf, startedAt } from "../../../../../lib/payment-hold";
+import { ASK_AFTER_MS, holdOf, startedAt } from "../../../../../lib/payment-hold";
 import { PaymobUnavailable } from "../../../../../modules/paymob/client";
 import { placedOrder } from "../../../../../workflows/place-order";
 import { askAboutHold } from "../../../../../workflows/pay-online/ask";
@@ -11,9 +11,6 @@ import {
   paymobSessions,
   readHoldCart,
 } from "../../../../../workflows/pay-online/hold";
-
-/** How long the return page waits for Paymob's notice before the shop asks Paymob itself. */
-const ASK_AFTER_MS = 20_000;
 
 /**
  * Where the bag's payment stands, for the page Paymob sends the shopper back to (contracts/

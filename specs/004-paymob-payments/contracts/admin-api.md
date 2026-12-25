@@ -27,9 +27,13 @@ type PanelMoney = {
               amount: number; paidOn: string; note: string | null
               recordedBy: string | null                 // the team member's email
               removed: { by: string | null; at: string } | null
+              requestedOn: string | null                // when it was asked for, if paid through a request
               refundableOnline: number }[]              // what can still go back through Paymob (phase 4)
   request: { id: string; amount: number; until: string; status: "waiting" | "paid" | "ended" | "replaced"
+             askedAt: string; askedBy: string | null
              link: string; whatsapp: string } | null    // the latest request (phase 3)
+  offer: { amount: number; sharePercent: number; linkDays: number } | null
+                                                        // what "Request payment" fills in; null: nothing to ask for
   refunds: { id: string; way: "paymob" | "bank_transfer"; reason: "cancelled" | "overpaid" | "given_back"
              amount: number; status: "to_send" | "pending" | "sent" | "failed"; failure: string | null
              at: string; by: string | null }[]          // phase 4
@@ -41,8 +45,8 @@ type PanelMoney = {
 ```
 
 `whatsapp` is `https://wa.me/{mobile digits}?text={message}` (research R9), the message in the
-order's language: "Hello {name}, to start your Casamia order {number}, please pay EGP {amount}
-here: {link} (this link works until {date}). Thank you." (the words are picked in phase 3).
+order's language (Adel's pick B, 25 Dec 2026; `whatsapp` in `emails/messages/*.json`): who writes,
+what the payment is for, the amount and the rest, the link, and until when it works.
 
 ### `POST /admin/orders/:id/payments` (phase 2): record a payment
 
@@ -50,7 +54,9 @@ Body: `{ way, amount, paidOn, note? }` (`way` one of the four recorded ways; `am
 to pay; `paidOn` a date not in the future; `note` up to 500 characters). Answer: the
 whole panel, with `money` (201). With `requestId` in the body (phase 3), it records the payment of that waiting request: the
 amount is the request's, and the request turns `paid`. Errors: `nothing_to_pay`, `too_much`,
-`cancelled` (409), `invalid` (400). Sends "Payment received" (`contracts/emails.md`).
+`cancelled` (409), `request_ended` (409: the request no longer waits), `invalid` (400; also with both
+`amount` and `requestId`, or neither). Sends "Payment received" (`contracts/emails.md`). After any
+payment, a waiting request for more than what is still to pay ends.
 
 ### `DELETE /admin/orders/:id/payments/:collectionId` (phase 2): remove a recorded payment
 
@@ -70,8 +76,8 @@ then says it is paid (research R12). Errors: `collected` (400: not what is still
 ### `POST /admin/orders/:id/payment-requests` (phase 3): request a payment
 
 Body: `{ amount }` (1 up to still to pay; the panel offers the share, D34, `contracts/money.md`).
-A waiting request is replaced (its link ends, `replaced`). Answer: `PanelMoney` (201), whose
-`request` holds the link and the WhatsApp address. Errors: `nothing_to_pay`, `too_much`,
+A waiting request is replaced (its link ends, `replaced`). Answer: the whole panel, with `money`
+(201), whose `request` holds the link and the WhatsApp address. Errors: `nothing_to_pay`, `too_much`,
 `cancelled`, `online_order` (409: an order paid online in full). Sends "Payment requested".
 
 ### `POST /admin/orders/:id/refunds` (phase 4): refund
@@ -109,7 +115,8 @@ cancel is 003's. A Paymob refund that fails here leaves the order cancelled and 
 ## "Casamia settings" (003 D24) gains two fields (phase 3)
 
 `GET`/`POST /admin/casamia-settings`: `{ ordersEmail, paymentSharePercent, paymentLinkDays }`
-(`paymentSharePercent` 1–100, `paymentLinkDays` 1–30; empty means 30 and 7, D34).
+(`paymentSharePercent` 1–100, `paymentLinkDays` 1–30; `null` means 30 and 7, D34). A field left out
+stays as it is.
 
 ## Checks
 

@@ -36,8 +36,11 @@ export const SIGN_IN_LINKS_ADDRESS: Limit = { name: "sign-in-links-address", mos
 /** Newsletter sign-ups: 10 an hour from one address (FR-038, Adel's pick A, 24 Dec 2026). */
 export const NEWSLETTER_SIGN_UPS: Limit = { name: "newsletter-sign-ups", most: 10 };
 
-/** Where a bag's payment stands: 60 questions an hour per bag (feature 004, contracts/store-api.md). */
+/** Where a payment stands: 60 questions an hour per bag or request (feature 004, contracts/store-api.md). */
 export const PAYMENT_STATE: Limit = { name: "payment-state", most: 60 };
+
+/** Starting a requested payment: 10 an hour per request (feature 004, research R14). */
+export const START_PAYMENT: Limit = { name: "start-payment", most: 10 };
 
 const HOUR_S = 3_600;
 

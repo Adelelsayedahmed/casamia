@@ -1,6 +1,11 @@
 // The backend's Admin API, for the tests that set things up there (feature 003): signed in as the
 // owner (ADMIN_EMAIL, ADMIN_PASSWORD) at MEDUSA_BACKEND_URL, as CI does.
-import { type APIRequestContext, expect, type PlaywrightWorkerArgs } from "@playwright/test";
+import {
+  type APIRequestContext,
+  type Browser,
+  expect,
+  type PlaywrightWorkerArgs,
+} from "@playwright/test";
 
 export function setting(name: string): string {
   const value = process.env[name];
@@ -72,4 +77,24 @@ export async function markDelivered(admin: Admin, orderId: string, collected: nu
     data: { collected },
   });
   expect(answer.status()).toBe(200);
+}
+
+/** The order's page in the admin, in a browser of the team's own signed in as the owner. */
+export async function openPanel(browser: Browser, orderId: string) {
+  const office = await browser.newContext({
+    viewport: { width: 1440, height: 1000 },
+    // As the proxy in front of the admin says in production: a production backend, as CI runs,
+    // gives the admin its session cookie over https only.
+    extraHTTPHeaders: { "x-forwarded-proto": "https" },
+  });
+  const team = await office.newPage();
+  const app = `${setting("MEDUSA_BACKEND_URL")}/app`;
+  await team.goto(`${app}/login`);
+  await team.getByPlaceholder("Email").fill(setting("ADMIN_EMAIL"));
+  await team.getByPlaceholder("Password").fill(setting("ADMIN_PASSWORD"));
+  await team.getByRole("button", { name: "Continue with Email" }).click();
+  await expect(team).not.toHaveURL(/\/login/);
+  await team.goto(`${app}/orders/${orderId}`);
+  await expect(team.getByRole("heading", { name: "Casamia order" })).toBeVisible();
+  return { office, team };
 }

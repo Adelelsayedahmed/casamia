@@ -128,15 +128,21 @@ medusaIntegrationTestRunner({
       expect(email.Text).toContain("نقدًا في المعرض");
       expect(email.Text).toContain("30,000 ج.م");
       const [sent] = await settled(placed.orderId, "payment-received", "success");
-      const collectionId = (data.money.payments[0] as { id: string }).id;
-      expect(sent?.idempotency_key).toBe(`${PAYMENT_RECEIVED}:${collectionId}`);
+      // Once for each payment: a requested payment's collection may be paid twice (phase 3).
+      const { payments } = await getContainer()
+        .resolve(Modules.PAYMENT)
+        .retrievePaymentCollection(data.money.payments[0]?.id as string, {
+          relations: ["payments"],
+        });
+      const paymentId = payments?.[0]?.id as string;
+      expect(sent?.idempotency_key).toBe(`${PAYMENT_RECEIVED}:${paymentId}`);
 
       // The same event again sends nothing, a second payment one of its own.
       await getContainer()
         .resolve(Modules.EVENT_BUS)
         .emit({
           name: PAYMENT_RECEIVED,
-          data: { id: placed.orderId, collection_id: collectionId },
+          data: { id: placed.orderId, payment_id: paymentId },
         });
       await new Promise((resolve) => setTimeout(resolve, 2_000));
       expect(await emailsAbout(customer, subject, false)).toHaveLength(1);

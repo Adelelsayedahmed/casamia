@@ -1,6 +1,15 @@
 import { type Page } from "@playwright/test";
 import { shopper } from "./account";
-import { type Admin, type Fee, feesOf, nileSofa, setFees, setting, signIn } from "./admin";
+import {
+  type Admin,
+  type Fee,
+  feesOf,
+  nileSofa,
+  openPanel,
+  setFees,
+  setting,
+  signIn,
+} from "./admin";
 import { expect, type Locale, seriousA11yIssues, test, widths } from "./fixtures";
 import { emailsAbout, oneEmailAbout, textOf } from "./mailpit";
 import { placeSofa } from "./orders";
@@ -57,18 +66,6 @@ test.afterAll(async () => {
 
 const plain = (text: string) => text.replace(/\s+/g, " ").trim();
 
-/** The order's page in the admin, signed in as the owner. */
-async function openPanel(page: Page, orderId: string) {
-  const app = `${setting("MEDUSA_BACKEND_URL")}/app`;
-  await page.goto(`${app}/login`);
-  await page.getByPlaceholder("Email").fill(setting("ADMIN_EMAIL"));
-  await page.getByPlaceholder("Password").fill(setting("ADMIN_PASSWORD"));
-  await page.getByRole("button", { name: "Continue with Email" }).click();
-  await expect(page).not.toHaveURL(/\/login/);
-  await page.goto(`${app}/orders/${orderId}`);
-  await expect(page.getByRole("heading", { name: "Casamia order" })).toBeVisible();
-}
-
 async function record(page: Page, amount: string) {
   await page.getByRole("button", { name: "Record payment" }).click();
   const form = page.getByRole("dialog");
@@ -109,14 +106,7 @@ for (const locale of ["en", "ar"] as const) {
     const { context: customer, page } = await shopper(browser);
     const order = await placeSofa(page, admin, variant, locale, "payments");
     const started = new Date();
-    const office = await browser.newContext({
-      viewport: { width: 1440, height: 1000 },
-      // As the proxy in front of the admin says in production: a production backend, as CI runs,
-      // gives the admin its session cookie over https only.
-      extraHTTPHeaders: { "x-forwarded-proto": "https" },
-    });
-    const team = await office.newPage();
-    await openPanel(team, order.id);
+    const { office, team } = await openPanel(browser, order.id);
 
     // The same EGP 10,000 recorded twice, and one of the two removed.
     await record(team, "10000");

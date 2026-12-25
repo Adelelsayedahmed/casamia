@@ -145,16 +145,19 @@ export function codeUsesOf(cart: HoldCart) {
 }
 
 /** Paymob's billing details: the checkout's (FR-003: they go to Paymob, never into the session). */
-function billingOf(cart: HoldCart) {
-  // The place route checked the details before holding the bag.
-  const address = cart.shipping_address as NonNullable<HoldCart["shipping_address"]>;
+export function billingOf(from: {
+  email: string | null;
+  shipping_address: Partial<NonNullable<HoldCart["shipping_address"]>> | null;
+}) {
+  // The place route checked the details before holding the bag; an order was placed with them.
+  const address = from.shipping_address as NonNullable<HoldCart["shipping_address"]>;
   // The building is required (D17), so the address has its extra details; floor and apartment
   // may be empty.
   const extra = address.metadata as Record<string, unknown>;
   const text = (value: unknown) => (typeof value === "string" ? value : "");
   return {
     name: [address.first_name, address.last_name].filter(Boolean).join(" "),
-    email: cart.email as string,
+    email: from.email as string,
     phone: address.phone as string,
     governorate: address.province as string,
     city: text(address.city),
@@ -180,56 +183,77 @@ export interface HeldPayment {
 
 /**
  * A Paymob session for the amount, then the attempt at Paymob with the session as its reference,
- * and the attempt kept on the session (D29). Paymob down: the session goes and nothing is held.
+ * and the attempt kept on the session (D29): for a held bag, or a payment the team asked for (D31).
+ * Paymob down (`PaymobUnavailable`): the session goes and nothing is left.
  */
+export async function makeAttempt(
+  container: MedusaContainer,
+  input: {
+    collection_id: string;
+    amount: number;
+    /** What Paymob's page says is paid for. */
+    item: string;
+    billing: ReturnType<typeof billingOf>;
+    redirectionUrl: string;
+  },
+): Promise<HeldPayment> {
+  const paymob = paymobNow();
+  if (paymob === null) throw new PaymobUnavailable("Paying online is off");
+  const payments = container.resolve(Modules.PAYMENT);
+  const session = await payments.createPaymentSession(input.collection_id, {
+    provider_id: PAYMOB,
+    currency_code: "egp",
+    amount: input.amount,
+    data: {},
+  });
+  try {
+    const intention = await paymob.client.createIntention({
+      amount: input.amount,
+      items: [{ name: input.item, amount: input.amount, quantity: 1 }],
+      billing: input.billing,
+      reference: session.id,
+      notificationUrl: `${addressesOf(container).backend}/hooks/paymob`,
+      redirectionUrl: input.redirectionUrl,
+      expiresInSeconds: HOLD_MS / 1000,
+    });
+    const until = new Date(Date.now() + HOLD_MS).toISOString();
+    const attempt: Attempt = {
+      intention_id: intention.intentionId,
+      intention_order_id: intention.intentionOrderId,
+      client_secret: intention.clientSecret,
+      expires_at: until,
+    };
+    await payments.updatePaymentSession({
+      id: session.id,
+      data: { ...attempt },
+      amount: input.amount,
+      currency_code: "egp",
+    });
+    return {
+      session_id: session.id,
+      until,
+      paymobUrl: paymob.client.checkoutUrl(intention.clientSecret),
+    };
+  } catch (error) {
+    await payments.deletePaymentSession(session.id);
+    throw error;
+  }
+}
+
+/** The held bag's attempt: for the checkout's total, back to the return page. */
 const startAttemptStep = createStep(
   "start-paymob-attempt",
   async (input: HoldInput & { collection_id: string }, { container }) => {
-    const paymob = paymobNow();
-    if (paymob === null) throw new PaymobUnavailable("Paying online is off");
     // The place route found the bag before it ran this.
     const cart = (await readHoldCart(container, input.cart_id)) as HoldCart;
-    const payments = container.resolve(Modules.PAYMENT);
-    const session = await payments.createPaymentSession(input.collection_id, {
-      provider_id: PAYMOB,
-      currency_code: "egp",
+    const held = await makeAttempt(container, {
+      collection_id: input.collection_id,
       amount: input.amount,
-      data: {},
+      item: "Order at Casamia",
+      billing: billingOf(cart),
+      redirectionUrl: `${addressesOf(container).shop}/${input.locale}/checkout/paying`,
     });
-    try {
-      const { shop, backend } = addressesOf(container);
-      const intention = await paymob.client.createIntention({
-        amount: input.amount,
-        items: [{ name: "Order at Casamia", amount: input.amount, quantity: 1 }],
-        billing: billingOf(cart),
-        reference: session.id,
-        notificationUrl: `${backend}/hooks/paymob`,
-        redirectionUrl: `${shop}/${input.locale}/checkout/paying`,
-        expiresInSeconds: HOLD_MS / 1000,
-      });
-      const until = new Date(Date.now() + HOLD_MS).toISOString();
-      const attempt: Attempt = {
-        intention_id: intention.intentionId,
-        intention_order_id: intention.intentionOrderId,
-        client_secret: intention.clientSecret,
-        expires_at: until,
-      };
-      await payments.updatePaymentSession({
-        id: session.id,
-        data: { ...attempt },
-        amount: input.amount,
-        currency_code: "egp",
-      });
-      const held: HeldPayment = {
-        session_id: session.id,
-        until,
-        paymobUrl: paymob.client.checkoutUrl(intention.clientSecret),
-      };
-      return new StepResponse(held, session.id);
-    } catch (error) {
-      await payments.deletePaymentSession(session.id);
-      throw error;
-    }
+    return new StepResponse(held, held.session_id);
   },
   async (sessionId, { container }) => {
     if (sessionId === undefined) return;

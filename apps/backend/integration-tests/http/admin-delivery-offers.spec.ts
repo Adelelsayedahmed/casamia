@@ -413,14 +413,14 @@ medusaIntegrationTestRunner({
     describe("signed out", () => {
       it("answers 401 on every route", async () => {
         const { id } = await create({ name: "Now" });
-        for (const request of [
-          api.get("/admin/delivery-offers"),
-          api.post("/admin/delivery-offers", { name: "Later" }),
-          api.post(`/admin/delivery-offers/${id}`, { name: "Renamed" }),
-          api.post(`/admin/delivery-offers/${id}/end`, {}),
-          api.delete(`/admin/delivery-offers/${id}`),
+        for (const ask of [
+          () => api.get("/admin/delivery-offers"),
+          () => api.post("/admin/delivery-offers", { name: "Later" }),
+          () => api.post(`/admin/delivery-offers/${id}`, { name: "Renamed" }),
+          () => api.post(`/admin/delivery-offers/${id}/end`, {}),
+          () => api.delete(`/admin/delivery-offers/${id}`),
         ]) {
-          expect(await statusOf(request)).toBe(401);
+          expect(await statusOf(ask())).toBe(401);
         }
         expect(single(await list())).toMatchObject({ id, name: "Now", status: "active" });
       });

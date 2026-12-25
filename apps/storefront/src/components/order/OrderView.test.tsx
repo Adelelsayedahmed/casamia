@@ -52,6 +52,7 @@ const codPaid = {
   payments: [cash],
   paid: 69_500,
   stillToPay: 0,
+  request: null,
 };
 const chair = {
   ...(testOrder().lines[0] as ReturnType<typeof testOrder>["lines"][number]),
@@ -200,7 +201,13 @@ describe("OrderView", () => {
       testOrder({
         status: "cancelled",
         statusAt: "2026-12-24T10:00:00.000Z",
-        payment: { method: "cash_on_delivery", payments: [], paid: 0, stillToPay: 0 },
+        payment: {
+          method: "cash_on_delivery",
+          payments: [],
+          paid: 0,
+          stillToPay: 0,
+          request: null,
+        },
       }),
       false,
       "Alexandria",

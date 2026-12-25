@@ -137,6 +137,7 @@ medusaIntegrationTestRunner({
         ],
         paid: 69_500,
         stillToPay: 0,
+        request: null,
       });
     });
 

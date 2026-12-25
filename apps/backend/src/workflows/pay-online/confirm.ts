@@ -99,8 +99,9 @@ export async function readOrderMoney(container: MedusaContainer, orderId: string
 /**
  * A payment on a bag already ordered (research R4), or a second payment on the same attempt
  * (two tabs, FR-006): recorded on the order, captured in full. The attempt's own session takes it
- * if it holds no payment yet, else a new session of the same attempt does. Above what the order
- * costs, the team is told (FR-012).
+ * if it holds no payment yet, else a new session of the same attempt does. Medusa's own order page
+ * counts it, as it does the payments its own workflows capture. Above what the order costs, the
+ * team is told (FR-012). Answers the payment's id.
  */
 export async function recordOnOrder(
   container: MedusaContainer,
@@ -110,7 +111,7 @@ export async function recordOnOrder(
     session: { id: string; amount: number; hasPayment: boolean };
     paid: PaidAttempt;
   },
-): Promise<void> {
+): Promise<string> {
   const payments = container.resolve(Modules.PAYMENT);
   let sessionId = input.session.id;
   if (input.session.hasPayment) {
@@ -130,7 +131,19 @@ export async function recordOnOrder(
       status: PaymentSessionStatus.PENDING,
     });
   }
-  await payments.authorizePaymentSession(sessionId, {});
+  // Paid at Paymob, so authorizing it (the provider's `authorizePayment`) always makes a payment,
+  // captured at once.
+  const { id: paymentId } = (await payments.authorizePaymentSession(sessionId, {})) as {
+    id: string;
+  };
+  const [capture] = await payments.listCaptures({ payment_id: paymentId }, { select: ["id"] });
+  await container.resolve(Modules.ORDER).addOrderTransactions({
+    order_id: input.order_id,
+    amount: input.session.amount,
+    currency_code: "egp",
+    reference: "capture",
+    reference_id: (capture as { id: string }).id,
+  });
   const money = await readOrderMoney(container, input.order_id);
   if (money.owedBack > 0) {
     await container.resolve(Modules.EVENT_BUS).emit({
@@ -142,4 +155,5 @@ export async function recordOnOrder(
       },
     });
   }
+  return paymentId;
 }

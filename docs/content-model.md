@@ -144,3 +144,15 @@ Phase 2, the payments the team records. Samples: https://claude.ai/artifact/K5TC
 | Casamia order panel | "Payments", "Record payment" and its form, "Remove" and "Mark delivered" questions | Code | English, as the rest of the admin (Q1 to Q4 A, Q7 A). The payments themselves are recorded in the admin | 2026-12-25 |
 | Order page | The ways ("Cash at the showroom", "Card at the showroom", "Cash on delivery", "Bank transfer"), "Removed", "Paid", "Still to pay" | Code | In `messages/*.json` (Q5 A, Q7 A). The team's note is never shown | 2026-12-25 |
 | Emails | "Payment received", and "Order delivered"'s "Paid in full · {amount}" | Code | In `apps/backend/src/emails/messages/*.json` (Q6 A, Q7 A) | 2026-12-25 |
+
+Phase 3, asking for a payment. Samples: https://claude.ai/artifact/WHP5Ye4gQdvNdEEfxzdYgN (Adel, 25 Dec 2026: A for all but the WhatsApp message,
+B, the fuller one).
+
+| Section | Item | Admin or code | Notes | Decided |
+|---|---|---|---|---|
+| Casamia settings (Store page) | "Share to ask for (%)" (empty: 30) and "Days a payment link works" (empty: 7) | Admin | Q7 A. What "Request payment" offers, and how long its link works; the team can change the amount on each order | 2026-12-25 |
+| Casamia order panel | "Request payment" and its form, the waiting strip with "Send on WhatsApp", "Copy link", "Record as paid", "Change amount" | Code | English, as the rest of the admin (Q1 A, Q2 A, Q8 A) | 2026-12-25 |
+| WhatsApp | The message "Send on WhatsApp" writes, in the order's language; the team can change it before sending | Code | In `apps/backend/src/emails/messages/*.json` (Q3 B, Q8 A) | 2026-12-25 |
+| Pay page | "Payment for order {number}" with its texts, and its paid, ended and replaced states | Code | In `messages/*.json`, `pay` (Q4 A, Q8 A). The WhatsApp number is the shop's, from the admin | 2026-12-25 |
+| Order page | "Please pay {amount} so we can start your order.", "Until {date}", "Pay now" | Code | In `messages/*.json`, `order.request` (Q5 A, Q8 A) | 2026-12-25 |
+| Emails | "Payment requested" (customer) and "Requested payment paid" (team) | Code | In `apps/backend/src/emails/messages/*.json` (Q6 A, Q8 A) | 2026-12-25 |

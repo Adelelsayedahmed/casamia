@@ -498,7 +498,7 @@ describe("the checkout page", () => {
       await open("ar", { payment: "failed" });
       expect(
         screen.getByText(
-          "لم يكتمل الدفع، فلم يُسجَّل أي طلب. حاولي مرة أخرى أو اختاري الدفع عند الاستلام.",
+          "لم يكتمل الدفع، فلم يُسجَّل أي طلب. حاول مرة أخرى أو اختر الدفع عند الاستلام.",
         ),
       ).toBeTruthy();
       expect(screen.getByRole("button", { name: "تأكيد الطلب والدفع" })).toBeTruthy();

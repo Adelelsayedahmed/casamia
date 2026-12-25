@@ -58,6 +58,15 @@
     "left": "Still to pay",
     "full": "Paid in full · {amount}"
   },
+  "paymentRequested": {
+    "subject": "A payment to start your order {number}",
+    "lead": "Hello {name}. To start your order, please pay {amount}. The rest, {rest}, you pay on delivery.",
+    "leadFull": "Hello {name}. To start your order, please pay {amount}. Nothing is left to pay on delivery.",
+    "button": "Pay {amount}",
+    "until": "The link works until {until}. For any question, or to pay at the showroom, message us on WhatsApp.",
+    "whatsapp": "Hello {name}, this is Casamia.\n\nYour order {number} is ready to go to our workshop. To start it, please pay {amount}. The rest, {rest}, you pay on delivery.\n\nPay on Paymob’s secure page:\n{link}\n\nThe link works until {until}. Any question, just reply here.",
+    "whatsappFull": "Hello {name}, this is Casamia.\n\nYour order {number} is ready to go to our workshop. To start it, please pay {amount}. Nothing is left to pay on delivery.\n\nPay on Paymob’s secure page:\n{link}\n\nThe link works until {until}. Any question, just reply here."
+  },
   "ways": {
     "cash_showroom": "Cash at the showroom",
     "card_machine": "Card at the showroom",
