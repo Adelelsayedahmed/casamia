@@ -7,12 +7,20 @@
 // (deploy/README.md). `pnpm test:deploy` runs the same checks against the test stack, so they are
 // known to pass on a correct deploy before any server exists.
 import { describe, expect, inject, it } from "vitest";
-import { HTTPS_PORT, httpsGet, httpsGetPublic, type HttpsResponse } from "./stack.ts";
+import {
+  HTTPS_PORT,
+  httpsGet,
+  httpsGetPublic,
+  httpsPost,
+  httpsPostPublic,
+  type HttpsResponse,
+} from "./stack.ts";
 
 interface Target {
   site: string;
   backend: string;
   get: (url: string) => Promise<HttpsResponse>;
+  post: (url: string, json: unknown) => Promise<HttpsResponse>;
 }
 
 function target(): Target {
@@ -21,7 +29,7 @@ function target(): Target {
     const backend =
       process.env.STAGING_BACKEND_URL?.trim().replace(/\/+$/, "") ??
       `https://api.${new URL(staging).host}`;
-    return { site: staging, backend, get: httpsGetPublic };
+    return { site: staging, backend, get: httpsGetPublic, post: httpsPostPublic };
   }
   // The test stack of `pnpm test:deploy`: its setup provides Caddy's local authority.
   const ca = inject("caddyRootCa") as string | undefined;
@@ -34,10 +42,11 @@ function target(): Target {
     site: `https://shop.localhost:${String(HTTPS_PORT)}`,
     backend: `https://api.localhost:${String(HTTPS_PORT)}`,
     get: (url) => httpsGet(url, ca),
+    post: (url, json) => httpsPost(url, ca, json),
   };
 }
 
-const { site, backend, get } = target();
+const { site, backend, get, post } = target();
 
 describe(`after a deploy (${site})`, () => {
   it("serves the shop and the backend over HTTPS with a trusted certificate", async () => {
@@ -85,6 +94,21 @@ describe(`after a deploy (${site})`, () => {
     const page = await get(`${site}/en/checkout`);
     expect(page.status).toBe(307);
     expect(page.headers.location).toBe("/en/bag");
+  });
+
+  // Feature 004 (T113, SC-002): anyone can call the address Paymob sends its notices to; one that
+  // Paymob did not sign is refused, whether paying online is switched on or not.
+  it.each([
+    ["with a made-up signature", `?hmac=${"0".repeat(128)}`],
+    ["with none", ""],
+  ])("refuses a notice of a payment %s", async (_what, query) => {
+    const forged = {
+      type: "TRANSACTION",
+      obj: { id: 1, success: true, pending: false, amount_cents: 100, currency: "EGP" },
+    };
+    const answer = await post(`${backend}/hooks/paymob${query}`, forged);
+    expect(answer.status).toBe(401);
+    expect(JSON.parse(answer.body)).toMatchObject({ code: "unverified" });
   });
 
   it("answers the admin's sign-in page", async () => {

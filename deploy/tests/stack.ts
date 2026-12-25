@@ -114,13 +114,19 @@ export function httpsGet(
 }
 
 /** POST of `json` over HTTPS through Caddy, as httpsGet. */
-export function httpsPost(url: string, ca: string, json: unknown): Promise<HttpsResponse> {
-  return send(
-    url,
-    { ...local(ca, { "content-type": "application/json" }), method: "POST" },
-    JSON.stringify(json),
-  );
+export function httpsPost(
+  url: string,
+  ca: string,
+  json: unknown,
+  headers: Record<string, string> = {},
+): Promise<HttpsResponse> {
+  return send(url, { ...local(ca, headers), ...jsonPost(headers) }, JSON.stringify(json));
 }
+
+const jsonPost = (headers: Record<string, string> = {}): RequestOptions => ({
+  method: "POST",
+  headers: { ...headers, "content-type": "application/json" },
+});
 
 /** The *.localhost name goes to 127.0.0.1; the certificate is checked against `ca`. */
 function local(ca: string, headers: Record<string, string>): RequestOptions {
@@ -136,4 +142,9 @@ function local(ca: string, headers: Record<string, string>): RequestOptions {
 /** GET over HTTPS on the internet, trusting only the usual certificate authorities. */
 export function httpsGetPublic(url: string): Promise<HttpsResponse> {
   return send(url, {});
+}
+
+/** POST of `json` over HTTPS on the internet, as httpsGetPublic. */
+export function httpsPostPublic(url: string, json: unknown): Promise<HttpsResponse> {
+  return send(url, jsonPost(), JSON.stringify(json));
 }

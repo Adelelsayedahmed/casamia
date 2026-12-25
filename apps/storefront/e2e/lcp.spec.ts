@@ -1,20 +1,29 @@
 import { type Browser, type BrowserContextOptions, type Page } from "@playwright/test";
-import { type Admin, type Fee, feesOf, setFees, signIn } from "./admin";
-import { cashOnDelivery, expect, test } from "./fixtures";
+import { type Admin, type Fee, feesOf, nileSofa, openPanel, setFees, signIn } from "./admin";
+import { ownAddress, shopper } from "./account";
+import { cashOnDelivery, expect, type Locale, test } from "./fixtures";
+import { oneEmailAbout } from "./mailpit";
+import { askFor, placeSofa } from "./orders";
+import { confirmRefund, intentionOf, restoreStandIn, setStandIn, standInUrl } from "./paymob";
 
 // T103, T065, SC-003, SC-006, research R17: on a mid-range phone over 4G (Lighthouse's mobile
 // settings: 4x slower processor, 150 ms latency, 1.6 Mbit/s down), the homepage's hero photo and a
 // product page's main photo are each the largest paint and show in under 2.5 s.
 // Feature 003 (T146): the bag and checkout show their content in under 2.5 s on that phone
 // (SC-011), and a first purchase from a full bag takes under 3 minutes (SC-001).
+// Feature 004 (T112), on the Paymob stand-in: from "Place order and pay" to the paid order in under
+// 2 minutes on that phone (its SC-001); the team asks for a payment in under 1 minute, and its
+// email arrives within 2 (SC-005); a refund shows on the order within 5 minutes of Paymob
+// confirming it (SC-007).
 
-/** A mid-range phone over 4G, as Lighthouse's mobile settings. */
+/** A mid-range phone over 4G, as Lighthouse's mobile settings, with an address of its own. */
 async function phone(browser: Browser, storageState?: BrowserContextOptions["storageState"]) {
   const context = await browser.newContext({
     viewport: { width: 390, height: 844 },
     deviceScaleFactor: 3,
     isMobile: true,
     hasTouch: true,
+    extraHTTPHeaders: ownAddress(),
     storageState,
   });
   const page = await context.newPage();
@@ -90,6 +99,13 @@ const words = {
     delivery: ["Delivery", "EGP 1,500"],
     place: "Place order",
     thanks: "Thank you, Mona.",
+    placePay: "Place order and pay",
+    paidInFull: "Your order is paid in full.",
+    asked: (n: string) => `A payment to start your order ${n}`,
+    pay: "Pay EGP 69,500",
+    paid: "Thank you, Mona",
+    onWay: "On its way",
+    refunded: "Refunded EGP 5,000",
   },
   ar: {
     add: "أضف إلى الحقيبة",
@@ -106,6 +122,13 @@ const words = {
     delivery: ["التوصيل", "1,500 ج.م"],
     place: "تأكيد الطلب",
     thanks: "شكرًا، Mona.",
+    placePay: "تأكيد الطلب والدفع",
+    paidInFull: "طلبك مدفوع بالكامل.",
+    asked: (n: string) => `دفعة لبدء تنفيذ طلبك ${n}`,
+    pay: "ادفع 69,500 ج.م",
+    paid: "شكرًا، Mona",
+    onWay: "في الطريق إليك",
+    refunded: "تم استرداده 5,000 ج.م",
   },
 } as const;
 
@@ -140,21 +163,52 @@ for (const path of ["/bag", "/checkout"]) {
   });
 }
 
+let admin: Admin;
+let feesBefore: Fee[];
+
+test.beforeAll(async ({ playwright }) => {
+  admin = await signIn(playwright);
+  feesBefore = await feesOf(admin, ["eg-alx"]);
+  await setFees(admin, [{ code: "eg-alx", fee: 1_500 }]);
+});
+
+test.afterAll(async () => {
+  await setFees(admin, feesBefore);
+  await admin.api.dispose();
+});
+
+/**
+ * Checkout filled in on a phone, `delay` ms between letters, to Alexandria: until the summary shows
+ * its fee, as a shopper reads the total before placing.
+ */
+async function fillCheckout(page: Page, locale: Locale, delay: number) {
+  const t = words[locale];
+  const field = (label: string) => page.getByRole("main").getByLabel(label, { exact: true });
+  const type = (label: string, text: string) => field(label).pressSequentially(text, { delay });
+  await type(t.name, "Mona Hassan");
+  await type(t.mobile, "01012345678");
+  await type(t.email, `mona+speed${locale}${String(Date.now())}@example.com`);
+  await field(t.governorate).selectOption({ label: t.alexandria });
+  await type(t.city, "Smouha");
+  await type(t.street, "Fawzy Moaz Street");
+  await type(t.building, "12");
+  const summary = () =>
+    page
+      .locator("aside dl > div")
+      .evaluateAll((rows) =>
+        rows.map((row) => [...row.children].map((cell) => cell.textContent.trim())),
+      );
+  await expect.poll(summary, { timeout: 15_000 }).toContainEqual([...t.delivery]);
+}
+
+/** How long it took since `started`, written on the test and under `most` ms. */
+function tookUnder(started: number, most: number) {
+  const took = Date.now() - started;
+  test.info().annotations.push({ type: "took", description: `${String(took)} ms` });
+  expect(took).toBeLessThan(most);
+}
+
 test.describe("a first purchase", () => {
-  let admin: Admin;
-  let feesBefore: Fee[];
-
-  test.beforeAll(async ({ playwright }) => {
-    admin = await signIn(playwright);
-    feesBefore = await feesOf(admin, ["eg-alx"]);
-    await setFees(admin, [{ code: "eg-alx", fee: 1_500 }]);
-  });
-
-  test.afterAll(async () => {
-    await setFees(admin, feesBefore);
-    await admin.api.dispose();
-  });
-
   // SC-001: from a full bag to a placed order, on the throttled phone, typing at about four letters
   // a second as a person on a phone does: well under 3 minutes.
   test("goes from a full bag to a placed order in under 3 minutes on a throttled phone", async ({
@@ -165,36 +219,128 @@ test.describe("a first purchase", () => {
     const t = words[siteLocale];
     const bag = await fullBag(browser, siteLocale);
     const { context, page } = await phone(browser, bag);
-    const field = (label: string) => page.getByRole("main").getByLabel(label, { exact: true });
-    const type = (label: string, text: string) =>
-      field(label).pressSequentially(text, { delay: 250 });
-
     const started = Date.now();
     await page.goto(`/${siteLocale}/bag`);
     await page.getByRole("link", { name: t.checkout, exact: true }).click();
-    await type(t.name, "Mona Hassan");
-    await type(t.mobile, "01012345678");
-    await type(t.email, `mona+speed${siteLocale}${String(Date.now())}@example.com`);
-    await field(t.governorate).selectOption({ label: t.alexandria });
-    await type(t.city, "Smouha");
-    await type(t.street, "Fawzy Moaz Street");
-    await type(t.building, "12");
-    // The shopper reads the total, with Alexandria's fee, before placing.
-    const summary = () =>
-      page
-        .locator("aside dl > div")
-        .evaluateAll((rows) =>
-          rows.map((row) => [...row.children].map((cell) => cell.textContent.trim())),
-        );
-    await expect.poll(summary, { timeout: 15_000 }).toContainEqual([...t.delivery]);
+    await fillCheckout(page, siteLocale, 250);
     await cashOnDelivery(page, siteLocale).check();
     await page.getByRole("button", { name: t.place, exact: true }).click();
     await expect(page.getByRole("heading", { level: 1, name: t.thanks })).toBeVisible({
       timeout: 30_000,
     });
-    const took = Date.now() - started;
+    tookUnder(started, 180_000);
     await context.close();
-    test.info().annotations.push({ type: "took", description: `${String(took)} ms` });
-    expect(took).toBeLessThan(180_000);
+  });
+
+  // Feature 004's SC-001: on the same phone, Paymob's page (the stand-in's) included. The shopper
+  // reads that page for a few seconds before "Pay", as a card's number is typed there.
+  test('goes from "Place order and pay" to the paid order in under 2 minutes on a throttled phone', async ({
+    browser,
+    siteLocale,
+  }) => {
+    test.setTimeout(240_000);
+    const t = words[siteLocale];
+    const bag = await fullBag(browser, siteLocale);
+    const { context, page } = await phone(browser, bag);
+    await page.goto(`/${siteLocale}/checkout`);
+    await fillCheckout(page, siteLocale, 0);
+    const started = Date.now();
+    await page.getByRole("button", { name: t.placePay, exact: true }).click();
+    await expect(page).toHaveURL(new RegExp(`^${standInUrl()}/unifiedcheckout/`), {
+      timeout: 30_000,
+    });
+    await page.getByRole("button", { name: "Pay", exact: true }).click();
+    await expect(page.getByRole("heading", { level: 1, name: t.thanks })).toBeVisible({
+      timeout: 60_000,
+    });
+    await expect(page.getByText(t.paidInFull)).toBeVisible();
+    tookUnder(started, 120_000);
+    await context.close();
+  });
+});
+
+test.describe("the team's side of a payment", () => {
+  // SC-005: from opening the order (signing in to the admin included) to the request made, with the
+  // amount changed, typed as a person does; then its email.
+  test("asks for a payment in under 1 minute, and its email arrives within 2", async ({
+    browser,
+    request,
+    siteLocale,
+  }) => {
+    test.setTimeout(240_000);
+    const t = words[siteLocale];
+    const { context, page } = await shopper(browser);
+    const { variant } = await nileSofa(admin);
+    const order = await placeSofa(page, admin, variant, siteLocale, "speedask");
+    const started = Date.now();
+    const { office, team } = await openPanel(browser, order.id);
+    await team.getByRole("button", { name: "Request payment" }).click();
+    const form = team.getByRole("dialog");
+    await form.getByLabel("Amount (EGP)").clear();
+    await form.getByLabel("Amount (EGP)").pressSequentially("20000", { delay: 250 });
+    await form.getByRole("button", { name: "Send request" }).click();
+    await expect(team.getByText("Waiting for EGP 20,000")).toBeVisible();
+    tookUnder(started, 60_000);
+    // Fails when it takes more than 2 minutes.
+    await oneEmailAbout(request, t.asked(order.number), {
+      since: new Date(started),
+      to: order.email,
+      timeout: 120_000,
+    });
+    await office.close();
+    await context.close();
+  });
+
+  // SC-007: a refund Paymob is still working on, then its notice that the money went back.
+  test("a refund shows on the order within 5 minutes of Paymob confirming it", async ({
+    browser,
+    request,
+    siteLocale,
+  }) => {
+    test.setTimeout(400_000);
+    const t = words[siteLocale];
+    const { context, page } = await shopper(browser);
+    const { variant } = await nileSofa(admin);
+    const order = await placeSofa(page, admin, variant, siteLocale, "speedrefund");
+    await page.goto(await askFor(admin, order, 69_500));
+    await page.getByRole("button", { name: t.pay, exact: true }).click();
+    await expect(page).toHaveURL(new RegExp(`^${standInUrl()}/unifiedcheckout/`));
+    const paymob = page.url();
+    await page.getByRole("button", { name: "Pay", exact: true }).click();
+    await expect(page.getByRole("heading", { level: 1, name: t.paid })).toBeVisible({
+      timeout: 30_000,
+    });
+
+    const panel = await admin.api.get(`/admin/orders/${order.id}/casamia`, admin.owner);
+    const { payments } = ((await panel.json()) as { money: { payments: { paymentId: string }[] } })
+      .money;
+    await setStandIn(request, { refunds: "wait" });
+    try {
+      const refund = await admin.api.post(`/admin/orders/${order.id}/refunds`, {
+        ...admin.owner,
+        data: {
+          way: "paymob",
+          paymentId: payments[0]?.paymentId,
+          amount: 5_000,
+          seen: { goneBack: 0, owedBack: 0 },
+        },
+      });
+      expect(refund.status()).toBe(201);
+    } finally {
+      await restoreStandIn(request);
+    }
+    await page.goto(order.path);
+    await expect(page.getByText(t.onWay)).toBeVisible();
+    await expect(page.getByText(t.refunded)).toHaveCount(0);
+
+    const waiting = (await intentionOf(request, paymob)).transactions.find((tx) => tx.pending);
+    const started = Date.now();
+    await confirmRefund(request, waiting?.id as number);
+    await expect(async () => {
+      await page.reload();
+      await expect(page.getByText(t.refunded)).toBeVisible({ timeout: 1_000 });
+    }).toPass({ timeout: 300_000 });
+    tookUnder(started, 300_000);
+    await context.close();
   });
 });

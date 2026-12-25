@@ -52,3 +52,14 @@ export async function placeSofa(
   const { display_id } = ((await order.json()) as { order: { display_id: number } }).order;
   return { path, id, number: String(display_id), email };
 }
+
+/** The team asks for `amount` of the order (feature 004): the link the customer pays it with. */
+export async function askFor(admin: Admin, order: Placed, amount: number): Promise<string> {
+  const answer = await admin.api.post(`/admin/orders/${order.id}/payment-requests`, {
+    ...admin.owner,
+    data: { amount },
+  });
+  expect(answer.status()).toBe(201);
+  const { money } = (await answer.json()) as { money: { request: { link: string } } };
+  return money.request.link;
+}

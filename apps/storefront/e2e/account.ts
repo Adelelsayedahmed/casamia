@@ -8,12 +8,16 @@ import { oneEmailAbout, textOf } from "./mailpit";
 
 export const BASE_URL = "http://localhost:3200";
 
+/** The header that gives a browser an internet address of its own. */
+export const ownAddress = () => ({
+  "x-forwarded-for": `198.51.100.${String(1 + Math.floor(Math.random() * 254))}`,
+});
+
 /** A new browser for one shopper, with an address of its own. */
 export async function shopper(browser: Browser) {
-  const address = `198.51.100.${String(1 + Math.floor(Math.random() * 254))}`;
   const context = await browser.newContext({
     baseURL: BASE_URL,
-    extraHTTPHeaders: { "x-forwarded-for": address },
+    extraHTTPHeaders: ownAddress(),
     viewport: { width: 1440, height: 900 },
   });
   return { context, page: await context.newPage() };

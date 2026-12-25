@@ -306,12 +306,12 @@ refunded or kept without the team.
 
 ## Phase 7: Polish & cross-cutting concerns · PR 5
 
-- [ ] T110 [P] Playwright `apps/storefront/e2e/keyboard-purchase.spec.ts` (extend): a purchase with "Pay online" by keyboard alone in English and Arabic, through the stand-in, a visible focus mark at every step; the pay page by keyboard
-- [ ] T111 [P] Playwright `apps/storefront/e2e/responsive.spec.ts` (extend): checkout with "Pay online", the paying page, the pay page and the order page's payment part fit at 375, 768, 1440 and 2560 px in both languages, nothing sideways
-- [ ] T112 [P] Speed checks in `apps/storefront/e2e/lcp.spec.ts` (extend): from "Place order and pay" to the paid order page in under 2 minutes on a slow phone profile (SC-001); a request made in under 1 minute and its email in Mailpit within 2 (SC-005); a stand-in refund shown on the order within 5 minutes (SC-007)
-- [ ] T113 [P] Deploy tests `deploy/tests/post-deploy.test.ts` and `emails.test.ts` (extend): an order paid online through the stand-in after a deploy, its emails, and `/hooks/paymob` refusing a forged notice
-- [ ] T114 Write `specs/004-paymob-payments/checklists/success-criteria.md`: SC-001 to SC-007, each with its test and evidence
-- [ ] T115 Update `docs/tech-spec.md` (Payments with Paymob, as built), the owner's guide and `deploy/README.md` (the `PAYMOB_*` settings, typed by Adel on the server with the helper, never printed)
+- [X] T110 [P] Playwright `apps/storefront/e2e/keyboard-purchase.spec.ts` (extend): a purchase with "Pay online" by keyboard alone in English and Arabic, through the stand-in, a visible focus mark at every step; the pay page by keyboard
+- [X] T111 [P] Playwright `apps/storefront/e2e/responsive.spec.ts` (extend): checkout with "Pay online", the paying page, the pay page and the order page's payment part fit at 375, 768, 1440 and 2560 px in both languages, nothing sideways (done in the pages' own specs, which already open them: `pay-online.spec.ts`, `pay-request.spec.ts`, `order-payments.spec.ts` and `refunds.spec.ts`, with one shared `fits` in `fixtures.ts`; `responsive.spec.ts` has the pay page of a link cut short)
+- [X] T112 [P] Speed checks in `apps/storefront/e2e/lcp.spec.ts` (extend): from "Place order and pay" to the paid order page in under 2 minutes on a slow phone profile (SC-001); a request made in under 1 minute and its email in Mailpit within 2 (SC-005); a stand-in refund shown on the order within 5 minutes (SC-007)
+- [X] T113 [P] Deploy tests `deploy/tests/post-deploy.test.ts` and `emails.test.ts` (extend): an order paid online through the stand-in after a deploy, its emails, and `/hooks/paymob` refusing a forged notice
+- [X] T114 Write `specs/004-paymob-payments/checklists/success-criteria.md`: SC-001 to SC-007, each with its test and evidence
+- [X] T115 Update `docs/tech-spec.md` (Payments with Paymob, as built), the owner's guide and `deploy/README.md` (the `PAYMOB_*` settings, typed by Adel on the server with the helper, never printed)
 - [ ] T116 Set up a fresh clone from the guides with the stand-in and run quickstart Phases 1–4; fix any step that doesn't work as written
 - [ ] T117 ⏸ Adel's test keys, if T039 waited: T039 now, and that Paymob's inquiry lists the refunds made on a payment (contracts/paymob.md "Refund")
 - [ ] T118 ⏸ Adel's word: update staging (backup first, migrations, the seed adding `pp_paymob_paymob`), Adel types the Paymob test keys with the helper, and run quickstart Phase 5 step 3 with real test-mode payments and refunds

@@ -708,3 +708,14 @@ Screenshots for his review: https://claude.ai/artifact/Gy5MhRPgYHVN6XTMREEcVz.
   are: it could refund or cancel around the panel. No page uses it.
 - Medusa's own order page can show an "outstanding amount" after money is given back; the panel's
   figures are the ones to read.
+
+Phase 5 of feature 004, polish. Nothing the customer sees changes.
+
+- **Paymob's keys are typed with a helper** on the server (`deploy/set-paymob-keys.sh`): it asks for
+  the five settings, shows nothing of what is typed, refuses one of the wrong shape and keeps the
+  others as they are. `deploy/README.md`, "Paying online", has the steps.
+- **For Adel to do with the keys**: set each way's "Transaction processed callback" in Paymob's
+  dashboard to the shop's address. The shop names its address with every payment, but Paymob's
+  guides do not say whether a refund made in the dashboard itself uses it.
+- The check after every deploy also sends a payment notice Paymob did not sign, and expects it to be
+  refused. It is safe on staging and the live shop: it changes nothing.

@@ -305,18 +305,18 @@ Subscribed or Unsubscribed (with the day). Under the title, how many are subscri
 
 ## Payments (feature 004)
 
-The owner's guide to the shop's money, extended as each phase of feature 004 adds to it
-(`specs/004-paymob-payments/`): paying online, the payments the team records, payment requests,
-refunds and cancelling a paid order, and the two payment settings.
+The owner's guide to the shop's money (`specs/004-paymob-payments/`): paying online, the payments
+the team records, payment requests, refunds and cancelling a paid order, and the two payment
+settings.
 
-### Paying online (PR 1)
+### Paying online
 
 Shoppers choose **Pay online** or cash on delivery at checkout. Paying online takes them to
 Paymob's own secure page; Casamia never sees a card. The order is placed only once Paymob confirms
 the payment (its signed message, or its answer when the shop asks it), and it arrives paid in
-full: Medusa shows its payment as **Captured**, and the **Casamia order** panel lists it
-as "Paid online" with its amount, its way (the card's last four digits) and Paymob's reference, the transaction number to look up in Paymob's dashboard. A declined or abandoned
-payment leaves no order.
+full: Medusa shows its payment as **Captured**, and the **Casamia order** panel lists it as "Paid
+online" with its amount, its way (the card's last four digits) and Paymob's reference, the
+transaction number to look up in Paymob's dashboard. A declined or abandoned payment leaves no order.
 
 While a shopper pays, their bag, its pieces and its code are held for them for up to 30 minutes,
 so nothing runs out meanwhile.
@@ -326,11 +326,11 @@ on delivery meanwhile), the payment is added to that order, beside the first, an
 "Money to refund" email with the amount to give back (the panel shows it as **Owed back**). Send it
 back with **Refund** (see "Refunding" below).
 
-Paying online is switched on by the server's Paymob settings (`PAYMOB_*`, `deploy/.env.example`):
-Paymob's keys, typed on the server by Adel, and the ways to pay switched on. Without the secret
-key, checkout offers cash on delivery only.
+Paying online is switched on by the server's Paymob settings: Paymob's keys and the ways to pay
+offered, typed on the server by Adel (`deploy/README.md`, "Paying online"). Without the secret key,
+checkout offers cash on delivery only.
 
-### Recording a payment (PR 2)
+### Recording a payment
 
 Every payment you take by hand is recorded on the order's **Casamia order** panel: **Record
 payment** opens a form at the side.
@@ -350,7 +350,7 @@ collected.
 Medusa's own **Capture payment** and **Mark as paid** are closed and answer "Use the Casamia order
 panel", so every payment has its way and day.
 
-### Asking for a payment (PR 3)
+### Asking for a payment
 
 On a cash-on-delivery order, **Request payment** on the **Casamia order** panel asks the customer to
 pay part of it (or all) before you start. The form fills in the share from the settings; change it to
@@ -373,14 +373,14 @@ asked for ends it too.
 A customer who had Paymob's page open when the link ended can still finish paying. The payment is
 recorded all the same, and shows as **Owed back** if it is more than the order costs.
 
-### Sending the link on WhatsApp (PR 3)
+### Sending the link on WhatsApp
 
 **Send on WhatsApp** opens your own WhatsApp, on the customer's number, with the message written in
 the language they ordered in: the amount, what is left for delivery, the link and until when it
 works. Read it, change it if you like, and press send. Nothing is sent by itself, and the shop can't
 tell whether you sent it.
 
-### Removing a mistake (PR 2)
+### Removing a mistake
 
 **Remove**, beside a payment the team recorded, asks first. The payment stays on the order struck
 through, with who removed it and when, and no longer counts as paid. The customer's page shows it
@@ -388,7 +388,7 @@ struck through with "Removed"; they are not emailed. It can't be put back: recor
 payment made online can't be removed, and neither can one whose money already went back: see
 "Refunding".
 
-### Refunding (PR 4)
+### Refunding
 
 **Refund**, beside the other payment buttons, shows whenever money can go back:
 
@@ -421,7 +421,7 @@ comes when Paymob makes a refund the panel showed as failed. Check then that the
 get the money another way, for example by a bank transfer you made meanwhile. After money is given back, Medusa's own summary may show an
 "outstanding amount": the panel's figures are the right ones.
 
-### Cancelling a paid order (PR 4)
+### Cancelling a paid order
 
 **Cancel order** (or **Accept and cancel**, when the customer asked) opens a form when money was paid:
 

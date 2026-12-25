@@ -150,6 +150,7 @@ Fill in `deploy/.env` (every setting is described there). For staging:
   only to the Resend account's own address; afterwards `EMAIL_FROM=Casamia <orders@<domain>>`.
   Empty: the emails go to the backend's log. With `SMTP_HOST` and no `EMAIL_FROM`, the backend
   stops at once, naming it. An email Resend refuses is tried again every 10 minutes for 24 hours.
+- `PAYMOB_*`: paying online (feature 004). Leave them empty for now; see "Paying online" below.
 - `SITE_INDEXABLE=false`: staging stays out of search engines (FR-054).
 - `IMAGE_TAG`: empty (`main`), or a `sha-<short id>` to pin one change.
 
@@ -201,8 +202,9 @@ STAGING_URL=https://<ip with dashes>.sslip.io pnpm test:post-deploy
 It checks the HTTPS certificates, `/en` and `/ar`, `/en/shop`, `/en/sale` and the page of the first
 piece the shop lists, `/en/bag` (empty for a new visitor) and `/en/checkout` (back to the bag
 without one), the admin's sign-in page at `https://api.<…>/app`, the security headers, the
-"do not index" signals (header, meta tag, `robots.txt`) and that no password is asked (FR-053,
-FR-054), and that the images on GHCR hold both CPU types (`IMAGE_TAG`, `main` unless set).
+"do not index" signals (header, meta tag, `robots.txt`), that a notice of a payment Paymob did not
+sign is refused, that no password is asked (FR-053, FR-054), and that the images on GHCR hold both
+CPU types (`IMAGE_TAG`, `main` unless set).
 `STAGING_BACKEND_URL` overrides the backend's address.
 
 ### Updating
@@ -225,6 +227,41 @@ admin:
   without one offers WhatsApp at checkout instead of an order.
 - **Casamia settings**: the team's email, where "New order" and "Cancellation request" go.
 - The email settings in `.env` (step 5), then `docker compose up -d` to restart with them.
+
+Feature 004 (payments) adds its tables the same way: payments being made online, payments the team
+records, payment requests and refunds. Run the seed again after that update: it adds paying online
+to the store. Until the keys below are typed, checkout offers cash on delivery only.
+
+## Paying online (Adel)
+
+The backend talks to Paymob with five settings: test keys on staging, live keys only on the live
+shop. Only Adel types them, on the server; they are never sent in a chat, printed or committed.
+
+1. In [Paymob's dashboard](https://accept.paymob.com/portal2/en/login), in **test mode** for
+   staging: **Settings** → **Account Info** has the secret key, the public key, the API key and the
+   HMAC secret. **Developers** → **Payment Integrations** lists the ways to pay, each with its id.
+2. There, open each integration used and set its **Transaction processed callback** to
+   `https://<BACKEND_HOST>/hooks/paymob`. The shop names this address with every payment too; the
+   dashboard's covers refunds made in the dashboard itself.
+3. On the server, in `casamia/deploy`:
+
+   ```bash
+   bash set-paymob-keys.sh             # asks for the five, shows nothing of what is typed
+   docker compose up -d --wait
+   ```
+
+   The ids go in as `card:<id>,apple_pay:<id>,wallet:<id>,valu:<id>,souhoola:<id>,seven:<id>`; only
+   the ways listed are offered. To change one setting later, run it again and press Enter at the
+   others.
+
+4. Check it: `/en/checkout` offers "Pay online" with those ways, and an order paid with Paymob's
+   test card is placed, emailed and shown as paid (`specs/004-paymob-payments/quickstart.md`,
+   Phase 1 step 8).
+
+A key that was seen by anyone else is made anew in the dashboard and typed again the same way. To
+switch paying online off, empty `PAYMOB_SECRET_KEY` in `.env` and start again. Orders already paid
+stay as they are. A refund through Paymob made meanwhile shows as failed, with "Try again" for when
+the key is back; one already on its way is asked about again then.
 
 ## Moving to another server (SC-010)
 

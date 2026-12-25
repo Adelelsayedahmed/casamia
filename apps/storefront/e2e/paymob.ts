@@ -114,6 +114,15 @@ export async function sendNew(
   return answer.transaction;
 }
 
+/** The bank made the refund Paymob was still working on (`refunds: "wait"`): its notice is sent. */
+export async function confirmRefund(api: APIRequestContext, transactionId: number): Promise<void> {
+  await call(api, "POST", "/__test/refund-outcome", {
+    transaction_id: transactionId,
+    outcome: "succeeded",
+  });
+  expect(await sendAgain(api, transactionId)).toBe(200);
+}
+
 /** The refunds the backend asked the stand-in for. */
 export async function refundsOf(api: APIRequestContext): Promise<RefundCall[]> {
   return call<RefundCall[]>(api, "GET", "/__test/refunds");

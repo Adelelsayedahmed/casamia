@@ -11,9 +11,9 @@ import {
   setting,
   signIn,
 } from "./admin";
-import { expect, type Locale, seriousA11yIssues, test, widths } from "./fixtures";
+import { expect, fits, type Locale, seriousA11yIssues, test } from "./fixtures";
 import { emailsAbout, oneEmailAbout, textOf } from "./mailpit";
-import { type Placed, placeSofa } from "./orders";
+import { askFor, type Placed, placeSofa } from "./orders";
 import { restoreStandIn, setStandIn, standInUrl } from "./paymob";
 
 // T096 (feature 004, US4, US5, quickstart Phase 4): in the admin's own page, the team accepts a
@@ -103,27 +103,9 @@ async function moneyLines(page: Page, locale: Locale) {
     .filter((line) => line !== "");
 }
 
-async function fits(page: Page, what: string) {
-  for (const width of widths) {
-    await page.setViewportSize({ width, height: 900 });
-    expect(await seriousA11yIssues(page), `${what} at ${String(width)} px`).toEqual([]);
-    const overflow = await page.evaluate(
-      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-    );
-    expect(overflow, `${what} at ${String(width)} px`).toBeLessThanOrEqual(0);
-  }
-  await page.setViewportSize({ width: 1440, height: 900 });
-}
-
 /** The customer pays `amount` of the order by card, on the link the team asked for it with. */
 async function payByLink(page: Page, order: Placed, amount: number, locale: Locale) {
-  const answer = await admin.api.post(`/admin/orders/${order.id}/payment-requests`, {
-    ...admin.owner,
-    data: { amount },
-  });
-  expect(answer.status()).toBe(201);
-  const { money } = (await answer.json()) as { money: { request: { link: string } } };
-  await page.goto(money.request.link);
+  await page.goto(await askFor(admin, order, amount));
   await page.getByRole("button", { name: new RegExp(`^${words[locale].pay} `) }).click();
   await expect(page).toHaveURL(new RegExp(`^${standInUrl()}/unifiedcheckout/`));
   await page.getByRole("button", { name: "Pay", exact: true }).click();

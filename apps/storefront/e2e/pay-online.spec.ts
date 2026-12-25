@@ -1,7 +1,7 @@
 import { type Browser, type Page, type Request } from "@playwright/test";
 import { type Admin, type Fee, feesOf, setFees, signIn } from "./admin";
 import { shopper } from "./account";
-import { cashOnDelivery, expect, type Locale, seriousA11yIssues, test, widths } from "./fixtures";
+import { cashOnDelivery, expect, fits, type Locale, test } from "./fixtures";
 import { emailsTo, oneEmailAbout, textOf } from "./mailpit";
 import { intentionOf, restoreStandIn, sendAgain, sendNew, setStandIn, standInUrl } from "./paymob";
 
@@ -427,28 +427,29 @@ for (const locale of ["en", "ar"] as const) {
     await context.close();
   });
 
-  test(`checkout with "Pay online", the open payment and the paying page pass axe at every width (${locale})`, async ({
+  test(`checkout with "Pay online", the open payment, the paying page and the paid order pass axe and fit at every width (${locale})`, async ({
     browser,
   }) => {
     const { context, page } = await atCheckout(browser, locale, emailOf("axe", locale));
-    const at = async (target: Page, what: string) => {
-      for (const width of widths) {
-        await target.setViewportSize({ width, height: 900 });
-        expect(await seriousA11yIssues(target), `${what} at ${String(width)} px`).toEqual([]);
-      }
-    };
-    await at(page, "checkout with Pay online");
+    await fits(page, "checkout with Pay online");
     await toPaymob(page, locale);
     const open = await context.newPage();
     await open.goto(`/${locale}/checkout`);
     await expect(open.getByRole("main").getByText(t.open)).toBeVisible();
-    await at(open, "checkout with the payment open");
+    await fits(open, "checkout with the payment open");
     await open.goto(`/${locale}/checkout/paying`);
     await expect(open.getByRole("heading", { level: 1 })).toHaveText(t.confirming);
-    await at(open, "the paying page");
+    await fits(open, "the paying page");
     await open.goto(`/${locale}/checkout`);
     await open.getByRole("button", { name: t.payOnDelivery }).click();
     await expect(open.getByRole("main").getByText(t.open)).toHaveCount(0);
+    // Paid after all: the order's page with its payment.
+    await payOnline(open, locale).check();
+    await toPaymob(open, locale);
+    await open.getByRole("button", { name: "Pay", exact: true }).click();
+    await placedOrder(open, locale);
+    await showsPaid(open, locale);
+    await fits(open, "the paid order");
     await context.close();
   });
 }

@@ -4,7 +4,10 @@ import { desktopFrom, expect, seriousA11yIssues, test, widths } from "./fixtures
 // Feature 003 (T144, SC-010) adds the pages a new visitor reaches: the empty bag, signing in and
 // an unsubscribe link that was cut. The pages that need a bag, an order or an account are checked
 // at every width by their own tests (bag, checkout, order-page, coupons, account, wishlist,
-// newsletter, order-reviews), with long texts in checkout.spec.ts.
+// newsletter, order-reviews), with long texts in checkout.spec.ts. Feature 004 (T111) the same way:
+// checkout with "Pay online", the paying page and the paid order in pay-online.spec.ts, the pay page
+// in pay-request.spec.ts, recorded payments in order-payments.spec.ts and refunds in
+// refunds.spec.ts; here, a pay link that was cut.
 for (const width of widths) {
   for (const path of [
     "",
@@ -17,6 +20,7 @@ for (const width of widths) {
     "/bag",
     "/account/sign-in",
     "/newsletter/unsubscribe?e=mona%40example.com",
+    "/pay/payreq_cut/x",
   ]) {
     test(`${path || "/"} at ${String(width)} px`, async ({ page, siteLocale }) => {
       await page.setViewportSize({ width, height: 900 });

@@ -1,12 +1,17 @@
 import { type Locator, type Page } from "@playwright/test";
 import { shopper } from "./account";
-import { type Admin, type Fee, feesOf, setFees, signIn } from "./admin";
+import { type Admin, type Fee, feesOf, nileSofa, setFees, signIn } from "./admin";
 import { cashOnDelivery, expect, type Locale, test } from "./fixtures";
+import { askFor, placeSofa } from "./orders";
+import { standInUrl } from "./paymob";
 
 // T145, SC-010: a whole purchase with the keyboard alone, in both languages: from a product page
 // (a size picked with the arrow keys), "Add to bag", the bag, checkout's fields and governorate,
 // to "Place order" and the confirmation. Every stop shows a focus mark. Sets Alexandria's fee to
 // EGP 1,500 and puts it back after.
+// Feature 004 (T110): the same purchase paid online on the Paymob stand-in, and the page of a
+// payment the team asked for, by keyboard alone too. Paymob's own page is Paymob's to make usable;
+// the stand-in's is pressed by keyboard so the whole way is.
 test.describe.configure({ mode: "serial", timeout: 180_000 });
 
 const words = {
@@ -26,6 +31,10 @@ const words = {
     place: "Place order",
     total: ["Total", "EGP 69,500"],
     thanks: "Thank you, Mona.",
+    placePay: "Place order and pay",
+    pay: "Pay EGP 20,850",
+    paid: "Thank you, Mona",
+    viewOrder: "View your order",
   },
   ar: {
     size: "220 سم",
@@ -43,6 +52,10 @@ const words = {
     place: "تأكيد الطلب",
     total: ["الإجمالي", "69,500 ج.م"],
     thanks: "شكرًا، Mona.",
+    placePay: "تأكيد الطلب والدفع",
+    pay: "ادفع 20,850 ج.م",
+    paid: "شكرًا، Mona",
+    viewOrder: "عرض طلبك",
   },
 } as const;
 
@@ -84,70 +97,89 @@ async function tabTo(page: Page, target: Locator, most = 120) {
   expect(await focusMarkShows(page), `a focus mark on ${String(target)}`).toBe(true);
 }
 
+/** From a product's page to checkout's ways to pay, its fields typed and the total read. */
+async function toThePayment(page: Page, locale: Locale) {
+  const t = words[locale];
+  const field = (label: string) => page.getByRole("main").getByLabel(label, { exact: true });
+
+  // The product page: the size with the arrow keys, then "Add to bag".
+  await page.goto(`/${locale}/products/nile-sofa`);
+  const size = page.getByRole("radio", { name: t.size, exact: true });
+  // Tab stops on the group's chosen size; the arrow keys move the choice.
+  const group = await size.getAttribute("name");
+  await tabTo(page, page.locator(`input[type="radio"][name="${String(group)}"]:checked`));
+  for (let presses = 0; presses < 6 && !(await size.isChecked()); presses += 1) {
+    await page.keyboard.press("ArrowRight");
+  }
+  await expect(size).toBeChecked();
+  await tabTo(page, page.getByRole("button", { name: t.add }));
+  await page.keyboard.press("Enter");
+
+  // The panel that says it was added: "View bag", then the bag's "Checkout".
+  await tabTo(page, page.getByRole("dialog").getByRole("link", { name: t.view }));
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(new RegExp(`/${locale}/bag$`));
+  await tabTo(page, page.getByRole("link", { name: t.checkout, exact: true }));
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(new RegExp(`/${locale}/checkout$`));
+
+  // Checkout's fields, typed; the governorate picked by typing its name.
+  const email = `mona+keys${locale}${String(Date.now())}@example.com`;
+  for (const [label, text] of [
+    [t.name, "Mona Hassan"],
+    [t.mobile, "010 1234 5678"],
+    [t.email, email],
+  ] as const) {
+    await tabTo(page, field(label));
+    await page.keyboard.type(text);
+  }
+  // The arrow keys move the governorate, on any keyboard layout (typing a name needs a layout
+  // with its letters; the test's typing sends Arabic letters without key presses).
+  await tabTo(page, field(t.governorate));
+  const chosen = field(t.governorate).locator("option:checked");
+  for (let presses = 0; presses < 30; presses += 1) {
+    if ((await chosen.textContent()) === t.alexandria) break;
+    await page.keyboard.press("ArrowDown");
+  }
+  await expect(chosen).toHaveText(t.alexandria);
+  for (const [label, text] of [
+    [t.city, "Smouha"],
+    [t.street, "Fawzy Moaz Street"],
+    [t.building, "12"],
+  ] as const) {
+    await tabTo(page, field(label));
+    await page.keyboard.type(text);
+  }
+
+  // A shopper reads the total, with Alexandria's fee, before placing (as checkout.spec.ts). The
+  // arrow keys passed Cairo and Giza: three saves in turn, about a second each on a slow machine.
+  const summary = () =>
+    page
+      .locator("aside dl > div")
+      .evaluateAll((rows) =>
+        rows.map((row) => [...row.children].map((cell) => cell.textContent.trim())),
+      );
+  await expect.poll(summary, { timeout: 15_000 }).toContainEqual([...t.total]);
+}
+
+/** Paymob's page (the stand-in's) for `amount`, paid by keyboard. */
+async function payOnPaymob(page: Page, amount: string) {
+  await expect(page).toHaveURL(new RegExp(`^${standInUrl()}/unifiedcheckout/`));
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(`Pay ${amount}`);
+  await tabTo(page, page.getByRole("button", { name: "Pay", exact: true }));
+  await page.keyboard.press("Enter");
+}
+
 for (const locale of ["en", "ar"] as const satisfies readonly Locale[]) {
+  const t = words[locale];
+  const confirmed = async (page: Page) => {
+    await expect(page).toHaveURL(/\/orders\/[^/]+\/[^/?]+\?placed=1$/, { timeout: 30_000 });
+    await expect(page.getByRole("heading", { level: 1, name: t.thanks })).toBeVisible();
+  };
+
   test(`buys a sofa with the keyboard alone (${locale})`, async ({ browser }) => {
-    const t = words[locale];
     const { context, page } = await shopper(browser);
-    const field = (label: string) => page.getByRole("main").getByLabel(label, { exact: true });
-
-    // The product page: the size with the arrow keys, then "Add to bag".
-    await page.goto(`/${locale}/products/nile-sofa`);
-    const size = page.getByRole("radio", { name: t.size, exact: true });
-    // Tab stops on the group's chosen size; the arrow keys move the choice.
-    const group = await size.getAttribute("name");
-    await tabTo(page, page.locator(`input[type="radio"][name="${String(group)}"]:checked`));
-    for (let presses = 0; presses < 6 && !(await size.isChecked()); presses += 1) {
-      await page.keyboard.press("ArrowRight");
-    }
-    await expect(size).toBeChecked();
-    await tabTo(page, page.getByRole("button", { name: t.add }));
-    await page.keyboard.press("Enter");
-
-    // The panel that says it was added: "View bag", then the bag's "Checkout".
-    await tabTo(page, page.getByRole("dialog").getByRole("link", { name: t.view }));
-    await page.keyboard.press("Enter");
-    await expect(page).toHaveURL(new RegExp(`/${locale}/bag$`));
-    await tabTo(page, page.getByRole("link", { name: t.checkout, exact: true }));
-    await page.keyboard.press("Enter");
-    await expect(page).toHaveURL(new RegExp(`/${locale}/checkout$`));
-
-    // Checkout's fields, typed; the governorate picked by typing its name.
-    const email = `mona+keys${locale}${String(Date.now())}@example.com`;
-    for (const [label, text] of [
-      [t.name, "Mona Hassan"],
-      [t.mobile, "010 1234 5678"],
-      [t.email, email],
-    ] as const) {
-      await tabTo(page, field(label));
-      await page.keyboard.type(text);
-    }
-    // The arrow keys move the governorate, on any keyboard layout (typing a name needs a layout
-    // with its letters; the test's typing sends Arabic letters without key presses).
-    await tabTo(page, field(t.governorate));
-    const chosen = field(t.governorate).locator("option:checked");
-    for (let presses = 0; presses < 30; presses += 1) {
-      if ((await chosen.textContent()) === t.alexandria) break;
-      await page.keyboard.press("ArrowDown");
-    }
-    await expect(chosen).toHaveText(t.alexandria);
-    for (const [label, text] of [
-      [t.city, "Smouha"],
-      [t.street, "Fawzy Moaz Street"],
-      [t.building, "12"],
-    ] as const) {
-      await tabTo(page, field(label));
-      await page.keyboard.type(text);
-    }
-
-    // A shopper reads the total, with Alexandria's fee, before placing (as checkout.spec.ts). The
-    // arrow keys passed Cairo and Giza: three saves in turn, about a second each on a slow machine.
-    const summary = () =>
-      page
-        .locator("aside dl > div")
-        .evaluateAll((rows) =>
-          rows.map((row) => [...row.children].map((cell) => cell.textContent.trim())),
-        );
-    await expect.poll(summary, { timeout: 15_000 }).toContainEqual([...t.total]);
+    await toThePayment(page, locale);
 
     // "Cash on delivery": paying online comes first and picked (feature 004); the arrow key moves
     // to cash in both languages.
@@ -158,8 +190,37 @@ for (const locale of ["en", "ar"] as const satisfies readonly Locale[]) {
     // "Place order": the confirmation.
     await tabTo(page, page.getByRole("button", { name: t.place, exact: true }));
     await page.keyboard.press("Enter");
-    await expect(page).toHaveURL(/\/orders\/[^/]+\/[^/?]+\?placed=1$/, { timeout: 30_000 });
-    await expect(page.getByRole("heading", { level: 1, name: t.thanks })).toBeVisible();
+    await confirmed(page);
+    await context.close();
+  });
+
+  test(`buys a sofa and pays online with the keyboard alone (${locale})`, async ({ browser }) => {
+    const { context, page } = await shopper(browser);
+    await toThePayment(page, locale);
+    // "Pay online" is picked already: Tab stops on it, then on "Place order and pay".
+    await tabTo(page, page.getByRole("main").getByRole("radio", { checked: true }));
+    await expect(cashOnDelivery(page, locale)).not.toBeChecked();
+    await tabTo(page, page.getByRole("button", { name: t.placePay, exact: true }));
+    await page.keyboard.press("Enter");
+    await payOnPaymob(page, "EGP 69,500");
+    await confirmed(page);
+    await context.close();
+  });
+
+  test(`pays what the team asked for with the keyboard alone (${locale})`, async ({ browser }) => {
+    const { context, page } = await shopper(browser);
+    const { variant } = await nileSofa(admin);
+    const order = await placeSofa(page, admin, variant, locale, "keyspay");
+    await page.goto(await askFor(admin, order, 20_850));
+    await tabTo(page, page.getByRole("button", { name: t.pay, exact: true }));
+    await page.keyboard.press("Enter");
+    await payOnPaymob(page, "EGP 20,850");
+    await expect(page.getByRole("heading", { level: 1, name: t.paid })).toBeVisible({
+      timeout: 30_000,
+    });
+    await tabTo(page, page.getByRole("link", { name: t.viewOrder }));
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(new RegExp(`${order.path}$`));
     await context.close();
   });
 }
