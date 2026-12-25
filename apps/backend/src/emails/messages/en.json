@@ -45,7 +45,24 @@
     "reviewTitle": "Tell others what you think",
     "reviewText": "A few words about each piece help others choose.",
     "write": "Write a review",
-    "returns": "For a return, or anything about your pieces, message us on WhatsApp."
+    "returns": "For a return, or anything about your pieces, message us on WhatsApp.",
+    "paidInFull": "Paid in full · {amount}"
+  },
+  "paymentReceived": {
+    "subject": "We received your payment for order {number}",
+    "hello": "Thank you, {name}",
+    "lead": "We received {amount} for your order {number}.",
+    "how": "How",
+    "date": "Date",
+    "soFar": "Paid so far",
+    "left": "Still to pay",
+    "full": "Paid in full · {amount}"
+  },
+  "ways": {
+    "cash_showroom": "Cash at the showroom",
+    "card_machine": "Card at the showroom",
+    "cash_on_delivery": "Cash on delivery",
+    "bank_transfer": "Bank transfer"
   },
   "orderCancelled": {
     "subject": "Your order {number} is cancelled",

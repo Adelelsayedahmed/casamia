@@ -1,12 +1,20 @@
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils";
+import { egyptDay } from "../../src/lib/egypt-days";
 import {
+  addPriced,
   addStocked,
+  deliver,
   type HttpClient,
   openShop,
   orderPage,
+  orderPanel,
+  OWNER_ENV,
+  type PanelAnswer,
   type PlacedAnswer,
   placeLines,
+  placePaidOnline,
+  recordPayment,
   refusedWith,
   setFees,
   type Shop,
@@ -14,10 +22,14 @@ import {
   stockOf,
   type StockedProductAnswer,
 } from "../helpers";
+import { usePaymob } from "../paymob";
 
 // T064, US3, research R16, contracts/admin-api.md: "Mark delivered" on the "Casamia order" panel
 // makes one delivery of every line and marks it delivered, in place of Medusa's three steps.
+// Feature 004 T043 (FR-014): with money still to pay, the cash collected is recorded with it.
 jest.setTimeout(240_000);
+
+const paymob = usePaymob();
 
 interface Fulfillment {
   delivered_at: string | null;
@@ -33,12 +45,9 @@ medusaIntegrationTestRunner({
     let made: StockedProductAnswer;
     let placed: PlacedAnswer;
 
-    const markDelivered = (orderId: string) =>
-      api.post<{ status: string; statusAt: string | null }>(
-        `/admin/orders/${orderId}/mark-delivered`,
-        {},
-        shop.admin,
-      );
+    const markDelivered = (orderId: string) => deliver(api, shop, orderId);
+    const markWith = (orderId: string, body: Record<string, unknown>) =>
+      api.post<PanelAnswer>(`/admin/orders/${orderId}/mark-delivered`, body, shop.admin);
     const fulfillmentsOf = async (orderId: string) => {
       const { data } = await api.get<{
         order: { fulfillments: Fulfillment[]; items: { id: string; quantity: number }[] };
@@ -164,7 +173,87 @@ medusaIntegrationTestRunner({
     });
 
     it("answers 404 for an order that does not exist", async () => {
-      expect((await refusedWith(markDelivered("order_unknown"))).status).toBe(404);
+      expect((await refusedWith(markWith("order_unknown", {}))).status).toBe(404);
+    });
+
+    describe("the cash collected on delivery", () => {
+      let order: PlacedAnswer;
+
+      // contracts/money.md example 3: 85,158, of which 25,547 was paid before.
+      beforeEach(async () => {
+        const sofa = await addPriced(api, shop, "Sahel sofa", 83_658);
+        order = await placeLines(api, shop, [{ variantId: sofa.variantId }]);
+        await recordPayment(api, shop, order.orderId, { amount: 25_547, way: "bank_transfer" });
+      });
+
+      it("is recorded as cash on delivery, today, by the team member, with the delivery", async () => {
+        const { data } = await markWith(order.orderId, { collected: 59_611 });
+        expect(data).toMatchObject({
+          status: "delivered",
+          money: { paid: 85_158, stillToPay: 0, owedBack: 0, can: { record: false } },
+        });
+        expect(data.money.payments).toHaveLength(2);
+        expect(data.money.payments[1]).toEqual({
+          id: expect.any(String),
+          way: "cash_on_delivery",
+          online: null,
+          amount: 59_611,
+          paidOn: egyptDay(new Date()),
+          note: null,
+          recordedBy: OWNER_ENV.ADMIN_EMAIL,
+          removed: null,
+        });
+      });
+
+      it("must be exactly what is still to pay: otherwise nothing is delivered or recorded", async () => {
+        for (const body of [
+          {},
+          { collected: 59_610 },
+          { collected: 59_612 },
+          { collected: 85_158 },
+        ]) {
+          expect(await refusedWith(markWith(order.orderId, body))).toMatchObject({
+            status: 400,
+            data: { code: "collected" },
+          });
+        }
+        for (const body of [
+          { collected: 0 },
+          { collected: "59611" },
+          { collected: 59_611.5 },
+          { cash: 59_611 },
+        ]) {
+          expect(await refusedWith(markWith(order.orderId, body))).toMatchObject({
+            status: 400,
+            data: { code: "invalid" },
+          });
+        }
+        expect(await orderPanel(api, shop, order.orderId)).toMatchObject({
+          status: "placed",
+          money: { paid: 25_547, stillToPay: 59_611 },
+        });
+      });
+
+      it("is refused when nothing is left to pay, which delivers as before", async () => {
+        await recordPayment(api, shop, order.orderId, { amount: 59_611 });
+        expect(await refusedWith(markWith(order.orderId, { collected: 59_611 }))).toMatchObject({
+          status: 409,
+          data: { code: "nothing_to_pay" },
+        });
+        const { data } = await markWith(order.orderId, {});
+        expect(data.status).toBe("delivered");
+        expect(data.money.payments).toHaveLength(2);
+      });
+
+      it("is not asked for on an order paid online", async () => {
+        const online = await placePaidOnline(api, shop, paymob, [{ variantId: made.variantId }]);
+        const { data } = await markWith(online.orderId, {});
+        expect(data).toMatchObject({
+          status: "delivered",
+          money: { method: "online", paid: 69_500, stillToPay: 0 },
+        });
+        expect(data.money.payments).toHaveLength(1);
+      });
     });
 
     describe("without an admin session", () => {

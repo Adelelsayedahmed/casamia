@@ -38,6 +38,7 @@ describe("the emails' texts", () => {
       "order-cancelled.tsx",
       "order-delivered.tsx",
       "order-placed.tsx",
+      "payment-received.tsx",
       "sign-in-link.tsx",
       "team-layout.tsx",
       "welcome.tsx",

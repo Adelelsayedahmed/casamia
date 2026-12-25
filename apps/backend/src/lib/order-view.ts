@@ -8,10 +8,7 @@ import { type CustomSize, madeToOrder } from "./bag-check";
 import { bagTotal, lineTotal, pieces, vatShown } from "./bag-money";
 import { type KeptLine, pieceShown, VIEW_FIELDS, type ViewPiece } from "./bag-view";
 import { addressView, type AddressView, type SavedAddress } from "./checkout-details";
-import { keptOf, orderMoney } from "./order-money";
-import { attemptOf, isPaid as isPaidAttempt } from "../modules/paymob/attempt";
-import type { PaymobMethod } from "../modules/paymob/settings";
-import { PAYMOB } from "../workflows/seed/ensure-region";
+import { type OrderPayment, orderPayment, PAYMENT_FIELDS, type PaidOrder } from "./order-payments";
 
 export interface OrderViewLine {
   productId: string;
@@ -61,35 +58,6 @@ export interface OrderView {
   payment: OrderPayment;
 }
 
-/** One payment on an order (feature 004, contracts/store-api.md `OrderPayment`), oldest first. */
-export interface OrderPaymentLine {
-  way: "online" | "cash_on_delivery";
-  /** How Paymob took it, for a payment made online; null otherwise. */
-  online: { method: PaymobMethod; cardLast4: string | null } | null;
-  amount: number;
-  /** When it was paid (ISO); shown as a date in Egypt time. */
-  paidOn: string;
-  /** Removed by the team (phase 2); never in phase 1. */
-  removed: boolean;
-}
-
-/** The order's payment (feature 004 phase 1): how it was ordered, its payments and the money. */
-export interface OrderPayment {
-  method: "cash_on_delivery" | "online";
-  payments: OrderPaymentLine[];
-  /** Paid less refunds (contracts/money.md `net`). */
-  paid: number;
-  stillToPay: number;
-}
-
-interface PaymentRecord {
-  provider_id: string;
-  data: Record<string, unknown> | null;
-  created_at: string;
-  captured_at: string | null;
-  captures: { amount: number }[];
-}
-
 /** A discount Medusa keeps on a line or on the delivery, with the code that gave it. */
 interface Adjustment {
   code: string | null;
@@ -118,7 +86,7 @@ export interface CancelRequestRecord {
   created_at: string;
 }
 
-export interface OrderRecord {
+export interface OrderRecord extends PaidOrder {
   id: string;
   display_id: number;
   created_at: string;
@@ -126,15 +94,11 @@ export interface OrderRecord {
   customer_id: string | null;
   email: string;
   sales_channel_id: string;
-  /** Medusa's status: "canceled" once cancelled; deliveries are its fulfillments. */
-  status: string;
   canceled_at: string | null;
-  metadata: Record<string, unknown> | null;
   shipping_address: SavedAddress;
   items: OrderItem[];
   shipping_methods: { amount: number; adjustments: Adjustment[] }[];
   fulfillments: { delivered_at: string | null; canceled_at: string | null }[];
-  payment_collections: { payments: PaymentRecord[] }[];
   cancel_requests: CancelRequestRecord[];
   /** The reviews written from it (data-model.md D15, link review-order); empty when none. */
   reviews: { id: string }[];
@@ -168,7 +132,6 @@ const ORDER_FIELDS = [
   "customer_id",
   "email",
   "sales_channel_id",
-  "metadata",
   "shipping_address.*",
   "items.id",
   "items.product_id",
@@ -187,15 +150,10 @@ const ORDER_FIELDS = [
   "shipping_methods.adjustments.code",
   "shipping_methods.adjustments.amount",
   "shipping_methods.adjustments.promotion_id",
-  "status",
   "canceled_at",
   "fulfillments.delivered_at",
   "fulfillments.canceled_at",
-  "payment_collections.payments.captured_at",
-  "payment_collections.payments.provider_id",
-  "payment_collections.payments.data",
-  "payment_collections.payments.created_at",
-  "payment_collections.payments.captures.amount",
+  ...PAYMENT_FIELDS,
   "cancel_requests.id",
   "cancel_requests.reason",
   "cancel_requests.status",
@@ -276,83 +234,6 @@ export function orderStatus(order: OrderRecord): { status: OrderStatus; at: stri
   return delivery === undefined
     ? { status: "placed", at: null }
     : { status: "delivered", at: new Date(delivery.delivered_at as string).toISOString() };
-}
-
-/** Whether the team recorded the cash (Medusa's "Capture payment"). */
-export const isPaid = (order: OrderRecord): boolean =>
-  order.payment_collections.some((c) => c.payments.some((p) => p.captured_at !== null));
-
-/** A payment as the order's page shows it; null for one not paid (cash still to collect). */
-function paymentLine(payment: PaymentRecord): OrderPaymentLine | null {
-  const amount = payment.captures.reduce((sum, capture) => sum + capture.amount, 0);
-  if (payment.captured_at === null || amount === 0) return null;
-  const attempt = payment.provider_id === PAYMOB ? attemptOf(payment.data) : null;
-  if (isPaidAttempt(attempt)) {
-    return {
-      way: "online",
-      online: {
-        method: attempt.method,
-        cardLast4: attempt.card_last4 === "" ? null : attempt.card_last4,
-      },
-      amount,
-      paidOn: new Date(attempt.paid_at).toISOString(),
-      removed: false,
-    };
-  }
-  return {
-    way: "cash_on_delivery",
-    online: null,
-    amount,
-    paidOn: new Date(payment.captured_at).toISOString(),
-    removed: false,
-  };
-}
-
-/**
- * The order's payment (feature 004, contracts/store-api.md `OrderPayment` phase 1): ordered online
- * when its first payment came through Paymob; its paid payments, oldest first; and the money from
- * contracts/money.md.
- */
-export function orderPayment(order: OrderRecord, total: number): OrderPayment {
-  const all = order.payment_collections
-    .flatMap((collection) => collection.payments)
-    .sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
-  const money = orderMoney({
-    total,
-    cancelled: order.status === "canceled",
-    kept: keptOf(order.metadata),
-    captures: all.flatMap((payment) => payment.captures.map((capture) => capture.amount)),
-    removed: [],
-    refunds: [],
-  });
-  return {
-    method: all[0]?.provider_id === PAYMOB ? "online" : "cash_on_delivery",
-    payments: all.flatMap((payment) => paymentLine(payment) ?? []),
-    paid: money.net,
-    stillToPay: money.stillToPay,
-  };
-}
-
-/** A payment made online as the team's panel lists it, with Paymob's reference. */
-export interface PaidOnline {
-  method: PaymobMethod;
-  cardLast4: string | null;
-  amount: number;
-  /** Paymob's transaction, as its dashboard shows it. */
-  reference: number;
-}
-
-/** The order's payments made online, oldest first (feature 004, quickstart Phase 1 step 1). */
-export function paidOnline(order: OrderRecord): PaidOnline[] {
-  return order.payment_collections
-    .flatMap((collection) => collection.payments)
-    .sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime())
-    .flatMap((payment) => {
-      const line = paymentLine(payment);
-      if (line?.online == null) return [];
-      const { transaction_id } = attemptOf(payment.data) as { transaction_id: number };
-      return [{ ...line.online, amount: line.amount, reference: transaction_id }];
-    });
 }
 
 /** The order's latest request to cancel, or null. */

@@ -38,6 +38,7 @@ const draw = (
       reviewing={reviewing}
     />,
   );
+const paragraphs = () => [...document.querySelectorAll("p")].map((p) => p.textContent);
 const askLink = () => screen.queryByRole("button", { name: "Ask to cancel this order" });
 const cash = {
   way: "cash_on_delivery" as const,
@@ -190,7 +191,7 @@ describe("OrderView", () => {
       false,
       "Alexandria",
     );
-    expect(screen.getByText("Paid: EGP 69,500")).toBeTruthy();
+    expect(paragraphs()).toContain("Paid EGP 69,500");
     expect(screen.queryByText(/To pay on delivery/)).toBeNull();
     expect(askLink()).toBeNull();
     view.unmount();
@@ -209,7 +210,7 @@ describe("OrderView", () => {
     view.unmount();
     // Paid before delivery (the cash taken early): paid, and still open to a request.
     draw("ar", testOrder({ payment: codPaid }), false, "الإسكندرية");
-    expect(screen.getByText("تم الدفع: 69,500 ج.م")).toBeTruthy();
+    expect(paragraphs()).toContain("تم الدفع 69,500 ج.م");
     expect(screen.getByRole("button", { name: "طلب إلغاء هذا الطلب" })).toBeTruthy();
   });
 
@@ -219,20 +220,25 @@ describe("OrderView", () => {
         "en",
         "Alexandria",
         "Our team may call you on +20 10 1234 5678 about your order and its delivery. Your order is paid in full.",
-        ["Paid online", "Card ending 4242 · 24 Dec 2026", "Paid: EGP 69,500"],
+        ["Paid online", "Card ending 4242 EGP 69,500", "24 Dec 2026", "Paid EGP 69,500"],
       ],
       [
         "ar",
         "الإسكندرية",
         "قد يتصل بك فريقنا على +20 10 1234 5678 بخصوص طلبك وتوصيله. طلبك مدفوع بالكامل.",
-        ["مدفوع أونلاين", "بطاقة تنتهي بـ 4242 · 24 ديسمبر 2026", "تم الدفع: 69,500 ج.م"],
+        [
+          "مدفوع أونلاين",
+          "بطاقة تنتهي بـ 4242 69,500 ج.م",
+          "24 ديسمبر 2026",
+          "تم الدفع 69,500 ج.م",
+        ],
       ],
     ] as const)(
       "says it is paid in full, and how and when it was paid (%s)",
       (locale, governorate, call, lines) => {
         draw(locale, paidOnlineOrder(), true, governorate);
         expect(screen.getAllByRole("listitem").map(text)).toContain(call);
-        for (const line of lines) expect(screen.getByText(line)).toBeTruthy();
+        for (const line of lines) expect(paragraphs()).toContain(line);
         expect(
           screen.queryByText(/Cash on delivery|To pay on delivery|الدفع عند الاستلام/),
         ).toBeNull();

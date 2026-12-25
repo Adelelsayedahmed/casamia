@@ -1,5 +1,5 @@
 // Sends the emails about an order (contracts/emails.md, research R9): placed, delivered, cancelled,
-// and a request to cancel it received or declined. Each one is made from the order as it is when
+// a request to cancel it received or declined, and a payment the team recorded. Each one is made from the order as it is when
 // it is sent, in its language, and given to Medusa's notification module with an idempotency key
 // `<event>:<id>`, so a repeated event sends nothing twice. A refused send is
 // marked `failure` and sent again by the retry job (jobs/resend-failed-emails.ts, FR-028); it is
@@ -24,6 +24,7 @@ import { NewOrderEmail, newOrderSubject } from "../emails/new-order";
 import { OrderCancelledEmail, orderCancelledSubject } from "../emails/order-cancelled";
 import { OrderDeliveredEmail, orderDeliveredSubject } from "../emails/order-delivered";
 import { OrderPlacedEmail, orderPlacedSubject } from "../emails/order-placed";
+import { PaymentReceivedEmail, paymentReceivedSubject } from "../emails/payment-received";
 import { SignInLinkEmail, signInLinkSubject } from "../emails/sign-in-link";
 import { WelcomeEmail, welcomeSubject } from "../emails/welcome";
 import { GOVERNORATES, type Governorate, provinceCode } from "../scripts/seed-data/governorates";
@@ -33,10 +34,11 @@ import { ordersEmailOf, readStore } from "./orders-email";
 import { NEWSLETTER_EVENT, unsubscribeUrl, type WelcomeEvent } from "./newsletter";
 import { linkUrl, SIGN_IN_LINK_EVENT as SIGN_IN_LINK_EVENT_NAME } from "./sign-in-links";
 import { OWED_BACK, readOrderMoney } from "../workflows/pay-online/confirm";
+import { PAYMENT_RECEIVED } from "../workflows/record-payment";
+import { orderPayment, type PaymentEntry, paymentsOf, type RecordedWay } from "./order-payments";
 import {
   type CancelRequestRecord,
   type OrderRecord,
-  orderPayment,
   orderTotals,
   orderView,
   readOrder,
@@ -52,6 +54,7 @@ export const ORDER_TEMPLATES = [
   "new-cancel-request",
   "cancel-declined",
   "money-to-refund",
+  "payment-received",
 ] as const;
 
 export type OrderTemplate = (typeof ORDER_TEMPLATES)[number];
@@ -71,6 +74,8 @@ export async function orderEmail(
   orderId: string,
   /** The request to cancel it, for the request's emails. */
   requestId?: string,
+  /** The payment collection a payment was recorded as, for "Payment received". */
+  collectionId?: string,
 ): Promise<{ subject: string; html: string; text: string }> {
   await loadTexts();
   // Orders are never deleted, so the order an email is about is there.
@@ -148,6 +153,25 @@ export async function orderEmail(
         const props = { locale, number, link: pageLink };
         return { subject: cancelDeclinedSubject(props), element: CancelDeclinedEmail(props) };
       }
+      case "payment-received": {
+        // Sent for a payment the team recorded on this order.
+        const payment = paymentsOf(order).find(
+          (entry) => entry.collectionId === collectionId,
+        ) as PaymentEntry;
+        const { paid, stillToPay } = orderPayment(order, orderTotals(order).total);
+        const props = {
+          locale,
+          number,
+          name: order.shipping_address.first_name as string,
+          way: payment.way as RecordedWay,
+          amount: payment.amount,
+          paidOn: payment.paidOn,
+          paid,
+          stillToPay,
+          link: pageLink,
+        };
+        return { subject: paymentReceivedSubject(props), element: PaymentReceivedEmail(props) };
+      }
       case "order-delivered": {
         const props = { locale, order: await view(), link: pageLink };
         return { subject: orderDeliveredSubject(props), element: OrderDeliveredEmail(props) };
@@ -197,6 +221,8 @@ export interface EmailToSend {
   orderId: string;
   /** The request to cancel it, for the request's emails. */
   requestId?: string;
+  /** The payment collection, for "Payment received". */
+  collectionId?: string;
   /** The event that sends it, e.g. "order.placed". */
   event: string;
   /** `<event>:<id>`, the same each time this email is sent. */
@@ -209,14 +235,18 @@ export async function sendOrderEmail(
   email: EmailToSend,
 ): Promise<boolean> {
   const logger = container.resolve<Logger>(ContainerRegistrationKeys.LOGGER);
-  const content = await orderEmail(container, email.template, email.orderId, email.requestId).catch(
-    (error: unknown) => {
-      logger.warn(
-        `[emails] ${email.template} for ${email.orderId} not made: ${(error as Error).message}`,
-      );
-      return undefined;
-    },
-  );
+  const content = await orderEmail(
+    container,
+    email.template,
+    email.orderId,
+    email.requestId,
+    email.collectionId,
+  ).catch((error: unknown) => {
+    logger.warn(
+      `[emails] ${email.template} for ${email.orderId} not made: ${(error as Error).message}`,
+    );
+    return undefined;
+  });
   try {
     await container.resolve(Modules.NOTIFICATION).createNotifications({
       to: email.to,
@@ -228,6 +258,7 @@ export async function sendOrderEmail(
       data: {
         order_id: email.orderId,
         ...(email.requestId === undefined ? {} : { request_id: email.requestId }),
+        ...(email.collectionId === undefined ? {} : { collection_id: email.collectionId }),
       },
       idempotency_key: email.key,
       ...(content === undefined ? {} : { content }),
@@ -351,6 +382,22 @@ export async function sendOwedBack(
   });
 }
 
+/** "Payment received" to the customer, once for each payment the team recorded (FR-022). */
+export async function sendPaymentReceived(
+  container: MedusaContainer,
+  received: { id: string; collection_id: string },
+): Promise<void> {
+  const order = (await readOrder(container, received.id)) as OrderRecord;
+  await sendOrderEmail(container, {
+    to: order.email,
+    template: "payment-received",
+    orderId: order.id,
+    collectionId: received.collection_id,
+    event: PAYMENT_RECEIVED,
+    key: `${PAYMENT_RECEIVED}:${received.collection_id}`,
+  });
+}
+
 /** A request declined: "your order goes on" to the customer (FR-023). */
 export async function sendCancelDeclined(
   container: MedusaContainer,
@@ -392,12 +439,17 @@ export async function resendFailedEmails(
   });
   let sent = 0;
   for (const notification of failed) {
-    const data = notification.data as { order_id: string; request_id?: string };
+    const data = notification.data as {
+      order_id: string;
+      request_id?: string;
+      collection_id?: string;
+    };
     const done = await sendOrderEmail(container, {
       to: notification.to,
       template: notification.template as OrderTemplate,
       orderId: data.order_id,
       ...(data.request_id === undefined ? {} : { requestId: data.request_id }),
+      ...(data.collection_id === undefined ? {} : { collectionId: data.collection_id }),
       event: notification.trigger_type as string,
       key: (notification as unknown as { idempotency_key: string }).idempotency_key,
     });

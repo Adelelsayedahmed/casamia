@@ -5,16 +5,55 @@ import { beforeEach, describe, expect, it } from "@jest/globals";
 import type { HttpTypes } from "@medusajs/framework/types";
 import { Toaster } from "@medusajs/ui";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { egyptDay } from "../../../lib/egypt-days";
 import CasamiaOrderWidget, { type CasamiaOrder, config } from "../casamia-order";
 import { browserShims, dismissMessages, fakeBackend } from "./jsdom";
 
 // T045, T067, T081, D17, D25 (option A, Adel, 22 Dec 2026): the "Casamia order" panel under
 // Medusa's order summary. What to collect or paid, the delivery, "Mark delivered", and a waiting
 // cancellation request with Decline and "Accept and cancel", each asking to confirm first.
+// Feature 004 T047 (Adel's picks A, 25 Dec 2026): the "Payments" part, "Record payment", "Remove",
+// and the cash collected with "Mark delivered".
 const ID = "order_1042";
 const PATH = `/admin/orders/${ID}/casamia`;
+type Money = CasamiaOrder["money"];
+const TOTAL = 153_158;
+/** The money with this much paid, by these payments. */
+const paidSo = (paid: number, payments: Money["payments"] = []): Money => ({
+  payments,
+  paid,
+  stillToPay: TOTAL - paid,
+  owedBack: 0,
+  can: { record: paid < TOTAL },
+});
+const cash: Money["payments"][number] = {
+  id: "pay_col_1",
+  way: "cash_showroom",
+  online: null,
+  amount: 10_000,
+  paidOn: "2026-12-24",
+  note: null,
+  recordedBy: "sara@casamia.test",
+  removed: null,
+};
+const allCash = paidSo(TOTAL, [{ ...cash, way: "cash_on_delivery", amount: TOTAL }]);
+/** Cancelled with nothing paid. */
+const nothing: Money = { ...paidSo(0), stillToPay: 0, can: { record: false } };
+const online = (
+  method: NonNullable<Money["payments"][number]["online"]>["method"],
+  cardLast4: string | null,
+  reference = 31_415_926,
+): Money["payments"][number] => ({
+  ...cash,
+  id: `pay_col_${String(reference)}`,
+  way: "online",
+  online: { method, cardLast4, reference },
+  amount: TOTAL,
+  paidOn: "2026-12-24T09:00:00.000Z",
+  recordedBy: null,
+});
 const mona: CasamiaOrder = {
   name: "Mona Hassan",
   mobile: "+20 10 1234 5678",
@@ -35,10 +74,8 @@ const mona: CasamiaOrder = {
   ],
   status: "placed",
   statusAt: null,
-  paid: false,
-  total: 153_158,
-  toCollect: 153_158,
-  onlinePayments: [],
+  total: TOTAL,
+  money: paidSo(0),
   cancelRequest: null,
   coupon: null,
   waivedFee: null,
@@ -83,7 +120,7 @@ describe("the Casamia order panel", () => {
     expect(config.zone).toBe("order.details.after");
   });
 
-  it("shows the whole address, the mobile, the language, the custom sizes and what to collect", async () => {
+  it("shows the whole address, the mobile, the language, the custom sizes and what is still to pay", async () => {
     open(mona);
     expect(screen.getByText("Loading the Casamia details…")).toBeTruthy();
     expect(await screen.findByText("Language: Arabic")).toBeTruthy();
@@ -94,7 +131,8 @@ describe("the Casamia order panel", () => {
     expect(text()).toContain("+20 10 1234 5678");
     expect(text()).toContain('Sahel outdoor sofa: 242 × 100 × 85 cm, priced by the rule "Sofa"');
     expect(text()).toContain('Nile mattress: 160 × 200 cm, priced by the rule "Mattress"');
-    expect(text()).toContain("Cash on delivery: EGP 153,158 to collect");
+    expect(text()).toContain("Cash on delivery: nothing paid yet");
+    expect(text()).toContain("Order totalEGP 153,158PaidEGP 0Still to payEGP 153,158");
     expect(text()).toContain("Not delivered yet");
   });
 
@@ -166,22 +204,27 @@ describe("the Casamia order panel", () => {
       </QueryClientProvider>
     );
 
-    it("loads again after Capture payment, Cancel order or a fulfillment", async () => {
+    it("loads again after a payment, Cancel order or a fulfillment", async () => {
       let answer: CasamiaOrder = mona;
       const server = fakeBackend(({ path }) =>
         path === PATH ? { status: 200, body: answer } : undefined,
       );
       globalThis.fetch = server.fetch;
       const { rerender } = render(panel(placedOrder));
-      expect(await screen.findByText("Cash on delivery: EGP 153,158 to collect")).toBeTruthy();
+      expect(await screen.findByText("Cash on delivery: nothing paid yet")).toBeTruthy();
 
-      answer = { ...mona, paid: true, toCollect: 0 };
+      answer = { ...mona, money: allCash };
       rerender(panel({ ...placedOrder, payment_status: "captured" }));
-      expect(await screen.findByText("Cash on delivery: EGP 153,158, paid")).toBeTruthy();
+      expect(await screen.findByText("Cash on delivery · 24 Dec 2026")).toBeTruthy();
 
-      answer = { ...mona, status: "cancelled", statusAt: "2026-12-24T09:00:00.000Z", toCollect: 0 };
+      answer = {
+        ...mona,
+        status: "cancelled",
+        statusAt: "2026-12-24T09:00:00.000Z",
+        money: nothing,
+      };
       rerender(panel({ ...placedOrder, payment_status: "captured", status: "canceled" }));
-      expect(await screen.findByText("Cancelled: nothing to collect")).toBeTruthy();
+      expect(await screen.findByText("Nothing was paid")).toBeTruthy();
 
       answer = { ...mona, status: "delivered", statusAt: DELIVERED };
       rerender(panel({ ...placedOrder, fulfillment_status: "delivered" }));
@@ -195,7 +238,7 @@ describe("the Casamia order panel", () => {
         ({ ok: true, status: 200, json: () => Promise.resolve(body) }) as Response;
       let first = true;
       globalThis.fetch = () => {
-        if (!first) return Promise.resolve(reply({ ...mona, paid: true, toCollect: 0 }));
+        if (!first) return Promise.resolve(reply({ ...mona, money: allCash }));
         first = false;
         return new Promise<Response>((resolve) => {
           late = resolve;
@@ -203,60 +246,197 @@ describe("the Casamia order panel", () => {
       };
       const { rerender } = render(panel(placedOrder));
       rerender(panel({ ...placedOrder, payment_status: "captured" }));
-      expect(await screen.findByText("Cash on delivery: EGP 153,158, paid")).toBeTruthy();
+      expect(await screen.findByText("Cash on delivery · 24 Dec 2026")).toBeTruthy();
 
       late(reply(mona));
       await new Promise((resolve) => setTimeout(resolve, 0));
-      expect(text()).toContain("Cash on delivery: EGP 153,158, paid");
-      expect(text()).not.toContain("to collect");
+      expect(text()).toContain("PaidEGP 153,158Still to payEGP 0");
+      expect(text()).not.toContain("nothing paid yet");
     });
   });
 
-  it("says paid once the cash is recorded", async () => {
-    open({ ...mona, paid: true, toCollect: 0 });
-    await screen.findByText("Language: Arabic");
-    expect(text()).toContain("Cash on delivery: EGP 153,158, paid");
-    expect(text()).not.toContain("to collect");
+  describe("Payments", () => {
+    it("lists each payment with who recorded it, a removed one struck through, then the totals", async () => {
+      const mistake = {
+        ...cash,
+        id: "pay_col_2",
+        removed: { by: "omar@casamia.test", at: "2026-12-25T08:00:00.000Z" },
+      };
+      open({ ...mona, money: paidSo(10_000, [{ ...cash, note: "Receipt 12" }, mistake]) });
+      const [kept, removed] = (await screen.findAllByRole("listitem")) as [
+        HTMLElement,
+        HTMLElement,
+      ];
+      expect(kept.textContent).toBe(
+        "Cash at the showroom · 24 Dec 2026Recorded by sara@casamia.testNote: Receipt 12EGP 10,000Remove",
+      );
+      expect(within(kept).getByText("EGP 10,000").className).not.toContain("line-through");
+      expect(removed.textContent).toBe(
+        "Cash at the showroom · 24 Dec 2026Removed by omar@casamia.test on 25 Dec 2026EGP 10,000Removed",
+      );
+      expect(within(removed).getByText("EGP 10,000").className).toContain("line-through");
+      expect(within(removed).queryByRole("button")).toBeNull();
+      expect(text()).toContain("Order totalEGP 153,158PaidEGP 10,000Still to payEGP 143,158");
+      expect(text()).not.toContain("Owed back");
+    });
+
+    it("leaves out who recorded or removed it when that is not known", async () => {
+      open({
+        ...mona,
+        money: paidSo(10_000, [
+          { ...cash, recordedBy: null },
+          { ...cash, id: "pay_col_2", removed: { by: null, at: "2026-12-25T08:00:00.000Z" } },
+        ]),
+      });
+      await screen.findAllByRole("listitem");
+      expect(text()).not.toContain("Recorded by");
+      expect(text()).toContain("Removed by the team on 25 Dec 2026");
+    });
+
+    // Quickstart Phase 1 step 1: Paymob's reference, so the team finds it in Paymob's dashboard.
+    it("shows payments made online with Paymob's reference, without Remove, and what is owed back", async () => {
+      open({
+        ...mona,
+        money: {
+          ...paidSo(TOTAL, [online("card", "4242"), online("wallet", null, 31_415_927)]),
+          paid: 2 * TOTAL,
+          owedBack: TOTAL,
+        },
+      });
+      await screen.findAllByRole("listitem");
+      expect(text()).toContain("Paid online, card ending 4242 · 24 Dec 2026Paymob 31415926");
+      expect(text()).toContain("Paid online, mobile wallet · 24 Dec 2026Paymob 31415927");
+      expect(text()).toContain("Owed backEGP 153,158Still to payEGP 0");
+      expect(screen.queryByRole("button", { name: /^Remove/ })).toBeNull();
+      expect(screen.queryByRole("button", { name: "Record payment" })).toBeNull();
+    });
+
+    it.each([
+      ["apple_pay", "Apple Pay"],
+      ["valu", "valU"],
+      ["souhoola", "souhoola"],
+      ["seven", "seven"],
+    ] as const)("names %s by its own name", async (method, name) => {
+      open({ ...mona, money: paidSo(TOTAL, [online(method, null)]) });
+      expect(await screen.findByText(`Paid online, ${name} · 24 Dec 2026`)).toBeTruthy();
+    });
   });
 
-  // Feature 004 (quickstart Phase 1 step 1): paid online, with each payment's way and Paymob's
-  // reference, so the team can find it in Paymob's dashboard; never "Cash on delivery".
-  it("says paid online, with each payment's way and Paymob's reference", async () => {
-    open({
-      ...mona,
-      paid: true,
-      toCollect: 0,
-      onlinePayments: [
-        { method: "card", cardLast4: "4242", amount: 153_158, reference: 31_415_926 },
-        { method: "wallet", cardLast4: null, amount: 153_158, reference: 31_415_927 },
-      ],
+  describe("Record payment", () => {
+    const ROUTE = `POST /admin/orders/${ID}/payments`;
+    const openForm = async (answers: Answers = {}) => {
+      const opened = open(mona, answers);
+      await opened.user.click(await screen.findByRole("button", { name: "Record payment" }));
+      const form = within(await screen.findByRole("dialog"));
+      return { ...opened, form };
+    };
+
+    it("offers the four ways, what is left and today", async () => {
+      const { form } = await openForm();
+      expect(form.getByText("Record payment · order 1042")).toBeTruthy();
+      expect(form.getAllByRole("radio")).toHaveLength(4);
+      expect(form.getByRole("radio", { name: "Cash at the showroom" })).toHaveProperty(
+        "ariaChecked",
+        "true",
+      );
+      expect(form.getByLabelText<HTMLInputElement>("Amount (EGP)").value).toBe("153158");
+      expect(form.getByText("Up to EGP 153,158 still to pay")).toBeTruthy();
+      expect(form.getByLabelText<HTMLInputElement>("Date paid").value).toBe(egyptDay(new Date()));
+      expect(form.getByText("The customer is emailed “Payment received”.")).toBeTruthy();
     });
-    await screen.findByText("Language: Arabic");
-    expect(text()).toContain(
-      "Paid online: EGP 153,158, card ending 4242 (Paymob 31415926); EGP 153,158, mobile wallet (Paymob 31415927)",
+
+    it("records it, closes and shows the answer", async () => {
+      medusaQueries.setQueryData(["orders", "detail", ID], {});
+      const after = paidSo(20_000, [
+        { ...cash, way: "card_machine", amount: 20_000, note: "Receipt 9" },
+      ]);
+      const { server, user, form } = await openForm({
+        [ROUTE]: { status: 201, body: { ...mona, money: after } },
+      });
+      await user.click(form.getByRole("radio", { name: "Card machine at the showroom" }));
+      await user.clear(form.getByLabelText("Amount (EGP)"));
+      await user.type(form.getByLabelText("Amount (EGP)"), "20000");
+      fireEvent.change(form.getByLabelText("Date paid"), { target: { value: "2026-12-24" } });
+      await user.type(form.getByLabelText("Note (optional)"), "Receipt 9");
+      await user.click(form.getByRole("button", { name: "Record payment" }));
+      expect(await screen.findByText("Card machine at the showroom · 24 Dec 2026")).toBeTruthy();
+      await waitFor(() => {
+        expect(screen.queryByRole("dialog")).toBeNull();
+      });
+      expect(server.changes()).toEqual([
+        expect.objectContaining({
+          method: "POST",
+          path: `/admin/orders/${ID}/payments`,
+          body: { way: "card_machine", amount: 20_000, paidOn: "2026-12-24", note: "Receipt 9" },
+        }),
+      ]);
+      expect(medusaQueries.getQueryState(["orders", "detail", ID])?.isInvalidated).toBe(true);
+    });
+
+    it.each([
+      ["Amount (EGP)", ""],
+      ["Amount (EGP)", "0"],
+      ["Amount (EGP)", "153159"],
+      ["Amount (EGP)", "10.5"],
+      ["Date paid", ""],
+      ["Date paid", "2999-01-01"],
+    ])("does not send %s “%s”", async (label, value) => {
+      const { server, user, form } = await openForm();
+      fireEvent.change(form.getByLabelText(label), { target: { value } });
+      await user.click(form.getByRole("button", { name: "Record payment" }));
+      expect(form.getByLabelText<HTMLInputElement>(label).validity.valid).toBe(false);
+      expect(server.changes()).toEqual([]);
+    });
+
+    it("stays open with the backend's message when it is refused", async () => {
+      const { server, user, form } = await openForm();
+      server.failing.push(ROUTE);
+      await user.click(form.getByRole("button", { name: "Record payment" }));
+      expect(await screen.findByText(server.refusal.message)).toBeTruthy();
+      expect(form.getByText("Record payment · order 1042")).toBeTruthy();
+    });
+
+    it("Cancel closes it and records nothing", async () => {
+      const { server, user, form } = await openForm();
+      await user.click(form.getByRole("button", { name: "Cancel" }));
+      await waitFor(() => {
+        expect(screen.queryByRole("dialog")).toBeNull();
+      });
+      expect(server.changes()).toEqual([]);
+    });
+  });
+
+  it("removes a payment once confirmed", async () => {
+    const removed = { ...cash, removed: { by: "sara@casamia.test", at: DELIVERED } };
+    const { server, user } = open(
+      { ...mona, money: paidSo(10_000, [cash]) },
+      {
+        [`DELETE /admin/orders/${ID}/payments/pay_col_1`]: {
+          status: 200,
+          body: { ...mona, money: paidSo(0, [removed]) },
+        },
+      },
     );
-    expect(text()).not.toContain("Cash on delivery");
-  });
-
-  it.each([
-    ["apple_pay", "Apple Pay"],
-    ["valu", "valU"],
-    ["souhoola", "souhoola"],
-    ["seven", "seven"],
-  ] as const)("names %s by its own name", async (method, name) => {
-    open({
-      ...mona,
-      paid: true,
-      toCollect: 0,
-      onlinePayments: [{ method, cardLast4: null, amount: 153_158, reference: 1 }],
-    });
-    await screen.findByText("Language: Arabic");
-    expect(text()).toContain(`Paid online: EGP 153,158, ${name} (Paymob 1)`);
+    await user.click(
+      await screen.findByRole("button", { name: "Remove EGP 10,000, Cash at the showroom" }),
+    );
+    const ask = await confirmWindow();
+    expect(within(ask).getByText("Remove this payment?")).toBeTruthy();
+    expect(
+      within(ask).getByText(
+        "EGP 10,000, Cash at the showroom, 24 Dec 2026. It stays on the order struck through, with who removed it and when, and stops counting as paid. The customer isn't emailed.",
+      ),
+    ).toBeTruthy();
+    await user.click(within(ask).getByRole("button", { name: "Remove" }));
+    expect(await screen.findByText("Removed by sara@casamia.test on 2 Feb 2027")).toBeTruthy();
+    expect(server.changes()).toEqual([
+      expect.objectContaining({ method: "DELETE", path: `/admin/orders/${ID}/payments/pay_col_1` }),
+    ]);
   });
 
   describe("Mark delivered", () => {
     it("asks first, and Cancel changes nothing", async () => {
-      const { server, user } = open(mona);
+      const { server, user } = open({ ...mona, money: allCash });
       await user.click(await screen.findByRole("button", { name: "Mark delivered" }));
       const ask = await confirmWindow();
       expect(within(ask).getByText("Mark order 1042 delivered?")).toBeTruthy();
@@ -274,12 +454,15 @@ describe("the Casamia order panel", () => {
 
     it("delivers once confirmed, shows the day, and refreshes Medusa's own order page", async () => {
       medusaQueries.setQueryData(["orders", "detail", ID], {});
-      const { server, user } = open(mona, {
-        [`POST /admin/orders/${ID}/mark-delivered`]: {
-          status: 200,
-          body: { ...mona, status: "delivered", statusAt: DELIVERED, paid: true, toCollect: 0 },
+      const { server, user } = open(
+        { ...mona, money: allCash },
+        {
+          [`POST /admin/orders/${ID}/mark-delivered`]: {
+            status: 200,
+            body: { ...mona, status: "delivered", statusAt: DELIVERED, money: allCash },
+          },
         },
-      });
+      );
       await user.click(await screen.findByRole("button", { name: "Mark delivered" }));
       await user.click(
         within(await confirmWindow()).getByRole("button", { name: "Mark delivered" }),
@@ -287,13 +470,39 @@ describe("the Casamia order panel", () => {
       expect(await screen.findByText("Delivered on 2 Feb 2027")).toBeTruthy();
       expect(screen.queryByRole("button", { name: "Mark delivered" })).toBeNull();
       expect(server.changes()).toEqual([
-        expect.objectContaining({ method: "POST", path: `/admin/orders/${ID}/mark-delivered` }),
+        expect.objectContaining({
+          method: "POST",
+          path: `/admin/orders/${ID}/mark-delivered`,
+          body: {},
+        }),
       ]);
       expect(medusaQueries.getQueryState(["orders", "detail", ID])?.isInvalidated).toBe(true);
     });
 
+    it("names the cash still to pay, and records it as collected", async () => {
+      const { server, user } = open(
+        { ...mona, money: paidSo(10_000, [cash]) },
+        {
+          [`POST /admin/orders/${ID}/mark-delivered`]: {
+            status: 200,
+            body: { ...mona, status: "delivered", statusAt: DELIVERED, money: allCash },
+          },
+        },
+      );
+      await user.click(await screen.findByRole("button", { name: "Mark delivered" }));
+      const ask = await confirmWindow();
+      expect(
+        within(ask).getByText(
+          "EGP 143,158 is still to pay. This records EGP 143,158 collected in cash on delivery today, by you. The customer is emailed that the order is delivered and paid in full.",
+        ),
+      ).toBeTruthy();
+      await user.click(within(ask).getByRole("button", { name: "Collected and delivered" }));
+      expect(await screen.findByText("Delivered on 2 Feb 2027")).toBeTruthy();
+      expect(server.changes()).toEqual([expect.objectContaining({ body: { collected: 143_158 } })]);
+    });
+
     it("shows the backend's message when it is refused, and keeps the button", async () => {
-      const { server, user } = open(mona);
+      const { server, user } = open({ ...mona, money: allCash });
       server.failing.push(`POST /admin/orders/${ID}/mark-delivered`);
       await user.click(await screen.findByRole("button", { name: "Mark delivered" }));
       await user.click(
@@ -304,15 +513,15 @@ describe("the Casamia order panel", () => {
     });
 
     it("is gone once the order is delivered", async () => {
-      open({ ...mona, status: "delivered", statusAt: DELIVERED, paid: true, toCollect: 0 });
+      open({ ...mona, status: "delivered", statusAt: DELIVERED, money: allCash });
       expect(await screen.findByText("Delivered on 2 Feb 2027")).toBeTruthy();
       expect(screen.queryByRole("button", { name: "Mark delivered" })).toBeNull();
     });
 
-    it("is gone once the order is cancelled, which has nothing to collect", async () => {
-      open({ ...mona, status: "cancelled", statusAt: "2026-12-24T09:00:00.000Z", toCollect: 0 });
+    it("is gone once the order is cancelled, which has nothing to pay", async () => {
+      open({ ...mona, status: "cancelled", statusAt: "2026-12-24T09:00:00.000Z", money: nothing });
       expect(await screen.findByText("Not delivered: cancelled on 24 Dec 2026")).toBeTruthy();
-      expect(text()).toContain("Cancelled: nothing to collect");
+      expect(text()).toContain("Nothing was paid");
       expect(screen.queryByRole("button", { name: "Mark delivered" })).toBeNull();
     });
   });

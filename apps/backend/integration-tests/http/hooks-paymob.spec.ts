@@ -8,13 +8,13 @@ import {
   addSized,
   addStocked,
   applyCode,
-  capturePayment,
   cartPayment,
   checkBag,
   holdOf,
   type HttpClient,
   openShop,
   placeBag,
+  recordPayment,
   placeOnline,
   readyBag,
   setFees,
@@ -339,14 +339,16 @@ medusaIntegrationTestRunner({
         const { cartId, total, paymobUrl } = await held();
         await release(cartId);
         const { data: cod } = await placeBag(api, shop, cartId, total);
-        await capturePayment(api, shop, cod.orderId);
+        await recordPayment(api, shop, cod.orderId, { amount: 69_500 });
         await paymob.pay(api, paymobUrl);
         const [order] = await ordersOf(getContainer(), cartId);
         expect(captured(order as PlacedOrder)).toBe(139_000);
-        expect(await emailsOf(getContainer(), cod.orderId, 3)).toEqual([
+        // "Payment received" is the cash the team recorded (feature 004 phase 2).
+        expect(await emailsOf(getContainer(), cod.orderId, 4)).toEqual([
           "money-to-refund",
           "new-order",
           "order-placed",
+          "payment-received",
         ]);
       });
 

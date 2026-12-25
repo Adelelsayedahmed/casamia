@@ -396,7 +396,15 @@
     "paidOnline": "مدفوع أونلاين",
     "cardEnding": "بطاقة تنتهي بـ {last4}",
     "toPay": "المتبقي للدفع عند الاستلام: {total}",
-    "paid": "تم الدفع: {total}",
+    "paid": "تم الدفع",
+    "stillToPay": "المتبقي",
+    "removed": "أُلغيت",
+    "ways": {
+      "cash_showroom": "نقدًا في المعرض",
+      "card_machine": "بالبطاقة في المعرض",
+      "cash_on_delivery": "نقدًا عند الاستلام",
+      "bank_transfer": "تحويل بنكي"
+    },
     "nothing": "لا يوجد ما تدفعه",
     "building": "عمارة {building}",
     "floor": "الدور {floor}",

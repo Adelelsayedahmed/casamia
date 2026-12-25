@@ -205,19 +205,20 @@ the street, city and governorate only. The **Casamia order** panel, under Medusa
 - the mobile;
 - the checkout's language (the customer's emails follow it);
 - each custom size line's measurements and the rule that priced it;
-- the payment: what is to collect on delivery, "paid" once the cash is recorded, or nothing to
-  collect once cancelled;
+- the payments: every one with its way, day and amount, then the order's total, what is paid and
+  what is still to pay (see "Recording a payment", under Payments);
 - the delivery: not delivered yet, or the day it was delivered or cancelled.
 
-Cash on delivery orders are "Authorized" until the cash is recorded with Medusa's **Capture
-payment**.
+Cash on delivery orders are "Authorized" in Medusa until they are paid in full. Until then Medusa's
+own "Total pending" shows the whole order; the panel's **Still to pay** is the amount left.
 
 Designs Adel picked from samples on 22 Dec 2026 (tasks T063, T071,
 https://claude.ai/artifact/85zeYSqt42d8y4e9mbKsUb#q3): option A, all in the one panel.
 
 - **Mark delivered**, at the panel's top beside the language: records one delivery of every piece
   and marks it delivered in one step, in place of Medusa's three, and the customer gets the
-  "Order delivered" email. It asks to confirm first. Gone once the order is delivered or
+  "Order delivered" email. It asks to confirm first; with money still to pay, the question names
+  the amount, and **Collected and delivered** records it as cash on delivery, today, by you. Gone once the order is delivered or
   cancelled, and while a cancellation request waits (answer the request first).
 - **A cancellation request**, as a tinted strip at the top of the panel: the day it was asked and
   the customer's reason, with **Decline** and **Accept and cancel**, each asking to confirm.
@@ -291,9 +292,8 @@ refunds and cancelling a paid order, and the two payment settings.
 Shoppers choose **Pay online** or cash on delivery at checkout. Paying online takes them to
 Paymob's own secure page; Casamia never sees a card. The order is placed only once Paymob confirms
 the payment (its signed message, or its answer when the shop asks it), and it arrives paid in
-full: Medusa shows its payment as **Captured**, and the **Casamia order** panel's Payment row says
-"Paid online" with each payment's amount, its way (the card's last four digits) and Paymob's
-reference, the transaction number to look up in Paymob's dashboard. A declined or abandoned
+full: Medusa shows its payment as **Captured**, and the **Casamia order** panel lists it
+as "Paid online" with its amount, its way (the card's last four digits) and Paymob's reference, the transaction number to look up in Paymob's dashboard. A declined or abandoned
 payment leaves no order.
 
 While a shopper pays, their bag, its pieces and its code are held for them for up to 30 minutes,
@@ -301,13 +301,39 @@ so nothing runs out meanwhile.
 
 If Paymob confirms a payment for a bag that was already ordered (paid twice, or ordered with cash
 on delivery meanwhile), the payment is added to that order, beside the first, and the team gets a
-"Money to refund" email with the amount to give back (the panel shows it as **owed back** from
-PR 2). Refunding it comes with PR 4; until then refund it from Paymob's own
+"Money to refund" email with the amount to give back (the panel shows it as **Owed back**). Refunding it comes with PR 4; until then refund it from Paymob's own
 dashboard.
 
 Paying online is switched on by the server's Paymob settings (`PAYMOB_*`, `deploy/.env.example`):
 Paymob's keys, typed on the server by Adel, and the ways to pay switched on. Without the secret
 key, checkout offers cash on delivery only.
+
+### Recording a payment (PR 2)
+
+Every payment you take by hand is recorded on the order's **Casamia order** panel: **Record
+payment** opens a form at the side.
+
+- **How it was paid**: cash at the showroom, card machine at the showroom, cash on delivery or bank
+  transfer.
+- **Amount**: whole pounds, up to what is still to pay (filled in for you).
+- **Date paid**: today or earlier.
+- **Note**: if you like, such as the receipt number. Only the team sees it.
+
+The customer gets the "Payment received" email with what is paid and what is left, and their order's
+page shows it. The cash collected at the door needs no form: **Mark delivered** records it, and the
+"Order delivered" email says the order is paid in full. If the courier brought back less than what
+was left, record what came in with **Record payment**, and mark the order delivered once the rest is
+collected.
+
+Medusa's own **Capture payment** and **Mark as paid** are closed and answer "Use the Casamia order
+panel", so every payment has its way and day.
+
+### Removing a mistake (PR 2)
+
+**Remove**, beside a payment the team recorded, asks first. The payment stays on the order struck
+through, with who removed it and when, and no longer counts as paid. The customer's page shows it
+struck through with "Removed"; they are not emailed. It can't be put back: record it again. A
+payment made online can't be removed.
 
 ## Photos of the pieces
 

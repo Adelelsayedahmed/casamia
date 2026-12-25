@@ -2,11 +2,7 @@
 // placed, paid in full, with 003's steps; on a bag already ordered the payment is recorded on that
 // order, and money paid beyond what the order costs is flagged for the team (FR-012).
 import type { MedusaContainer } from "@medusajs/framework/types";
-import {
-  ContainerRegistrationKeys,
-  Modules,
-  PaymentSessionStatus,
-} from "@medusajs/framework/utils";
+import { Modules, PaymentSessionStatus } from "@medusajs/framework/utils";
 import {
   createStep,
   createWorkflow,
@@ -15,7 +11,7 @@ import {
   WorkflowResponse,
 } from "@medusajs/framework/workflows-sdk";
 import { completeCartWorkflow } from "@medusajs/medusa/core-flows";
-import { keptOf, orderMoney } from "../../lib/order-money";
+import { moneyOf, paymentsOf, readOrderPayments } from "../../lib/order-payments";
 import type { PaidAttempt } from "../../modules/paymob/attempt";
 import { markOrderStep, stockRecordsStep } from "../place-order";
 import { PAYMOB } from "../seed/ensure-region";
@@ -88,45 +84,15 @@ export const placePaidWorkflow = createWorkflow("place-paid-order", (input: Plac
   return new WorkflowResponse(placed);
 });
 
-interface OrderMoneyRecord {
-  total: unknown;
-  status: string;
-  metadata: Record<string, unknown> | null;
-  payment_collections: {
-    payments: { provider_id: string; captures: { amount: unknown }[] }[];
-  }[];
-}
-
 /**
  * The money on an order (contracts/money.md), from what Medusa holds of it, and how many of its
  * payments came through Paymob (the team's "Money to refund" says why).
  */
 export async function readOrderMoney(container: MedusaContainer, orderId: string) {
-  const { data } = await container.resolve(ContainerRegistrationKeys.QUERY).graph({
-    entity: "order",
-    fields: [
-      "total",
-      "status",
-      "metadata",
-      "payment_collections.payments.provider_id",
-      "payment_collections.payments.captures.amount",
-    ],
-    filters: { id: orderId },
-  });
-  const order = (data as unknown as OrderMoneyRecord[])[0] as OrderMoneyRecord;
-  const payments = order.payment_collections.flatMap((collection) => collection.payments);
+  const { order, total } = await readOrderPayments(container, orderId);
   return {
-    ...orderMoney({
-      total: Number(order.total),
-      cancelled: order.status === "canceled",
-      kept: keptOf(order.metadata),
-      captures: payments
-        .flatMap((payment) => payment.captures)
-        .map((capture) => Number(capture.amount)),
-      removed: [],
-      refunds: [],
-    }),
-    paidOnline: payments.filter((p) => p.provider_id === PAYMOB && p.captures.length > 0).length,
+    ...moneyOf(order, total),
+    paidOnline: paymentsOf(order).filter((entry) => entry.way === "online").length,
   };
 }
 

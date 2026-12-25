@@ -6,6 +6,7 @@ import type CancelRequestModuleService from "../../src/modules/cancel-request/se
 import {
   addStocked,
   askToCancel,
+  deliver,
   type HttpClient,
   openShop,
   orderPage,
@@ -124,15 +125,11 @@ medusaIntegrationTestRunner({
     });
 
     it("refuses Mark delivered while the request waits, and allows it once answered", async () => {
-      const refused = await refusedWith(
-        api.post(`/admin/orders/${placed.orderId}/mark-delivered`, {}, shop.admin),
-      );
+      const refused = await refusedWith(deliver(api, shop, placed.orderId));
       expect(refused.status).toBe(400);
       expect(refused.data.message).toBe("Answer the cancellation request first");
       await answer(requestId, "decline");
-      expect(
-        (await api.post(`/admin/orders/${placed.orderId}/mark-delivered`, {}, shop.admin)).status,
-      ).toBe(200);
+      expect((await deliver(api, shop, placed.orderId)).status).toBe(200);
     });
 
     it("answers no request on an order Medusa's own buttons delivered, and hides it", async () => {

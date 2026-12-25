@@ -1,6 +1,8 @@
 import type { CreateOrderDTO, MedusaContainer } from "@medusajs/framework/types";
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils";
 import { createOrderWorkflow } from "@medusajs/medusa/core-flows";
+import { egyptDay } from "../src/lib/egypt-days";
+import type { RecordedWay } from "../src/lib/order-payments";
 import { runSeed } from "../src/scripts/seed";
 import type { PaymobDriver } from "./paymob";
 
@@ -618,11 +620,11 @@ export interface OrderViewAnswer {
   statusAt: string | null;
   cancelRequest: { status: "waiting" | "accepted" | "declined"; at: string } | null;
   total: number;
-  /** Feature 004's `OrderPayment`, phase 1 (contracts/store-api.md). */
+  /** Feature 004's `OrderPayment` (contracts/store-api.md). */
   payment: {
     method: "cash_on_delivery" | "online";
     payments: {
-      way: "online" | "cash_on_delivery";
+      way: "online" | RecordedWay;
       online: { method: string; cardLast4: string | null } | null;
       amount: number;
       paidOn: string;
@@ -662,13 +664,70 @@ export async function orderPage(
     .data;
 }
 
-/** Medusa's "Capture payment": the cash taken on delivery is recorded. */
-export async function capturePayment(api: HttpClient, shop: Shop, orderId: string): Promise<void> {
-  const { data } = await api.get<{
-    order: { payment_collections: { payments: { id: string }[] }[] };
-  }>(`/admin/orders/${orderId}?fields=payment_collections.payments.id`, shop.admin);
-  const payment = single(single(data.order.payment_collections).payments);
-  await api.post(`/admin/payments/${payment.id}/capture`, {}, shop.admin);
+/** The panel's "Payments" part (contracts/admin-api.md `PanelMoney`, feature 004 phase 2). */
+export interface PanelMoneyAnswer {
+  method: "cash_on_delivery" | "online";
+  payments: {
+    id: string;
+    way: "online" | RecordedWay;
+    online: { method: string; cardLast4: string | null; reference: number } | null;
+    amount: number;
+    paidOn: string;
+    note: string | null;
+    recordedBy: string | null;
+    removed: { by: string | null; at: string } | null;
+  }[];
+  paid: number;
+  refunded: number;
+  costs: number;
+  stillToPay: number;
+  owedBack: number;
+  kept: number | null;
+  can: { record: boolean };
+}
+
+/** The "Casamia order" panel, the parts tests check. */
+export interface PanelAnswer {
+  status: "placed" | "delivered" | "cancelled";
+  statusAt: string | null;
+  total: number;
+  money: PanelMoneyAnswer;
+}
+
+export async function orderPanel(
+  api: HttpClient,
+  shop: Shop,
+  orderId: string,
+): Promise<PanelAnswer> {
+  return (await api.get<PanelAnswer>(`/admin/orders/${orderId}/casamia`, shop.admin)).data;
+}
+
+/** "Record payment" on the panel: cash at the showroom, today, unless `body` says otherwise. */
+export function recordPayment(
+  api: HttpClient,
+  shop: Shop,
+  orderId: string,
+  body: { amount: number } & Record<string, unknown>,
+): Promise<HttpResponse<PanelAnswer>> {
+  return api.post<PanelAnswer>(
+    `/admin/orders/${orderId}/payments`,
+    { way: "cash_showroom", paidOn: egyptDay(new Date()), ...body },
+    shop.admin,
+  );
+}
+
+/** "Mark delivered" on the panel, collecting the cash still to pay, if any. */
+export async function deliver(
+  api: HttpClient,
+  shop: Shop,
+  orderId: string,
+): Promise<HttpResponse<PanelAnswer>> {
+  const { stillToPay } = (await orderPanel(api, shop, orderId)).money;
+  return api.post<PanelAnswer>(
+    `/admin/orders/${orderId}/mark-delivered`,
+    stillToPay === 0 ? {} : { collected: stillToPay },
+    shop.admin,
+  );
 }
 
 /** A tracked choice's stock records: what the Workshop holds and what orders keep of it. */

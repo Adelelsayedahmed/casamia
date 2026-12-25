@@ -1,5 +1,6 @@
-// The bag routes' refusals (feature 003, contracts/store-api.md): `{ code, message }`, the code a
-// word the storefront turns into the page's language.
+// The shop's refusals (feature 003, contracts/store-api.md; the team's payments, feature 004,
+// contracts/admin-api.md): `{ code, message }`, the code a word the storefront turns into the
+// page's language.
 import type { MedusaResponse } from "@medusajs/framework/http";
 
 export const REFUSALS = {
@@ -113,6 +114,36 @@ export const REFUSALS = {
     message: "The name to show is 1 to 60 characters",
   },
   review_body: { status: 400, code: "body", message: "A review is 10 to 2,000 characters" },
+  // The payments the team records on the "Casamia order" panel (feature 004,
+  // contracts/admin-api.md).
+  nothing_to_pay: {
+    status: 409,
+    code: "nothing_to_pay",
+    message: "Nothing is left to pay on this order",
+  },
+  too_much: { status: 409, code: "too_much", message: "This is more than is still to pay" },
+  no_payment: { status: 404, code: "not_found", message: "This payment was not found" },
+  online_payment: {
+    status: 409,
+    code: "online_payment",
+    message: "A payment made online can't be removed",
+  },
+  already_removed: {
+    status: 409,
+    code: "already_removed",
+    message: "This payment was already removed",
+  },
+  collected: {
+    status: 400,
+    code: "collected",
+    message: "The cash collected must be what is still to pay",
+  },
+  // Medusa's own money buttons, closed: every payment goes through the panel (research R8).
+  use_casamia_panel: {
+    status: 403,
+    code: "use_casamia_panel",
+    message: "Use the Casamia order panel",
+  },
 } as const;
 
 export type Refusal = keyof typeof REFUSALS;

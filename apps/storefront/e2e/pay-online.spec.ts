@@ -35,7 +35,7 @@ const words = {
     ways: ["Card", "Apple Pay", "Mobile wallet", "valU", "souhoola", "seven"],
     placePay: "Place order and pay",
     thanks: "Thank you, Mona.",
-    paid: ["Paid online", "Card ending 4242 · ", "Paid: EGP 69,500"],
+    paid: ["Paid online", "Card ending 4242 EGP 69,500", "Paid EGP 69,500"],
     called: "Your order is paid in full.",
     subject: (n: string) => `Your order ${n} is placed`,
     paidLine: "Paid online · EGP 69,500 · Card ending 4242",
@@ -70,7 +70,7 @@ const words = {
     ways: ["بطاقة", "Apple Pay", "محفظة موبايل", "valU", "souhoola", "seven"],
     placePay: "تأكيد الطلب والدفع",
     thanks: "شكرًا، Mona.",
-    paid: ["مدفوع أونلاين", "بطاقة تنتهي بـ 4242 · ", "تم الدفع: 69,500 ج.م"],
+    paid: ["مدفوع أونلاين", "بطاقة تنتهي بـ 4242 69,500 ج.م", "تم الدفع 69,500 ج.م"],
     called: "طلبك مدفوع بالكامل.",
     subject: (n: string) => `تم تسجيل طلبك رقم ${n}`,
     paidLine: "مدفوع أونلاين · 69,500 ج.م · بطاقة تنتهي بـ 4242",
@@ -210,10 +210,9 @@ async function showsPaid(page: Page, locale: Locale) {
     .filter({ hasText: words[locale].paid[0] })
     .last();
   const lines = (await block.locator("p").allTextContents()).map(plain);
-  expect(lines).toHaveLength(3);
-  expect(lines[0]).toBe(words[locale].paid[0]);
-  expect(lines[1]?.startsWith(words[locale].paid[1])).toBe(true);
-  expect(lines[2]).toBe(words[locale].paid[2]);
+  // How, the one payment with its day, and what is paid; nothing still to pay.
+  const [how, payment, paid] = words[locale].paid;
+  expect(lines).toEqual([how, payment, expect.stringMatching(/^\d{1,2} .+ \d{4}$/), paid]);
 }
 
 for (const locale of ["en", "ar"] as const) {
@@ -249,11 +248,18 @@ for (const locale of ["en", "ar"] as const) {
       admin.owner,
     );
     expect(await panel.json()).toMatchObject({
-      paid: true,
-      toCollect: 0,
-      onlinePayments: [
-        { method: "card", cardLast4: "4242", amount: 69_500, reference: expect.any(Number) },
-      ],
+      money: {
+        method: "online",
+        payments: [
+          {
+            way: "online",
+            online: { method: "card", cardLast4: "4242", reference: expect.any(Number) },
+            amount: 69_500,
+          },
+        ],
+        paid: 69_500,
+        stillToPay: 0,
+      },
     });
     // The customer's email says paid, and the team's says paid online.
     const placed = await oneEmailAbout(request, t.subject(number), { since: started, to: email });

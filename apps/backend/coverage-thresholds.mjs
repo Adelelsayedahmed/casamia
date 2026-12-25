@@ -10,7 +10,7 @@ export const coverageThreshold = {
   global: { lines: 99, branches: 99, functions: 99, statements: 99 },
   "./src/lib/money.ts": { lines: 100, branches: 100, functions: 100, statements: 100 },
   "./src/lib/bag-money.ts": { lines: 100, branches: 100, functions: 100, statements: 100 },
-  // What is left to pay on the order's page (toPay) and to collect on the panel (toCollect).
+  // The order's totals on its page, and the panel's money.
   "./src/lib/order-view.ts": { lines: 100, branches: 100, functions: 100, statements: 100 },
   "./src/lib/casamia-panel.ts": { lines: 100, branches: 100, functions: 100, statements: 100 },
   // Codes and free-delivery offers: when a code is refused, when delivery is free, and the days
@@ -32,6 +32,20 @@ export const coverageThreshold = {
   // Paymob payment provider, its HMAC check and client, the notice route and the confirming
   // workflow (constitution V).
   "./src/lib/order-money.ts": { lines: 100, branches: 100, functions: 100, statements: 100 },
+  "./src/lib/order-payments.ts": { lines: 100, branches: 100, functions: 100, statements: 100 },
+  // The payments the team records, and one removed by mistake.
+  "./src/workflows/record-payment/": {
+    lines: 100,
+    branches: 100,
+    functions: 100,
+    statements: 100,
+  },
+  "./src/workflows/remove-payment/": {
+    lines: 100,
+    branches: 100,
+    functions: 100,
+    statements: 100,
+  },
   "./src/modules/paymob/": { lines: 100, branches: 100, functions: 100, statements: 100 },
   "./src/workflows/bag-check/": { lines: 100, branches: 100, functions: 100, statements: 100 },
   "./src/modules/custom-size/pricing.ts": {

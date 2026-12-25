@@ -133,5 +133,14 @@ https://claude.ai/artifact/2sB6Ty8E83b9AwNPX7f79n (Adel picked A for all seven, 
 | Checkout, bag | The open payment note ("Your payment is open on Paymob's page. Your bag is kept as it is until {time}.", "Return to payment", "Pay on delivery instead", "While your payment is open, the bag can't be changed.") | Code | In `messages/*.json` (Q2 A, Q7 A) | 2026-12-24 |
 | Paying page | "Confirming your payment…", "This usually takes a few seconds…", after 2 minutes "We'll email you as soon as your payment is confirmed." with "Your bag is kept…" and "View bag" | Code | In `messages/*.json` (Q3 A, Q7 A) | 2026-12-24 |
 | Checkout | "Your payment didn't go through, so no order was placed…" and "Paying online is not available right now…", at the top of checkout | Code | In `messages/*.json` (Q4 A, Q7 A) | 2026-12-24 |
-| Order page | The payment part of an order paid online ("Paid online", "Card ending {last4} · {date}", "Paid: {amount}") and the thank-you's "Your order is paid in full." | Code | In `messages/*.json` (Q5 A, Q7 A) | 2026-12-24 |
+| Order page | The payment part of an order paid online ("Paid online", "Card ending {last4}" with the amount and date, "Paid"; laid out as a list since phase 2) and the thank-you's "Your order is paid in full." | Code | In `messages/*.json` (Q5 A, Q7 A) | 2026-12-24 |
 | Emails | "Order placed"'s paid line ("Paid online · {amount} · {way}"), the team's "New order" payment line, and the team's new "Money to refund" email | Code | In `apps/backend/src/emails/messages/*.json` (Q6 A, Q7 A) | 2026-12-24 |
+
+Phase 2, the payments the team records. Samples: https://claude.ai/artifact/K5TCfKaMFNWZQhdEXaTvs5
+(Adel picked A for all seven, 25 Dec 2026).
+
+| Section | Item | Admin or code | Notes | Decided |
+|---|---|---|---|---|
+| Casamia order panel | "Payments", "Record payment" and its form, "Remove" and "Mark delivered" questions | Code | English, as the rest of the admin (Q1 to Q4 A, Q7 A). The payments themselves are recorded in the admin | 2026-12-25 |
+| Order page | The ways ("Cash at the showroom", "Card at the showroom", "Cash on delivery", "Bank transfer"), "Removed", "Paid", "Still to pay" | Code | In `messages/*.json` (Q5 A, Q7 A). The team's note is never shown | 2026-12-25 |
+| Emails | "Payment received", and "Order delivered"'s "Paid in full · {amount}" | Code | In `apps/backend/src/emails/messages/*.json` (Q6 A, Q7 A) | 2026-12-25 |

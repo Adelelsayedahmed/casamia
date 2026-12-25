@@ -7,19 +7,20 @@
 // Dec 2026), read even if the code or offer was deleted since.
 import { formatMobile } from "@casamia/phone";
 import type { MedusaContainer } from "@medusajs/framework/types";
+import { Modules } from "@medusajs/framework/utils";
 import { CUSTOM_SIZE_MODULE } from "../modules/custom-size";
 import type CustomSizeModuleService from "../modules/custom-size/service";
 import { GOVERNORATES, type Governorate, provinceCode } from "../scripts/seed-data/governorates";
 import { customSizeOf } from "./bag-check";
 import { addressView, type AddressView } from "./checkout-details";
 import { type PromotionRecord, readPromotions } from "./codes-and-offers";
+import { keptOf } from "./order-money";
+import { methodOf, moneyOf, type PaymentEntry, paymentsOf } from "./order-payments";
 import {
-  isPaid,
   type OrderRecord,
   type OrderStatus,
   orderStatus,
   orderTotals,
-  paidOnline,
   waitingRequest,
 } from "./order-view";
 
@@ -39,7 +40,6 @@ export async function casamiaPanel(container: MedusaContainer, order: OrderRecor
           .listCustomSizeRules({ id: ruleIds }, { withDeleted: true });
   const address = addressView(order.shipping_address) as AddressView;
   const { status, at } = orderStatus(order);
-  const paid = isPaid(order);
   const { total } = orderTotals(order);
   const request = status === "placed" ? waitingRequest(order) : null;
   return {
@@ -63,10 +63,8 @@ export async function casamiaPanel(container: MedusaContainer, order: OrderRecor
     ...(await orderCodes(container, order)),
     status: status satisfies OrderStatus,
     statusAt: at,
-    paid,
     total,
-    toCollect: paid || status === "cancelled" ? 0 : total,
-    onlinePayments: paidOnline(order),
+    money: await panelMoney(container, order, total),
     cancelRequest:
       request === null
         ? null
@@ -77,6 +75,50 @@ export async function casamiaPanel(container: MedusaContainer, order: OrderRecor
           },
   };
 }
+
+/**
+ * The panel's "Payments" part (contracts/admin-api.md `PanelMoney`, feature 004 phase 2): every
+ * payment with its way, day, note and who recorded it, a removed one with who removed it and when,
+ * and the money from contracts/money.md. Requests and refunds join it in phases 3 and 4.
+ */
+async function panelMoney(container: MedusaContainer, order: OrderRecord, total: number) {
+  const entries = paymentsOf(order);
+  const money = moneyOf(order, total);
+  const ids = [
+    ...new Set(entries.flatMap((entry) => [entry.recordedBy, entry.removed?.by ?? null])),
+  ].filter((id): id is string => id !== null);
+  // A team member removed since is still found, as Medusa only soft-deletes users.
+  const users =
+    ids.length === 0
+      ? []
+      : await container
+          .resolve(Modules.USER)
+          .listUsers({ id: ids }, { select: ["id", "email"], withDeleted: true });
+  const emailOf = (id: string | null) => users.find((user) => user.id === id)?.email ?? null;
+  return {
+    method: methodOf(order),
+    payments: entries.map((entry: PaymentEntry) => ({
+      id: entry.collectionId,
+      way: entry.way,
+      online: entry.online,
+      amount: entry.amount,
+      paidOn: entry.paidOn,
+      note: entry.note,
+      recordedBy: emailOf(entry.recordedBy),
+      removed:
+        entry.removed === null ? null : { by: emailOf(entry.removed.by), at: entry.removed.at },
+    })),
+    paid: money.paid,
+    refunded: money.refunded,
+    costs: money.costs,
+    stillToPay: money.stillToPay,
+    owedBack: money.owedBack,
+    kept: keptOf(order.metadata),
+    can: { record: !money.cancelled && money.stillToPay > 0 },
+  };
+}
+
+export type PanelMoney = Awaited<ReturnType<typeof panelMoney>>;
 
 /**
  * The order's coupon code with what it takes off, and the delivery fee an offer waived with the
