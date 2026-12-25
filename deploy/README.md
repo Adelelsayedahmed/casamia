@@ -236,13 +236,17 @@ to the store. Until the keys below are typed, checkout offers cash on delivery o
 
 The backend talks to Paymob with five settings: test keys on staging, live keys only on the live
 shop. Only Adel types them, on the server; they are never sent in a chat, printed or committed.
+**The API key is the same in test and live** (Paymob's
+[guide](https://developers.paymob.com/paymob-docs/need-help/setup-guides/getting-integration-credentials)):
+treat the one on staging as a live key.
 
 1. In [Paymob's dashboard](https://accept.paymob.com/portal2/en/login), in **test mode** for
-   staging: **Settings** → **Account Info** has the secret key, the public key, the API key and the
-   HMAC secret. **Developers** → **Payment Integrations** lists the ways to pay, each with its id.
-2. There, open each integration used and set its **Transaction processed callback** to
-   `https://<BACKEND_HOST>/hooks/paymob`. The shop names this address with every payment too; the
-   dashboard's covers refunds made in the dashboard itself.
+   staging: **Settings** → **API Keys** (under Developers) has the secret key, the public key and
+   the API key; **Settings** → **Account Info** has the HMAC secret. **Settings** → **Payment
+   Integrations** lists the ways to pay, each with its id, another in test than in live.
+2. There, open each integration used and set its **Webhook URL** (its "transaction processed
+   callback") to `https://<BACKEND_HOST>/hooks/paymob`. The shop names this address with every
+   payment too; the dashboard's covers refunds made in the dashboard itself.
 3. On the server, in `casamia/deploy`:
 
    ```bash
@@ -251,8 +255,8 @@ shop. Only Adel types them, on the server; they are never sent in a chat, printe
    ```
 
    The ids go in as `card:<id>,apple_pay:<id>,wallet:<id>,valu:<id>,souhoola:<id>,seven:<id>`; only
-   the ways listed are offered. To change one setting later, run it again and press Enter at the
-   others.
+   the ways listed are offered. After each it says "set" or "kept as it is"; check there are five
+   "set" the first time. To change one setting later, run it again and press Enter at the others.
 
 4. Check it: `/en/checkout` offers "Pay online" with those ways, and an order paid with Paymob's
    test card is placed, emailed and shown as paid (`specs/004-paymob-payments/quickstart.md`,
@@ -261,7 +265,9 @@ shop. Only Adel types them, on the server; they are never sent in a chat, printe
 A key that was seen by anyone else is made anew in the dashboard and typed again the same way. To
 switch paying online off, empty `PAYMOB_SECRET_KEY` in `.env` and start again. Orders already paid
 stay as they are. A refund through Paymob made meanwhile shows as failed, with "Try again" for when
-the key is back; one already on its way is asked about again then.
+the key is back; one already on its way is asked about again then. A customer who was on Paymob's page
+at that moment can still pay, and the shop does not hear of it: afterwards look in Paymob's
+dashboard for payments made around then that have no order, and refund them there.
 
 ## Moving to another server (SC-010)
 

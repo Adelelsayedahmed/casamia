@@ -232,8 +232,8 @@ test.describe("a first purchase", () => {
     await context.close();
   });
 
-  // Feature 004's SC-001: on the same phone, Paymob's page (the stand-in's) included. The shopper
-  // reads that page for a few seconds before "Pay", as a card's number is typed there.
+  // Feature 004's SC-001: on the same phone, Paymob's page (the stand-in's) included. The time to
+  // type a card there is not: the stand-in asks for none.
   test('goes from "Place order and pay" to the paid order in under 2 minutes on a throttled phone', async ({
     browser,
     siteLocale,

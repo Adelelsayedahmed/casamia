@@ -14,7 +14,8 @@ Paymob's own test mode waits for Adel's test keys on staging (T117, T118).
   repeated or mismatched one changes nothing):
   - `hooks-paymob.spec.ts`: a wrong or missing signature is refused (401) and logged; another
     amount, order, currency, or pounds for piasters pays nothing; a notice for a payment the shop
-    did not start does nothing.
+    did not start does nothing. A customer's own payment, sent again changed where Paymob's
+    signature does not show it (its number, its reference), is neither counted again nor refunded.
   - `store-cart-payment.spec.ts` and `store-payment-requests.spec.ts`: Paymob's answer to the shop's
     own question goes through the same checks. The return page only asks; nothing in its address is
     read (`apps/storefront/src/app/api/checkout/payment/route.ts` and its test).
@@ -42,8 +43,10 @@ Paymob's own test mode waits for Adel's test keys on staging (T117, T118).
 - [x] **SC-007** (a refund shows on the order within 5 minutes of Paymob confirming it):
   `lcp.spec.ts`, "a refund shows on the order": 0.5 s from Paymob's notice to the customer's page.
   Should the notice be lost, the shop asks Paymob itself every 5 minutes about refunds made more than
-  2 minutes ago (`admin-refunds.spec.ts`, "a lost notice: the job asks, after 2 minutes"), so it
-  shows at most 7 minutes after it was made.
+  2 minutes ago (`admin-refunds.spec.ts`, "a lost notice: the job asks, after 2 minutes"). That
+  needs Paymob's answer to list the refunds made on a payment, which T117 checks. If it does not, a
+  refund whose notice was lost shows as "On its way" for an hour, then as sent, or as failed with a
+  note to look in Paymob's dashboard.
 
 ## Waiting for staging and Adel
 

@@ -160,5 +160,7 @@ describe("an order paid online", () => {
     );
     expect(teams).toHaveLength(1);
     expect(await wordsOf(teams[0] as Email)).toContain("EGP 69,500, paid online");
+    // Still one: Paymob's notice and the return page's question placed the order once.
+    expect(await emailsTo(email)).toHaveLength(1);
   });
 });

@@ -7,6 +7,7 @@ import {
   readdirSync,
   readFileSync,
   statSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -38,6 +39,17 @@ const answers = [
   "card:123456,apple_pay:123457,wallet:123458",
 ];
 
+/** Typed with a secret key saved before: refused for this reason, and nothing changes. */
+function refused(typed: string[], why: string) {
+  writeFileSync(join(folder, ".env"), "PAYMOB_SECRET_KEY=old\n");
+  const { status, stdout, stderr } = type(typed);
+  expect(status).toBe(1);
+  expect(stderr).toBe(`set-paymob-keys: ${why} Nothing was saved.\n`);
+  for (const answer of typed.filter((one) => one !== "")) expect(stdout).not.toContain(answer);
+  expect(settings()).toEqual(["PAYMOB_SECRET_KEY=old"]);
+  expect(readdirSync(folder).sort()).toEqual([".env", "set-paymob-keys.sh"]);
+}
+
 describe("set-paymob-keys.sh", () => {
   it("saves the five settings, once each, and leaves the others as they are", () => {
     copyFileSync(example, join(folder, ".env"));
@@ -67,12 +79,27 @@ describe("set-paymob-keys.sh", () => {
   });
 
   it("keeps a setting when only Enter is pressed", () => {
-    writeFileSync(join(folder, ".env"), "PAYMOB_SECRET_KEY=old\nSITE_HOST=shop.test\n");
-    expect(type(["", "new_public", "", "", ""]).status).toBe(0);
+    const others = [
+      "PAYMOB_HMAC_SECRET=0F",
+      "PAYMOB_API_KEY=key",
+      "PAYMOB_INTEGRATION_IDS=card:1",
+      "SITE_HOST=shop.test",
+    ];
+    writeFileSync(join(folder, ".env"), ["PAYMOB_SECRET_KEY=old", ...others, ""].join("\n"));
+    const { status, stdout } = type(["", "new_public", "", "", ""]);
+    expect(status).toBe(0);
     expect(settings()).toEqual([
       "PAYMOB_SECRET_KEY=old",
-      "SITE_HOST=shop.test",
+      ...others,
       "PAYMOB_PUBLIC_KEY=new_public",
+    ]);
+    // Each answer is told apart, so a line of a paste that went astray is seen.
+    expect(stdout.match(/^ {2}(set|kept as it is)$/gm)?.map((line) => line.trim())).toEqual([
+      "kept as it is",
+      "set",
+      "kept as it is",
+      "kept as it is",
+      "kept as it is",
     ]);
   });
 
@@ -80,13 +107,45 @@ describe("set-paymob-keys.sh", () => {
     ["a key with a space", ["sk one"], "PAYMOB_SECRET_KEY"],
     ["a way Paymob does not take", ["", "", "", "", "card:1,cash:2"], "PAYMOB_INTEGRATION_IDS"],
     ["an id that is not a number", ["", "", "", "", "card:abc"], "PAYMOB_INTEGRATION_IDS"],
+    ["the id 0", ["", "", "", "", "card:0"], "PAYMOB_INTEGRATION_IDS"],
   ])("refuses %s and saves nothing", (_what, typed, name) => {
-    writeFileSync(join(folder, ".env"), "PAYMOB_SECRET_KEY=old\n");
-    const { status, stderr } = type(typed);
+    refused(typed, `that is not a valid ${name}.`);
+  });
+
+  it.each([
+    [
+      "the secret key typed as the public one",
+      ["egy_sk_test_1", "egy_sk_test_1"],
+      "that is the secret key, not the public one.",
+    ],
+    [
+      "the public key typed as the secret one",
+      ["egy_pk_live_1"],
+      "that is the public key, not the secret one.",
+    ],
+    [
+      "a way listed twice",
+      ["sk_live_1", "pk_live_1", "0F", "key", "card:1,wallet:2,card:3"],
+      "PAYMOB_INTEGRATION_IDS has a way twice.",
+    ],
+    [
+      "keys the backend would stop on, one still empty",
+      ["sk_live_1", "pk_live_1", "", "key", "card:1"],
+      "PAYMOB_HMAC_SECRET is still empty, and paying online needs all five.",
+    ],
+  ])("refuses %s and saves nothing", (_what, typed, why) => {
+    refused(typed, why);
+  });
+
+  it("refuses a .env that is a link, and leaves the file it leads to alone", () => {
+    writeFileSync(join(folder, "elsewhere"), "PAYMOB_SECRET_KEY=old\n");
+    symlinkSync("elsewhere", join(folder, ".env"));
+    const { status, stderr } = type(answers);
     expect(status).toBe(1);
-    expect(stderr).toBe(`set-paymob-keys: that is not a valid ${name}. Nothing was saved.\n`);
+    expect(stderr).toBe(
+      "set-paymob-keys: deploy/.env is a link to another file. Nothing was saved.\n",
+    );
     expect(settings()).toEqual(["PAYMOB_SECRET_KEY=old"]);
-    expect(readdirSync(folder).sort()).toEqual([".env", "set-paymob-keys.sh"]);
   });
 
   it("stops when there is no .env", () => {

@@ -97,14 +97,35 @@ describe(`after a deploy (${site})`, () => {
   });
 
   // Feature 004 (T113, SC-002): anyone can call the address Paymob sends its notices to; one that
-  // Paymob did not sign is refused, whether paying online is switched on or not.
+  // Paymob did not sign is refused, whether paying online is switched on or not. It is whole, so
+  // that only its signature can be what is wrong, and of a declined payment of no order here, so
+  // it would change nothing even if it were taken.
   it.each([
     ["with a made-up signature", `?hmac=${"0".repeat(128)}`],
     ["with none", ""],
   ])("refuses a notice of a payment %s", async (_what, query) => {
     const forged = {
       type: "TRANSACTION",
-      obj: { id: 1, success: true, pending: false, amount_cents: 100, currency: "EGP" },
+      obj: {
+        id: 1,
+        pending: false,
+        success: false,
+        amount_cents: 100,
+        currency: "EGP",
+        created_at: "2026-12-26T00:00:00.000000",
+        error_occured: false,
+        has_parent_transaction: false,
+        integration_id: 1,
+        is_3d_secure: true,
+        is_auth: false,
+        is_capture: false,
+        is_refunded: false,
+        is_standalone_payment: true,
+        is_voided: false,
+        owner: 1,
+        order: { id: 1, merchant_order_id: "forged" },
+        source_data: { pan: "0000", sub_type: "MasterCard", type: "card" },
+      },
     };
     const answer = await post(`${backend}/hooks/paymob${query}`, forged);
     expect(answer.status).toBe(401);
