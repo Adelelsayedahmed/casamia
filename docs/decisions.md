@@ -576,7 +576,8 @@ Decided while building the bag, checkout and accounts (PRs #29–#36); the looks
   Look and data model approved from samples (25 Dec 2026, question 9 A,
   https://claude.ai/artifact/WHP5Ye4gQdvNdEEfxzdYgN): "How it is sold" on the product's "Casamia
   details" panel, kept as one new field on the product's Casamia details; products already in the
-  shop start as "Made to order". Built as its own small PR after phase 3 of feature 004.
+  shop start as "Made to order". Built in its own small PR after phase 3 of feature 004; the small
+  things chosen while building are in "Decided while Adel was away".
 - Emails on staging and the live shop: Adel's Resend account and its SMTP key in the server's
   `deploy/.env` (`deploy/README.md`), set up later, with the domain (Adel, 24 Dec 2026, option
   B). Until then staging writes its emails to the backend's log. Before the domain is verified in
@@ -642,6 +643,16 @@ From the fresh-eye review of phase 3 (25 Dec 2026):
   stopped working.
 - Left for phase 4 (done there): cancelling a cash-on-delivery order with a payment already made
   through a link still let Medusa refund it through Paymob on its own.
+
+"Made to order" or "Sold from stock" (Adel's pick and data model stand; the small things):
+
+- "Sold from stock" also ticks Medusa's "Managed inventory" on every size and colour: Medusa's own
+  form for a new product leaves it unticked, and a piece whose stock is not counted never sells out.
+- A product with custom sizes is always made to order: the panel refuses "Sold from stock" for it,
+  and the "Custom size rule" panel refuses a rule for a product sold from stock. Each says what to do.
+- Back to "Made to order", every size and colour can be ordered with none in stock again. A one-off
+  piece the team unticked by hand on a made-to-order product stays unticked.
+- A piece sold from stock keeps the lead time it had, hidden, for the day it goes back.
 
 Phase 4 of feature 004, refunds and cancelling a paid order. No samples were picked for it, so its
 look and texts follow the forms and lists Adel picked for phases 2 and 3, and best practice for

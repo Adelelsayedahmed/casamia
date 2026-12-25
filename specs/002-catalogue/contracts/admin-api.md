@@ -15,7 +15,8 @@ Every route validates its body with zod and answers 400 with a plain message.
 
 Variant sizes are kept as typed, fractions included (no check). A subscriber on
 `product-variant.created` sets `allow_backorder: true` on each new variant; the owner may untick it
-(Adel, 16 Dec 2026).
+(Adel, 16 Dec 2026). A hook of Medusa's own workflow now does it, and on a product sold from stock
+sets `allow_backorder: false` and `manage_inventory: true` instead (Adel, 25 Dec 2026).
 
 ## Custom routes
 
@@ -25,8 +26,8 @@ Variant sizes are kept as typed, fractions included (no check). A subscriber on
 | `POST /admin/custom-size-rules` | name, measure, price method, min/max per side | min ≤ max; height only for volume |
 | `POST /admin/custom-size-rules/:id` | same fields | products follow at once; 400 when the rule starts to measure a side one of its products lacks |
 | `DELETE /admin/custom-size-rules/:id` | 409 "Used by N products" when in use | |
-| `POST /admin/products/:id/custom-size-rule` | `{ rule_id: string \| null }` | 400 naming sizes that lack a side or clash |
-| `POST /admin/products/:id/detail` | `lead_time_weeks`, `delivery_class`, `care_notes` → the record written | D7 panel "Casamia details"; it reads them with Medusa's own `GET /admin/products/:id?fields=product_detail.*` (code review of 16 Dec 2026) |
+| `POST /admin/products/:id/custom-size-rule` | `{ rule_id: string \| null }` | 400 naming sizes that lack a side or clash; 400 for a product sold from stock |
+| `POST /admin/products/:id/detail` | `sold_as` (`made_to_order` unless given), `lead_time_weeks` (needed when made to order; kept as it was when left out), `delivery_class`, `care_notes` → the record written | D7 panel "Casamia details"; `from_stock` sets every variant's stock settings (data-model.md, State transitions) and is refused (400) with a custom size rule; it reads them with Medusa's own `GET /admin/products/:id?fields=product_detail.*` (code review of 16 Dec 2026) |
 | `POST /admin/products/:id/image-texts` | `[{ image_id, alt_en, alt_ar }]` | D8 panel "Photo descriptions" |
 | `GET/POST /admin/shop-order` | `{ product_ids: string[] }` → writes `metadata.rank` 0…n | D11 page "Shop order" |
 | `POST /admin/price-lists/:id/percent-off` | `{ percent: 1–90, variant_ids: string[] }` → sale prices rounded to the pound, added to the list or replacing its own | D13 panel; variants of any product (the panel lists every product, Adel 16 Dec 2026); unknown ids 400; the list must be a sale; money code, 100% coverage |

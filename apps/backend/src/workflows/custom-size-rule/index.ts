@@ -29,6 +29,13 @@ const checkPickStep = createStep(
       );
     }
     if (rule_id !== null) {
+      if (product.product_detail?.sold_as === "from_stock") {
+        throw new MedusaError(
+          MedusaError.Types.INVALID_DATA,
+          "This product is sold from stock, so it can't take custom sizes. In Casamia details, " +
+            "set it to Made to order first.",
+        );
+      }
       const rules = container.resolve<CustomSizeModuleService>(CUSTOM_SIZE_MODULE);
       checkRule(product, await rules.retrieveCustomSizeRule(rule_id));
     }

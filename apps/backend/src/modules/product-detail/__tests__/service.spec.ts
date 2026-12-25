@@ -4,7 +4,8 @@ import { PRODUCT_DETAIL_MODULE } from "..";
 import type ProductDetailModuleService from "../service";
 
 // T010: a product's Casamia details (data-model.md D7): lead time 0–52 whole weeks, delivery
-// class parcel or team (team unless chosen), care notes that may be empty.
+// class parcel or team (team unless chosen), care notes that may be empty; and how it is sold, made
+// to order unless chosen (Adel, 25 Dec 2026).
 jest.setTimeout(60_000);
 
 moduleIntegrationTestRunner<ProductDetailModuleService>({
@@ -31,6 +32,7 @@ moduleIntegrationTestRunner<ProductDetailModuleService>({
       it("is delivered by the team with empty care notes unless told otherwise", async () => {
         const created = await service.createProductDetails({ lead_time_weeks: 0 });
         expect(created).toMatchObject({
+          sold_as: "made_to_order",
           lead_time_weeks: 0,
           delivery_class: "team",
           care_notes: "",
@@ -68,9 +70,35 @@ moduleIntegrationTestRunner<ProductDetailModuleService>({
         expect(await service.listProductDetails()).toEqual([]);
       });
 
+      it("refuses a way of selling other than made to order or from stock", async () => {
+        const created = await service.createProductDetails({
+          lead_time_weeks: 0,
+          sold_as: "from_stock",
+        });
+        expect(created.sold_as).toBe("from_stock");
+        await expect(
+          service.updateProductDetails({ id: created.id, sold_as: "preorder" as "from_stock" }),
+        ).rejects.toThrow();
+        expect((await service.retrieveProductDetail(created.id)).sold_as).toBe("from_stock");
+      });
+
+      it("makes the details kept before the choice existed made to order", async () => {
+        const migrator = MikroOrmWrapper.getOrm().migrator;
+        const { id } = await service.createProductDetails({
+          lead_time_weeks: 6,
+          sold_as: "from_stock",
+        });
+        await migrator.down();
+        await migrator.up();
+        expect(await service.retrieveProductDetail(id)).toMatchObject({
+          lead_time_weeks: 6,
+          sold_as: "made_to_order",
+        });
+      });
+
       it("rolls the table back and migrates it again (medusa db:rollback, db:migrate)", async () => {
         const migrator = MikroOrmWrapper.getOrm().migrator;
-        await migrator.down();
+        await migrator.down({ to: 0 });
         await expect(service.listProductDetails()).rejects.toThrow(
           'relation "product_detail" does not exist',
         );

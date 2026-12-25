@@ -18,6 +18,7 @@ const PATH = `/admin/products/${ID}/detail`;
 const PRODUCT = `/admin/products/${ID}`;
 
 interface Detail {
+  sold_as: string;
   lead_time_weeks: number;
   delivery_class: string;
   care_notes: string;
@@ -31,13 +32,13 @@ function backend(start: Detail | null) {
     }
     if (method !== "POST" || path !== PATH) return undefined;
     const sent = body as Partial<Detail>;
-    if (sent.lead_time_weeks === undefined) {
+    if (sent.sold_as === "made_to_order" && sent.lead_time_weeks === undefined) {
       return {
         status: 400,
         body: { message: "Invalid request: Field 'lead_time_weeks' is required" },
       };
     }
-    state.detail = { delivery_class: "team", care_notes: "", ...sent } as Detail;
+    state.detail = { ...(state.detail ?? { lead_time_weeks: 0 }), ...sent } as Detail;
     return { status: 200, body: { product_detail: state.detail } };
   });
   return { ...server, state };
@@ -56,6 +57,7 @@ async function open(server: ReturnType<typeof backend>) {
   return user;
 }
 
+const soldAs = (name: string) => screen.getByRole("radio", { name });
 const leadTime = () => screen.getByLabelText<HTMLInputElement>("Lead time, weeks");
 const delivery = () => screen.getByRole("combobox", { name: "Delivery" });
 const care = () => screen.getByLabelText<HTMLTextAreaElement>("Care notes, English");
@@ -73,6 +75,7 @@ describe("the Casamia details panel", () => {
 
   it("says it is loading, then shows the saved details", async () => {
     globalThis.fetch = backend({
+      sold_as: "made_to_order",
       lead_time_weeks: 6,
       delivery_class: "parcel",
       care_notes: "Wipe with a dry cloth.",
@@ -81,6 +84,7 @@ describe("the Casamia details panel", () => {
     expect(screen.getByText("Loading the details…")).toBeTruthy();
 
     await screen.findByText("Casamia details");
+    expect(soldAs("Made to order").getAttribute("aria-checked")).toBe("true");
     expect(leadTime().value).toBe("6");
     expect([leadTime().min, leadTime().max, leadTime().step]).toEqual(["0", "52", "1"]);
     expect(delivery().textContent).toBe(DELIVERIES[1].label);
@@ -88,8 +92,9 @@ describe("the Casamia details panel", () => {
     expect(screen.getByText("Arabic: in Translations, like the name.")).toBeTruthy();
   });
 
-  it("starts a product without details empty, delivered by Casamia's team", async () => {
+  it("starts a product without details made to order, empty, delivered by Casamia's team", async () => {
     await open(backend(null));
+    expect(soldAs("Made to order").getAttribute("aria-checked")).toBe("true");
     expect(leadTime().value).toBe("");
     expect(delivery().textContent).toBe(DELIVERIES[0].label);
     expect(care().value).toBe("");
@@ -122,6 +127,7 @@ describe("the Casamia details panel", () => {
         path: PATH,
         search: "",
         body: {
+          sold_as: "made_to_order",
           lead_time_weeks: 4,
           delivery_class: "parcel",
           care_notes: "Keep out of direct sun.",
@@ -132,7 +138,12 @@ describe("the Casamia details panel", () => {
   });
 
   it("shows the server's message when it refuses, and keeps what was typed", async () => {
-    const server = backend({ lead_time_weeks: 6, delivery_class: "team", care_notes: "" });
+    const server = backend({
+      sold_as: "made_to_order",
+      lead_time_weeks: 6,
+      delivery_class: "team",
+      care_notes: "",
+    });
     const user = await open(server);
     await user.clear(leadTime());
     await user.type(care(), "Vacuum gently.");
@@ -142,12 +153,68 @@ describe("the Casamia details panel", () => {
       await screen.findByText("Invalid request: Field 'lead_time_weeks' is required"),
     ).toBeTruthy();
     expect(server.changes()[0]?.body).toEqual({
+      sold_as: "made_to_order",
       delivery_class: "team",
       care_notes: "Vacuum gently.",
     });
     expect(care().value).toBe("Vacuum gently.");
     expect(server.state.detail?.lead_time_weeks).toBe(6);
     expect(saveButton().hasAttribute("disabled")).toBe(false);
+  });
+
+  it("explains the two ways a piece is sold (Adel, 25 Dec 2026)", async () => {
+    await open(backend(null));
+    const group = screen.getByRole("radiogroup", { name: "How it is sold" });
+    const hints = [...group.querySelectorAll("[role=radio]")].map((radio) => [
+      radio.getAttribute("value"),
+      document.getElementById(radio.getAttribute("aria-describedby") ?? "")?.textContent,
+    ]);
+    expect(hints).toEqual([
+      ["made_to_order", "Can always be ordered; our workshop makes it"],
+      ["from_stock", "Shows “Sold out” when the stock reaches 0"],
+    ]);
+  });
+
+  it("sold from stock hides the lead time, says where to type the stock, and keeps the old one", async () => {
+    const server = backend({
+      sold_as: "made_to_order",
+      lead_time_weeks: 6,
+      delivery_class: "parcel",
+      care_notes: "",
+    });
+    const user = await open(server);
+    const note = "Type each size's or colour's stock on Medusa's Inventory page.";
+    expect(screen.queryByText(note)).toBeNull();
+    await user.click(soldAs("Sold from stock"));
+    expect(screen.getByText(note)).toBeTruthy();
+    expect(screen.queryByLabelText("Lead time, weeks")).toBeNull();
+
+    await user.click(saveButton());
+    await screen.findByText("Casamia details saved");
+    expect(server.changes()[0]?.body).toEqual({
+      sold_as: "from_stock",
+      delivery_class: "parcel",
+      care_notes: "",
+    });
+    expect(soldAs("Sold from stock").getAttribute("aria-checked")).toBe("true");
+
+    // Back to made to order: the lead time it had is still there.
+    await user.click(soldAs("Made to order"));
+    expect(leadTime().value).toBe("6");
+  });
+
+  it("asks for the lead time of a piece that never had one", async () => {
+    const user = await open(
+      backend({
+        sold_as: "from_stock",
+        lead_time_weeks: 0,
+        delivery_class: "parcel",
+        care_notes: "",
+      }),
+    );
+    expect(soldAs("Sold from stock").getAttribute("aria-checked")).toBe("true");
+    await user.click(soldAs("Made to order"));
+    expect(leadTime().value).toBe("");
   });
 
   it("says so when the details cannot be loaded", async () => {

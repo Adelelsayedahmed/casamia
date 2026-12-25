@@ -31,7 +31,7 @@ module. Everything else uses Medusa 2.23.2's own models (facts in `research.md`)
 | Spec entity | Medusa model | Notes |
 |---|---|---|
 | Product | `Product`: `title` (name), `handle`, `material` (material line), `description`, `status` (`published` shows; `draft` and `proposed` hide), `thumbnail`, `metadata` | Name, material line and description are translated with the Translation Module, `ar-EG` (001 D1) |
-| Product choice | `ProductVariant`: `title`, `length`, `width`, `height` (cm, fractions kept as typed), `weight` (kg), `manage_inventory: true`, `allow_backorder: true` (set on every new variant; the owner can untick it for a one-off piece), prices | Each size × fabric is one variant with its own price |
+| Product choice | `ProductVariant`: `title`, `length`, `width`, `height` (cm, fractions kept as typed), `weight` (kg), `manage_inventory: true`, `allow_backorder: true` (set on every new variant; the owner can untick it for a one-off piece; false, with `manage_inventory` true, on a product sold from stock, D7), prices | Each size × fabric is one variant with its own price |
 | Options | `ProductOption` + `ProductOptionValue` (Size, Fabric, Firmness…) | Fabric is a shared option (D9) |
 | Photos | `ProductImage` (`url`, `rank`, `metadata`), linked to variants where a photo belongs to a fabric | Alt text per D8 |
 | Categories and sub-categories | `ProductCategory` (001 D5) | A product can be in several |
@@ -43,12 +43,17 @@ module. Everything else uses Medusa 2.23.2's own models (facts in `research.md`)
 
 ## Decisions (approved by Adel, 15 Dec 2026)
 
-### D7. Lead time, delivery class and care notes
+### D7. How a piece is sold, lead time, delivery class and care notes
 
 | Option | How | Good | Less good |
 |---|---|---|---|
 | **A (recommended)** | Small module `product_detail`, one row per product: `id` (prefix `pdet`), `lead_time_weeks` (whole number 0–52), `delivery_class` (`parcel` \| `team`, default `team`; `team` is delivered and installed by Casamia's team, not called `furniture` so it never reads as that category, Adel 16 Dec 2026), `care_notes` (text, translatable, may be empty), timestamps; link product ↔ detail one to one, removed with the product. A "Casamia details" panel on the product page | Typed and checked; care notes get Arabic through the translation editor like the name | One small module and migration |
 | B | Product `metadata`: `lead_time_weeks`, `delivery_class`, `care_en`, `care_ar`, written by the same panel | No migration | Untyped keys; Arabic care notes outside the translation editor |
+
+Added by Adel, 25 Dec 2026 (samples https://claude.ai/artifact/WHP5Ye4gQdvNdEEfxzdYgN, question 9 A):
+`sold_as` (`made_to_order` \| `from_stock`, default `made_to_order`, also for the products already
+in the shop). It drives Medusa's own stock settings on the product's variants
+(`src/lib/sold-as.ts`), so the shop, the bag and the orders read only those.
 
 ### D8. Alt text of product photos
 
@@ -138,7 +143,9 @@ homepage". Customers write them from a delivered order in feature 003.
 - Variant `length`, `width`, `height` are in cm and kept as typed: fractions such as 220.5 are
   allowed and never rounded (Adel, 16 Dec 2026). A product can take a custom size
   rule only when every variant has the sides the rule needs (FR-014).
-- `lead_time_weeks` 0–52 (D7). `delivery_class` one of the two values.
+- `lead_time_weeks` 0–52 (D7), needed for a piece made to order. `delivery_class` and `sold_as` one of
+  their two values. A product with a custom size rule is made to order: `from_stock` is refused for
+  it, and a rule is refused for a product sold from stock.
 - A rule's minimum is at most its maximum on every side; height is empty for area rules. Limits are
   whole cm from 1 to 1000.
 - A variant added to a product that already has a rule starts without sizes (Medusa's form has
@@ -157,7 +164,9 @@ homepage". Customers write them from a delivered order in feature 003.
 - **Product**: `draft` ⇄ `published` (the owner); hidden products leave pages, counts, search,
   sitemaps and recently viewed within 5 minutes (FR-051).
 - **Variant**: created with `allow_backorder: true` (Adel, 16 Dec 2026); the owner may set it to
-  false later.
+  false later. On a product sold from stock (D7; Adel, 25 Dec 2026): false, with `manage_inventory`
+  true, for every variant each time the panel is saved, and for one added later; back to made to
+  order, true again.
 - **Sale price**: `scheduled` (before `starts_at`) → `on` → `ended` (after `ends_at`, Egypt
   time); with no end date it stays `on` until the owner ends it.
 - **Review**: `waiting` → `approved` or `rejected`; `approved` → `rejected` is allowed (the team

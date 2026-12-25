@@ -17,16 +17,26 @@ Panel designs Adel picked from samples on 16 Dec 2026
 
 ### A product's page
 
-- **Casamia details** (right column): the lead time in weeks (0–52, shown while a piece is not
-  ready to ship), the delivery (furniture: delivered and installed by Casamia's team; parcel:
+- **Casamia details** (right column): how it is sold (below), the lead time in weeks (0–52, shown
+  while a piece is not ready to ship), the delivery (furniture: delivered and installed by Casamia's team; parcel:
   delivered by courier) and the care notes. Arabic care notes are typed in the translation
   editor, like the name.
 - **Photo descriptions** (at the end of the page): one row per photo with its English and Arabic
   description, read aloud to people who cannot see it. Left empty, the product's name is used.
 - Prices are whole pounds and include VAT; a price with piasters is refused.
 - A product is published only with a photo, an English name and a price on every choice.
-- Every new choice (variant) is ticked "Allow backorder", so it can be ordered while out of stock
-  (made to order). Untick it for a one-off piece that cannot be made again.
+- **How it is sold** (Adel, 25 Dec 2026), one choice for each product:
+  - **Made to order**: every size and colour can always be ordered, also with none in stock
+    ("Allow backorder" is ticked for you). Untick it on one size or colour for a one-off piece that
+    cannot be made again.
+  - **Sold from stock**, for textiles, tableware and decor: a size or colour shows "Sold out" when
+    its stock reaches 0, and nobody can order more than there are. Saving it unticks "Allow
+    backorder" and ticks "Managed inventory" on every size and colour, and does the same for ones
+    you add later. Then type how many you have: Inventory, open the piece, Manage locations, tick
+    Workshop, and type the number. Until then it is sold out. A product with custom sizes can't be
+    sold from stock.
+- **A stock number below zero** on the Inventory page is harmless for a made-to-order piece: it was
+  delivered without its stock being typed. Typing the real number replaces it.
 
 ### Custom sizes
 
