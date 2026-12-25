@@ -171,6 +171,12 @@ medusaIntegrationTestRunner({
         const bag = await checkBag(api, shop, cartId);
         expect(bag.canPlace).toBe(true);
         expect(bag.address).toMatchObject({ floor: null, apartment: null, landmark: null });
+        // Feature 004 (FR-005): the name and mobile come back too, for a guest's return.
+        expect([bag.email, bag.name, bag.mobile]).toEqual([
+          "mona@example.com",
+          "Mona Hassan",
+          "+201012345678",
+        ]);
       });
     });
   },

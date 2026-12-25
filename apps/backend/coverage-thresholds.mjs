@@ -28,6 +28,11 @@ export const coverageThreshold = {
     statements: 100,
   },
   "./src/lib/bag-view.ts": { lines: 100, branches: 100, functions: 100, statements: 100 },
+  // Feature 004: the order's money (paid, refunded, still to pay, owed back, kept, refunds), the
+  // Paymob payment provider, its HMAC check and client, the notice route and the confirming
+  // workflow (constitution V).
+  "./src/lib/order-money.ts": { lines: 100, branches: 100, functions: 100, statements: 100 },
+  "./src/modules/paymob/": { lines: 100, branches: 100, functions: 100, statements: 100 },
   "./src/workflows/bag-check/": { lines: 100, branches: 100, functions: 100, statements: 100 },
   "./src/modules/custom-size/pricing.ts": {
     lines: 100,

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
+import { Modules } from "@medusajs/framework/utils";
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils";
 import {
   addSized,
@@ -13,7 +14,9 @@ import {
 // T005: Medusa's store routes the shop does not use answer 404 (contracts/store-api.md "Medusa
 // routes closed"; research R3, R7, R8, R12): pieces are added only through `bag-lines`, codes only
 // through `coupon`, orders placed only through `place`, and an order is read only with its key.
-// The back office's order routes still answer.
+// The back office's order routes still answer. Feature 004, T013: payments start only through
+// `place` and `pay`, and Medusa's own Paymob webhook route does nothing (Paymob's notices go to
+// /hooks/paymob).
 jest.setTimeout(240_000);
 
 medusaIntegrationTestRunner({
@@ -84,6 +87,39 @@ medusaIntegrationTestRunner({
       it("GET /store/orders/:id: an order is read with its key", async () => {
         const orderId = await placeOrder(getContainer(), shop, [variantId]);
         expect(await answer(api.get(`/store/orders/${orderId}`, shop.store()))).toEqual(closed);
+      });
+
+      it("POST /store/payment-collections and its sessions: payments start through place", async () => {
+        const store = shop.store();
+        expect(
+          await answer(api.post("/store/payment-collections", { cart_id: cartId }, store)),
+        ).toEqual(closed);
+        const sessions = "/store/payment-collections/pay_col_1/payment-sessions";
+        const body = { provider_id: "pp_paymob_paymob", data: { transaction_id: 1 } };
+        expect(await answer(api.post(sessions, body, store))).toEqual(closed);
+        const update = { client_data: { transaction_id: 1 } };
+        expect(await answer(api.post(`${sessions}/payses_1`, update, store))).toEqual(closed);
+        const { data } = await api.get<{ cart: { payment_collection: unknown } }>(
+          `/store/carts/${cartId}?fields=payment_collection.id`,
+          store,
+        );
+        expect(data.cart.payment_collection ?? null).toBeNull();
+      });
+
+      it("POST /hooks/payment/pp_paymob_paymob does nothing: notices go to /hooks/paymob", async () => {
+        const notice = { type: "TRANSACTION", obj: { id: 1, success: true } };
+        // Medusa's route takes it and hands it to its subscriber, which asks the provider.
+        expect((await answer(api.post("/hooks/payment/pp_paymob_paymob", notice))).status).toBe(
+          200,
+        );
+        expect(
+          await getContainer()
+            .resolve(Modules.PAYMENT)
+            .getWebhookActionAndData({
+              provider: "pp_paymob_paymob",
+              payload: { data: notice, rawData: JSON.stringify(notice), headers: {} },
+            }),
+        ).toEqual({ action: "not_supported" });
       });
     });
 

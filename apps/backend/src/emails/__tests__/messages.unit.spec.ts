@@ -32,6 +32,7 @@ describe("the emails' texts", () => {
       "cancel-declined.tsx",
       "cancel-request-received.tsx",
       "layout.tsx",
+      "money-to-refund.tsx",
       "new-cancel-request.tsx",
       "new-order.tsx",
       "order-cancelled.tsx",

@@ -1,6 +1,6 @@
 import { type Page } from "@playwright/test";
 import { type Admin, type Fee, feesOf, nileSofa, setFees, signIn } from "./admin";
-import { expect, type Locale, seriousA11yIssues, test, widths } from "./fixtures";
+import { cashOnDelivery, expect, type Locale, seriousA11yIssues, test, widths } from "./fixtures";
 import { shopper } from "./account";
 import { htmlOf, oneEmailAbout } from "./mailpit";
 
@@ -186,11 +186,12 @@ for (const locale of ["en", "ar"] as const) {
     await page.goto(`/${locale}/bag`);
     await page.getByRole("link", { name: t.checkout, exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`/${locale}/checkout$`));
+    await cashOnDelivery(page, locale).check();
 
     // A message by each field to fix.
     await field(page, t.mobile).fill("12345");
     await field(page, t.email).fill("mona.example.com");
-    await page.getByRole("button", { name: t.place }).click();
+    await page.getByRole("button", { name: t.place, exact: true }).click();
     for (const message of Object.values(t.errors)) {
       await expect(page.getByText(message, { exact: true })).toBeVisible();
     }
@@ -201,7 +202,7 @@ for (const locale of ["en", "ar"] as const) {
     await expect.poll(() => summary(page)).toContainEqual([t.delivery, t.free]);
     await pickGovernorate(page, locale, t.luxor);
     await expect(page.getByRole("link", { name: t.whatsApp })).toBeVisible();
-    await expect(page.getByRole("button", { name: t.place })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: t.place, exact: true })).toHaveCount(0);
     await pickGovernorate(page, locale, t.alexandria);
     await expect.poll(() => summary(page)).toContainEqual([t.total, t.egp("69,500")]);
     expect(await summary(page)).toContainEqual([t.delivery, t.egp("1,500")]);
@@ -209,7 +210,7 @@ for (const locale of ["en", "ar"] as const) {
 
     // Pressed twice: one order, then its page with the thank-you.
     const placedAt = Date.now();
-    await page.getByRole("button", { name: t.place }).dblclick();
+    await page.getByRole("button", { name: t.place, exact: true }).dblclick();
     await expect(page).toHaveURL(new RegExp(`/${locale}/orders/[^/]+/[^/?]+\\?placed=1$`));
     await expect(page.getByRole("heading", { level: 1, name: t.thanks })).toBeVisible();
     const orders = await ordersTo(email);
@@ -248,12 +249,13 @@ for (const locale of ["en", "ar"] as const) {
     const email = `mona+changed${locale}${String(Date.now())}@example.com`;
     await addSofa(page, locale);
     await page.goto(`/${locale}/checkout`);
+    await cashOnDelivery(page, locale).check();
     await fillIn(page, locale, email);
     await pickGovernorate(page, locale, t.alexandria);
     await expect.poll(() => summary(page)).toContainEqual([t.total, t.egp("69,500")]);
     await setSofaPrice(69_000);
     try {
-      await page.getByRole("button", { name: t.place }).click();
+      await page.getByRole("button", { name: t.place, exact: true }).click();
       await expect(page.getByRole("main").getByRole("alert")).toHaveText(t.changed);
       expect(await summary(page)).toContainEqual([t.total, t.egp("70,500")]);
       await expect(page).toHaveURL(new RegExp(`/${locale}/checkout$`));
@@ -368,7 +370,10 @@ for (const locale of ["en", "ar"] as const) {
     const longWords = Object.values(t).map(longestWord);
 
     await page.goto(`/${locale}/checkout`);
-    await expect(page.getByRole("button", { name: words[locale].place })).toBeVisible();
+    await cashOnDelivery(page, locale).check();
+    await expect(
+      page.getByRole("button", { name: words[locale].place, exact: true }),
+    ).toBeVisible();
     await wraps(page, `${locale} checkout`, longWords);
 
     const { address } = (await call("/api/checkout/place", { expectedTotal: 69_500 })) as {

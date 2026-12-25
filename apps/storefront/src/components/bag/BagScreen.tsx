@@ -6,6 +6,10 @@
 // is the shop's (it may have changed in another tab). A code goes to the shop in the same line. The bag is read again too each time its tab
 // is shown, and on opening, signed in, when "Bag (n)" counts otherwise. The last piece removed
 // leaves the empty bag.
+// While a payment is open on Paymob's page (feature 004; docs/homepage-design.md "Paying online",
+// question 2 A), a note says until when the bag is kept, and its pieces and code are locked until
+// "Pay on delivery instead" lets go of the payment (the shop refuses changes meanwhile too).
+import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import {
@@ -16,7 +20,9 @@ import {
   readBag,
   removeCode,
 } from "@/lib/bag/client";
+import { OpenPayment } from "@/components/checkout/OpenPayment";
 import { signedIn } from "@/lib/account/signed-in";
+import { releasePayment } from "@/lib/checkout/client";
 import { readCount } from "@/lib/bag/count";
 import type { BagView } from "@/lib/bag/schema";
 import { BagLines } from "./BagLines";
@@ -32,6 +38,7 @@ interface Props {
 export function BagScreen({ bag: first, whatsApp }: Props) {
   const t = useTranslations("bag");
   const locale = useLocale();
+  const router = useRouter();
   const [bag, setBag] = useState(first);
   const [problem, setProblem] = useState<string | null>(null);
   // The changes and readings go to the shop one after another, so its answers come back in the
@@ -81,6 +88,17 @@ export function BagScreen({ bag: first, whatsApp }: Props) {
     return answer;
   };
 
+  /** "Pay on delivery instead": the bag back, free to change; or the order, paid after all. */
+  const release = async () => {
+    setProblem(null);
+    const answer = await releasePayment(locale);
+    if ("address" in answer) router.push(answer.address);
+    else if ("bag" in answer) setBag(answer.bag);
+    else if (answer.error === "try_again") setProblem(answer.error);
+    else show(await readBag(locale));
+  };
+
+  const open = bag.payment.open;
   if (bag.lines.length === 0) return <EmptyBag />;
   return (
     <div className="mx-auto max-w-content px-gutter-mobile pt-10 pb-20 desktop:px-gutter desktop:pt-[72px] desktop:pb-[140px]">
@@ -91,19 +109,30 @@ export function BagScreen({ bag: first, whatsApp }: Props) {
       <p role="alert" className="mt-3 text-[14px] font-medium empty:hidden">
         {problem !== null && t(`errors.${problemOf(problem)}`)}
       </p>
+      {bag.payment.open && (
+        <>
+          <OpenPayment payment={bag.payment} onRelease={release} />
+          <p className="mt-3 text-[13.5px] text-mute">{t("locked")}</p>
+        </>
+      )}
       <div className="mt-6 grid items-start gap-9 desktop:mt-10 desktop:grid-cols-[minmax(0,1fr)_420px] desktop:gap-20">
-        <BagLines
-          lines={bag.lines}
-          whatsApp={whatsApp}
-          onQuantity={change}
-          onProblem={setProblem}
-        />
-        <aside className="desktop:sticky desktop:top-[150px]">
-          <BagTotals
-            bag={bag}
-            onApplyCode={(typed) => code(() => applyCode(locale, typed))}
-            onRemoveCode={() => code(() => removeCode(locale))}
+        <fieldset disabled={open} className="m-0 min-w-0 border-0 p-0 disabled:opacity-55">
+          <BagLines
+            lines={bag.lines}
+            whatsApp={whatsApp}
+            onQuantity={change}
+            onProblem={setProblem}
           />
+        </fieldset>
+        <aside className="desktop:sticky desktop:top-[150px]">
+          {/* Its code locked while a payment is open; "Checkout" stays a link. */}
+          <fieldset disabled={open} className="m-0 min-w-0 border-0 p-0">
+            <BagTotals
+              bag={bag}
+              onApplyCode={(typed) => code(() => applyCode(locale, typed))}
+              onRemoveCode={() => code(() => removeCode(locale))}
+            />
+          </fieldset>
         </aside>
       </div>
     </div>

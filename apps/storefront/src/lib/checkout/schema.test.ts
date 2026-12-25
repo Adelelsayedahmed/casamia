@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { testFees, testOrder } from "@/test/order";
-import { feesSchema, orderViewSchema, placedSchema } from "./schema";
+import { paidOnlineOrder, testFees, testOrder } from "@/test/order";
+import {
+  feesSchema,
+  onlineSchema,
+  orderViewSchema,
+  paymentStateSchema,
+  placedSchema,
+} from "./schema";
 
 // T046, contracts/store-api.md: the fees, a placed order and an order's page are checked before
 // the storefront uses them.
@@ -26,9 +32,46 @@ describe("checkout's answers", () => {
     expect(
       orderViewSchema.safeParse({
         ...testOrder(),
-        payment: { method: "card", paid: true, toPay: 0 },
+        payment: { method: "card", payments: [], paid: 0, stillToPay: 0 },
       }).success,
     ).toBe(false);
+  });
+
+  // T022 (feature 004): an order paid online, its payment with its way; 003's shape is refused.
+  it("takes an order paid online with its payment, and refuses 003's payment shape", () => {
+    expect(orderViewSchema.parse(paidOnlineOrder())).toEqual(paidOnlineOrder());
+    expect(
+      orderViewSchema.safeParse({
+        ...testOrder(),
+        payment: { method: "cash_on_delivery", paid: false, toPay: 69_500 },
+      }).success,
+    ).toBe(false);
+  });
+
+  // T022 (feature 004, contracts/store-api.md): placing online answers Paymob's page and until when.
+  it("takes the online place answer", () => {
+    const online = {
+      paymobUrl: "https://accept.paymob.com/unifiedcheckout/?a=1",
+      until: "2026-12-24T12:32:00.000Z",
+    };
+    expect(onlineSchema.parse(online)).toEqual(online);
+    expect(onlineSchema.safeParse({ ...online, paymobUrl: "not a page" }).success).toBe(false);
+    expect(onlineSchema.safeParse({ until: online.until }).success).toBe(false);
+  });
+
+  it("takes each state of the bag's payment", () => {
+    for (const state of [
+      { state: "none" },
+      { state: "failed" },
+      { state: "pending", until: "2026-12-24T12:32:00.000Z" },
+      { state: "placed", orderId: "order_01", number: 1043, pageKey: "k" },
+    ]) {
+      expect(paymentStateSchema.parse(state)).toEqual(state);
+    }
+    expect(paymentStateSchema.safeParse({ state: "paid" }).success).toBe(false);
+    expect(paymentStateSchema.safeParse({ state: "placed", orderId: "order_01" }).success).toBe(
+      false,
+    );
   });
 
   it("takes an order's status, when it changed, and its latest request to cancel", () => {

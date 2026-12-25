@@ -2,14 +2,25 @@
 // contracts/store-api.md): the fees, the details saved on the bag, placing, and an order's private
 // page. As for the bag, the browser never sees the cart id or the backend's address.
 import type { Locale } from "@/i18n/locales";
-import { type BagResult, cartPath, checkBag, codeOf, send, TRY_AGAIN } from "@/lib/bag/backend";
+import {
+  type BagResult,
+  bagOf,
+  cartPath,
+  checkBag,
+  codeOf,
+  send,
+  TRY_AGAIN,
+} from "@/lib/bag/backend";
 import { type BagView, parseBag } from "@/lib/bag/schema";
 import { type Details, isOrderEmail } from "./details";
 import {
   feesSchema,
   type GovernorateFee,
+  onlineSchema,
   type OrderView,
   orderViewSchema,
+  type PaymentState,
+  paymentStateSchema,
   placedSchema,
 } from "./schema";
 
@@ -54,29 +65,51 @@ export async function saveDetails(
   return checkBag(id, locale);
 }
 
-/** What placing gave: the order page's id and key, or why not, with the bag or fields if any. */
-export type PlaceResult =
-  | { placed: { orderId: string; pageKey: string } }
-  | { refused: string; status: number; bag?: BagView; fields?: string[] };
+/** A placed order's page: its id and key. */
+export interface PlacedPage {
+  orderId: string;
+  pageKey: string;
+}
 
 /**
- * Places the bag as an order to pay on delivery (research R7), if its total is still the one the
- * shopper saw. `client` is the shopper's address, for the limit per address.
+ * What placing gave: the order page's id and key; for online, Paymob's page to go to (feature 004);
+ * or why not, with the bag or fields if any.
+ */
+export type PlaceResult =
+  | { placed: PlacedPage }
+  | { online: { paymobUrl: string } }
+  | { refused: string; status: number; bag?: BagView; fields?: string[] };
+
+/** How the shopper pays (feature 004): cash on delivery unless online was picked. */
+export type PayWay = "cash_on_delivery" | "online";
+
+/**
+ * Places the bag as an order (research R7), if its total is still the one the shopper saw: to pay on
+ * delivery, or online (feature 004), which holds the bag and answers Paymob's page. `client` is the
+ * shopper's address, for the limit per address.
  */
 export async function placeOrder(
   id: string,
   expectedTotal: number,
   locale: Locale,
   client: string | null,
+  payment: PayWay = "cash_on_delivery",
 ): Promise<PlaceResult> {
   const reply = await send(
     `${cartPath(id)}/place`,
     "POST",
     locale,
-    { expected_total: expectedTotal, locale },
+    {
+      expected_total: expectedTotal,
+      locale,
+      ...(payment === "online" ? { payment } : {}),
+    },
     client === null ? {} : { "x-forwarded-for": client },
   );
-  if (reply === null || reply.status >= 500) return TRY_AGAIN;
+  // Paying online off or Paymob unreachable (503) is said, and cash on delivery offered.
+  if (reply === null || (reply.status >= 500 && codeOf(reply) !== "online_unavailable")) {
+    return TRY_AGAIN;
+  }
   if (reply.status >= 400) {
     const answer = (reply.answer ?? {}) as { bag?: unknown; fields?: unknown };
     const bag = answer.bag === undefined ? null : parseBag(answer.bag);
@@ -89,11 +122,50 @@ export async function placeOrder(
     };
   }
   const placed = placedSchema.safeParse(reply.answer);
-  if (!placed.success) {
-    console.error("The backend's placed order is not as expected:", placed.error.issues);
+  if (placed.success) {
+    return { placed: { orderId: placed.data.orderId, pageKey: placed.data.pageKey } };
+  }
+  const online = onlineSchema.safeParse(reply.answer);
+  if (payment === "online" && online.success) {
+    return { online: { paymobUrl: online.data.paymobUrl } };
+  }
+  console.error("The backend's placed order is not as expected:", placed.error.issues);
+  return TRY_AGAIN;
+}
+
+/**
+ * Where the bag's payment stands (feature 004, research R6), for the page Paymob sends the shopper
+ * back to; or why not ("too_many", "no_bag", "try_again").
+ */
+export async function readPayment(
+  id: string,
+  locale: Locale,
+): Promise<PaymentState | { refused: string; status: number }> {
+  const reply = await send(`${cartPath(id)}/payment`, "GET", locale);
+  if (reply === null || reply.status >= 500) return TRY_AGAIN;
+  if (reply.status >= 400) return { refused: codeOf(reply), status: reply.status };
+  const state = paymentStateSchema.safeParse(reply.answer);
+  if (!state.success) {
+    console.error("The backend's payment state is not as expected:", state.error.issues);
     return TRY_AGAIN;
   }
-  return { placed: { orderId: placed.data.orderId, pageKey: placed.data.pageKey } };
+  return state.data;
+}
+
+/**
+ * Lets go of the bag's open payment (feature 004, "Pay on delivery instead"): the bag, free to
+ * change; or the order, when Paymob says it was paid after all.
+ */
+export async function releasePayment(
+  id: string,
+  locale: Locale,
+): Promise<BagResult | { placed: PlacedPage }> {
+  const reply = await send(`${cartPath(id)}/payment/release`, "POST", locale, {});
+  const placed = paymentStateSchema.safeParse(reply?.answer);
+  if (reply !== null && reply.status < 400 && placed.data?.state === "placed") {
+    return { placed: { orderId: placed.data.orderId, pageKey: placed.data.pageKey } };
+  }
+  return bagOf(reply);
 }
 
 /** An order's private page: the order, "not_found" for a wrong link, or null when it can't say. */

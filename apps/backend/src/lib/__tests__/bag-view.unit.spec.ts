@@ -107,4 +107,22 @@ describe("bagView", () => {
     );
     expect(saved.address).toMatchObject({ governorate: "eg-alx", city: "", building: "" });
   });
+
+  // Feature 004 (FR-005): back at checkout after a payment that didn't go through, or on any
+  // return, a guest finds the name and mobile checkout saved, not only the email and address.
+  it("gives back the name and mobile checkout saved on the bag, or null for none", () => {
+    const view = (shipping_address: Record<string, unknown> | null) =>
+      bagView(
+        { ...cart([item()]), shipping_address },
+        new Map([[sofa.id, sofa]]),
+        { cali_1: open },
+        [],
+      );
+    const saved = view({ first_name: " Mona Hassan ", phone: "+201012345678", metadata: null });
+    expect([saved.name, saved.mobile]).toEqual(["Mona Hassan", "+201012345678"]);
+    const empty = view({ first_name: "  ", phone: "", metadata: null });
+    expect([empty.name, empty.mobile]).toEqual([null, null]);
+    const none = view(null);
+    expect([none.name, none.mobile]).toEqual([null, null]);
+  });
 });

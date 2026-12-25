@@ -1,0 +1,47 @@
+{
+  "about": "A paid notice signed by the Paymob stand-in with PAYMOB_HMAC_SECRET=stand-in-hmac-secret (T008). A real test-mode notice joins it in T039.",
+  "secret": "stand-in-hmac-secret",
+  "hmac": "aa6d4782261c99b7140824de6ed964ef7127f74bdbd4bdfec4e4b93479d1be98a9f92c9f1df4cf68d02f8b7e1fe10d12514ae915afb5dda75be25fa8170f6f37",
+  "notice": {
+    "type": "TRANSACTION",
+    "obj": {
+      "id": 1798124498117,
+      "pending": false,
+      "amount_cents": 6950000,
+      "success": true,
+      "is_auth": false,
+      "is_capture": false,
+      "is_standalone_payment": true,
+      "is_voided": false,
+      "is_refunded": false,
+      "is_3d_secure": true,
+      "integration_id": 1001,
+      "profile_id": 164295,
+      "has_parent_transaction": false,
+      "parent_transaction": null,
+      "order": {
+        "id": 1798124498117,
+        "created_at": "2026-12-24T15:01:38.155",
+        "delivery_needed": false,
+        "merchant": {
+          "id": 164295
+        },
+        "amount_cents": 6950000,
+        "currency": "EGP",
+        "merchant_order_id": "payses_fixture"
+      },
+      "created_at": "2026-12-24T15:01:38.168",
+      "currency": "EGP",
+      "source_data": {
+        "pan": "4242",
+        "sub_type": "Visa",
+        "type": "card"
+      },
+      "error_occured": false,
+      "owner": 302852,
+      "data": {
+        "message": "Approved"
+      }
+    }
+  }
+}

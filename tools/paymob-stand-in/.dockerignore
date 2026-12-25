@@ -1,0 +1,4 @@
+# Only the two source files go into the image.
+*
+!src/server.mjs
+!src/main.mjs

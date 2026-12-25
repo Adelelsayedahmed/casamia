@@ -38,6 +38,15 @@ function draw(
 }
 
 describe("Place", () => {
+  // T023 (feature 004): paying online, the button says it goes on to pay.
+  it.each([
+    ["en", "Place order and pay"],
+    ["ar", "تأكيد الطلب والدفع"],
+  ] as const)("says Place order and pay when paying online (%s)", (locale, name) => {
+    draw(locale, { online: true });
+    expect(screen.getByRole("button", { name })).toBeTruthy();
+  });
+
   it.each([
     [
       "en",

@@ -24,6 +24,15 @@ export async function emailsAbout(api: APIRequestContext, subject: string): Prom
   return ((await answer.json()) as { messages: Email[] }).messages;
 }
 
+/** The emails sent to `address`, newest first. */
+export async function emailsTo(api: APIRequestContext, address: string): Promise<Email[]> {
+  const answer = await api.get(`${mailpitUrl()}/api/v1/search`, {
+    params: { query: `to:"${address}"` },
+  });
+  expect(answer.status()).toBe(200);
+  return ((await answer.json()) as { messages: Email[] }).messages;
+}
+
 /**
  * Waits up to `timeout` ms for exactly one email about `subject` sent since `since` (the inbox is
  * shared with other tests), to `to` when given, and gives it.

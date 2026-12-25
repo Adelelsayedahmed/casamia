@@ -2,7 +2,7 @@ import { act, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { messages, renderIn } from "@/test/intl";
-import { testOrder } from "@/test/order";
+import { paidOnlineOrder, testOrder } from "@/test/order";
 import { OrderView } from "./OrderView";
 
 // T047, FR-017, FR-025: the order's page; just placed, with the thank-you and what happens next.
@@ -10,6 +10,8 @@ import { OrderView } from "./OrderView";
 // cancel" while it can be asked (docs/homepage-design.md "Following an order", B and B).
 // T142, FR-041: "Write a review" under each piece of a delivered order ("Newsletter and reviews",
 // question 5 A).
+// T035 (feature 004, FR-016): an order paid online says so, with the way and the day it was paid,
+// and its thank-you says it is paid in full ("Paying online", question 5 A).
 const text = (element: Element) => element.textContent.replace(/[\u2066\u2069]/g, "");
 const rows = () =>
   [...document.querySelectorAll("dl > div")].map((row) =>
@@ -37,6 +39,19 @@ const draw = (
     />,
   );
 const askLink = () => screen.queryByRole("button", { name: "Ask to cancel this order" });
+const cash = {
+  way: "cash_on_delivery" as const,
+  online: null,
+  amount: 69_500,
+  paidOn: "2027-02-01T22:30:00.000Z",
+  removed: false,
+};
+const codPaid = {
+  method: "cash_on_delivery" as const,
+  payments: [cash],
+  paid: 69_500,
+  stillToPay: 0,
+};
 const chair = {
   ...(testOrder().lines[0] as ReturnType<typeof testOrder>["lines"][number]),
   productId: "prod_chair",
@@ -170,7 +185,7 @@ describe("OrderView", () => {
       testOrder({
         status: "delivered",
         statusAt: "2027-02-01T22:30:00.000Z",
-        payment: { method: "cash_on_delivery", paid: true, toPay: 0 },
+        payment: { ...codPaid, payments: [{ ...cash, removed: false }] },
       }),
       false,
       "Alexandria",
@@ -184,7 +199,7 @@ describe("OrderView", () => {
       testOrder({
         status: "cancelled",
         statusAt: "2026-12-24T10:00:00.000Z",
-        payment: { method: "cash_on_delivery", paid: false, toPay: 0 },
+        payment: { method: "cash_on_delivery", payments: [], paid: 0, stillToPay: 0 },
       }),
       false,
       "Alexandria",
@@ -193,14 +208,36 @@ describe("OrderView", () => {
     expect(askLink()).toBeNull();
     view.unmount();
     // Paid before delivery (the cash taken early): paid, and still open to a request.
-    draw(
-      "ar",
-      testOrder({ payment: { method: "cash_on_delivery", paid: true, toPay: 0 } }),
-      false,
-      "الإسكندرية",
-    );
+    draw("ar", testOrder({ payment: codPaid }), false, "الإسكندرية");
     expect(screen.getByText("تم الدفع: 69,500 ج.م")).toBeTruthy();
     expect(screen.getByRole("button", { name: "طلب إلغاء هذا الطلب" })).toBeTruthy();
+  });
+
+  describe("paid online (feature 004)", () => {
+    it.each([
+      [
+        "en",
+        "Alexandria",
+        "Our team may call you on +20 10 1234 5678 about your order and its delivery. Your order is paid in full.",
+        ["Paid online", "Card ending 4242 · 24 Dec 2026", "Paid: EGP 69,500"],
+      ],
+      [
+        "ar",
+        "الإسكندرية",
+        "قد يتصل بك فريقنا على +20 10 1234 5678 بخصوص طلبك وتوصيله. طلبك مدفوع بالكامل.",
+        ["مدفوع أونلاين", "بطاقة تنتهي بـ 4242 · 24 ديسمبر 2026", "تم الدفع: 69,500 ج.م"],
+      ],
+    ] as const)(
+      "says it is paid in full, and how and when it was paid (%s)",
+      (locale, governorate, call, lines) => {
+        draw(locale, paidOnlineOrder(), true, governorate);
+        expect(screen.getAllByRole("listitem").map(text)).toContain(call);
+        for (const line of lines) expect(screen.getByText(line)).toBeTruthy();
+        expect(
+          screen.queryByText(/Cash on delivery|To pay on delivery|الدفع عند الاستلام/),
+        ).toBeNull();
+      },
+    );
   });
 
   describe("reviews (FR-041)", () => {
@@ -208,7 +245,7 @@ describe("OrderView", () => {
       testOrder({
         status: "delivered",
         statusAt: "2027-02-01T22:30:00.000Z",
-        payment: { method: "cash_on_delivery", paid: true, toPay: 0 },
+        payment: codPaid,
         lines: reviews.map((review, index) => ({
           ...(index === 0 ? (testOrder().lines[0] as typeof chair) : chair),
           review,

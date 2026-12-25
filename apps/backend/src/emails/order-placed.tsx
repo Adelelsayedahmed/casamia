@@ -4,7 +4,7 @@
 // is in messages/en.json and ar.json.
 import { formatMobile } from "@casamia/phone";
 import type { ReactNode } from "react";
-import type { OrderView } from "../lib/order-view";
+import type { OrderPaymentLine, OrderView } from "../lib/order-view";
 import { sizeText } from "../lib/size-text";
 import { customerText, listOf, type Locale, money } from "./format";
 import { Button, Foot, h2, Layout, LINE, rule, SERIF, small, TILE } from "./layout";
@@ -52,9 +52,22 @@ const row = (label: string, value: ReactNode, strong = false) => (
   </tr>
 );
 
+/** How Paymob took the money: "Card ending 4242", or the way's name (feature 004). */
+function wayText(locale: Locale, online: NonNullable<OrderPaymentLine["online"]>): string {
+  const t = customerText(locale);
+  return online.method === "card" && online.cardLast4 !== null
+    ? t("orderPlaced.wayCardEnding", { last4: online.cardLast4 })
+    : t(`orderPlaced.way_${online.method}`);
+}
+
 export function OrderPlacedEmail({ locale, order, governorate, link }: OrderPlacedProps) {
   const t = customerText(locale);
   const m = (amount: number) => money(amount, locale);
+  // Paid online (feature 004): placed only once Paymob confirmed it, so its payment is on it.
+  const paid =
+    order.payment.method === "online"
+      ? order.payment.payments.find((p) => p.way === "online")
+      : undefined;
   const a = order.address;
   const comma = t("orderPlaced.comma");
   const street = [
@@ -69,7 +82,11 @@ export function OrderPlacedEmail({ locale, order, governorate, link }: OrderPlac
       <h1 style={{ font: `300 38px/1.1 ${SERIF}`, margin: 0 }}>
         {t("orderPlaced.hello", { name: order.contact.name })}
       </h1>
-      <p>{t("orderPlaced.lead", { number: order.number })}</p>
+      <p>
+        {t(paid === undefined ? "orderPlaced.lead" : "orderPlaced.leadPaid", {
+          number: order.number,
+        })}
+      </p>
       <Button locale={locale} href={link} label={t("common.view")} />
       <hr style={rule} />
       <h2 style={h2}>{t("orderPlaced.lines")}</h2>
@@ -171,8 +188,20 @@ export function OrderPlacedEmail({ locale, order, governorate, link }: OrderPlac
       </p>
       <hr style={rule} />
       <h2 style={h2}>{t("orderPlaced.payment")}</h2>
-      <p style={{ margin: 0 }}>{t("orderPlaced.cod")}</p>
-      <p style={small}>{t("orderPlaced.codNote")}</p>
+      {paid === undefined ? (
+        <>
+          <p style={{ margin: 0 }}>{t("orderPlaced.cod")}</p>
+          <p style={small}>{t("orderPlaced.codNote")}</p>
+        </>
+      ) : (
+        <p style={{ margin: 0 }}>
+          {t("orderPlaced.paidOnline", {
+            amount: m(paid.amount),
+            // A payment made online carries how it was made.
+            way: wayText(locale, paid.online as NonNullable<OrderPaymentLine["online"]>),
+          })}
+        </p>
+      )}
       <hr style={rule} />
       <h2 style={h2}>{t("orderPlaced.nextTitle")}</h2>
       <p style={{ margin: 0 }}>

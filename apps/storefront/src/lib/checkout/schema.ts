@@ -2,7 +2,7 @@
 // checked before the storefront uses it: the governorates' delivery fees, a placed order, and an
 // order as its private page shows it. Every amount is the backend's, in whole pounds.
 import { z } from "zod";
-import { addressSchema } from "@/lib/bag/schema";
+import { addressSchema, ONLINE_WAYS } from "@/lib/bag/schema";
 
 const pounds = z.number().int();
 
@@ -25,6 +25,31 @@ export const placedSchema = z.object({
   orderId: z.string().min(1),
   number: z.number().int(),
   pageKey: z.string().min(1),
+});
+
+/** Placing online (feature 004): Paymob's page to go to, and until when the bag is kept. */
+export const onlineSchema = z.object({
+  paymobUrl: z.url({ protocol: /^https?$/ }),
+  until: z.string(),
+});
+
+/** Where the bag's payment stands, for the page Paymob sends the shopper back to (research R6). */
+export const paymentStateSchema = z.discriminatedUnion("state", [
+  z.object({ state: z.literal("none") }),
+  z.object({ state: z.literal("failed") }),
+  z.object({ state: z.literal("pending"), until: z.string() }),
+  placedSchema.extend({ state: z.literal("placed") }),
+]);
+
+export type PaymentState = z.infer<typeof paymentStateSchema>;
+
+/** One payment on an order (feature 004, `OrderPayment` phase 1), oldest first. */
+const orderPaymentLineSchema = z.object({
+  way: z.enum(["online", "cash_on_delivery"]),
+  online: z.object({ method: z.enum(ONLINE_WAYS), cardLast4: z.string().nullable() }).nullable(),
+  amount: pounds,
+  paidOn: z.string(),
+  removed: z.boolean(),
 });
 
 export const orderViewSchema = z.object({
@@ -65,11 +90,13 @@ export const orderViewSchema = z.object({
   total: pounds,
   vat: pounds,
   payment: z.object({
-    method: z.literal("cash_on_delivery"),
-    paid: z.boolean(),
-    toPay: pounds,
+    method: z.enum(["cash_on_delivery", "online"]),
+    payments: z.array(orderPaymentLineSchema),
+    paid: pounds,
+    stillToPay: pounds,
   }),
 });
 
 export type OrderView = z.infer<typeof orderViewSchema>;
 export type OrderLine = OrderView["lines"][number];
+export type OrderPaymentLine = OrderView["payment"]["payments"][number];

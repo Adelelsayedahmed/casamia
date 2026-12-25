@@ -53,6 +53,41 @@ export function reviewDate(iso: string, locale: Locale): string {
   return fullDay[locale].format(new Date(iso));
 }
 
+// Until when a bag is kept while its payment is open (feature 004): a 24-hour clock in Egypt, with
+// Western digits in both languages.
+const clock = new Intl.DateTimeFormat("en-GB", {
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+  timeZone: EGYPT_TIME_ZONE,
+});
+
+/** "14:32", Egypt time, the same in both languages. */
+export function clockTime(iso: string): string {
+  return clock.format(new Date(iso));
+}
+
+// An online payment's day (feature 004), in Egypt, with Western digits, like prices (FR-019).
+const paidDays: Record<Locale, Intl.DateTimeFormat> = {
+  en: new Intl.DateTimeFormat("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: EGYPT_TIME_ZONE,
+  }),
+  ar: new Intl.DateTimeFormat("ar-EG-u-nu-latn", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: EGYPT_TIME_ZONE,
+  }),
+};
+
+/** "24 Dec 2026" / "24 ديسمبر 2026": the day an order was paid online, on its page. */
+export function paymentDay(iso: string, locale: Locale): string {
+  return paidDays[locale].format(new Date(iso));
+}
+
 // An order's status line and notes (FR-024): day and month in Egypt, with Western digits.
 const inEgypt = (month: "short" | "long") => ({
   en: new Intl.DateTimeFormat("en-GB", { day: "numeric", month, timeZone: EGYPT_TIME_ZONE }),

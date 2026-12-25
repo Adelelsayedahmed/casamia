@@ -19,11 +19,10 @@ import {
 import {
   completeCartWorkflow,
   createPaymentCollectionForCartWorkflow,
-  createPaymentSessionsWorkflow,
   refreshPaymentCollectionForCartWorkflow,
 } from "@medusajs/medusa/core-flows";
 import { keyHash, pageKeyFor } from "../../lib/order-key";
-import { CASH_ON_DELIVERY } from "../seed/ensure-region";
+import { CASH_ON_DELIVERY, PAYMOB } from "../seed/ensure-region";
 
 export interface PlaceOrderInput {
   cart_id: string;
@@ -52,7 +51,7 @@ export async function placedOrder(
   return { orderId, number: order.display_id, pageKey: pageKeyFor(orderId, secretOf(container)) };
 }
 
-const findPaymentCollectionStep = createStep(
+export const findPaymentCollectionStep = createStep(
   "find-bag-payment-collection",
   async (input: { cart_id: string }, { container }) => {
     const { data } = await container.resolve(ContainerRegistrationKeys.QUERY).graph({
@@ -70,7 +69,7 @@ const findPaymentCollectionStep = createStep(
  * one (none in stock), so Medusa can reserve it as a backorder. Left when placing fails after it:
  * an empty record is what the piece should have had.
  */
-const stockRecordsStep = createStep(
+export const stockRecordsStep = createStep(
   "give-bag-pieces-stock-records",
   async (input: { cart_id: string }, { container }) => {
     const query = container.resolve(ContainerRegistrationKeys.QUERY);
@@ -130,7 +129,7 @@ const stockRecordsStep = createStep(
  * bag's metadata onto the order and merges what is set here into it: the bag's own code (D27)
  * stays with the bag, as an empty value takes a key away. The order keeps the code's discount.
  */
-const markOrderStep = createStep(
+export const markOrderStep = createStep(
   "mark-placed-order",
   async (input: { order_id: string; locale: string }, { container }) => {
     const placed = await placedOrder(container, input.order_id);
@@ -138,6 +137,41 @@ const markOrderStep = createStep(
       metadata: { locale: input.locale, page_key_hash: keyHash(placed.pageKey), code: "" },
     });
     return new StepResponse(placed);
+  },
+);
+
+/**
+ * The bag's cash-on-delivery session, the only one Medusa can complete it with: one from an
+ * earlier try goes, and an online attempt let go of stays `canceled` on the bag, so a payment
+ * Paymob confirms late is still recorded on the order (feature 004, research R4).
+ */
+const cashOnDeliverySessionStep = createStep(
+  "cash-on-delivery-session",
+  async (input: { collection_id: string }, { container }) => {
+    const payments = container.resolve(Modules.PAYMENT);
+    const sessions = await payments.listPaymentSessions(
+      { payment_collection_id: input.collection_id },
+      { select: ["id", "provider_id", "status"] },
+    );
+    for (const session of sessions) {
+      if (session.provider_id !== PAYMOB && session.status !== "canceled") {
+        await payments.deletePaymentSession(session.id);
+      }
+    }
+    const collection = await payments.retrievePaymentCollection(input.collection_id, {
+      select: ["amount", "currency_code"],
+    });
+    const made = await payments.createPaymentSession(input.collection_id, {
+      provider_id: CASH_ON_DELIVERY,
+      currency_code: collection.currency_code,
+      amount: collection.amount,
+      data: {},
+    });
+    return new StepResponse(made.id, made.id);
+  },
+  async (id, { container }) => {
+    if (id === undefined) return;
+    await container.resolve(Modules.PAYMENT).deletePaymentSession(id);
   },
 );
 
@@ -155,12 +189,9 @@ export const placeOrderWorkflow = createWorkflow("place-order", (input: PlaceOrd
   const collection = findPaymentCollectionStep({ cart_id: input.cart_id }).config({
     name: "find-made-payment-collection",
   });
-  createPaymentSessionsWorkflow.runAsStep({
-    input: transform({ collection }, ({ collection }) => ({
-      payment_collection_id: collection.id as string,
-      provider_id: CASH_ON_DELIVERY,
-    })),
-  });
+  cashOnDeliverySessionStep(
+    transform({ collection }, ({ collection }) => ({ collection_id: collection.id as string })),
+  );
   stockRecordsStep({ cart_id: input.cart_id });
   const order = completeCartWorkflow.runAsStep({ input: { id: input.cart_id } });
   const placed = markOrderStep(

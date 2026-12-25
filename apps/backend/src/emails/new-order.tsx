@@ -16,6 +16,8 @@ export interface NewOrderProps {
   coupon: { code: string; discount: number } | null;
   /** The delivery fee an offer waived, and the offer's name. */
   waivedFee: { fee: number; offer: string } | null;
+  /** Paid online on Paymob's page (feature 004); otherwise cash on delivery. */
+  paidOnline: boolean;
   locale: "en" | "ar";
   /** The order's page in the back office. */
   link: string;
@@ -48,7 +50,12 @@ export function NewOrderEmail(props: NewOrderProps) {
     ]);
   }
   rows.push(
-    [t("newOrder.total"), t("newOrder.totalValue", { total: money(props.total, "en") })],
+    [
+      t("newOrder.total"),
+      t(props.paidOnline ? "newOrder.totalPaidOnline" : "newOrder.totalValue", {
+        total: money(props.total, "en"),
+      }),
+    ],
     [t("newOrder.language"), t(`newOrder.${props.locale}`)],
   );
   return (

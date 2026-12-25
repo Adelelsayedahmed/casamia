@@ -9,10 +9,10 @@ import { useLocale, useTranslations } from "next-intl";
 import { OrderSummary } from "@/components/checkout/OrderSummary";
 import { Link } from "@/components/ui/Link";
 import { shownName } from "@/lib/checkout/shown-name";
-import { formatPrice } from "@/lib/format/price";
 import type { OrderView as Order } from "@/lib/checkout/schema";
 import { formatMobile } from "@casamia/phone";
 import { AskToCancel } from "./AskToCancel";
+import { OrderPayment } from "./OrderPayment";
 import { OrderStatus } from "./OrderStatus";
 import { ReviewForm } from "./ReviewForm";
 
@@ -90,7 +90,7 @@ export function OrderView({
                       count: names.length,
                       weeks: Math.max(...made.map((line) => line.leadTimeWeeks as number)),
                     }),
-                t("call", { mobile }),
+                order.payment.stillToPay === 0 ? t("callPaid", { mobile }) : t("call", { mobile }),
                 t("keep"),
               ].map((text) => (
                 <li key={text} className="border-t border-ink pt-3 text-[14.5px]">
@@ -129,17 +129,12 @@ export function OrderView({
                 <p>{mobile}</p>
                 <p>{order.contact.email}</p>
               </div>
-              <div className={block}>
-                <h3 className={blockTitle}>{t("payment")}</h3>
-                <p>{t("cod")}</p>
-                <p>
-                  {order.status === "cancelled"
-                    ? t("nothing")
-                    : order.payment.paid
-                      ? t("paid", { total: formatPrice(order.total, locale) })
-                      : t("toPay", { total: formatPrice(order.payment.toPay, locale) })}
-                </p>
-              </div>
+              <OrderPayment
+                payment={order.payment}
+                cancelled={order.status === "cancelled"}
+                className={block}
+                titleClassName={blockTitle}
+              />
             </div>
             {order.status === "placed" && order.cancelRequest?.status !== "waiting" && (
               <AskToCancel path={askPath} />

@@ -13,6 +13,7 @@ import {
   placeBag,
   type PlacedAnswer,
   placeLines,
+  placePaidOnline,
   refusedWith,
   setFees,
   type Shop,
@@ -20,10 +21,13 @@ import {
   waitingRequest,
 } from "../helpers";
 import { freshAddress } from "../mailpit";
+import { usePaymob } from "../paymob";
 
 // T106, US6, contracts/store-api.md "Accounts", FR-034: the account's orders, and the orders placed
 // with its email as a guest, newest first; each one's page and "Ask to cancel"; nobody else's.
 jest.setTimeout(400_000);
+
+const paymob = usePaymob();
 
 interface Summary {
   id: string;
@@ -109,6 +113,31 @@ medusaIntegrationTestRunner({
         const refused = await refusedWith(api.get(`/store/customers/me/orders/${id}`, me.store()));
         expect([refused.status, refused.data.code]).toEqual([404, "not_found"]);
       }
+    });
+
+    // T020 (feature 004, US5): the account's order shows an online payment as its page does.
+    it("shows an order paid online with its payment", async () => {
+      const email = freshAddress("mona");
+      const paid = await placePaidOnline(api, shop, paymob, [{ variantId }], { email });
+      const me = await signInCustomer(api, shop, email);
+      const { data } = await api.get<OrderViewAnswer>(
+        `/store/customers/me/orders/${paid.orderId}`,
+        me.store(),
+      );
+      expect(data.payment).toEqual({
+        method: "online",
+        payments: [
+          {
+            way: "online",
+            online: { method: "card", cardLast4: "4242" },
+            amount: 69_500,
+            paidOn: expect.any(String),
+            removed: false,
+          },
+        ],
+        paid: 69_500,
+        stillToPay: 0,
+      });
     });
 
     it("asks to cancel as the order's page does", async () => {

@@ -9,6 +9,11 @@
 // Signed in (FR-035; docs/homepage-design.md "Accounts and the wishlist", question 4 A), every field
 // is filled in from a saved address, the default first, with "Saved addresses" to pick another; a
 // new address can be kept for next time. A guest is offered to sign in.
+// Paying online (feature 004; docs/homepage-design.md "Paying online", questions 1, 2 and 4 A): "Pay
+// online" first and picked when the shop takes payments online, and "Place order and pay" goes to
+// Paymob's page. Paying online off, or a payment that didn't go through, is said at the top with
+// cash on delivery picked. While a payment is open, the details, the code and placing are locked
+// until "Pay on delivery instead" lets go of it.
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
@@ -18,7 +23,7 @@ import { mobileParts } from "@/lib/account/mobile";
 import type { SavedAddress } from "@/lib/account/schema";
 import { applyCode, type BagAnswer, removeCode } from "@/lib/bag/client";
 import type { Address, BagView } from "@/lib/bag/schema";
-import { type DetailsAnswer, placeOrder, saveDetails } from "@/lib/checkout/client";
+import { type DetailsAnswer, placeOrder, releasePayment, saveDetails } from "@/lib/checkout/client";
 import {
   DETAIL_FIELDS,
   type DetailField,
@@ -31,11 +36,12 @@ import { formatPrice } from "@/lib/format/price";
 import { paths } from "@/lib/routes";
 import { type DialCountry, mobileLengthFits, mobileNumber } from "@casamia/phone";
 import { AddressFields } from "./AddressFields";
-import { CashNote } from "./CashNote";
 import { ContactFields } from "./ContactFields";
 import type { FieldErrors } from "./fields";
 import { canOrderTo } from "./GovernorateFee";
 import { fieldLine } from "@/components/booking/fields";
+import { OpenPayment } from "./OpenPayment";
+import { PaymentChoice, type PayWay } from "./PaymentChoice";
 import { Place } from "./Place";
 
 interface Props {
@@ -45,6 +51,8 @@ interface Props {
   whatsApp: string;
   /** Signed in: the account's email and saved addresses, the default first. */
   account: { email: string; addresses: SavedAddress[] } | null;
+  /** Paymob sent the shopper back without a payment (`?payment=failed`). */
+  paymentFailed?: boolean;
 }
 
 /** "A new address" in "Saved addresses". */
@@ -69,8 +77,15 @@ const sameAs = (saved: SavedAddress[], address: Address) =>
     (["governorate", ...PARTS] as const).every((part) => one[part] === (address[part] ?? "")),
   );
 
-export function CheckoutScreen({ bag: first, fees, whatsApp, account }: Props) {
+export function CheckoutScreen({
+  bag: first,
+  fees,
+  whatsApp,
+  account,
+  paymentFailed = false,
+}: Props) {
   const t = useTranslations("checkout");
+  const bagText = useTranslations("bag");
   const locale = useLocale();
   const router = useRouter();
   const form = useRef<HTMLFormElement>(null);
@@ -81,7 +96,8 @@ export function CheckoutScreen({ bag: first, fees, whatsApp, account }: Props) {
   );
   const [choice, setChoice] = useState(firstChoice?.id ?? NEW);
   const person = firstChoice ?? addresses[0];
-  const [firstMobile] = useState(() => mobileParts(person?.mobile ?? ""));
+  // The name and mobile the bag saved come first: a guest's return finds them (feature 004).
+  const [firstMobile] = useState(() => mobileParts(first.mobile ?? person?.mobile ?? ""));
   const [bag, setBag] = useState(first);
   const [governorate, setGovernorate] = useState(
     first.address?.governorate ?? firstChoice?.governorate ?? "",
@@ -89,6 +105,14 @@ export function CheckoutScreen({ bag: first, fees, whatsApp, account }: Props) {
   const [country, setCountry] = useState<DialCountry>(firstMobile.country);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [problem, setProblem] = useState<string | null>(null);
+  // Paying online first when the shop takes it; what went wrong with it, said at the top.
+  const [pay, setPay] = useState<PayWay>(
+    first.payment.ways.length > 0 ? "online" : "cash_on_delivery",
+  );
+  const [notice, setNotice] = useState<string | null>(
+    paymentFailed ? t("problems.paymentFailed") : null,
+  );
+  const open = bag.payment.open;
   // The lines whose price changed when placing was refused: their price before (FR-014).
   const [was, setWas] = useState<Record<string, number>>({});
   // Only the latest governorate's answer is shown.
@@ -187,18 +211,32 @@ export function CheckoutScreen({ bag: first, fees, whatsApp, account }: Props) {
     const address = Object.fromEntries(
       Object.entries(details).filter(([field]) => field !== "email"),
     ) as AddressParts;
-    const answer = await placeOrder(
-      locale,
-      shown.total,
-      keep instanceof HTMLInputElement && keep.checked
-        ? { ...address, isDefault: addresses.length === 0 }
-        : undefined,
-    );
+    const answer = await placeOrder(locale, shown.total, {
+      saveAddress:
+        keep instanceof HTMLInputElement && keep.checked
+          ? { ...address, isDefault: addresses.length === 0 }
+          : undefined,
+      payment: pay === "online" ? "online" : undefined,
+    });
     if ("address" in answer) {
       router.push(answer.address);
       return;
     }
+    // Paymob's own page, to pay; the bag stays until Paymob confirms.
+    if ("paymobUrl" in answer) {
+      router.push(answer.paymobUrl);
+      return;
+    }
+    // A payment already open: its bag shows the note, and locks it.
+    if (answer.error === "payment_open" && answer.bag !== undefined) {
+      setBag(answer.bag);
+      return;
+    }
     switch (answer.error) {
+      case "online_unavailable":
+        setNotice(t("problems.paymentOff"));
+        setPay("cash_on_delivery");
+        return;
       case "changed": {
         // Saving the details checked the bag, and a code it took off was said there, once.
         const now =
@@ -240,6 +278,24 @@ export function CheckoutScreen({ bag: first, fees, whatsApp, account }: Props) {
     }
   }
 
+  /** "Pay on delivery instead": the bag back, free to change, cash picked; or the order, paid. */
+  async function release() {
+    setProblem(null);
+    const answer = await releasePayment(locale);
+    if ("address" in answer) {
+      router.push(answer.address);
+      return;
+    }
+    if ("bag" in answer) {
+      setBag(answer.bag);
+      setPay("cash_on_delivery");
+      setNotice(null);
+      return;
+    }
+    if (answer.error === "no_bag") router.push(toBag);
+    else setProblem(bagText("errors.tryAgain"));
+  }
+
   return (
     <div className="mx-auto max-w-content px-gutter-mobile pt-10 pb-20 desktop:px-gutter desktop:pt-16 desktop:pb-[120px]">
       <Link href={paths.bag} className="border-b border-current pb-px text-[13.5px]">
@@ -248,6 +304,15 @@ export function CheckoutScreen({ bag: first, fees, whatsApp, account }: Props) {
       <h1 className="mt-[18px] font-serif text-[40px] leading-none font-light desktop:text-[56px]">
         {t("title")}
       </h1>
+      {notice !== null && (
+        <p
+          role="alert"
+          className="mt-6 max-w-[62ch] border-s-[3px] border-ink bg-paper2 px-4 py-3 text-[14.5px]"
+        >
+          {notice}
+        </p>
+      )}
+      {bag.payment.open && <OpenPayment payment={bag.payment} onRelease={release} />}
       {account === null && (
         <p className="mt-6 bg-paper2 px-4 py-3 text-[14px]">
           {t.rich("guest", {
@@ -265,66 +330,71 @@ export function CheckoutScreen({ bag: first, fees, whatsApp, account }: Props) {
       <div className="mt-8 grid items-start gap-9 desktop:mt-11 desktop:grid-cols-[minmax(0,1fr)_420px] desktop:gap-20">
         {/* No submit button: Enter in a field places nothing; "Place order" does. */}
         <form ref={form} noValidate>
-          <ContactFields
-            errors={errors}
-            country={country}
-            onCountry={setCountry}
-            email={first.email ?? account?.email ?? ""}
-            name={person?.name}
-            mobile={firstMobile.digits}
-          />
-          <AddressFields
-            fees={fees}
-            governorate={governorate}
-            onGovernorate={(code) => {
-              void pick(code);
-            }}
-            errors={errors}
-            saved={first.address ?? (firstChoice === undefined ? null : asBagAddress(firstChoice))}
-            whatsApp={whatsApp}
-            choice={
-              addresses.length > 0 && (
-                <div className="mt-5">
-                  <label htmlFor="checkout-saved" className="mb-1 block text-[12.5px] text-mute">
-                    {t("saved")}
+          {/* While a payment is open, nothing here can change (the shop refuses it too). */}
+          <fieldset disabled={open} className="m-0 min-w-0 border-0 p-0 disabled:opacity-55">
+            <ContactFields
+              errors={errors}
+              country={country}
+              onCountry={setCountry}
+              email={first.email ?? account?.email ?? ""}
+              name={first.name ?? person?.name}
+              mobile={firstMobile.digits}
+            />
+            <AddressFields
+              fees={fees}
+              governorate={governorate}
+              onGovernorate={(code) => {
+                void pick(code);
+              }}
+              errors={errors}
+              saved={
+                first.address ?? (firstChoice === undefined ? null : asBagAddress(firstChoice))
+              }
+              whatsApp={whatsApp}
+              choice={
+                addresses.length > 0 && (
+                  <div className="mt-5">
+                    <label htmlFor="checkout-saved" className="mb-1 block text-[12.5px] text-mute">
+                      {t("saved")}
+                    </label>
+                    <select
+                      id="checkout-saved"
+                      value={choice}
+                      onChange={(event) => {
+                        choose(event.target.value);
+                      }}
+                      className={fieldLine}
+                    >
+                      {addresses.map((one) => {
+                        const words = `${one.street} ${one.building}${t("comma")}${one.city}${t("comma")}${fees.find((fee) => fee.code === one.governorate)?.[locale === "ar" ? "nameAr" : "nameEn"] ?? one.governorate}`;
+                        return (
+                          <option key={one.id} value={one.id}>
+                            {one.isDefault ? t("defaultTag", { address: words }) : words}
+                          </option>
+                        );
+                      })}
+                      <option value={NEW}>{t("newAddress")}</option>
+                    </select>
+                  </div>
+                )
+              }
+              keep={
+                account !== null &&
+                choice === NEW && (
+                  <label className="mb-[22px] flex items-start gap-2.5 text-[14.5px]">
+                    <input
+                      type="checkbox"
+                      name="keep"
+                      defaultChecked
+                      className="mt-0.5 size-[18px] flex-none accent-ink"
+                    />
+                    {t("keep")}
                   </label>
-                  <select
-                    id="checkout-saved"
-                    value={choice}
-                    onChange={(event) => {
-                      choose(event.target.value);
-                    }}
-                    className={fieldLine}
-                  >
-                    {addresses.map((one) => {
-                      const words = `${one.street} ${one.building}${t("comma")}${one.city}${t("comma")}${fees.find((fee) => fee.code === one.governorate)?.[locale === "ar" ? "nameAr" : "nameEn"] ?? one.governorate}`;
-                      return (
-                        <option key={one.id} value={one.id}>
-                          {one.isDefault ? t("defaultTag", { address: words }) : words}
-                        </option>
-                      );
-                    })}
-                    <option value={NEW}>{t("newAddress")}</option>
-                  </select>
-                </div>
-              )
-            }
-            keep={
-              account !== null &&
-              choice === NEW && (
-                <label className="mb-[22px] flex items-start gap-2.5 text-[14.5px]">
-                  <input
-                    type="checkbox"
-                    name="keep"
-                    defaultChecked
-                    className="mt-0.5 size-[18px] flex-none accent-ink"
-                  />
-                  {t("keep")}
-                </label>
-              )
-            }
-          />
-          <CashNote />
+                )
+              }
+            />
+            <PaymentChoice ways={bag.payment.ways} picked={pay} onPick={setPay} />
+          </fieldset>
         </form>
         <aside className="desktop:sticky desktop:top-[150px]">
           <Place
@@ -334,16 +404,19 @@ export function CheckoutScreen({ bag: first, fees, whatsApp, account }: Props) {
             deliveryFee={bag.delivery?.fee ?? null}
             deliveryWaived={(bag.delivery?.waivedBy ?? null) !== null}
             codeField={
-              <CouponField
-                bag={bag}
-                onApply={(typed) => code(() => applyCode(locale, typed))}
-                onRemove={() => code(() => removeCode(locale))}
-              />
+              <fieldset disabled={open} className="m-0 min-w-0 border-0 p-0 disabled:opacity-55">
+                <CouponField
+                  bag={bag}
+                  onApply={(typed) => code(() => applyCode(locale, typed))}
+                  onRemove={() => code(() => removeCode(locale))}
+                />
+              </fieldset>
             }
             total={bag.total}
             vat={bag.vat}
             problem={problem}
-            canPlace={canOrderTo(fees, governorate)}
+            canPlace={!open && canOrderTo(fees, governorate)}
+            online={pay === "online"}
             onPlace={place}
           />
         </aside>

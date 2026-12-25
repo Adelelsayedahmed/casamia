@@ -40,6 +40,13 @@ export interface CasamiaOrder {
   paid: boolean;
   total: number;
   toCollect: number;
+  /** The payments made online, with each way and Paymob's reference (feature 004). */
+  onlinePayments: {
+    method: "card" | "apple_pay" | "wallet" | "valu" | "souhoola" | "seven";
+    cardLast4: string | null;
+    amount: number;
+    reference: number;
+  }[];
   /** The request to cancel that waits for the team's answer. */
   cancelRequest: { id: string; reason: string | null; at: string } | null;
   /** The coupon code, what it takes off, and its discount on this order. */
@@ -72,8 +79,25 @@ const Row = ({ label, children }: { label: string; children: ReactNode }) => (
   </div>
 );
 
+/** A way to pay online as the team reads it; Paymob's own names kept as they are. */
+const WAYS: Record<CasamiaOrder["onlinePayments"][number]["method"], string> = {
+  card: "card",
+  apple_pay: "Apple Pay",
+  wallet: "mobile wallet",
+  valu: "valU",
+  souhoola: "souhoola",
+  seven: "seven",
+};
+
 function payment(order: CasamiaOrder): string {
   if (order.status === "cancelled") return "Cancelled: nothing to collect";
+  if (order.onlinePayments.length > 0) {
+    const each = order.onlinePayments.map(
+      ({ method, cardLast4, amount, reference }) =>
+        `${egp(amount)}, ${cardLast4 === null ? WAYS[method] : `card ending ${cardLast4}`} (Paymob ${String(reference)})`,
+    );
+    return `Paid online: ${each.join("; ")}`;
+  }
   return order.paid
     ? `Cash on delivery: ${egp(order.total)}, paid`
     : `Cash on delivery: ${egp(order.toCollect)} to collect`;

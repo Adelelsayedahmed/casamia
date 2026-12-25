@@ -11,6 +11,15 @@ export const REGION_NAME = "Egypt";
 /** Cash on delivery (feature 003, research R7): Medusa's manual payment provider. */
 export const CASH_ON_DELIVERY = "pp_system_default";
 
+/** Paying online through Paymob (feature 004, research R1): the shop's own provider. */
+export const PAYMOB = "pp_paymob_paymob";
+
+/** The region's ways to pay, each with what the seed report says when it adds it. */
+const PAYMENT_PROVIDERS = [
+  { id: CASH_ON_DELIVERY, added: "cash on delivery for the Egypt region" },
+  { id: PAYMOB, added: "paying online through Paymob for the Egypt region" },
+];
+
 /** The region that holds Egypt, whatever its name, if there is one. */
 export async function findEgyptRegion(container: MedusaContainer) {
   // The countries relation is loaded, so every region has its list.
@@ -52,12 +61,12 @@ export async function ensureRegion(
     regionId,
     async (currentId) => (await regions.listRegions({ id: currentId })).length > 0,
   );
-  await ensureCashOnDelivery(container, report, regionId);
+  await ensurePaymentProviders(container, report, regionId);
   return regionId;
 }
 
-/** The region pays by cash on delivery; a store seeded before feature 003 gets it here. */
-async function ensureCashOnDelivery(
+/** Each way to pay on the region; a store seeded before feature 003 or 004 gets it here. */
+async function ensurePaymentProviders(
   container: MedusaContainer,
   report: SeedReport,
   regionId: string,
@@ -68,10 +77,12 @@ async function ensureCashOnDelivery(
     filters: { id: regionId },
   });
   const [region] = data as { payment_providers: { id: string }[] }[];
-  if (region?.payment_providers.some((provider) => provider.id === CASH_ON_DELIVERY)) return;
-  await container.resolve(ContainerRegistrationKeys.LINK).create({
-    [Modules.REGION]: { region_id: regionId },
-    [Modules.PAYMENT]: { payment_provider_id: CASH_ON_DELIVERY },
-  });
-  report.add("cash on delivery for the Egypt region");
+  const has = new Set(region?.payment_providers.map((provider) => provider.id));
+  for (const provider of PAYMENT_PROVIDERS.filter(({ id }) => !has.has(id))) {
+    await container.resolve(ContainerRegistrationKeys.LINK).create({
+      [Modules.REGION]: { region_id: regionId },
+      [Modules.PAYMENT]: { payment_provider_id: provider.id },
+    });
+    report.add(provider.added);
+  }
 }

@@ -4,6 +4,8 @@ import nextConfig from "../next.config.ts";
 import { privatePages, securityHeaders } from "./headers.ts";
 
 // contracts/routes.md, "Every response" (T181), and feature 003's pages for one shopper (FR-045).
+// Feature 004 (T023) adds the page Paymob sends the shopper back to, and leaves the five headers as
+// they are: Paymob's page is its own, never a frame or a script on the shop's pages.
 describe("security headers", () => {
   it("are the five the contract lists", () => {
     expect(securityHeaders).toEqual([
@@ -37,6 +39,7 @@ describe("pages for one shopper (FR-045)", () => {
     for (const path of [
       "/bag",
       "/checkout",
+      "/checkout/paying",
       "/orders/order_01/k3y",
       "/account",
       "/account/sign-in",
@@ -73,6 +76,7 @@ describe("pages for one shopper (FR-045)", () => {
     expect(privatePages).toEqual([
       "/:locale(en|ar)/bag",
       "/:locale(en|ar)/checkout",
+      "/:locale(en|ar)/checkout/paying",
       "/:locale(en|ar)/orders/:rest*",
       "/:locale(en|ar)/account/:rest*",
       "/:locale(en|ar)/newsletter/unsubscribe",

@@ -43,7 +43,7 @@ export const example1: OrderView = {
   deliveryWaived: false,
   total: 69_500,
   vat: 8_535,
-  payment: { method: "cash_on_delivery", paid: false, toPay: 69_500 },
+  payment: { method: "cash_on_delivery", payments: [], paid: 0, stillToPay: 69_500 },
 };
 
 /** Delivered on 2 February 2027 at 00:30 in Egypt (22:30 the day before in UTC), and paid. */
@@ -51,7 +51,39 @@ export const delivered: OrderView = {
   ...example1,
   status: "delivered",
   statusAt: "2027-02-01T22:30:00.000Z",
-  payment: { method: "cash_on_delivery", paid: true, toPay: 0 },
+  payment: {
+    method: "cash_on_delivery",
+    payments: [
+      {
+        way: "cash_on_delivery",
+        online: null,
+        amount: 69_500,
+        paidOn: "2027-02-01T22:30:00.000Z",
+        removed: false,
+      },
+    ],
+    paid: 69_500,
+    stillToPay: 0,
+  },
+};
+
+/** Paid online by card on Paymob's page (feature 004), nothing left to pay. */
+export const paidOnline: OrderView = {
+  ...example1,
+  payment: {
+    method: "online",
+    payments: [
+      {
+        way: "online",
+        online: { method: "card", cardLast4: "4242" },
+        amount: 69_500,
+        paidOn: "2027-01-10T08:04:00.000Z",
+        removed: false,
+      },
+    ],
+    paid: 69_500,
+    stillToPay: 0,
+  },
 };
 
 /** An email's HTML as words: no tags, React's comment markers gone, spaces made one. */

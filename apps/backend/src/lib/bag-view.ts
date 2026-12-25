@@ -2,11 +2,15 @@
 // the asked language with its options or custom measurements, its price, what changed and why it
 // can no longer be ordered, and the totals from `bag-money.ts`. Amounts are whole pounds.
 import type { MedusaContainer } from "@medusajs/framework/types";
-import { ContainerRegistrationKeys } from "@medusajs/framework/utils";
+import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils";
+import { attemptOf } from "../modules/paymob/attempt";
+import { type PaymobMethod, waysOn } from "../modules/paymob/settings";
 import { type CustomSize, customSizeOf, priceChangedFrom, type Unavailable } from "./bag-check";
 import type { CodeRemoved, CodesPlan } from "./bag-codes";
 import { bagTotal, lineTotal, pieces, vatShown } from "./bag-money";
 import { addressView, type AddressView, type DetailField, wrongDetails } from "./checkout-details";
+import { holdOf, stillOpen } from "./payment-hold";
+import { paymobNow } from "./paymob-now";
 import { type ProductRecord, toSizedProduct } from "./sized-products";
 import { sizeOptions } from "../modules/custom-size/standard-sizes";
 import type { LineCheck } from "../workflows/bag-check";
@@ -45,8 +49,29 @@ export interface BagView {
   vat: number;
   canPlace: boolean;
   email: string | null;
+  /**
+   * The name and mobile checkout saved (feature 004, FR-005): a guest finds them again on any
+   * return to checkout, as the email and address; null while none is saved.
+   */
+  name: string | null;
+  mobile: string | null;
   address: AddressView | null;
+  /**
+   * A payment open for the bag (feature 004, D33): until when, and the address of Paymob's page
+   * while it is still open ("Return to payment"); and the ways to pay online switched on, in the
+   * shop's order (none: paying online is off).
+   */
+  payment: BagPayment;
 }
+
+export interface BagPayment {
+  open: boolean;
+  until: string | null;
+  paymobUrl: string | null;
+  ways: PaymobMethod[];
+}
+
+export const NO_PAYMENT: BagPayment = { open: false, until: null, paymobUrl: null, ways: [] };
 
 /** The codes a check kept on the bag (bag-codes.ts). */
 export type BagCodes = Pick<CodesPlan, "code" | "coupon" | "waivedBy" | "removed">;
@@ -185,6 +210,7 @@ export function bagView(
   checks: Record<string, LineCheck>,
   wrong: readonly DetailField[],
   codes: BagCodes = NO_CODES,
+  payment: BagPayment = NO_PAYMENT,
 ): BagView {
   const lines = [...cart.items]
     .sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime())
@@ -223,9 +249,39 @@ export function bagView(
       delivery !== null &&
       wrong.length === 0,
     email: cart.email,
+    name: filled(cart.shipping_address?.first_name),
+    mobile: filled(cart.shipping_address?.phone),
     // Medusa gives a new bag an address holding only the region's one country: the shopper's
     // address starts with the governorate checkout saves.
     address: cart.shipping_address?.province ? addressView(cart.shipping_address) : null,
+    payment,
+  };
+}
+
+/** A saved part as given back: its text, or null when nothing is saved. */
+const filled = (value: string | null | undefined) => {
+  const text = value?.trim() ?? "";
+  return text === "" ? null : text;
+};
+
+/** The bag's open payment (D33): its hold, and Paymob's page while it is still open. */
+async function paymentOf(container: MedusaContainer, cart: CartRecord): Promise<BagPayment> {
+  const paymob = paymobNow();
+  const ways = waysOn(paymob?.settings ?? null);
+  const hold = holdOf(cart.metadata);
+  if (hold === null) return { ...NO_PAYMENT, ways };
+  const [session] = await container
+    .resolve(Modules.PAYMENT)
+    .listPaymentSessions({ id: hold.session_id }, { select: ["id", "data"] });
+  const attempt = attemptOf(session?.data);
+  return {
+    open: true,
+    until: hold.until,
+    paymobUrl:
+      paymob !== null && attempt !== null && stillOpen(hold)
+        ? paymob.client.checkoutUrl(attempt.client_secret)
+        : null,
+    ways,
   };
 }
 
@@ -256,5 +312,6 @@ export async function readCheckedBag(
   const records: unknown[] = data;
   const wrong = await wrongDetails(cart.email, cart.shipping_address);
   const products = new Map((records as ViewPiece[]).map((p) => [p.id, p]));
-  return { view: bagView(cart, products, checks, wrong, codes), wrong };
+  const payment = await paymentOf(container, cart);
+  return { view: bagView(cart, products, checks, wrong, codes, payment), wrong };
 }

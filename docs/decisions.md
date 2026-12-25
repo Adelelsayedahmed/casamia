@@ -189,11 +189,27 @@ any payment, and a 30% deposit paid online or after a review call.
    it: the team decides each order, custom sizes included, with no fixed rule (Adel, 13 Dec
    2026, option A, https://claude.ai/artifact/54CTHtnfak635XSijySL52). The amount is 30% by
    default, a store setting the team can change for an order.
+   An order paid online is placed only once Paymob confirms the payment: a declined or abandoned
+   payment leaves no order, and the shopper is back at checkout with the bag and details kept, to
+   try again or choose cash on delivery (Adel, 24 Dec 2026, option A,
+   https://claude.ai/artifact/33xnYFn1a9zRCxhuBHRjZK). While the shopper is on Paymob's page (at most
+   30 minutes) the bag can't change and its pieces and code's use are set aside, so the order is
+   exactly what was paid for (Adel, 24 Dec 2026, data model D33 A,
+   https://claude.ai/artifact/EruRyVdBqBBsXi6T4mVSBq). The hold also keeps the checkout's language,
+   and Paymob's attempt keeps the secret that opens its page, so "Return to payment" opens the same
+   page (Adel, 24 Dec 2026: the best practice, as Medusa's own Stripe connection does).
+   Paymob confirms a payment by its signed message, or, when that message is lost, by its own
+   answer when the shop asks it with its secret key; the page the shopper comes back to never
+   marks anything paid (Adel, 24 Dec 2026, option B,
+   https://claude.ai/artifact/PnZmQZrtLZr6cn5Lf9pRYY; constitution 2.1.0).
 2. Standard pieces have no deposit and no admin review before paying: a placed order goes to
    production (made to order) or to delivery (in stock).
 3. Custom-size pieces are paid like any other piece (Adel, 13 Dec 2026): the team may ask for a
    payment before a cash-on-delivery order proceeds (1). "Request payment" creates a Paymob link
-   tied to the order and sends it by email and WhatsApp.
+   tied to the order and sends it by email and WhatsApp. Until the Meta account sends WhatsApp by
+   itself, the email goes out by itself and the order panel's "Send on WhatsApp" opens the team's
+   own WhatsApp with the message and link ready, to the order's mobile, plus "Copy link" (Adel,
+   24 Dec 2026, option A, https://claude.ai/artifact/SfLyrWu68SbEuovxYcQAYz).
 4. Showroom cash or card payments are recorded on the order by hand. If an order's price
    changes, the difference is settled by a payment link.
 5. Order flow, standard pieces: placed (paid online, or cash on delivery) → in production (made
@@ -571,6 +587,16 @@ Decided while building the bag, checkout and accounts (PRs #29–#36); the looks
 - Adel's outside accounts (question 17, 15 Dec 2026): a Paymob merchant account with test keys
   now and the methods above switched on (live keys before launch); a verified Meta business
   account and the shop's WhatsApp number on Meta's WhatsApp Business Platform. No SMS provider.
+- Paymob (feature 004, phase 1, 25 Dec 2026): paying online is built and tested against a
+  stand-in for Paymob (`tools/paymob-stand-in`); no real Paymob key has been used yet. Left:
+  - Adel's test keys, typed by him on the staging server: then the checks with a test card and a
+    test wallet, the points marked "check in test mode" in
+    `specs/004-paymob-payments/contracts/paymob.md`, and a real Paymob notice kept for the
+    signature test (task T039, moved to T117 until the keys exist);
+  - the live keys and Paymob's own approval of the shop, before launch (feature 006);
+  - emails for a payment that arrives with nothing to place it on (its bag changed after the
+    payment was let go of): it is refunded in full at once and logged for the team; whether the
+    shopper and the team also get an email, and its words, are Adel's to decide.
 - Logo (later, with Claude). Real product photoshoot replaces all mockup photos before launch.
 - Back office fields: Medusa's product form shows many fields Casamia doesn't use (Adel, after
   adding a sofa in under 5 minutes, 16 Dec 2026). Medusa can hide whole cards on a page

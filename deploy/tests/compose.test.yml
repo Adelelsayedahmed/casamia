@@ -56,6 +56,22 @@ services:
       timeout: 5s
       retries: 10
 
+  # The Paymob stand-in (feature 004, research R13) the backend pays through (stack.env).
+  paymob:
+    image: casamia-paymob-stand-in:test
+    build:
+      context: ../tools/paymob-stand-in
+    healthcheck:
+      # One of its test routes, which records nothing.
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:8030/__test/refunds').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
   # The emails the worker sends through SMTP (stack.env), read through Mailpit's API by
   # emails.test.ts. Port 8026, as a laptop's own Mailpit may hold 8025.
   mailpit:

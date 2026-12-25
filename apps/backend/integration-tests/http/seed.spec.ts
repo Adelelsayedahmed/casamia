@@ -186,37 +186,59 @@ medusaIntegrationTestRunner({
     });
 
     // Feature 003, T036, research R7: cash on delivery is Medusa's manual payment provider on the
-    // Egypt region, also on a store seeded before feature 003.
-    describe("cash on delivery", () => {
+    // Egypt region; feature 004, T012, research R1: paying online through Paymob beside it. Both
+    // also on a store seeded before them.
+    describe("the ways to pay", () => {
+      const BOTH = ["pp_paymob_paymob", "pp_system_default"];
       const providersOf = async (container: MedusaContainer) =>
         single(
           await rows<{ payment_providers: Ref[] }>(container, "region", ["payment_providers.id"]),
-        ).payment_providers.map((provider) => provider.id);
+        )
+          .payment_providers.map((provider) => provider.id)
+          .sort();
 
-      it("gives the Egypt region the manual payment provider", async () => {
+      it("gives the Egypt region cash on delivery and Paymob", async () => {
         const container = getContainer();
         await runSeed(container, OWNER_ENV);
-        expect(await providersOf(container)).toEqual(["pp_system_default"]);
+        expect(await providersOf(container)).toEqual(BOTH);
       });
 
-      it("adds it to a store seeded before feature 003, and nothing on a second run", async () => {
+      it("adds them to a store seeded before features 003 and 004, and nothing on a second run", async () => {
         const container = getContainer();
         await runSeed(container, OWNER_ENV);
         // Feature 001 made the region without a payment provider.
         const regionId = single(await rows<Ref>(container, "region", ["id"])).id;
-        await container.resolve(ContainerRegistrationKeys.LINK).dismiss({
-          [Modules.REGION]: { region_id: regionId },
-          [Modules.PAYMENT]: { payment_provider_id: "pp_system_default" },
-        });
+        for (const id of BOTH) {
+          await container.resolve(ContainerRegistrationKeys.LINK).dismiss({
+            [Modules.REGION]: { region_id: regionId },
+            [Modules.PAYMENT]: { payment_provider_id: id },
+          });
+        }
         expect(await providersOf(container)).toEqual([]);
 
         const again = await runSeed(container, OWNER_ENV);
-        expect(await providersOf(container)).toEqual(["pp_system_default"]);
-        expect(again.created).toEqual(["cash on delivery for the Egypt region"]);
+        expect(await providersOf(container)).toEqual(BOTH);
+        expect(again.created).toEqual([
+          "cash on delivery for the Egypt region",
+          "paying online through Paymob for the Egypt region",
+        ]);
 
         const third = await runSeed(container, OWNER_ENV);
         expect(third.created).toEqual([]);
-        expect(await providersOf(container)).toEqual(["pp_system_default"]);
+        expect(await providersOf(container)).toEqual(BOTH);
+      });
+
+      it("adds Paymob to a store seeded in feature 003, which has cash on delivery", async () => {
+        const container = getContainer();
+        await runSeed(container, OWNER_ENV);
+        const regionId = single(await rows<Ref>(container, "region", ["id"])).id;
+        await container.resolve(ContainerRegistrationKeys.LINK).dismiss({
+          [Modules.REGION]: { region_id: regionId },
+          [Modules.PAYMENT]: { payment_provider_id: "pp_paymob_paymob" },
+        });
+        const again = await runSeed(container, OWNER_ENV);
+        expect(again.created).toEqual(["paying online through Paymob for the Egypt region"]);
+        expect(await providersOf(container)).toEqual(BOTH);
       });
     });
 

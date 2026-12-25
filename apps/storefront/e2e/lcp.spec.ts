@@ -1,6 +1,6 @@
 import { type Browser, type BrowserContextOptions, type Page } from "@playwright/test";
 import { type Admin, type Fee, feesOf, setFees, signIn } from "./admin";
-import { expect, test } from "./fixtures";
+import { cashOnDelivery, expect, test } from "./fixtures";
 
 // T103, T065, SC-003, SC-006, research R17: on a mid-range phone over 4G (Lighthouse's mobile
 // settings: 4x slower processor, 150 ms latency, 1.6 Mbit/s down), the homepage's hero photo and a
@@ -187,7 +187,8 @@ test.describe("a first purchase", () => {
           rows.map((row) => [...row.children].map((cell) => cell.textContent.trim())),
         );
     await expect.poll(summary, { timeout: 15_000 }).toContainEqual([...t.delivery]);
-    await page.getByRole("button", { name: t.place }).click();
+    await cashOnDelivery(page, siteLocale).check();
+    await page.getByRole("button", { name: t.place, exact: true }).click();
     await expect(page.getByRole("heading", { level: 1, name: t.thanks })).toBeVisible({
       timeout: 30_000,
     });

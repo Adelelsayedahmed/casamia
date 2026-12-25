@@ -2,7 +2,7 @@
 import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { addressInput } from "@/test/account";
-import { testBag } from "@/test/bag";
+import { openBag, testBag } from "@/test/bag";
 import { backendEnv } from "@/test/categories";
 import { POST } from "./route";
 
@@ -102,6 +102,48 @@ describe("POST /api/checkout/place", () => {
     expect(cookies).toContainEqual(
       expect.stringMatching(/^casamia_bag_n=;.*Expires=Thu, 01 Jan 1970/),
     );
+  });
+
+  // T022 (feature 004): "Place order and pay" sends `payment: "online"` and answers Paymob's page;
+  // the bag and its cookies stay until Paymob confirms. The address kept for next time is saved
+  // then, as the order's address is settled.
+  it("for online, sends the payment, answers Paymob's page and keeps the cookies", async () => {
+    const paymobUrl = "https://accept.paymob.com/unifiedcheckout/?publicKey=pk&clientSecret=cs";
+    fetchMock
+      .mockImplementationOnce(() => reply(201, { paymobUrl, until: "2026-12-24T12:32:00.000Z" }))
+      .mockImplementationOnce(() => reply(200, {}));
+    const response = await place(
+      { expectedTotal: 69_500, payment: "online", saveAddress },
+      { cookie: "casamia_bag=cart_01; casamia_session=t0ken" },
+    );
+    expect(await response.json()).toEqual({ paymobUrl });
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(response.headers.getSetCookie()).toEqual([]);
+    expect(
+      JSON.parse((fetchMock.mock.calls[0] as [string, RequestInit])[1].body as string),
+    ).toEqual({ expected_total: 69_500, locale: "ar", payment: "online" });
+    expect((fetchMock.mock.calls[1] as [string])[0]).toBe(
+      "http://localhost:9000/store/customers/me/addresses",
+    );
+  });
+
+  it("passes online_unavailable and an open payment on, with the bag", async () => {
+    fetchMock.mockImplementationOnce(() =>
+      reply(503, { code: "online_unavailable", message: "m" }),
+    );
+    let response = await place({ expectedTotal: 69_500, payment: "online" });
+    expect(response.status).toBe(503);
+    expect(await response.json()).toEqual({ error: "online_unavailable" });
+    const bag = openBag();
+    fetchMock.mockImplementationOnce(() => reply(409, { code: "payment_open", message: "m", bag }));
+    response = await place({ expectedTotal: 69_500 });
+    expect(await response.json()).toEqual({ error: "payment_open", bag });
+  });
+
+  it("refuses a payment way it doesn't know", async () => {
+    const response = await place({ expectedTotal: 69_500, payment: "cheque" });
+    expect(response.status).toBe(400);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("passes a changed bag on with 409, and keeps the cookies", async () => {

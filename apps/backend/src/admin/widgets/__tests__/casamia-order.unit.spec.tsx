@@ -38,6 +38,7 @@ const mona: CasamiaOrder = {
   paid: false,
   total: 153_158,
   toCollect: 153_158,
+  onlinePayments: [],
   cancelRequest: null,
   coupon: null,
   waivedFee: null,
@@ -216,6 +217,41 @@ describe("the Casamia order panel", () => {
     await screen.findByText("Language: Arabic");
     expect(text()).toContain("Cash on delivery: EGP 153,158, paid");
     expect(text()).not.toContain("to collect");
+  });
+
+  // Feature 004 (quickstart Phase 1 step 1): paid online, with each payment's way and Paymob's
+  // reference, so the team can find it in Paymob's dashboard; never "Cash on delivery".
+  it("says paid online, with each payment's way and Paymob's reference", async () => {
+    open({
+      ...mona,
+      paid: true,
+      toCollect: 0,
+      onlinePayments: [
+        { method: "card", cardLast4: "4242", amount: 153_158, reference: 31_415_926 },
+        { method: "wallet", cardLast4: null, amount: 153_158, reference: 31_415_927 },
+      ],
+    });
+    await screen.findByText("Language: Arabic");
+    expect(text()).toContain(
+      "Paid online: EGP 153,158, card ending 4242 (Paymob 31415926); EGP 153,158, mobile wallet (Paymob 31415927)",
+    );
+    expect(text()).not.toContain("Cash on delivery");
+  });
+
+  it.each([
+    ["apple_pay", "Apple Pay"],
+    ["valu", "valU"],
+    ["souhoola", "souhoola"],
+    ["seven", "seven"],
+  ] as const)("names %s by its own name", async (method, name) => {
+    open({
+      ...mona,
+      paid: true,
+      toCollect: 0,
+      onlinePayments: [{ method, cardLast4: null, amount: 153_158, reference: 1 }],
+    });
+    await screen.findByText("Language: Arabic");
+    expect(text()).toContain(`Paid online: EGP 153,158, ${name} (Paymob 1)`);
   });
 
   describe("Mark delivered", () => {

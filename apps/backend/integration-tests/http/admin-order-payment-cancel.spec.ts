@@ -54,7 +54,7 @@ medusaIntegrationTestRunner({
       expect(await orderPage(api, shop, placed)).toMatchObject({
         status: "placed",
         statusAt: null,
-        payment: { method: "cash_on_delivery", paid: false, toPay: 69_500 },
+        payment: { method: "cash_on_delivery", payments: [], paid: 0, stillToPay: 69_500 },
       });
       expect(await panel(placed.orderId)).toMatchObject({
         status: "placed",
@@ -68,8 +68,17 @@ medusaIntegrationTestRunner({
       await capturePayment(api, shop, placed.orderId);
       expect((await orderPage(api, shop, placed)).payment).toEqual({
         method: "cash_on_delivery",
-        paid: true,
-        toPay: 0,
+        payments: [
+          {
+            way: "cash_on_delivery",
+            online: null,
+            amount: 69_500,
+            paidOn: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/),
+            removed: false,
+          },
+        ],
+        paid: 69_500,
+        stillToPay: 0,
       });
       expect(await panel(placed.orderId)).toMatchObject({
         paid: true,
@@ -88,7 +97,7 @@ medusaIntegrationTestRunner({
       const page = await orderPage(api, shop, placed);
       expect(page).toMatchObject({
         status: "cancelled",
-        payment: { paid: false, toPay: 0 },
+        payment: { payments: [], paid: 0, stillToPay: 0 },
       });
       expect(new Date(page.statusAt as string).getTime()).toBeGreaterThanOrEqual(before - 1000);
       // "Ready to ship" counts the piece again.

@@ -2,7 +2,7 @@ import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { medusaAddress, testAddress } from "@/test/account";
-import { testBag, testLine } from "@/test/bag";
+import { onlineBag, openBag, testBag, testLine } from "@/test/bag";
 import { messages, renderIn, testRouter } from "@/test/intl";
 import { testFees } from "@/test/order";
 import { pageProps, useTestShop } from "@/test/shop-page";
@@ -14,6 +14,10 @@ import CheckoutPage, { generateMetadata } from "./page";
 // T048, contracts/routes.md /checkout: the bag with the governorates' fees; an empty bag goes to
 // /bag; the fee from the governorate picked; the fields checked before placing; one order placed
 // with the total shown, then its page; a changed total or a refusal said.
+// T023, T024 (feature 004; docs/homepage-design.md "Paying online", questions 1, 2 and 4 A): "Pay
+// online" first and picked, placing goes to Paymob's page; paying online off or a payment that
+// didn't go through is said at the top, cash on delivery picked; a payment open locks the bag until
+// it is let go of.
 const cookie = vi.hoisted(() => ({
   value: undefined as string | undefined,
   session: undefined as string | undefined,
@@ -69,9 +73,14 @@ const rows = () =>
 const redirectOf = (error: unknown) =>
   error instanceof Error && "digest" in error ? String(error.digest).split(";")[2] : null;
 
-async function open(locale: Locale = "en") {
+async function open(locale: Locale = "en", search: Record<string, string> = {}) {
   const push = vi.fn();
-  renderIn(locale, await CheckoutPage(pageProps(locale)), `/${locale}/checkout`, testRouter(push));
+  renderIn(
+    locale,
+    await CheckoutPage(pageProps(locale, "", search)),
+    `/${locale}/checkout`,
+    testRouter(push),
+  );
   return { push, user: userEvent.setup() };
 }
 
@@ -426,6 +435,163 @@ describe("the checkout page", () => {
       expect(push).toHaveBeenCalledWith("/en/bag");
     });
     expect(sentTo("/api/checkout/place")).toEqual([]);
+  });
+
+  describe("paying online (feature 004)", () => {
+    const paymobUrl = "https://accept.paymob.com/unifiedcheckout/?publicKey=pk&clientSecret=cs";
+    const onlineAlexandria = onlineBag({
+      delivery: { governorate: "eg-alx", fee: 1_500, waivedBy: null },
+      total: 69_500,
+      vat: 8_535,
+    });
+    const locked = (field: HTMLElement) => field.closest("fieldset:disabled") !== null;
+    const cashRadio = () =>
+      screen.getByRole<HTMLInputElement>("radio", { name: /Cash on delivery/ });
+    beforeEach(() => {
+      routes.set("/store/carts/cart_01/check", { status: 200, body: onlineBag() });
+    });
+
+    it("offers paying online first, and places to pay on Paymob's page", async () => {
+      const { push, user } = await open();
+      expect(screen.getByRole<HTMLInputElement>("radio", { name: /Pay online/ }).checked).toBe(
+        true,
+      );
+      await fill(user, onlineAlexandria);
+      routes.set("/api/checkout/place", { status: 200, body: { paymobUrl } });
+      await user.click(screen.getByRole("button", { name: "Place order and pay" }));
+      await waitFor(() => {
+        expect(push).toHaveBeenCalledWith(paymobUrl);
+      });
+      expect(sentTo("/api/checkout/place")).toEqual([{ expectedTotal: 69_500, payment: "online" }]);
+    });
+
+    it("places to pay on delivery once cash is picked", async () => {
+      const { push, user } = await open();
+      await fill(user, onlineAlexandria);
+      await user.click(cashRadio());
+      routes.set("/api/checkout/place", {
+        status: 200,
+        body: { address: "/en/orders/o_1/k_1?placed=1" },
+      });
+      await press(user);
+      await waitFor(() => {
+        expect(push).toHaveBeenCalledWith("/en/orders/o_1/k_1?placed=1");
+      });
+      expect(sentTo("/api/checkout/place")).toEqual([{ expectedTotal: 69_500 }]);
+    });
+
+    it("says paying online is off, and picks cash on delivery", async () => {
+      const { user } = await open();
+      await fill(user, onlineAlexandria);
+      routes.set("/api/checkout/place", { status: 503, body: { error: "online_unavailable" } });
+      await user.click(screen.getByRole("button", { name: "Place order and pay" }));
+      expect(
+        await screen.findByText(
+          "Paying online is not available right now. You can place your order with cash on delivery, or try again later.",
+        ),
+      ).toBeTruthy();
+      expect(cashRadio().checked).toBe(true);
+      expect(screen.getByRole("button", { name: "Place order" })).toBeTruthy();
+    });
+
+    it("says the payment didn't go through when Paymob sends the shopper back", async () => {
+      await open("ar", { payment: "failed" });
+      expect(
+        screen.getByText(
+          "لم يكتمل الدفع، فلم يُسجَّل أي طلب. حاولي مرة أخرى أو اختاري الدفع عند الاستلام.",
+        ),
+      ).toBeTruthy();
+      expect(screen.getByRole("button", { name: "تأكيد الطلب والدفع" })).toBeTruthy();
+    });
+
+    it("gives a guest back the name and mobile the bag saved, its country too (FR-005)", async () => {
+      routes.set("/store/carts/cart_01/check", {
+        status: 200,
+        body: { ...alexandria, name: "Mona Hassan", mobile: "+971501234567" },
+      });
+      await open("en", { payment: "failed" });
+      const m = messages.en.checkout;
+      expect(screen.getByLabelText<HTMLInputElement>(m.name).value).toBe("Mona Hassan");
+      expect(
+        screen.getByRole<HTMLSelectElement>("combobox", { name: messages.en.booking.country })
+          .value,
+      ).toBe("AE");
+      expect(screen.getByLabelText<HTMLInputElement>(m.mobile).value).toBe("501234567");
+    });
+
+    it("locks the bag while a payment is open, until it is let go of", async () => {
+      routes.set("/store/carts/cart_01/check", { status: 200, body: openBag() });
+      const { user } = await open();
+      expect(
+        screen.getByText(
+          "Your payment is open on Paymob's page. Your bag is kept as it is until 14:32.",
+        ),
+      ).toBeTruthy();
+      expect(screen.getByRole("link", { name: "Return to payment" }).getAttribute("href")).toBe(
+        paymobUrl,
+      );
+      // Inside a disabled fieldset, which browsers disable with all it holds (jsdom doesn't pass it
+      // down; e2e/pay-online.spec.ts checks it in a browser).
+      expect(locked(screen.getByLabelText("Street"))).toBe(true);
+      expect(locked(screen.getByRole("textbox", { name: /code/i }))).toBe(true);
+      expect(locked(cashRadio())).toBe(true);
+      expect(screen.queryByRole("button", { name: /Place order/ })).toBeNull();
+      routes.set("/api/checkout/payment/release", { status: 200, body: onlineBag() });
+      await user.click(screen.getByRole("button", { name: "Pay on delivery instead" }));
+      await waitFor(() => {
+        expect(screen.queryByText(/Your payment is open/)).toBeNull();
+      });
+      expect(locked(screen.getByLabelText("Street"))).toBe(false);
+      expect(cashRadio().checked).toBe(true);
+      expect(screen.getByRole("button", { name: "Place order" })).toBeTruthy();
+      expect(sentTo("/api/checkout/payment/release")).toHaveLength(1);
+    });
+
+    it("goes to the order when the payment went through after all, or to the bag when it is gone", async () => {
+      routes.set("/store/carts/cart_01/check", { status: 200, body: openBag() });
+      const { push, user } = await open();
+      const instead = screen.getByRole("button", { name: "Pay on delivery instead" });
+      routes.set("/api/checkout/payment/release", {
+        status: 200,
+        body: { state: "placed", address: "/en/orders/o_1/k_1?placed=1" },
+      });
+      await user.click(instead);
+      await waitFor(() => {
+        expect(push).toHaveBeenCalledWith("/en/orders/o_1/k_1?placed=1");
+      });
+      routes.set("/api/checkout/payment/release", { status: 404, body: { error: "no_bag" } });
+      await user.click(instead);
+      await waitFor(() => {
+        expect(push).toHaveBeenCalledWith("/en/bag");
+      });
+      routes.set("/api/checkout/payment/release", { status: 503, body: { error: "try_again" } });
+      await user.click(instead);
+      expect(await screen.findByText("We couldn't reach the shop. Please try again.")).toBeTruthy();
+    });
+
+    it("shows the payment open when placing finds one", async () => {
+      const { user } = await open();
+      await fill(user, onlineAlexandria);
+      routes.set("/api/checkout/place", {
+        status: 409,
+        body: { error: "payment_open", bag: openBag() },
+      });
+      await user.click(screen.getByRole("button", { name: "Place order and pay" }));
+      expect(await screen.findByText(/Your payment is open on Paymob's page/)).toBeTruthy();
+      expect(screen.queryByRole("button", { name: /Place order/ })).toBeNull();
+    });
+
+    it("says it couldn't place the order when an open payment comes without its bag", async () => {
+      const { user } = await open();
+      await fill(user, onlineAlexandria);
+      routes.set("/api/checkout/place", { status: 409, body: { error: "payment_open" } });
+      await user.click(screen.getByRole("button", { name: "Place order and pay" }));
+      expect(
+        await screen.findByText(
+          "We couldn't place your order. Your details are still here; please try again.",
+        ),
+      ).toBeTruthy();
+    });
   });
 
   it("fills in what the bag saved, in Arabic on an Arabic page", async () => {

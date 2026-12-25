@@ -9,15 +9,18 @@ import {
   addOffer,
   addStocked,
   applyCode,
+  cartPayment,
   type HttpClient,
   openShop,
   OWNER_ENV,
   placeBag,
+  placeOnline,
   readyBag,
   setFees,
   type Shop,
 } from "../helpers";
 import { type Email, emailsTo, freshAddress, waitForEmails } from "../mailpit";
+import { usePaymob } from "../paymob";
 import { useGate } from "../smtp-gate";
 
 // T044: the emails of a placed order (contracts/emails.md, research R9, FR-027, FR-028, D24).
@@ -26,6 +29,7 @@ jest.setTimeout(300_000);
 // The backend sends through a gate in front of Mailpit, which a test closes to make SMTP refuse
 // the emails and opens again for the retry job.
 const gate = useGate(1027);
+const paymob = usePaymob();
 
 medusaIntegrationTestRunner({
   testSuite: ({ api: runnerApi, getContainer }) => {
@@ -119,6 +123,37 @@ medusaIntegrationTestRunner({
       expect(theirs?.Text).toMatch(
         /Delivery\s+Alexandria: Free \(EGP 1,500 waived, “Alexandria delivers free”\)/,
       );
+    });
+
+    // T021 (feature 004): an order paid online sends its two emails once, on Paymob's notice, each
+    // saying it is paid online; the same notice again sends nothing more.
+    it("sends an order paid online its two emails once, saying it is paid", async () => {
+      const team = freshAddress("team");
+      await api.post("/admin/casamia-settings", { ordersEmail: team }, shop.admin);
+      const customer = freshAddress("mona");
+      const { cartId } = await readyBag(api, shop, variantId, { email: customer });
+      const { paymobUrl } = (await placeOnline(api, shop, cartId, 69_500, "ar")).data;
+      const sent = await paymob.pay(api, paymobUrl);
+      const placed = await cartPayment(api, shop, cartId);
+      if (placed.state !== "placed") throw new Error(`Expected placed, got ${placed.state}`);
+      await paymob.send(api, sent);
+      await paymob.send(api, sent);
+
+      const [mine] = await waitForEmails(customer);
+      expect(mine?.Subject).toBe(`تم تسجيل طلبك رقم ${String(placed.number)}`);
+      expect(mine?.Text).toContain(
+        `تم تسجيل طلبك رقم ${String(placed.number)}، وهو مدفوع بالكامل.`,
+      );
+      expect(mine?.Text).toContain("مدفوع أونلاين · 69,500 ج.م · بطاقة تنتهي بـ 4242");
+      expect(mine?.Text).not.toContain("الدفع عند الاستلام");
+      const [theirs] = await waitForEmails(team);
+      expect(theirs?.Text).toMatch(/Total\s+EGP 69,500, paid online/);
+      expect((await settled(placed.orderId, "success")).map((n) => n.template).sort()).toEqual([
+        "new-order",
+        "order-placed",
+      ]);
+      expect(await about(customer, placed.orderId, false)).toHaveLength(1);
+      expect(await about(team, placed.orderId, false)).toHaveLength(1);
     });
 
     it("emails the team at the owner's address when none is set", async () => {
