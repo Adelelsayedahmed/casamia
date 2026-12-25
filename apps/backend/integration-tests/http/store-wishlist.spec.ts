@@ -12,6 +12,7 @@ import {
   refusedWith,
   type Shop,
   statusOf,
+  whileRefused,
 } from "../helpers";
 import { freshAddress } from "../mailpit";
 
@@ -128,6 +129,24 @@ medusaIntegrationTestRunner({
       ]);
       expect(await items()).toHaveLength(2);
     });
+
+    it.each([
+      ["the piece", "wishlist_item"],
+      ["whose it is", "customer_customer_wishlist_wishlist_item"],
+    ])(
+      "the database refusing %s: nothing is saved, and every saved piece stays",
+      async (_, table) => {
+        const ali = await signInCustomer(api, shop, freshAddress("ali"));
+        await save(sofa.productId);
+        await save(armchair.productId, ali);
+        await whileRefused(getContainer(), { table, on: "INSERT" }, async () => {
+          expect(await statusOf(save(armchair.productId))).toBe(500);
+        });
+        expect((await list()).map((piece) => piece.productId)).toEqual([sofa.productId]);
+        expect((await list(ali)).map((piece) => piece.productId)).toEqual([armchair.productId]);
+        expect(await items()).toHaveLength(2);
+      },
+    );
 
     it("removes a piece, and removing one not saved changes nothing", async () => {
       await save(sofa.productId);

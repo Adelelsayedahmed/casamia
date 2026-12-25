@@ -41,13 +41,25 @@ const medusaRefunds = (order: PaidOrder): MirroredRefund[] =>
 export const mirrorsOf = (order: PaidOrder, refundId: string): MirroredRefund[] =>
   medusaRefunds(order).filter((refund) => refund.metadata?.order_refund_id === refundId);
 
-/** The refund Paymob gave this number to, if the order records it already. */
-export const byPaymobRefund = (order: PaidOrder, paymobRefundId: number): string | null => {
-  const found = medusaRefunds(order).find(
-    (refund) => refund.metadata?.paymob_refund_id === paymobRefundId,
-  );
-  return found === undefined ? null : (found.metadata?.order_refund_id as string);
-};
+/** The refund Paymob gave this number to, if the order has it. */
+export const byPaymobRefund = (
+  order: PaidOrder,
+  paymobRefundId: number,
+): OrderRefundRecord | undefined =>
+  order.order_refunds.find((refund) => refund.paymob_refund_id === String(paymobRefundId));
+
+/**
+ * Whether the money moved since the team saw it (contracts/admin-api.md `Seen`): what went back or
+ * is on its way, and what is owed back. A second press, or a second person, is then told so, and the
+ * same money never goes back twice.
+ */
+export const movedSince = (
+  money: OrderMoney,
+  seen: { goneBack: number; owedBack: number },
+): boolean => goneBack(money) !== seen.goneBack || money.owedBack !== seen.owedBack;
+
+/** What went back on the order, or is on its way. */
+export const goneBack = (money: OrderMoney): number => money.refunded + money.held;
 
 /** What Medusa has as gone back on a payment. */
 const goneFrom = (order: PaidOrder, paymentId: string): number =>
@@ -142,9 +154,11 @@ export function openFailures(order: PaidOrder, money: OrderMoney): OrderRefundRe
     .filter((refund) => {
       // Only a refund through Paymob fails, so its payment is one of these.
       const payment = online.find(({ id }) => id === refund.payment_id) as OnlinePaid;
-      if (refund.reason === "given_back" && (money.cancelled || money.owedBack > 0)) return false;
+      // On an order cancelled since, money given back is owed like the rest.
+      const givenBack = refund.reason === "given_back" && !money.cancelled;
+      if (givenBack && money.owedBack > 0) return false;
       if (refund.amount > refundableNow(money, payment).max) return false;
-      if (refund.reason === "given_back") return true;
+      if (givenBack) return true;
       if (refund.amount > owed) return false;
       owed -= refund.amount;
       return true;

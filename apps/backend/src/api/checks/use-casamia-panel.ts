@@ -5,8 +5,8 @@ import { orderTotals, readOrder } from "../../lib/order-view";
 
 /**
  * Medusa's own money buttons are closed for the team (feature 004, contracts/admin-api.md, research
- * R8): "Capture payment", a new payment collection, "Mark as paid" and "Refund" answer 403
- * `use_casamia_panel`, so every payment and refund is made on the "Casamia order" panel, with its
+ * R8): "Capture payment", a new payment collection, "Mark as paid", "Refund" and running a workflow
+ * by its name answer 403 `use_casamia_panel`, so every payment and refund is made on the "Casamia order" panel, with its
  * way and day.
  *
  * Mounted without `methods`, as `closed` is: it then also sees the paths below its matcher, which

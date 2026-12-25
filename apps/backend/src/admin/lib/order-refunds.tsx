@@ -113,9 +113,13 @@ export const RefundLine = ({
   );
 };
 
+/** The money a refund was decided on: refused when it moved since, so none goes back twice. */
+export const seen = ({ goneBack, owedBack }: CasamiaOrder["money"]) => ({ goneBack, owedBack });
+
 /** What "Refund" sends: on one payment through Paymob, or by bank transfer. */
-export type RefundBody =
-  { way: "paymob"; paymentId: string; amount: number } | { way: "bank_transfer"; amount: number };
+export type RefundBody = (
+  { way: "paymob"; paymentId: string; amount: number } | { way: "bank_transfer"; amount: number }
+) & { seen: ReturnType<typeof seen> };
 
 const BANK_TRANSFER = "bank_transfer";
 
@@ -129,15 +133,17 @@ export const canRefund = ({ refundable }: CasamiaOrder["money"]) =>
  */
 export const RefundForm = ({
   number,
-  money: { payments, refundable, owedBack },
+  money,
   busy,
   onRefund,
 }: {
   number: string;
+  /** As it was when the form was opened. */
   money: CasamiaOrder["money"];
   busy: boolean;
   onRefund: (body: RefundBody) => void;
 }) => {
+  const { payments, refundable, owedBack } = money;
   const ways = [
     ...refundable.online.map(({ paymentId, max, wholeOnly }) => ({
       value: paymentId,
@@ -169,8 +175,8 @@ export const RefundForm = ({
         const back = way.wholeOnly ? way.max : Number(amount);
         onRefund(
           transfer
-            ? { way: "bank_transfer", amount: back }
-            : { way: "paymob", paymentId: way.value, amount: back },
+            ? { way: "bank_transfer", amount: back, seen: seen(money) }
+            : { way: "paymob", paymentId: way.value, amount: back, seen: seen(money) },
         );
       }}
     >

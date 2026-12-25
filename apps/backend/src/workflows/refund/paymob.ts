@@ -3,23 +3,25 @@
 import type { Logger, MedusaContainer } from "@medusajs/framework/types";
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils";
 import { underOrderLock } from "../../lib/order-lock";
-import { type PaidOrder, readOrderPayments } from "../../lib/order-payments";
+import { type PaidOrder, type PaymentEntry, readOrderPayments } from "../../lib/order-payments";
 import { byPaymobRefund, onlinePaid } from "../../lib/order-refunds";
 import { paymobNow } from "../../lib/paymob-now";
 import { type Attempt, attemptOf } from "../../modules/paymob/attempt";
 import type { PaymobClient, PaymobTransaction } from "../../modules/paymob/client";
-import { type RefundOutcome, refundOutcome, transactionOf } from "../../modules/paymob/transaction";
-import { refundFailed, refundMade, refundService, settleRefund } from ".";
+import { refundOutcome, refundsIn, showsRefunded } from "../../modules/paymob/transaction";
+import { refundFailed, refundMade, refundOf, refundService } from ".";
 
 /** What became of a notice about a refund. */
 export type RefundHandled = "refund_sent" | "refund_failed" | "already" | "waiting" | "ignored";
 
-/** Longer than the shop's own call to Paymob takes: until then, that call's answer settles it. */
-const CALL_MS = 20_000;
 /** A refund still on its way is asked about from here on, as attempts to pay are. */
 const ASK_AFTER_MS = 2 * 60_000;
 /** Paymob knowing nothing of a refund by then, it was never made. */
 const GIVE_UP_MS = 60 * 60_000;
+const NO_RECORD = "Paymob has no record of this refund";
+/** Paymob had it, or made others on its payment, but its answer lists none: nothing can be told. */
+const UNSURE =
+  "Paymob does not say whether it made this refund: look for it in Paymob's dashboard before trying again";
 
 /** The order's payment made by this Paymob transaction. */
 const paidBy = (order: PaidOrder, transactionId: number) =>
@@ -58,15 +60,12 @@ export async function handleRefund(
       });
       return made ? "refund_sent" : "already";
     }
-    const pending = order.order_refunds.find(
-      (row) =>
-        row.status === "pending" && row.payment_id === payment.id && row.amount === refund.amount,
-    );
-    if (pending === undefined) return "already";
-    // Tried again a moment ago: this may be about the time before, and the call's answer is coming.
-    if (Date.now() - Date.parse(pending.updated_at) < CALL_MS) return "waiting";
-    await refundFailed(container, orderId, pending.id, refund.failure, { tellTeam: true });
-    return "refund_failed";
+    // Only the try Paymob gave this number to: a refusal said again is not about a later one.
+    const refused = byPaymobRefund(order, refund.refundId);
+    if (refused === undefined) return "ignored";
+    const { failure } = refund;
+    const changed = await refundFailed(container, orderId, refused.id, { failure, tellTeam: true });
+    return changed ? "refund_failed" : "already";
   });
 }
 
@@ -78,43 +77,61 @@ async function askAboutRefund(
   refundId: string,
 ): Promise<void> {
   const { order } = await readOrderPayments(container, orderId);
-  const row = order.order_refunds.find(({ id }) => id === refundId);
-  if (row?.status !== "pending") return;
+  const row = refundOf(order, refundId);
   // Made on a payment that came through Paymob, whose attempt is on it.
-  const payment = onlinePaid(order).find(({ id }) => id === row.payment_id) as {
-    entry: { online: { reference: number } };
+  const { entry } = onlinePaid(order).find(({ id }) => id === row.payment_id) as {
+    entry: PaymentEntry;
   };
+  const { reference } = entry.online as { reference: number };
   const { data } = order.payment_collections
     .flatMap((collection) => collection.payments)
     .find(({ id }) => id === row.payment_id) as { data: unknown };
   const { intention_order_id } = attemptOf(data) as Attempt;
-  const refunds = (await client.inquire(intention_order_id))
-    .map(transactionOf)
-    .map((transaction) =>
-      transaction === null ? null : refundOutcome(transaction, intention_order_id),
-    )
-    .filter((refund): refund is RefundOutcome => {
-      if (refund === null || refund.parentId !== payment.entry.online.reference) return false;
-      const known = byPaymobRefund(order, refund.refundId);
-      return refund.amount === row.amount && (known === null || known === refundId);
+  const answer = await client.inquire(intention_order_id);
+  const listed = refundsIn(answer, intention_order_id).filter((r) => r.parentId === reference);
+  // Known by its number; without one yet, one of the same amount that is no other refund's.
+  const its = listed.filter((refund) =>
+    row.paymob_refund_id === null
+      ? refund.amount === row.amount && byPaymobRefund(order, refund.refundId) === undefined
+      : String(refund.refundId) === row.paymob_refund_id,
+  );
+  /** Under the order's lock, and only if nothing settled or tried it again since it was read. */
+  const settle = (done: () => Promise<boolean>) =>
+    underOrderLock(container, orderId, async () => {
+      const now = refundOf((await readOrderPayments(container, orderId)).order, refundId);
+      if (now.updated_at === row.updated_at) await done();
     });
-  const made = refunds.find(({ outcome }) => outcome === "succeeded");
+  const sent = (paymobRefundId: number | null) =>
+    settle(() =>
+      refundMade(container, orderId, {
+        refundId,
+        paymentId: entry.paymentId,
+        amount: row.amount,
+        paymobRefundId,
+      }),
+    );
+  const made = its.find(({ outcome }) => outcome === "succeeded");
   if (made !== undefined) {
-    const answer = { status: "succeeded", refundId: made.refundId } as const;
-    await settleRefund(container, orderId, refundId, answer, { tellTeam: true });
+    await sent(made.refundId);
     return;
   }
-  if (refunds.some(({ outcome }) => outcome === "pending")) return;
-  // One Paymob refused may be an earlier try, so nothing is given up on before its time.
-  if (Date.now() - Date.parse(row.updated_at) < GIVE_UP_MS) return;
-  const failure = refunds.at(-1)?.failure ?? "Paymob has no record of this refund";
-  await settleRefund(
-    container,
-    orderId,
-    refundId,
-    { status: "failed", failure },
-    { tellTeam: true },
+  if (its.some(({ outcome }) => outcome === "pending")) return;
+  // Without its number, one Paymob refused may be an earlier try, so nothing is given up on before
+  // its time.
+  const refused = its.at(-1)?.failure;
+  const sure = refused !== undefined && row.paymob_refund_id !== null;
+  if (!sure && Date.now() - Date.parse(row.updated_at) < GIVE_UP_MS) return;
+  const others = order.order_refunds.some(
+    ({ status, payment_id }) => status === "sent" && payment_id === row.payment_id,
   );
+  // Paymob's answer may leave refunds out and only mark their payment.
+  if (listed.length === 0 && !others && showsRefunded(answer, reference)) {
+    await sent(null);
+    return;
+  }
+  const unsure = row.paymob_refund_id !== null || (listed.length === 0 && others);
+  const failure = refused ?? (unsure ? UNSURE : NO_RECORD);
+  await settle(() => refundFailed(container, orderId, refundId, { failure, tellTeam: true }));
 }
 
 /** Asks Paymob about every refund still on its way (the inquiry job, every 5 minutes). */

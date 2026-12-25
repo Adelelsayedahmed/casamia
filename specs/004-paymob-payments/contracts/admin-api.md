@@ -12,6 +12,7 @@ order's lock (003), so two team members pressing at once never record twice.
 | `POST /admin/payments/:id/capture` | Payments are recorded on the panel (D30); a capture there would skip its way and date | 2 |
 | `POST /admin/payments/:id/refund` | Refunds go through the panel (D32), with their way and reason | 4 |
 | `POST /admin/payment-collections`, `POST /admin/payment-collections/:id/mark-as-paid` | The same as capture | 2 |
+| `POST /admin/workflows-executions/:workflow_id/run` | Runs any of Medusa's workflows by name, its refund and cancel ones too; no page of the admin uses it | 4 |
 | `POST /admin/orders/:id/cancel` (Medusa's own) | Once money was paid: Medusa's cancel refunds every payment in full by itself (FR-021); the panel's "Cancel order" (`cancel-paid`, below) asks first. With nothing paid it stays open, as in 003 | 4 |
 
 ## The "Casamia order" panel (003) gains a "Payments" part
@@ -46,6 +47,7 @@ type PanelMoney = {
             online: { id: string; amount: number; back: number; method: string }[] } | null
                                                         // null: cancelling asks nothing (phase 4)
   paid: number; refunded: number; costs: number; stillToPay: number; owedBack: number
+  goneBack: number                                      // refunded, or on its way back (phase 4, `seen`)
   kept: number | null
   can: { record: boolean                                // phase 2; request in 3, cancel in 4
          request: boolean; cancel: boolean }
@@ -91,8 +93,11 @@ A waiting request is replaced (its link ends, `replaced`). Answer: the whole pan
 
 ### `POST /admin/orders/:id/refunds` (phase 4): refund
 
-Body: `{ way: "paymob", paymentId, amount }` (`paymentId`: which payment made online) or
-`{ way: "bank_transfer", amount }`. While money is owed back (paid twice; or on a cancelled order, a
+Body: `{ way: "paymob", paymentId, amount, seen }` (`paymentId`: which payment made online) or
+`{ way: "bank_transfer", amount, seen }`. `seen` is `{ goneBack, owedBack }`, the panel's money as it
+was when the form was opened: when either is not the same any more, someone refunded or paid
+meanwhile, and it is refused (`money_moved`, 409), so a second press or a second person never sends
+the same money back twice. While money is owed back (paid twice; or on a cancelled order, a
 late payment or a refund that failed), the refund is of that money: up to owed back, `reason`
 `overpaid`, or `cancelled` on a cancelled order. With nothing owed
 back, it is money given back (FR-020: a goodwill amount), `reason` `given_back`, which lowers what
@@ -105,8 +110,8 @@ refund `failed` and its `failure` (not an error). Sends "Refund" when sent.
 
 ### `POST /admin/orders/:id/refunds/:refundId/retry` and `/sent` (phase 4)
 
-`retry`: a `failed` Paymob refund is sent again, while its money is still to go back
-(`nothing_to_refund`, 409, once it went back another way). `sent`: a `to_send` bank transfer is
+`retry`: body `{ seen }`, as above (`money_moved`). A `failed` Paymob refund is sent again, while its
+money is still to go back (`nothing_to_refund`, 409, once it went back another way). `sent`: a `to_send` bank transfer is
 recorded as sent today, by the caller; the Medusa refund is written then (D32). Both answer the whole
 panel. Errors: `wrong_status` (409), `not_found`.
 

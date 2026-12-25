@@ -73,14 +73,16 @@ export function orderMoney(input: OrderMoneyInput): OrderMoney {
   const givenBack = sum(
     sentRows.filter((row) => row.reason === "given_back").map((row) => row.amount),
   );
-  const costs = input.cancelled ? kept : total - givenBack;
+  // The total can be cut after money was given back; an order never costs less than nothing.
+  const costs = input.cancelled ? kept : Math.max(total - givenBack, 0);
   const held = sum(
     refunds
       .filter((row) => row.status === "to_send" || row.status === "pending")
       .map((row) => row.amount),
   );
   const net = paid - refunded;
-  const stillToPay = Math.max(costs - net, 0);
+  // Nothing is asked for on a cancelled order, even if more went back than should have.
+  const stillToPay = input.cancelled ? 0 : Math.max(costs - net, 0);
   return {
     cancelled: input.cancelled,
     paid,
@@ -212,10 +214,13 @@ export function refundOnCancelling({
   return { paymob, bankTransfer: left };
 }
 
-/** contracts/money.md "Refunds": why a refund is sent. */
-export function refundReason(money: OrderMoney): RefundRow["reason"] {
+/**
+ * contracts/money.md "Refunds": why this much is sent back. More than is owed back, which only
+ * Paymob's own dashboard can send, is given back: the customer is never asked for it again.
+ */
+export function refundReason(money: OrderMoney, amount: number): RefundRow["reason"] {
   if (money.cancelled) return "cancelled";
-  return money.owedBack > 0 ? "overpaid" : "given_back";
+  return amount <= money.owedBack ? "overpaid" : "given_back";
 }
 
 /**

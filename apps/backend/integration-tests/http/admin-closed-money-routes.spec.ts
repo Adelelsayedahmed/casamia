@@ -18,7 +18,7 @@ import {
 // T044 (feature 004), contracts/admin-api.md "Medusa's own money buttons, closed", research R8:
 // Medusa's "Capture payment", a new payment collection and "Mark as paid" would record money
 // without its way and day; they answer "Use the Casamia order panel" and change nothing. T091:
-// neither does its "Refund", nor its "Cancel order" once money is paid, which would refund it all.
+// neither does its "Refund", nor running a workflow by its name, nor its "Cancel order" once money is paid, which would refund it all.
 jest.setTimeout(240_000);
 
 medusaIntegrationTestRunner({
@@ -45,6 +45,11 @@ medusaIntegrationTestRunner({
       ["/admin/payment-collections", { order_id: placed.orderId, amount: 1_000 }],
       [`/admin/payment-collections/${collection.id}/mark-as-paid`, { order_id: placed.orderId }],
       [`/admin/payments/${single(collection.payments).id}/refund`, { amount: 1_000 }],
+      // Medusa's own workflows run by name: its refund and cancel ones would get around the rest.
+      [
+        "/admin/workflows-executions/refund-payment-workflow/run",
+        { input: { payment_id: single(collection.payments).id, amount: 1_000 } },
+      ],
     ];
 
     it("sends the team to the Casamia order panel, and nothing is recorded", async () => {

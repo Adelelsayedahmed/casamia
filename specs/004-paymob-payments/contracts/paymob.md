@@ -67,9 +67,24 @@ and the refund's own notice, or the inquiry, settles it. Only a request that nev
 connection) is `failed` at once.
 
 The refund is written on the order as `pending` before Paymob is asked, and no lock is held while
-Paymob answers. The inquiry job asks about refunds still `pending` after 2 minutes; one Paymob
-refused, or has no record of, is `failed` after an hour. While Paymob says it is working on it, it
-waits, however long.
+Paymob answers. Paymob's number for the refund (`id`) is kept on it (`paymob_refund_id`, D32) as soon
+as an answer gives one, `pending` answers included, and its notices are matched by it. "Try again"
+empties it: the next try gets a number of its own.
+
+The inquiry job asks about refunds still `pending` after 2 minutes, and looks for the refund's number
+in Paymob's answer, or, without one, for one of the same amount on the same payment that is no other
+refund's:
+
+- made: `sent`; still working on it: it waits, however long;
+- refused: `failed` with Paymob's reason, at once when it has this number, after an hour without one
+  (it may be an earlier try);
+- not in the answer, after an hour: Paymob's docs only promise that a refunded payment is marked
+  `is_refunded` (**check in test mode**: that the answer lists refunds too). When the answer lists no
+  refund of the payment but marks it, and no other refund was sent on it, it is `sent`. When Paymob had
+  given it a number, or another refund explains the mark, it is `failed` and sends the team to Paymob's
+  dashboard before trying again. Otherwise Paymob has no record of it: `failed`.
+
+What the job hears counts only if nothing settled or retried the refund while it was asking.
 
 ### Inquiry
 
@@ -106,7 +121,7 @@ Paymob's "transaction processed" callback: query `?hmac={hex}`, JSON body `{ "ty
 | The same, on a requested payment's attempt | The request's collection is paid; the request is `paid`; emails (`contracts/emails.md`) |
 | `success: false`, `pending: false` | The attempt failed: a bag's hold ends; nothing else |
 | `pending: true` | Nothing yet; the inquiry job asks again (research R7) |
-| A refund (`has_parent_transaction`, `is_refunded`, parent = a known transaction) | The matching `order_refund` (the same payment and amount) turns `sent`, once, even if it was given up on; or `failed`, if it was `pending`. A refund the order knows nothing of (made in Paymob's own dashboard) is logged (`paymob_refund_unknown`). A failure heard within 20 seconds of the team's own try is left to that try's answer |
+| A refund (`has_parent_transaction`, `is_refunded`, parent = a known transaction) | Made: the `order_refund` with its number turns `sent`, once; with none, one of the same payment and amount that has no number yet (one on its way first, then one given up on). A refund the order was not waiting for (given up on, or known by no refund of the order: made in Paymob's own dashboard, which is then written on it, `created_by` `paymob`) is `sent` too, logged (`paymob_refund_unexpected`), and the team is emailed "Check a refund". Refused: only the `pending` one with its number turns `failed` |
 
 4. **Answer 200** once verified and matched, whatever the outcome (an error inside is logged and
    left to the inquiry job). Each step of recording a payment can be done again and does only what is
@@ -121,5 +136,6 @@ Answers the four calls above at the same paths, with the same shapes, and serves
 "Pay" and "Decline" post a notice signed with the stand-in's `PAYMOB_HMAC_SECRET` to the
 intention's `notification_url`, then send the browser to `redirection_url` (as Paymob does, with
 its query values, which the storefront ignores). It also has `POST /__test/notice` to send a notice
-again, late, or with a wrong HMAC, amount or order, for tests; it keeps everything in memory and
-has no settings beyond its port and the HMAC secret.
+again, late, or with a wrong HMAC, amount or order, for tests. A refund marks its payment
+`is_refunded`, and a test can leave refunds out of the inquiry's answer (`inquiryRefunds: false`). It
+keeps everything in memory and has no settings beyond its port and the HMAC secret.

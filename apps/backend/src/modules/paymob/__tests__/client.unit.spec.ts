@@ -314,6 +314,13 @@ describe("refunds", () => {
       refundId: 77,
     });
     await working.close();
+    // Not made until it is no longer pending, whatever else the answer says.
+    const both = await oddServer({ status: 200, body: '{"id":78,"success":true,"pending":true}' });
+    expect(await new PaymobClient(settings({ baseUrl: both.url })).refund(1, 100)).toEqual({
+      status: "pending",
+      refundId: 78,
+    });
+    await both.close();
     const odd = await oddServer({ status: 200, body: '{"success":true,"pending":false}' });
     expect(await new PaymobClient(settings({ baseUrl: odd.url })).refund(1, 100)).toEqual({
       status: "pending",

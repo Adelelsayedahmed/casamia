@@ -313,7 +313,7 @@ refunded or kept without the team.
 - [ ] T114 Write `specs/004-paymob-payments/checklists/success-criteria.md`: SC-001 to SC-007, each with its test and evidence
 - [ ] T115 Update `docs/tech-spec.md` (Payments with Paymob, as built), the owner's guide and `deploy/README.md` (the `PAYMOB_*` settings, typed by Adel on the server with the helper, never printed)
 - [ ] T116 Set up a fresh clone from the guides with the stand-in and run quickstart Phases 1–4; fix any step that doesn't work as written
-- [ ] T117 ⏸ Adel's test keys, if T039 waited: T039 now
+- [ ] T117 ⏸ Adel's test keys, if T039 waited: T039 now, and that Paymob's inquiry lists the refunds made on a payment (contracts/paymob.md "Refund")
 - [ ] T118 ⏸ Adel's word: update staging (backup first, migrations, the seed adding `pp_paymob_paymob`), Adel types the Paymob test keys with the helper, and run quickstart Phase 5 step 3 with real test-mode payments and refunds
 - [ ] T119 ⏸ Adel: his review on his phone and his 2560 px screen in both languages (SC-006); changes he asks for go in this PR
 

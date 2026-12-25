@@ -499,6 +499,20 @@ describe("refunds", () => {
     );
   });
 
+  it("refuses late too, as it was set when it was asked", async () => {
+    const { transaction } = await paid();
+    await call("POST", "/__test/settings", { refunds: "refuse", refundDelayMs: 300 });
+    const asked = call(
+      "POST",
+      "/api/acceptance/void_refund/refund",
+      { transaction_id: transaction.id, amount_cents: 100 },
+      TOKEN,
+    );
+    for (;;) if ((await call("GET", "/__test/refunds")).json.length === 1) break;
+    await call("POST", "/__test/settings", { refunds: "succeed", refundDelayMs: 0 });
+    assert.equal((await asked).json.success, false);
+  });
+
   it("takes its time when asked to, until a test says what became of the refund", async () => {
     const { transaction } = await paid();
     const refund = (amount_cents: number) =>
@@ -615,6 +629,43 @@ describe("the inquiry", () => {
     const refused = await call("POST", "/__test/settings", { inquiryTamper: "pounds" });
     assert.equal(refused.status, 400);
     assert.equal(refused.json.detail, "inquiryTamper is none, amount, order or currency.");
+  });
+
+  it("marks a payment with money gone back, and lists its refunds unless a test leaves them out", async () => {
+    const intention = await createIntention();
+    await press(intention, "pay");
+    const token = await call("POST", "/api/auth/tokens", { api_key: "ak_test" });
+    const ask = async () => {
+      const path = `/api/ecommerce/orders/${String(intention.intention_order_id)}`;
+      const headers = { authorization: `Bearer ${String(token.json.token)}` };
+      const { json } = await call("GET", path, undefined, headers);
+      return (json.transactions as Json[]).map((t) => [t.has_parent_transaction, t.is_refunded]);
+    };
+    const paid = receiver.received[0]?.body.obj as Json;
+    const refund = () =>
+      call(
+        "POST",
+        "/api/acceptance/void_refund/refund",
+        { transaction_id: paid.id, amount_cents: 100 },
+        TOKEN,
+      );
+    await call("POST", "/__test/settings", { refunds: "wait" });
+    const outcomes: [string, boolean][] = [
+      ["failed", false],
+      ["succeeded", true],
+    ];
+    for (const [outcome, marked] of outcomes) {
+      const { json } = await refund();
+      await call("POST", "/__test/refund-outcome", { transaction_id: json.id, outcome });
+      assert.deepEqual((await ask())[0], [false, marked]);
+    }
+    await call("POST", "/__test/settings", { refunds: "succeed" });
+    await refund();
+    assert.equal((await ask()).length, 4);
+    await call("POST", "/__test/settings", { inquiryRefunds: false });
+    assert.deepEqual(await ask(), [[false, true]]);
+    const refused = await call("POST", "/__test/settings", { inquiryRefunds: "no" });
+    assert.equal(refused.json.detail, "inquiryRefunds is true or false.");
   });
 
   it("refuses an empty API key, a missing or wrong token and an unknown order", async () => {

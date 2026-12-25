@@ -26,6 +26,7 @@ import {
   type Shop,
   single,
   statusOf,
+  whileRefused,
 } from "../helpers";
 import { type Email, emailsTo, freshAddress, waitForEmail } from "../mailpit";
 import { usePaymob } from "../paymob";
@@ -380,6 +381,20 @@ medusaIntegrationTestRunner({
         const { link } = requestIn((await requestPayment(api, shop, placed.orderId, 25_547)).data);
         await deliver(api, shop, placed.orderId);
         expect(await linkStatus(link)).toBe("ended");
+      });
+    });
+
+    describe("a request the database refuses", () => {
+      it("is not made, and the other orders' requests stay, their links working", async () => {
+        const other = await placeLines(api, shop, [{ variantId }]);
+        const { link } = requestIn((await requestPayment(api, shop, other.orderId, 25_547)).data);
+        const before = await keptOf(other.orderId);
+        await whileRefused(getContainer(), { table: "payment_request", on: "INSERT" }, async () => {
+          expect(await statusOf(requestPayment(api, shop, placed.orderId, 25_547))).toBe(500);
+        });
+        expect(await keptOf(other.orderId)).toEqual(before);
+        expect(await linkStatus(link)).toBe("waiting");
+        expect(await keptOf(placed.orderId)).toEqual([]);
       });
     });
 

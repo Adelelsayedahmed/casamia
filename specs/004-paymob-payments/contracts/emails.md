@@ -18,7 +18,7 @@ number and links to the order's page (FR-022).
 | Money to refund | `casamia.payment.owed_back` (owed back rose above 0: paid twice, a payment on a cancelled order; phase 4: a refund that failed later than the team's own click, which shows it on the panel) | Team | Number, amount, why, link to the order in the admin | 1 |
 | Order cancelled (changed) | `order.canceled` | Customer | As 003; with money paid on it, what was paid, what Casamia keeps (when above 0), each refund with how it comes back, and how long that takes, in place of "nothing to pay" | 4 |
 | Refund | `casamia.refund.sent` (a Paymob refund confirmed, or a bank transfer recorded as sent) | Customer | The amount, how (to the card or wallet; by bank transfer), when to expect it (Paymob's 5–14 working days for cards; the team's transfer), the order page link | 4 |
-| Order cancelled (changed) | `order.canceled` | Customer | As 003, plus what is kept and what comes back and how, for an order with money paid | 4 |
+| Check a refund | `casamia.refund.unexpected` (Paymob made a refund the order was not waiting for: given up on, or made in Paymob's own dashboard) | Team | Number, customer, amount, Paymob's number for it, what to check, link to the order in the admin | 4 |
 
 The "Order placed" email for an order paid online goes out once, when the order is placed on
 Paymob's notice (FR-004), never on the return page. A refund that fails sends nothing to the

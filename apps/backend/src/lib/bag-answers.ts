@@ -168,6 +168,11 @@ export const REFUSALS = {
     code: "nothing_to_refund",
     message: "Nothing can go back this way",
   },
+  money_moved: {
+    status: 409,
+    code: "money_moved",
+    message: "The money on this order has moved since you opened this. Check its refunds first",
+  },
   too_much_back: {
     status: 409,
     code: "too_much",

@@ -46,7 +46,7 @@ import {
   Total,
   wayName,
 } from "../lib/casamia-order";
-import { CancelForm, canRefund, RefundForm, RefundLine } from "../lib/order-refunds";
+import { CancelForm, canRefund, RefundForm, RefundLine, seen } from "../lib/order-refunds";
 import { egyptDay } from "../../lib/egypt-days";
 import { sizeText } from "../../lib/size-text";
 
@@ -389,6 +389,8 @@ const CasamiaOrderWidget = ({ data }: DetailWidgetProps<HttpTypes.AdminOrder>) =
   const [order, setOrder] = useState<CasamiaOrder | null>(null);
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
+  /** How often the backend refused something. */
+  const [refusals, setRefusals] = useState(0);
   // Kept as it was opened, also while the drawer slides away.
   const [form, setForm] = useState<{ shown: Form | null; open: boolean }>({
     shown: null,
@@ -397,8 +399,9 @@ const CasamiaOrderWidget = ({ data }: DetailWidgetProps<HttpTypes.AdminOrder>) =
   const confirm = usePrompt();
   const queryClient = useQueryClient();
 
-  // Loaded again whenever Medusa's own buttons change the order (Cancel order, a fulfillment), so the panel never shows what was before. An older answer that comes after a
-  // newer one is dropped.
+  // Loaded again whenever Medusa's own buttons change the order (a fulfillment), and when the backend
+  // refuses something, as the order may have changed meanwhile: the panel never shows what was
+  // before. An older answer that comes after a newer one is dropped.
   useEffect(() => {
     let current = true;
     void call<CasamiaOrder>(`/admin/orders/${data.id}/casamia`)
@@ -414,7 +417,7 @@ const CasamiaOrderWidget = ({ data }: DetailWidgetProps<HttpTypes.AdminOrder>) =
     return () => {
       current = false;
     };
-  }, [data.id, data.status, data.payment_status, data.fulfillment_status]);
+  }, [data.id, data.status, data.payment_status, data.fulfillment_status, refusals]);
 
   if (order === null) {
     return (
@@ -438,6 +441,7 @@ const CasamiaOrderWidget = ({ data }: DetailWidgetProps<HttpTypes.AdminOrder>) =
       done = true;
     } catch (error) {
       toast.error((error as Error).message);
+      setRefusals((count) => count + 1);
     }
     setBusy(false);
     return done;
@@ -730,6 +734,7 @@ const CasamiaOrderWidget = ({ data }: DetailWidgetProps<HttpTypes.AdminOrder>) =
                       variant: "confirmation",
                     },
                     `/admin/orders/${data.id}/refunds/${refund.id}/retry`,
+                    send({ seen: seen(money) }),
                   )
                 }
                 onSent={() =>

@@ -397,8 +397,14 @@ Each refund says where it stands:
   use **Refund** to send it by bank transfer. The customer only sees that it is on its way. If it
   fails after you have left the page, the team is emailed "Money to refund".
 
-Always refund from this panel. A refund made in Paymob's own dashboard does not show on the order,
-and Medusa's own refund button is closed. After money is given back, Medusa's own summary may show an
+When someone else refunded, or the customer paid, while your form was open, it says that the money has
+moved: close it, look at the refunds on the panel, and open it again if there is still something to
+send.
+
+Always refund from this panel; Medusa's own refund button is closed. A refund made in Paymob's own
+dashboard is added to the order by itself, and the team is emailed **"Check a refund"**. The same email
+comes when Paymob makes a refund the panel showed as failed. Check then that the customer did not also
+get the money another way, for example by a bank transfer you made meanwhile. After money is given back, Medusa's own summary may show an
 "outstanding amount": the panel's figures are the right ones.
 
 ### Cancelling a paid order (PR 4)

@@ -20,6 +20,8 @@ import {
   type Shop,
   stockOf,
   type StockedProductAnswer,
+  statusOf,
+  whileRefused,
 } from "../helpers";
 
 // T073, US4, FR-022, FR-024, contracts/store-api.md, research R15: "Ask to cancel" on the order's
@@ -191,6 +193,18 @@ medusaIntegrationTestRunner({
           .resolve<CancelRequestModuleService>(CANCEL_REQUEST_MODULE)
           .listCancelRequests(),
       ).toEqual([]);
+      expect((await requestsOf(placed.orderId)).cancel_requests).toEqual([]);
+    });
+
+    it("the database refusing a request leaves the other orders' requests", async () => {
+      const other = await placeLines(api, shop, [{ variantId: ready.variantId }]);
+      await askToCancel(api, shop, other, { reason: "We're moving house." });
+      const before = await requestsOf(other.orderId);
+      await whileRefused(getContainer(), { table: "cancel_request", on: "INSERT" }, async () => {
+        expect(await statusOf(askToCancel(api, shop, placed))).toBe(500);
+      });
+      expect(await requestsOf(other.orderId)).toEqual(before);
+      expect(before.cancel_requests).toHaveLength(1);
       expect((await requestsOf(placed.orderId)).cancel_requests).toEqual([]);
     });
 

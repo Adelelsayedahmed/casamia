@@ -58,6 +58,11 @@ export default defineMiddlewares({
     },
     { matcher: "/admin/payments/:id/refund", middlewares: [useCasamiaPanel] },
     { matcher: "/admin/orders/:id/cancel", middlewares: [cancelPaidOnPanel] },
+    // Runs any of Medusa's workflows by name, its refund and cancel ones too; no page uses it.
+    {
+      matcher: "/admin/workflows-executions/:workflow_id/run",
+      middlewares: [useCasamiaPanel],
+    },
     // A bag's codes and metadata are the shop's to set (data-model.md D27), and a guest's email
     // keeps their bag their own (research R11).
     { matcher: "/store/carts", middlewares: [bagFields, guestEmail] },

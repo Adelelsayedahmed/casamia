@@ -7,6 +7,8 @@ import {
   outcomeOf,
   paidAttempt,
   refundOutcome,
+  refundsIn,
+  showsRefunded,
   transactionOf,
 } from "../transaction";
 import fixture from "./fixtures/stand-in-notice.json";
@@ -140,6 +142,21 @@ describe("refundOutcome", () => {
     ["is of another Paymob order", { order: { ...notice.order, id: notice.order.id + 1 } }],
   ])("is nothing when it %s", (_, changes) => {
     expect(read(changes)).toBeNull();
+  });
+
+  it("finds the refunds in Paymob's answer about an attempt, leaving out the rest", () => {
+    const answer = [notice, refund, null, { id: 9_002 }, { ...refund, id: 9_003, success: false }];
+    expect(refundsIn(answer, notice.order.id)).toMatchObject([
+      { refundId: 9_001, outcome: "succeeded" },
+      { refundId: 9_003, outcome: "failed" },
+    ]);
+  });
+
+  it("tells whether the answer shows a payment as refunded, without listing its refunds", () => {
+    const shown = { ...notice, is_refunded: true };
+    expect(showsRefunded([null, shown], notice.id)).toBe(true);
+    expect(showsRefunded([null, notice], notice.id)).toBe(false);
+    expect(showsRefunded([shown], notice.id + 1)).toBe(false);
   });
 });
 

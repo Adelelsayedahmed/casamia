@@ -666,16 +666,26 @@ Screenshots for his review: https://claude.ai/artifact/Gy5MhRPgYHVN6XTMREEcVz.
   Paymob. **For Adel to confirm** with Paymob: no figure of theirs was found.
 - All of these texts are in the code, as the ones before them (`docs/content-model.md`).
 - **Data model**: beside the table Adel approved (D32), a refund keeps which payment it goes back on
-  (`payment_id`), and Medusa's refund keeps Paymob's number for it (`metadata.paymob_refund_id`).
+  (`payment_id`) and Paymob's own number for it (`paymob_refund_id`), so each of Paymob's messages is
+  about the right refund.
 - A refund whose answer is lost is never sent twice: it stays "On its way" until Paymob's message or
   the shop's own question settles it, and is given up on after an hour if Paymob has no record of
-  it. Then the team is emailed "Money to refund" if the money is owed back.
-- A failed refund can go back by bank transfer instead, while its money is owed back. Should Paymob
-  say afterwards that it made it after all, both show on the panel, and the team must not make the
-  transfer as well: the shop does not stop it.
+  it, or does not say (then the panel sends the team to look in Paymob's dashboard before trying
+  again). The team is emailed "Money to refund" if the money is owed back.
+- **A refund is made only while the money is as the team saw it.** When someone refunded, or the
+  customer paid, since the form was opened, "Refund" and "Try again" are refused ("The money on this
+  order has moved since you opened this. Check its refunds first") and the panel shows what is new.
+  Pressed twice, or by two people, the same money goes back once.
+- A failed refund can go back by bank transfer instead, while its money is owed back. The shop can't
+  stop Paymob from making the first one after all.
+- **"Check a refund"**, a new email to the team: Paymob made a refund the order was not waiting for.
+  Either the shop had taken it for failed, or someone made it in Paymob's own dashboard. It is
+  written on the order, counts as refunded, and the customer gets the "Refund" email. The team checks
+  that the money did not go back twice. Refunding from the panel stays the rule.
+- An order cancelled asks the customer for nothing, even when more went back than should have.
 - "Record as sent" can't be undone, and a transfer still to be sent can't be taken off the order.
 - A payment recorded by hand can't be removed as a mistake once money of it went back.
-- A refund made in Paymob's own dashboard is not added to the order; it is only logged. Refund from
-  the panel.
+- Medusa's own way to run any of its workflows by name is closed in the admin, as its refund buttons
+  are: it could refund or cancel around the panel. No page uses it.
 - Medusa's own order page can show an "outstanding amount" after money is given back; the panel's
   figures are the ones to read.

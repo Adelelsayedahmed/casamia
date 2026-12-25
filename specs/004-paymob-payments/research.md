@@ -268,7 +268,10 @@ order id}` with a token from `POST {base}/api/auth/tokens` and `PAYMOB_API_KEY`,
   transaction) only once Paymob says it made it. The provider's `refundPayment` only records, and
   refuses a refund that is not ours, so nothing else in Medusa can send money back. Paymob's refund
   call takes no idempotency key: what keeps a refund from going twice is that one still `pending` is
-  never sent again until Paymob says it failed or has no record of it after an hour.
+  never sent again until Paymob says it failed or has no record of it after an hour, and that a refund
+  is made only while the money is as the team saw it (`seen`, contracts/admin-api.md). Paymob's number
+  for each refund is kept on it, so a late message about one try is never taken for another; a refund
+  the order was not waiting for is written on it and the team is told.
 
 ## R11. Cancelling a paid order
 

@@ -31,6 +31,7 @@ import { OrderPlacedEmail, orderPlacedSubject } from "../emails/order-placed";
 import { PaymentReceivedEmail, paymentReceivedSubject } from "../emails/payment-received";
 import { PaymentRequestedEmail, paymentRequestedSubject } from "../emails/payment-requested";
 import { RefundEmail, refundSubject } from "../emails/refund";
+import { RefundUnexpectedEmail, refundUnexpectedSubject } from "../emails/refund-unexpected";
 import {
   RequestedPaymentPaidEmail,
   requestedPaymentPaidSubject,
@@ -45,7 +46,7 @@ import { NEWSLETTER_EVENT, unsubscribeUrl, type WelcomeEvent } from "./newslette
 import { linkUrl, SIGN_IN_LINK_EVENT as SIGN_IN_LINK_EVENT_NAME } from "./sign-in-links";
 import { OWED_BACK, readOrderMoney } from "../workflows/pay-online/confirm";
 import { PAYMENT_RECEIVED } from "../workflows/record-payment";
-import { REFUND_SENT } from "../workflows/refund";
+import { REFUND_SENT, REFUND_UNEXPECTED } from "../workflows/refund";
 import { PAYMENT_REQUEST_CREATED } from "../workflows/request-payment";
 import {
   type OrderRefundRecord,
@@ -79,6 +80,7 @@ export const ORDER_TEMPLATES = [
   "payment-requested",
   "requested-payment-paid",
   "refund",
+  "refund-unexpected",
 ] as const;
 
 export type OrderTemplate = (typeof ORDER_TEMPLATES)[number];
@@ -99,7 +101,7 @@ export interface EmailSubject {
   requestId?: string;
   /** The payment that came in, for "Payment received" and "Requested payment paid". */
   paymentId?: string;
-  /** The refund sent, for "Refund". */
+  /** The refund, for "Refund" and "Check a refund". */
   refundId?: string;
 }
 
@@ -237,6 +239,17 @@ export async function orderEmail(
         ) as PaymentRequestRecord;
         const props = { ...requestedProps(container, order, asked), link: pageLink };
         return { subject: paymentRequestedSubject(props), element: PaymentRequestedEmail(props) };
+      }
+      case "refund-unexpected": {
+        const refund = order.order_refunds.find(({ id }) => id === refundId) as OrderRefundRecord;
+        const props = {
+          number,
+          name: order.shipping_address.first_name as string,
+          amount: refund.amount,
+          paymobRefundId: refund.paymob_refund_id as string,
+          link: adminLink,
+        };
+        return { subject: refundUnexpectedSubject(props), element: RefundUnexpectedEmail(props) };
       }
       case "refund": {
         const refund = order.order_refunds.find(({ id }) => id === refundId) as OrderRefundRecord;
@@ -510,6 +523,21 @@ export async function sendRefundSent(
     refundId: refund.refund_id,
     event: REFUND_SENT,
     key: `${REFUND_SENT}:${refund.refund_id}`,
+  });
+}
+
+/** "Check a refund" to the team, once for each refund Paymob made that the order was not waiting for. */
+export async function sendRefundUnexpected(
+  container: MedusaContainer,
+  refund: { id: string; refund_id: string },
+): Promise<void> {
+  await sendOrderEmail(container, {
+    to: await teamAddress(container),
+    template: "refund-unexpected",
+    orderId: refund.id,
+    refundId: refund.refund_id,
+    event: REFUND_UNEXPECTED,
+    key: `${REFUND_UNEXPECTED}:${refund.refund_id}`,
   });
 }
 

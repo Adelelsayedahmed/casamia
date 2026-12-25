@@ -10,7 +10,9 @@ import {
 } from "../order-payments";
 import {
   byPaymobRefund,
+  goneBack,
   mirrorsOf,
+  movedSince,
   onlinePaid,
   openFailures,
   refundLines,
@@ -81,6 +83,7 @@ const refund = (n: number, changes: Partial<OrderRefundRecord>): OrderRefundReco
   failure: null,
   sent_at: null,
   payment_id: "pay_1",
+  paymob_refund_id: null,
   created_by: "user_sara",
   sent_by: null,
   created_at: `2027-01-12T09:0${String(n)}:00.000Z`,
@@ -123,7 +126,7 @@ describe("moneyOf, with the order's refunds", () => {
 describe("Medusa's refunds that stand for ours", () => {
   const sent = order([
     payment(1, TOTAL, {
-      refunds: [mirror("ref_1", 4_000, { order_refund_id: "oref_1", paymob_refund_id: 900 })],
+      refunds: [mirror("ref_1", 4_000, { order_refund_id: "oref_1" })],
     }),
     payment(2, 10_000, {
       method: null,
@@ -139,10 +142,39 @@ describe("Medusa's refunds that stand for ours", () => {
     expect(mirrorsOf(sent, "oref_2")).toMatchObject([{ id: "ref_2", paymentId: "pay_2" }]);
     expect(mirrorsOf(sent, "oref_9")).toEqual([]);
   });
+});
 
-  it("finds ours by Paymob's number", () => {
-    expect(byPaymobRefund(sent, 900)).toBe("oref_1");
-    expect(byPaymobRefund(sent, 901)).toBeNull();
+describe("byPaymobRefund", () => {
+  it("finds a refund by the number Paymob gave it", () => {
+    const rows = [refund(1, {}), refund(2, { paymob_refund_id: "900" })];
+    const paid = order([payment(1, TOTAL)], rows);
+    expect(byPaymobRefund(paid, 900)).toBe(rows[1]);
+    expect(byPaymobRefund(paid, 901)).toBeUndefined();
+  });
+});
+
+describe("movedSince", () => {
+  // 10,000 cash and 69,500 online on an order of 69,500: 10,000 owed back.
+  const paid = (rows: OrderRefundRecord[], extra: CollectionRecord[] = []) =>
+    moneyOf(
+      order([payment(1, 10_000, { method: null }), payment(2, TOTAL), ...extra], rows),
+      TOTAL,
+    );
+  const seen = { goneBack: 0, owedBack: 10_000 };
+
+  it("is told by what went back or is on its way, and by what is owed back", () => {
+    expect(movedSince(paid([]), seen)).toBe(false);
+    // Part of what is owed back is on its way: the same figure could still go back once more.
+    expect(movedSince(paid([refund(1, { amount: 4_000 })]), seen)).toBe(true);
+    // Paid again meanwhile.
+    expect(movedSince(paid([], [payment(3, 500)]), seen)).toBe(true);
+  });
+
+  it("does not count a refund Paymob did not make, nor one sent since it was on its way", () => {
+    expect(movedSince(paid([refund(1, { status: "failed" })]), seen)).toBe(false);
+    const rows = (status: "pending" | "sent") => [refund(1, { status, amount: 4_000 })];
+    expect(goneBack(paid(rows("pending")))).toBe(4_000);
+    expect(movedSince(paid(rows("sent")), { goneBack: 4_000, owedBack: 6_000 })).toBe(false);
   });
 });
 
@@ -291,10 +323,16 @@ describe("openFailures", () => {
     expect(open(order([payment(1, TOTAL)], [row, allBack]))).toEqual([]);
   });
 
-  it("drops money given back once the order is cancelled, or money is owed back", () => {
+  it("drops money given back while money is owed back, which goes first", () => {
     const row = failed(1, { reason: "given_back", amount: 5_000 });
-    expect(open(order([payment(1, TOTAL)], [row], cancelled))).toEqual([]);
     expect(open(order([payment(1, TOTAL), payment(2, TOTAL)], [row]))).toEqual([]);
+  });
+
+  it("counts money given back as owed once the order is cancelled, as all of it is", () => {
+    const row = failed(1, { reason: "given_back", amount: 5_000 });
+    expect(open(order([payment(1, TOTAL)], [row], cancelled))).toEqual(["oref_1"]);
+    const allBack = refund(2, { reason: "cancelled", amount: TOTAL });
+    expect(open(order([payment(1, TOTAL)], [row, allBack], cancelled))).toEqual([]);
   });
 
   it("has none without a failed refund", () => {

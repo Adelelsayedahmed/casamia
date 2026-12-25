@@ -3,7 +3,15 @@ import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils";
 import { createShippingOptionsWorkflow } from "@medusajs/medusa/core-flows";
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils";
 import { GOVERNORATES, provinceCode } from "../../src/scripts/seed-data/governorates";
-import { type HttpClient, openShop, refusedWith, setFees, type Shop, statusOf } from "../helpers";
+import {
+  type HttpClient,
+  openShop,
+  refusedWith,
+  setFees,
+  type Shop,
+  statusOf,
+  whileRefused,
+} from "../helpers";
 
 // T034: the "Delivery fees" page's routes (contracts/admin-api.md, data-model.md D18): one flat
 // shipping option per governorate's zone, priced in EGP including VAT; no option, no fee.
@@ -309,6 +317,22 @@ medusaIntegrationTestRunner({
         });
         expect((await list()).find((row) => row.code === "eg-alx")?.fee).toBeNull();
         expect(await locationProviders()).toEqual([]);
+      });
+
+      it("the Workshop's link refused by the database: no fee is set, and set again it is", async () => {
+        await whileRefused(
+          getContainer(),
+          { table: "location_fulfillment_provider", on: "INSERT" },
+          async () => {
+            const fees = [{ code: "eg-alx", fee: 1_500 }];
+            const saved = api.post("/admin/delivery-fees", { fees }, shop.admin);
+            expect(await statusOf(saved)).toBe(500);
+          },
+        );
+        expect(await options()).toEqual([]);
+        expect(await locationProviders()).toEqual([]);
+        await setFees(api, shop, { "eg-alx": 1_500 });
+        expect(await locationProviders()).toEqual(["manual_manual"]);
       });
 
       it("makes the default shipping profile when the store has none, undone when refused", async () => {

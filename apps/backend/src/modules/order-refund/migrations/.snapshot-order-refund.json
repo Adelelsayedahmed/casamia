@@ -132,6 +132,22 @@
           "enumItems": [],
           "mappedType": "text"
         },
+        "paymob_refund_id": {
+          "name": "paymob_refund_id",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "text"
+        },
         "created_by": {
           "name": "created_by",
           "type": "text",

@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils";
+import { ORDER_REFUND_MODULE } from "../../src/modules/order-refund";
+import type OrderRefundModuleService from "../../src/modules/order-refund/service";
 import {
   addPriced,
   addStocked,
@@ -22,6 +24,7 @@ import {
   refusedWith,
   requestIn,
   requestPayment,
+  retryRefund,
   setFees,
   type Shop,
   single,
@@ -40,6 +43,8 @@ import { usePaymob } from "../paymob";
 jest.setTimeout(300_000);
 
 const paymob = usePaymob();
+/** Where Medusa keeps which refund is on which order. */
+const REFUND_LINKS = "order_order_order_refund_order_refund";
 
 medusaIntegrationTestRunner({
   testSuite: ({ api: runnerApi, getContainer }) => {
@@ -300,6 +305,15 @@ medusaIntegrationTestRunner({
     });
 
     describe("nothing paid (US4 scenario 6)", () => {
+      it("needs no body at all", async () => {
+        const order = await cash(68_000);
+        const path = `/admin/orders/${order.orderId}/cancel-paid`;
+        expect(await api.post(path, undefined, shop.admin)).toMatchObject({
+          status: 200,
+          data: { status: "cancelled" },
+        });
+      });
+
       it("cancels as before, with nothing to keep", async () => {
         const order = await cash(68_000);
         expect((await panel(order)).money).toMatchObject({ cancel: null, can: { cancel: true } });
@@ -339,11 +353,8 @@ medusaIntegrationTestRunner({
           `Money to refund: order ${String(order.number)}`,
         );
         await paymob.settings({ refunds: "succeed" });
-        const again = await api.post<typeof data>(
-          `/admin/orders/${order.orderId}/refunds/${single(data.money.refunds).id}/retry`,
-          {},
-          shop.admin,
-        );
+        const { id } = single(data.money.refunds);
+        const again = await retryRefund(api, shop, order.orderId, id);
         expect(again.data.money).toMatchObject({ refunded: 69_500, owedBack: 0 });
       });
 
@@ -392,9 +403,23 @@ medusaIntegrationTestRunner({
 
     describe("a step that fails", () => {
       it.each([
-        ["the order's own status", { table: "order", rows: "NEW.status = 'canceled'" }],
-        ["the customer's request", { table: "cancel_request", rows: "true" }],
-      ])("%s: all of it is undone, and no money moves", async (_, refused) => {
+        [
+          "what is kept",
+          { table: "order", on: "UPDATE", rows: "NEW.metadata->>'cancel_kept' = '1000'" },
+        ],
+        [
+          "the order's own status",
+          { table: "order", on: "UPDATE", rows: "NEW.status = 'canceled'" },
+        ],
+        ["the refunds", { table: "order_refund", on: "INSERT" }],
+        ["the refunds on the order", { table: REFUND_LINKS, on: "INSERT" }],
+        ["the customer's request", { table: "cancel_request", on: "UPDATE" }],
+      ] as const)("%s: all of it is undone, and no money moves", async (_, refused) => {
+        // Another order cancelled before, with what it keeps and its refund.
+        const other = await cash(68_000);
+        await recordPayment(api, shop, other.orderId, { amount: 10_000 });
+        const others = (await cancelPaid(api, shop, other.orderId, { kept: 2_000 })).data;
+        expect(others.money).toMatchObject({ kept: 2_000, refunds: [{ amount: 8_000 }] });
         const { variantId } = await addStocked(api, shop, "Aswan armchair", {
           stock: 2,
           backorder: false,
@@ -402,10 +427,11 @@ medusaIntegrationTestRunner({
         const order = await placePaidOnline(api, shop, paymob, [{ variantId }]);
         await askToCancel(api, shop, order);
         const before = await panel(order);
-        await whileRefused(getContainer(), { ...refused, on: "UPDATE" }, async () => {
+        await whileRefused(getContainer(), refused, async () => {
           expect(await statusOf(cancelPaid(api, shop, order.orderId, { kept: 1_000 }))).toBe(500);
         });
         expect(await panel(order)).toEqual(before);
+        expect(await panel(other)).toEqual(others);
         expect(before).toMatchObject({
           status: "placed",
           cancelRequest: { reason: null },
@@ -415,6 +441,11 @@ medusaIntegrationTestRunner({
           { stocked_quantity: 2, reserved_quantity: 1 },
         ]);
         expect(await paymob.refunds()).toEqual([]);
+        expect(
+          await getContainer()
+            .resolve<OrderRefundModuleService>(ORDER_REFUND_MODULE)
+            .listOrderRefunds({}, { select: ["amount"] }),
+        ).toMatchObject([{ amount: 8_000 }]);
         // And it can be cancelled once the database is well again.
         const { data } = await cancelPaid(api, shop, order.orderId, { kept: 1_000 });
         expect(data).toMatchObject({ status: "cancelled", money: { refunded: 68_500 } });

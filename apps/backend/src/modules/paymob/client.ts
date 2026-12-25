@@ -218,8 +218,9 @@ export class PaymobClient {
     }
     const record = isRecord(body) ? body : {};
     const refundId = Number.isSafeInteger(record.id) ? (record.id as number) : null;
+    if (record.pending === true) return { status: "pending", refundId };
     if (record.success === true && refundId !== null) return { status: "succeeded", refundId };
-    if (record.success === false && record.pending !== true) {
+    if (record.success === false) {
       const data = isRecord(record.data) ? record.data : {};
       const message = typeof data.message === "string" ? data.message : "Paymob refused the refund";
       return { status: "failed", failure: message };

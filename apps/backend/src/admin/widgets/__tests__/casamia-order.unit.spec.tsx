@@ -31,6 +31,7 @@ const paidSo = (paid: number, payments: Money["payments"] = []): Money => ({
   offer: paid < TOTAL ? { amount: 45_947, sharePercent: 30, linkDays: 7 } : null,
   paid,
   refunded: 0,
+  goneBack: 0,
   stillToPay: TOTAL - paid,
   owedBack: 0,
   kept: null,
@@ -735,7 +736,7 @@ describe("the Casamia order panel", () => {
         failure: "Card expired",
         canRetry: true,
       } as const;
-      const { server, user } = open(refunds([failed]), {
+      const { server, user } = open(refunds([failed], { goneBack: 700, owedBack: 5_000 }), {
         [`POST /admin/orders/${ID}/refunds/oref_1/retry`]: { status: 200, body: refunds([sent]) },
       });
       expect((await lines())[0]).toContain("Paymob did not make it: Card expired");
@@ -746,8 +747,12 @@ describe("the Casamia order panel", () => {
       await waitFor(async () => {
         expect((await lines())[0]).toMatch(/Sent$/);
       });
-      expect(server.changes().map(({ path }) => path)).toEqual([
-        `/admin/orders/${ID}/refunds/oref_1/retry`,
+      // With the money as it was seen here.
+      expect(server.changes()).toMatchObject([
+        {
+          path: `/admin/orders/${ID}/refunds/oref_1/retry`,
+          body: { seen: { goneBack: 700, owedBack: 5_000 } },
+        },
       ]);
     });
 
@@ -818,7 +823,11 @@ describe("the Casamia order panel", () => {
         expect(server.changes()).toMatchObject([
           {
             path: `/admin/orders/${ID}/refunds`,
-            body: { way: "bank_transfer", amount: 40_000 },
+            body: {
+              way: "bank_transfer",
+              amount: 40_000,
+              seen: { goneBack: 0, owedBack: 50_000 },
+            },
           },
         ]);
         await waitFor(() => {
@@ -844,7 +853,14 @@ describe("the Casamia order panel", () => {
         await user.click(form.getByRole("button", { name: "Refund" }));
         expect(await lines()).toHaveLength(1);
         expect(server.changes()).toMatchObject([
-          { body: { way: "paymob", paymentId: card.paymentId, amount: 5_000 } },
+          {
+            body: {
+              way: "paymob",
+              paymentId: card.paymentId,
+              amount: 5_000,
+              seen: { goneBack: 0, owedBack: 0 },
+            },
+          },
         ]);
       });
 
@@ -907,14 +923,31 @@ describe("the Casamia order panel", () => {
         ]);
       });
 
-      it("stays open with the backend's message when it is refused", async () => {
-        const { server, user, form } = await openRefund(
-          refunds([], { owedBack: 1_000, refundable: { online: [], bankTransfer: 1_000 } }),
-        );
+      it("refused: stays open with the backend's message, and the panel shows what changed", async () => {
+        const refundable = { online: [], bankTransfer: 1_000 };
+        const answer = refunds([], { owedBack: 1_000, refundable });
+        const { server, user, form } = await openRefund(answer);
+        // Someone else sent it back meanwhile.
+        answer.money = refunds([{ ...transfer, amount: 1_000 }], { goneBack: 1_000 }).money;
         server.failing.push(`POST /admin/orders/${ID}/refunds`);
         await user.click(form.getByRole("button", { name: "Refund" }));
         expect(await screen.findByText(server.refusal.message)).toBeTruthy();
+        // The page behind the form has the refund now.
+        await waitFor(() => {
+          expect(text()).toContain("Refund by bank transfer");
+        });
         expect(screen.getByRole("dialog")).toBeTruthy();
+        // Pressed again as it stands, it still says what was seen when it was opened.
+        await user.click(form.getByRole("button", { name: "Refund" }));
+        await waitFor(() => {
+          expect(server.changes().map(({ body }) => body)).toEqual(
+            Array(2).fill({
+              way: "bank_transfer",
+              amount: 1_000,
+              seen: { goneBack: 0, owedBack: 1_000 },
+            }),
+          );
+        });
       });
     });
   });

@@ -679,6 +679,7 @@ export async function orderPage(
 
 /** The panel's "Payments" part (contracts/admin-api.md `PanelMoney`, feature 004 phase 2). */
 export interface PanelMoneyAnswer {
+  goneBack: number;
   method: "cash_on_delivery" | "online";
   payments: {
     id: string;
@@ -768,13 +769,35 @@ export function recordPayment(
 }
 
 /** "Refund" on the panel: through Paymob on one payment, or by bank transfer. */
-export function makeRefund(
+export async function makeRefund(
   api: HttpClient,
   shop: Shop,
   orderId: string,
   body: Record<string, unknown>,
 ): Promise<HttpResponse<PanelAnswer>> {
-  return api.post<PanelAnswer>(`/admin/orders/${orderId}/refunds`, body, shop.admin);
+  const seen = body.seen ?? (await seenOn(api, shop, orderId));
+  return api.post<PanelAnswer>(`/admin/orders/${orderId}/refunds`, { ...body, seen }, shop.admin);
+}
+
+/** "Try again" on a refund Paymob did not make, with the money as the panel shows it now. */
+export async function retryRefund(
+  api: HttpClient,
+  shop: Shop,
+  orderId: string,
+  refundId: string,
+  seen?: { goneBack: number; owedBack: number },
+): Promise<HttpResponse<PanelAnswer>> {
+  return api.post<PanelAnswer>(
+    `/admin/orders/${orderId}/refunds/${refundId}/retry`,
+    { seen: seen ?? (await seenOn(api, shop, orderId)) },
+    shop.admin,
+  );
+}
+
+/** The money the team sees on the panel as it refunds. */
+export async function seenOn(api: HttpClient, shop: Shop, orderId: string) {
+  const { goneBack, owedBack } = (await orderPanel(api, shop, orderId)).money;
+  return { goneBack, owedBack };
 }
 
 /** "Cancel order" on the panel, keeping `kept` of the money paid. */

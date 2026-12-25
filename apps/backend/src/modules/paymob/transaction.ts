@@ -102,6 +102,22 @@ export function refundOutcome(
   };
 }
 
+/** The refunds of an attempt in Paymob's answer about it, oldest first; anything else is left out. */
+export function refundsIn(answer: unknown[], intentionOrderId: number): RefundOutcome[] {
+  return answer.flatMap((value) => {
+    const transaction = transactionOf(value);
+    const refund = transaction === null ? null : refundOutcome(transaction, intentionOrderId);
+    return refund === null ? [] : [refund];
+  });
+}
+
+/** Whether Paymob's answer shows money of this payment gone back, whichever refund it was. */
+export const showsRefunded = (answer: unknown[], transactionId: number): boolean =>
+  answer.some((value) => {
+    const transaction = transactionOf(value);
+    return transaction?.id === transactionId && transaction.is_refunded;
+  });
+
 /** The card's last four digits, from Paymob's masked number; empty when there are none. */
 export function lastFour(pan: string | null): string {
   const digits = (pan ?? "").replace(/\D/g, "");

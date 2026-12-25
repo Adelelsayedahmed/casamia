@@ -24,7 +24,9 @@ export const OrderRefund = model
     sent_at: model.dateTime().nullable(),
     /** The Paymob payment it goes back on (Medusa's payment id); empty for a bank transfer. */
     payment_id: model.text().nullable(),
-    /** The team member who made it (their user id). */
+    /** Paymob's own number for it, once Paymob gave one: its notices are matched by it. */
+    paymob_refund_id: model.text().nullable(),
+    /** The team member who made it (their user id); `paymob` for one made at Paymob by nobody here. */
     created_by: model.text(),
     /** The team member who recorded a bank transfer as sent. */
     sent_by: model.text().nullable(),

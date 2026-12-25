@@ -25,7 +25,7 @@ import {
   type OrderMoney,
   refundableNow,
 } from "./order-money";
-import { onlinePaid, openFailures, refundsInOrder, removable } from "./order-refunds";
+import { goneBack, onlinePaid, openFailures, refundsInOrder, removable } from "./order-refunds";
 import { readStore } from "./orders-email";
 import { latestPaymentRequest, type PaymentRequestRecord, statusNow } from "./payment-requests";
 import { requestedProps } from "./requested-props";
@@ -185,6 +185,8 @@ async function panelMoney(container: MedusaContainer, order: OrderRecord, total:
     offer: await requestOffer(container, total, money),
     paid: money.paid,
     refunded: money.refunded,
+    // Refunded or on its way: a refund says what the team saw of it (`Seen`).
+    goneBack: goneBack(money),
     costs: money.costs,
     stillToPay: money.stillToPay,
     owedBack: money.owedBack,

@@ -45,10 +45,11 @@ const createRequestStep = createStep(
     });
     return new StepResponse(id, id);
   },
-  // Undone when a later step fails, so no request is left without its order. Medusa runs it only
-  // after the step succeeded, so the id is there.
+  // Undone when a later step fails, so no request is left without its order. Medusa undoes a step that
+  // failed itself too, with no id: there is nothing to undo, and deleting by no id empties the table.
   async (id, { container }) => {
-    await requestService(container).deletePaymentRequests(id as string);
+    if (id === undefined) return;
+    await requestService(container).deletePaymentRequests(id);
   },
 );
 

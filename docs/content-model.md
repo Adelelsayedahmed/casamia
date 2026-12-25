@@ -164,4 +164,4 @@ Phase 4, refunds and cancelling a paid order. No samples: decided while Adel was
 |---|---|---|---|---|
 | Casamia order panel | "Refund" and its form, the refunds' list ("On its way", "Sent", "To send", "Failed"), "Try again", "Record as sent", "Cancel order" and "Accept and cancel" with what Casamia keeps | Code | English, as the rest of the admin. The refunds themselves are made in the admin | 2026-12-25 |
 | Order page | "Refund · {way}", "Sent", "On its way", "Refunded", "Kept by Casamia" | Code | In `messages/*.json`, `order`. Paymob's reason for a failed refund is never shown | 2026-12-25 |
-| Emails | "Refund" (customer), "Order cancelled"'s money ("You paid", "Kept by Casamia", "Comes back to you" and how long it takes), and "Money to refund"'s line for a refund that failed (team) | Code | In `apps/backend/src/emails/messages/*.json` | 2026-12-25 |
+| Emails | "Refund" (customer), "Order cancelled"'s money ("You paid", "Kept by Casamia", "Comes back to you" and how long it takes), "Money to refund"'s line for a refund that failed, and "Check a refund" (team) | Code | In `apps/backend/src/emails/messages/*.json` | 2026-12-25 |

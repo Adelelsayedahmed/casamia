@@ -110,6 +110,8 @@ export interface CasamiaOrder {
     offer: { amount: number; sharePercent: number; linkDays: number } | null;
     paid: number;
     refunded: number;
+    /** What went back or is on its way: a refund says what was seen of it, and what is owed back. */
+    goneBack: number;
     stillToPay: number;
     owedBack: number;
     /** What a cancelled order keeps. */

@@ -95,6 +95,8 @@ export interface OrderRefundRecord extends RefundRow {
   sent_at: string | null;
   /** The Paymob payment it goes back on; null for a bank transfer. */
   payment_id: string | null;
+  /** Paymob's own number for it, once Paymob gave one. */
+  paymob_refund_id: string | null;
   created_by: string;
   sent_by: string | null;
   created_at: string;
@@ -139,6 +141,7 @@ export const PAYMENT_FIELDS = [
   "order_refunds.failure",
   "order_refunds.sent_at",
   "order_refunds.payment_id",
+  "order_refunds.paymob_refund_id",
   "order_refunds.created_by",
   "order_refunds.sent_by",
   "order_refunds.created_at",

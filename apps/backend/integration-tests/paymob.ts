@@ -57,6 +57,8 @@ export interface Settings {
   refundDelayMs?: number;
   /** The inquiry answers a changed amount, order or currency (nothing must be placed). */
   inquiryTamper?: "none" | "amount" | "order" | "currency";
+  /** false: the inquiry leaves refunds out and only marks their payment `is_refunded`. */
+  inquiryRefunds?: boolean;
 }
 
 export interface RefundCall {

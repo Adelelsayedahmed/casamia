@@ -2,8 +2,11 @@
 // own cancel, step for step, but without its refund of every payment in full, which would give back
 // what the team keeps and record refunds nobody made. In its place, what is kept is written on the
 // order (data-model.md D35) and the refunds the team chose are written as on their way (D32); the
-// caller sends the ones through Paymob once this is done. When a step fails, all of it is undone
-// and no money has moved.
+// caller sends the ones through Paymob once this is done. The refunds are written once the order is
+// cancelled: cut off in between, its money shows as owed back, and none is held on an order that goes
+// on. When a step fails, the order, its stock, what is kept and the refunds are as before, and no
+// money has moved; Medusa's own waiting payment, cancelled after them, is the one thing it does not
+// put back, and nothing here reads it.
 import { Modules, PaymentCollectionStatus } from "@medusajs/framework/utils";
 import {
   createStep,
@@ -44,10 +47,10 @@ const keepAmountStep = createStep(
       .updateOrders(order_id, { metadata: { cancel_kept: kept } });
     return new StepResponse(null, order_id);
   },
+  // Medusa undoes a step that failed itself too, with no id: updating by no id changes every order.
   async (orderId, { container }) => {
-    await container
-      .resolve(Modules.ORDER)
-      .updateOrders(orderId as string, { metadata: { cancel_kept: "" } });
+    if (orderId === undefined) return;
+    await container.resolve(Modules.ORDER).updateOrders(orderId, { metadata: { cancel_kept: "" } });
   },
 );
 
@@ -61,8 +64,8 @@ const addRefundsStep = createStep(
     });
   },
   async (added, { container }) => {
-    const { orderId, ids } = added as { orderId: string; ids: string[] };
-    await dropRefunds(container, orderId, ids);
+    if (added === undefined) return;
+    await dropRefunds(container, added.orderId, added.ids);
   },
 );
 
@@ -100,10 +103,9 @@ export const cancelPaidOrderWorkflow = createWorkflow(
       filters: { id: input.order_id },
       options: { throwIfKeyNotFound: true },
     });
-    const order = transform({ data }, ({ data }) => data[0]);
+    const order = transform({ data }, ({ data }) => (data as unknown as [OrderToCancel])[0]);
     cancelValidateOrder({ order, input } as unknown as Parameters<typeof cancelValidateOrder>[0]);
-    const ids = transform({ order }, ({ order }) => {
-      const { items, payment_collections } = order as unknown as OrderToCancel;
+    const ids = transform({ order }, ({ order: { items, payment_collections } }) => {
       const payments = payment_collections.flatMap((collection) => collection.payments);
       return {
         items: items.map((item) => item.id),
@@ -112,14 +114,14 @@ export const cancelPaidOrderWorkflow = createWorkflow(
       };
     });
     keepAmountStep({ order_id: input.order_id, kept: input.kept });
-    const refunds = addRefundsStep({ order_id: input.order_id, refunds: input.refunds });
     const released = deleteReservationsByLineItemsStep(ids.items);
+    cancelOrdersStep({ orderIds: [input.order_id] });
+    const refunds = addRefundsStep({ order_id: input.order_id, refunds: input.refunds });
     cancelPaymentStep({ paymentIds: ids.uncaptured });
     updatePaymentCollectionStep({
       selector: { id: ids.collections },
       update: { status: PaymentCollectionStatus.CANCELED },
     });
-    cancelOrdersStep({ orderIds: [input.order_id] });
     answerWaitingStep({ order_id: input.order_id });
     emitEventStep({ eventName: "order.canceled", data: { id: input.order_id } });
     emitEventStep({

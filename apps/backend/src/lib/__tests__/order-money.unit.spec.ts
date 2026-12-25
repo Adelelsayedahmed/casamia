@@ -257,6 +257,29 @@ describe("Amounts", () => {
     expect(money.paidInFull).toBe(false);
   });
 
+  it("a cancelled order asks for nothing, also when more went back than should have", () => {
+    // Paymob made a refund it was taken to have refused, after a bank transfer of the same money.
+    const money = order({
+      total: 69_500,
+      cancelled: true,
+      kept: 20_000,
+      captures: [69_500],
+      refunds: [sent(49_500, "cancelled"), sent(49_500, "cancelled")],
+    });
+    expect(money).toMatchObject({ net: -29_500, costs: 20_000, stillToPay: 0, owedBack: 0 });
+    expect(money.paidInFull).toBe(false);
+  });
+
+  it("an order never costs less than nothing, cut to less than was given back", () => {
+    const money = order({
+      total: 3_000,
+      captures: [69_500],
+      refunds: [sent(5_000, "given_back")],
+    });
+    expect(money).toMatchObject({ costs: 0, net: 64_500, stillToPay: 0, owedBack: 64_500 });
+    rule9(money);
+  });
+
   it("an order paid in part is not paid in full", () => {
     expect(order({ total: 1_000, captures: [999] }).paidInFull).toBe(false);
   });
@@ -490,11 +513,12 @@ describe("Refunds", () => {
   });
 
   it("gives the reason: cancelled, overpaid when owed back, otherwise given back", () => {
-    expect(refundReason(order({ total: 10, cancelled: true, kept: 0, captures: [10] }))).toBe(
-      "cancelled",
-    );
-    expect(refundReason(order({ total: 10, captures: [10, 10] }))).toBe("overpaid");
-    expect(refundReason(order({ total: 10, captures: [10] }))).toBe("given_back");
+    const cancelled = order({ total: 10, cancelled: true, kept: 0, captures: [10] });
+    expect(refundReason(cancelled, 10)).toBe("cancelled");
+    expect(refundReason(order({ total: 10, captures: [10, 10] }), 10)).toBe("overpaid");
+    expect(refundReason(order({ total: 10, captures: [10] }), 1)).toBe("given_back");
+    // Made in Paymob's dashboard, for more than is owed back: nothing is asked for again.
+    expect(refundReason(order({ total: 10, captures: [10, 2] }), 5)).toBe("given_back");
   });
 
   it("allows a bank transfer only for money owed back or a cancelled order's rest", () => {

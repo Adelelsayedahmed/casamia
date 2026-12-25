@@ -87,9 +87,15 @@ cancelled in Medusa.
 
 A cancelled paid order also keeps the amount kept: `Order.metadata.cancel_kept` (D35).
 
-Added while building phase 4 (25 Dec 2026, for Adel to review): `payment_id`, the id of the Medusa
-payment a refund through Paymob goes back on (empty for a bank transfer). A pending or failed refund
-has no Medusa refund yet, so nothing else says which card or wallet it goes to.
+Added while building phase 4 (25 Dec 2026, for Adel to review), as a pending or failed refund has no
+Medusa refund yet to hold them:
+
+- `payment_id`: the id of the Medusa payment a refund through Paymob goes back on (empty for a bank
+  transfer), which says which card or wallet it goes to.
+- `paymob_refund_id`: Paymob's own number for it (text, empty until Paymob gives one, and again when it
+  is tried again), so Paymob's messages are matched to the right refund.
+
+`created_by` is `paymob` for a refund made at Paymob by nobody here (contracts/paymob.md).
 
 ### D33. The bag while it is being paid
 
@@ -119,7 +125,6 @@ Two settings on 003's "Casamia settings" panel (Store page), kept in `Store.meta
 | Payment collection (recorded by the team) | `metadata.recorded` | `{ way, paid_on, note }` (D30), and `request_id` when the team recorded it on a request (D31; added 25 Dec 2026) |
 | Refund | `metadata.removed` | `true` when the team removed a recorded payment made by mistake (D30) |
 | Refund | `metadata.order_refund_id` | The refund it belongs to (D32 A) |
-| Refund | `metadata.paymob_refund_id` | Paymob's own number for a refund it made, so its notice counts once (added 25 Dec 2026) |
 | Order | `metadata.cancel_kept` | The amount kept when a paid order was cancelled, whole pounds (D32) |
 | Bag | `metadata.payment_hold` | `{ session_id, amount, until, locale }` while a payment is open (D33) |
 | Reservation | `metadata.payment_hold` | The bag's id, for a reservation made while paying (D33 A) |
