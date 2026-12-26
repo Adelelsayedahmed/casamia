@@ -177,6 +177,14 @@ export async function reportOrders(
   }));
 }
 
+/** A product as the shop shows it now. */
+interface ShownNow {
+  id: string;
+  title: string;
+  thumbnail: string | null;
+  images: { url: string }[];
+}
+
 /** The report of a period, its best sellers with the name and photo they have in the shop now. */
 export async function readReport(container: MedusaContainer, period: Period): Promise<Report> {
   const report = reportOf(await reportOrders(container, period), period);
@@ -193,7 +201,7 @@ export async function readReport(container: MedusaContainer, period: Period): Pr
     fields: ["id", "title", "thumbnail", "images.url"],
     filters: { id: ids },
   });
-  const products = new Map(data.map((product) => [product.id, product]));
+  const products = new Map((data as ShownNow[]).map((product) => [product.id, product]));
   return {
     ...report,
     bestSellers: report.bestSellers.map((piece) => {
