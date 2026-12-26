@@ -1,6 +1,7 @@
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PAUSE_MS } from "@/components/bag/useQuantity";
+import { besideContent } from "@/test/categories";
 import { openBag, testBag, testLine } from "@/test/bag";
 import { renderIn, testRouter } from "@/test/intl";
 import { drawPage, pageProps, useTestShop } from "@/test/shop-page";
@@ -24,7 +25,7 @@ const reply = (status: number, body: unknown) => Promise.resolve(Response.json(b
 useTestShop();
 beforeEach(() => {
   cookie.value = "cart_01";
-  vi.stubGlobal("fetch", fetchMock);
+  vi.stubGlobal("fetch", besideContent(fetchMock));
   vi.spyOn(console, "error").mockImplementation(() => undefined);
 });
 afterEach(() => {

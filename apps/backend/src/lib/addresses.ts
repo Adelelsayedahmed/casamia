@@ -13,3 +13,10 @@ export function addressesOf(container: MedusaContainer): { shop: string; backend
     .projectConfig.http as { storeCors: string; adminCors: string };
   return { shop: originOf(http.storeCors), backend: originOf(http.adminCors) };
 }
+
+/**
+ * The storefront's address as the backend reaches it (contracts/environment.md): inside the
+ * server's own network in deploy, or the public one.
+ */
+export const siteInside = (container: MedusaContainer): string =>
+  process.env.STOREFRONT_URL?.trim() || addressesOf(container).shop;

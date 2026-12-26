@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, jest } from "@jest/globals";
-import { call, send } from "../request";
+import { call, Refused, send } from "../request";
 
 // The admin panels' calls to the backend: the owner's session goes with each call, and a refused
 // call says why with the backend's own message.
@@ -40,6 +40,14 @@ describe("the admin panels' calls", () => {
   it("throws the backend's message when it refuses", async () => {
     globalThis.fetch = answer(400, { type: "invalid_data", message: "Prices are whole pounds" });
     await expect(call("/admin/products", send({}))).rejects.toThrow("Prices are whole pounds");
+  });
+
+  it("keeps all the backend said, such as what is missing", async () => {
+    const body = { message: "The line is missing", missing: [{ path: "ar" }] };
+    globalThis.fetch = answer(400, body);
+    const refused = await call("/admin/products", send({})).catch((error: unknown) => error);
+    expect(refused).toBeInstanceOf(Refused);
+    expect((refused as Refused).answer).toEqual(body);
   });
 
   it.each([

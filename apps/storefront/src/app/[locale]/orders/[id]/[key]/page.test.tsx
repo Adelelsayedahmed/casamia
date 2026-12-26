@@ -2,6 +2,7 @@ import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { contentSource } from "@/content/source";
+import { besideContent } from "@/test/categories";
 import { renderIn, testRouter } from "@/test/intl";
 import { testFees, testOrder } from "@/test/order";
 import { isNotFound, useTestShop } from "@/test/shop-page";
@@ -23,7 +24,7 @@ useTestShop();
 beforeEach(() => {
   answers.order = { status: 200, body: testOrder() };
   answers.fees = 200;
-  vi.stubGlobal("fetch", fetchMock);
+  vi.stubGlobal("fetch", besideContent(fetchMock));
   vi.spyOn(console, "error").mockImplementation(() => undefined);
 });
 afterEach(() => {

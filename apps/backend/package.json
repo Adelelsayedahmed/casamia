@@ -7,12 +7,12 @@
     "./seed": "./src/scripts/seed.ts"
   },
   "scripts": {
-    "phone": "pnpm --filter @casamia/phone build",
-    "dev": "pnpm run phone && medusa develop",
-    "build": "pnpm run phone && medusa build",
+    "shared": "pnpm --filter @casamia/phone --filter @casamia/site-content build",
+    "dev": "pnpm run shared && medusa develop",
+    "build": "pnpm run shared && medusa build",
     "start": "medusa start",
-    "seed": "pnpm run phone && medusa exec ./src/scripts/seed.ts",
-    "placeholder-catalogue": "pnpm run phone && medusa exec ./src/scripts/placeholder-catalogue.ts",
+    "seed": "pnpm run shared && medusa exec ./src/scripts/seed.ts",
+    "placeholder-catalogue": "pnpm run shared && medusa exec ./src/scripts/placeholder-catalogue.ts",
     "lint": "eslint . --max-warnings 0",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "NODE_OPTIONS=--experimental-vm-modules jest --coverage --runInBand --forceExit",
@@ -22,6 +22,7 @@
   },
   "dependencies": {
     "@casamia/phone": "workspace:0.0.0",
+    "@casamia/site-content": "workspace:0.0.0",
     "@medusajs/admin-sdk": "2.23.2",
     "@medusajs/cli": "2.23.2",
     "@medusajs/framework": "2.23.2",

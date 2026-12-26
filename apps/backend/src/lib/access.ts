@@ -251,6 +251,7 @@ export const MENU: Record<Role, string[]> = {
     "casamia_reviews:read",
     "casamia_shop:read",
     "casamia_team:read",
+    "casamia_content:read",
   ],
   sales: [
     "order:read",

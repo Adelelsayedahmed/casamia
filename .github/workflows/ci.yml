@@ -63,7 +63,7 @@ jobs:
       # `pnpm test` without the backend, whose tests run in the `backend` job.
       - name: Test with coverage (all but the backend)
         run: |
-          pnpm --filter @casamia/phone build
+          pnpm --filter @casamia/phone --filter @casamia/site-content build
           pnpm exec vitest run --coverage
           pnpm -r --filter '!@casamia/backend' run test
 
@@ -167,9 +167,9 @@ jobs:
       - name: Install
         run: pnpm install --frozen-lockfile
 
-      # As the root `pnpm test` does first: the backend loads the shared phone checks' build.
-      - name: Build the phone package
-        run: pnpm --filter @casamia/phone build
+      # As the root `pnpm test` does first: the backend loads the build of what it shares.
+      - name: Build the shared packages
+        run: pnpm --filter @casamia/phone --filter @casamia/site-content build
 
       - name: Test part ${{ matrix.part }} of ${{ strategy.job-total }} with coverage
         working-directory: apps/backend
@@ -506,6 +506,14 @@ jobs:
       # read in Mailpit; each role's menu and every page's address, typed by hand.
       - name: Run the staff account tests against the backend
         run: pnpm --filter @casamia/storefront test:e2e --project=staff --no-deps
+        env:
+          CI: "true"
+
+      # Feature 005 (T089): the owner changes the sale, the top bar and more on the Homepage content
+      # page; what is missing is named, two people at once are told, and the site keeps its words
+      # while the backend is down. Puts everything back.
+      - name: Run the homepage content tests against the backend
+        run: pnpm --filter @casamia/storefront test:e2e --project=homepage-content --no-deps
         env:
           CI: "true"
 

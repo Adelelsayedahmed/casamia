@@ -2,6 +2,7 @@
 import { PathnameContext } from "next/dist/shared/lib/hooks-client-context.shared-runtime.js";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { contentSource } from "@/content/source";
 import { getNavCategories, type NavCategory } from "@/lib/catalog/navigation";
 import { backendEnv, navCategories, storeApi } from "@/test/categories";
 import LocaleLayout from "./layout";
@@ -9,6 +10,8 @@ import HomePage from "./page";
 
 // T142, FR-042: with the backend down and no saved copy of the categories, their cards and links
 // are left out of the homepage, the header and the footer, and every other section still renders.
+// The owner's content comes from the backend too (feature 005): with no copy of it either, the page
+// shows the words the site started with, without a sale that may have ended since (research R8).
 const params = (locale: string) => ({ params: Promise.resolve({ locale }) });
 
 // Next's "wait for the visit" needs a real request, which a unit test has none of.
@@ -59,6 +62,7 @@ beforeAll(async () => {
   await vi.waitFor(async () => {
     expect(await getNavCategories("en")).not.toEqual([]);
     expect(await getNavCategories("ar")).not.toEqual([]);
+    expect((await contentSource.getHomeContent()).sale).not.toBeNull();
   });
   answered.en = await home("en");
   answered.ar = await home("ar");
@@ -75,7 +79,6 @@ describe("the homepage with the backend down", () => {
     (locale) => {
       expect(sections(pages[locale])).toEqual([
         "hero",
-        "sale",
         "made_to_measure",
         "designer",
         "showroom",
@@ -103,14 +106,23 @@ describe("the homepage with the backend down", () => {
     },
   );
 
-  // The categories, the pieces (menus, the homepage), the collections (Picked for you), the looks
-  // and the reviews picked for the homepage.
+  it("brings the sale back once the backend answers", () => {
+    for (const locale of ["en", "ar"] as const) {
+      expect(sections(answered[locale])).toContain("sale");
+    }
+  });
+
+  // The categories, the pieces (menus, the homepage), the collections (Picked for you), the looks,
+  // the reviews picked for the homepage and the owner's own words and photos.
   it("logs each list's failure once for the whole outage, however many pages are drawn", () => {
-    expect(logged).toHaveLength(5);
+    expect(logged).toHaveLength(6);
     expect(logged).toContainEqual(expect.stringMatching(/^The categories could not be read/));
     expect(logged).toContainEqual(expect.stringMatching(/^The catalogue could not be read/));
     expect(logged).toContainEqual(expect.stringMatching(/^The collections could not be read/));
     expect(logged).toContainEqual(expect.stringMatching(/^The looks could not be read/));
     expect(logged).toContainEqual(expect.stringMatching(/^The reviews could not be read/));
+    expect(logged).toContainEqual(
+      expect.stringMatching(/^The homepage's content could not be read/),
+    );
   });
 });

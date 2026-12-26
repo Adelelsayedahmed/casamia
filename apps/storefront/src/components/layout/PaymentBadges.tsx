@@ -2,7 +2,7 @@
 // "Sections" 11), each holding its company's logo (paymentMarks.ts). Which badges show is admin
 // content.
 import { type CSSProperties, useId } from "react";
-import type { PaymentBadge } from "@/content/schema";
+import type { PaymentBadge } from "@casamia/site-content";
 import { paymentMarks } from "./paymentMarks";
 
 /** Each badge's name, read out in the list's label (the logos themselves are hidden). */

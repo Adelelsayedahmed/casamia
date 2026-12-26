@@ -81,13 +81,19 @@ panel then says "The owner does this". Each line gains `madeToOrder`.
 
 ## Homepage content (phase 5)
 
-- `GET /admin/site-content`: `{ parts: { part, value, version, changedBy, changedAt }[] }`, today's words
-  for a part never saved (`version: 0`).
-- `POST /admin/site-content/:part`: `{ value, version }` → that part. Errors: `changed_meanwhile` (409, with
-  the present value and who changed it), `invalid` (400, `{ missing: { path, message }[] }`, in the
-  form's words: "Slide 2: the Arabic line is missing"), `no_such_page` (400, names the link).
-- `POST /admin/site-content/photos`: one photo → `{ url, width, height }`. Errors: `not_a_photo`,
-  `too_heavy` (over 10 MB), `too_small` (names the size needed).
+- `GET /admin/site-content`: `{ site, parts: { part, value, version, changedBy, changedAt }[] }`, today's
+  words for a part never saved (`version: 0`); `site` is the shop's address, for "Open the site" and to
+  show its own photos.
+- `POST /admin/site-content/:part`: `{ value, version }` → that part. Errors: `not_found` (404, no such
+  part), `changed_meanwhile` (409, with `present`: the present value, its version and who changed it),
+  `invalid` (400, `{ missing: { path, message }[] }`, in the form's words: "Slide 2: the Arabic line is
+  missing"), `no_such_page` (400, the same `missing`, naming each link). Only new or changed links are
+  opened, only on the shop's own address (`STOREFRONT_URL`, or the first of `STORE_CORS`). `value` is
+  `null` for a sale taken off.
+- `POST /admin/site-content/photos?part=`: one photo, the file itself as the body, for `hero`, `sale`,
+  `made_to_measure`, `designer` or `showroom` → `{ url, width, height }`. Errors: `not_a_photo` (not a
+  JPEG, PNG or WebP, whatever its name says), `too_heavy` (over 10 MB), `too_small` (names the size
+  needed).
 
 ## Returns (phase 6)
 

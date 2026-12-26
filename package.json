@@ -11,7 +11,7 @@
     "lint": "pnpm run lint:root && pnpm -r run lint",
     "lint:root": "eslint . --max-warnings 0 && prettier --check .",
     "typecheck": "tsc -p tsconfig.json && pnpm -r run typecheck",
-    "test": "pnpm --filter @casamia/phone build && vitest run --coverage && pnpm -r run test",
+    "test": "pnpm --filter @casamia/phone --filter @casamia/site-content build && vitest run --coverage && pnpm -r run test",
     "test:deploy": "vitest run --config deploy/vitest.config.ts",
     "test:post-deploy": "vitest run --config deploy/vitest.post-deploy.config.ts",
     "build": "pnpm -r run build",

@@ -812,3 +812,49 @@ From the fresh-eye review of phase 1 (26 Dec 2026):
   invitation's or a new password's link would have been in it. Errors and events are logged as before.
 - **A person switched off before they made their account** is invited again when switched on; one whose
   account exists gets it back.
+
+Phase 5 of feature 005, homepage content.
+
+- **The Homepage content page** is a list of the twelve parts in the order a visitor meets them, in
+  three groups: "Top of every page", "Homepage" and "Footer of every page". Each row says who saved it
+  last. **Edit** opens the part in a full window, as a look does, with English and Arabic side by side.
+- **Each part is saved by itself.** When someone else saved it meanwhile, nothing is lost: the window
+  says who and when, and asks "Open the new version" or "Save mine over it". Leaving with something
+  typed asks first.
+- **A text is needed in both languages.** What is missing is named beside its field, in words ("Slide
+  2: the Arabic line is missing"), and nothing is saved until it is there. The sale line, the
+  showroom's address and its opening hours can be left empty in both languages: the site then leaves
+  them out.
+- **Photos** are JPEG, PNG or WebP, up to 10 MB, and checked as soon as they are chosen. The smallest
+  sizes: opening photos, the sale and made to measure 1600 × 1000, the designer 1000 × 1250, the
+  showroom 1600 × 900. A replaced photo stays in the shop's storage.
+- **What must stay in view** is a dot on the photo, dragged or moved with the arrow keys, with a picture
+  beside it of how the photo is cut on a computer and on a phone. A new photo starts from its middle.
+- **The sale has a switch**, "Show a sale on the homepage". The line above the menu is its own text, in
+  "Top bar", and both pages say so. Once a sale is taken off and saved, the next one starts empty.
+- **A new or changed link is opened on the site before it is saved**, and refused when it does not open.
+  A link nobody touched is never asked about, so an old one can't stand in the way. An address copied
+  from the browser works as it is, and leads each visitor to the page in their own language. An address
+  elsewhere has to start with https:// and is not opened.
+- **The payment logos** are switched on or off, and always show in the same order.
+- **The homepage's reviews** are not here: they stay on the Reviews page.
+- **If the shop is restarted while the back office is down**, the homepage shows the words and photos it
+  started with, without a sale, until the back office answers. Otherwise it keeps what it last showed.
+- Every text of this page is in the code, in English (`docs/content-model.md`).
+
+From the fresh-eye review of phase 5 (26 Dec 2026):
+
+- **For Adel to decide**: the line above the menu shows without a sale too, as decided for feature 001.
+  So after a sale that ended is switched off, its old line comes back until it is emptied in "Top bar".
+  Kept, and the Sale window now says so; the line could instead show only while a sale does.
+- **A replaced photo starts from its middle** in every part. In three of them it kept the point of focus
+  of the photo before it.
+- **While a part is being saved nothing more can be typed in it**, and while a photo is on its way its
+  place stays: typing was lost, or the page stopped working. Closing or reloading the page with
+  something typed asks first. The browser's Back button inside the back office does not ask yet, as
+  with looks.
+- **The dot on a photo** is dragged by itself, or put where the photo is clicked, so a finger that
+  scrolls past the photo no longer moves it.
+- **A page typed with a last slash or its language** (`/en/sale/`) is saved as the site writes it
+  (`/sale`). It led to "Coming soon" before. A link to a page made in the last 5 minutes is still
+  refused, and the form says so.

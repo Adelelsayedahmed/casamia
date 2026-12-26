@@ -82,13 +82,30 @@ function redisModules(redisUrl: string | undefined): ModuleEntry[] {
   ];
 }
 
+/** Where an uploaded photo's address starts: the bucket's, or this server's own in development. */
+export const photoStorage = (env: Env): string =>
+  read(env, "S3_FILE_URL")?.replace(/\/$/, "") ??
+  `http://localhost:${read(env, "PORT") ?? "9000"}/static`;
+
 /**
  * Uploaded photos go to the S3 bucket when the S3 settings are given. Without any, Medusa keeps
- * its local file storage, which is enough for development.
+ * its local file storage, which is enough for development; it is told the port when the server
+ * listens on another than 9000, or its photos' addresses would point at the wrong server.
  */
 function fileModules(env: Env): ModuleEntry[] {
   const missing = S3_SETTINGS.filter((name) => read(env, name) === undefined);
-  if (missing.length === S3_SETTINGS.length) return [];
+  if (missing.length === S3_SETTINGS.length) {
+    if (read(env, "PORT") === undefined) return [];
+    const options = { backend_url: photoStorage(env) };
+    return [
+      {
+        resolve: "@medusajs/medusa/file",
+        options: {
+          providers: [{ resolve: "@medusajs/medusa/file-local", id: "local", options }],
+        },
+      },
+    ];
+  }
   if (missing.length > 0) {
     throw new Error(
       `S3 file storage needs every S3 setting; missing: ${missing.join(", ")}. See apps/backend/.env.example.`,
@@ -300,6 +317,8 @@ export function buildMedusaConfig(env: Env) {
       { resolve: "./src/modules/staff" },
       // Who did what in the back office, and when (feature 005 D38).
       { resolve: "./src/modules/team-change" },
+      // The homepage's words, photos and links, each part as last saved (feature 005 D41).
+      { resolve: "./src/modules/site-content" },
     ],
   } satisfies InputConfig;
 }

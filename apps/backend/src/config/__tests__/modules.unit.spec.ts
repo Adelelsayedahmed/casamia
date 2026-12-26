@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { buildMedusaConfig, type Env } from "../modules";
+import { buildMedusaConfig, type Env, photoStorage } from "../modules";
 
 // research R9, FR-010, FR-046, contracts/environment.md.
 const required: Env = {
@@ -27,6 +27,8 @@ const ORDER_REFUND = "./src/modules/order-refund";
 // Feature 005 D36, D38: the people of the back office, and who did what.
 const STAFF = "./src/modules/staff";
 const TEAM_CHANGE = "./src/modules/team-change";
+// Feature 005 D41: the homepage's content.
+const SITE_CONTENT = "./src/modules/site-content";
 /** Medusa's notification module, with its providers (feature 003, research R9). */
 const NOTIFICATION = "@medusajs/medusa/notification";
 /** The custom modules, registered after Medusa's own. */
@@ -43,6 +45,7 @@ const CUSTOM = [
   ORDER_REFUND,
   STAFF,
   TEAM_CHANGE,
+  SITE_CONTENT,
 ];
 /** Medusa's auth module, with the password and email-link providers (research R10). */
 const AUTH = "@medusajs/medusa/auth";
@@ -278,6 +281,31 @@ describe("buildMedusaConfig", () => {
       expect(resolves(required)).not.toContain("@medusajs/medusa/file");
       const blank = Object.fromEntries(Object.keys(s3).map((name) => [name, " "]));
       expect(resolves({ ...required, ...blank })).not.toContain("@medusajs/medusa/file");
+    });
+
+    // Medusa writes localhost:9000 in every local photo's address, whatever port it listens on.
+    it("tells the local storage its address when the server listens on another port", () => {
+      const file = buildMedusaConfig({ ...required, PORT: "9200" }).modules.find(
+        (m) => m.resolve === "@medusajs/medusa/file",
+      );
+      expect(file?.options).toEqual({
+        providers: [
+          {
+            resolve: "@medusajs/medusa/file-local",
+            id: "local",
+            options: { backend_url: "http://localhost:9200/static" },
+          },
+        ],
+      });
+    });
+
+    it("says where every photo of the shop is kept", () => {
+      expect(photoStorage({ ...s3, PORT: "9200" })).toBe("https://files.example.test");
+      expect(photoStorage({ S3_FILE_URL: "https://files.example.test/" })).toBe(
+        "https://files.example.test",
+      );
+      expect(photoStorage({ PORT: "9200" })).toBe("http://localhost:9200/static");
+      expect(photoStorage({ PORT: " " })).toBe("http://localhost:9000/static");
     });
 
     it.each(Object.keys(s3))("stops with a message naming %s when only it is missing", (name) => {

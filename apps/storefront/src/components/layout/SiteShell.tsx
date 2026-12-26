@@ -10,7 +10,7 @@ import { direction, type Locale } from "@/i18n/locales";
 import { pick, pickLinks } from "@/content/source";
 import type { MenuCategory } from "@/lib/catalog/navigation";
 import type { SearchRoom } from "@/lib/catalog/search";
-import type { SiteContent } from "@/content/schema";
+import type { SiteContent } from "@casamia/site-content";
 import { Footer } from "./Footer";
 import { Header } from "./Header";
 import { TopBar } from "./TopBar";

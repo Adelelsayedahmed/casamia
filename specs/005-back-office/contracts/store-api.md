@@ -48,7 +48,8 @@ again), `invalid` (400).
 ## Homepage content (phase 5)
 
 - `GET /store/site-content`: `{ site: SiteContent, home: HomeContent }`, the storefront's own shapes, a part never
-  saved with its starting words. No versions or names of people. The homepage's reviews stay 002's.
+  saved with its starting words. No versions or names of people. The homepage's reviews stay 002's:
+  `home` comes without them.
 
 ## Product pages (phase 6)
 

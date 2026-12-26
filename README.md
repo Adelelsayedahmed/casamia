@@ -41,6 +41,7 @@ The skills live in `.claude/skills/`; scripts and templates in `.specify/`.
 | `apps/storefront`        | Next.js storefront, English and Arabic                   |
 | `packages/design-tokens` | colours, type, spacing                                   |
 | `packages/phone`         | mobile number checks, shared by the shop and the backend |
+| `packages/site-content`  | the homepage's editable content, shared the same way     |
 | `packages/eslint-config` | the shared ESLint rules                                  |
 | `packages/tsconfig`      | the shared strict TypeScript settings                    |
 | `tools/paymob-stand-in`  | a stand-in for Paymob, for development and the tests     |

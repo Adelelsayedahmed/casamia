@@ -19,7 +19,7 @@ interface Place {
   y: number;
 }
 
-const MOVES: Record<string, Place> = {
+export const MOVES: Record<string, Place> = {
   ArrowLeft: { x: -1, y: 0 },
   ArrowRight: { x: 1, y: 0 },
   ArrowUp: { x: 0, y: -1 },
@@ -32,7 +32,7 @@ const inside = (value: number) => Math.min(1000, Math.max(0, Math.round(value)))
 const at = ({ x, y }: Place) => ({ left: `${String(x / 10)}%`, top: `${String(y / 10)}%` });
 
 /** Where a pointer is on the photo. */
-function placeOf(frame: HTMLElement, pointer: { clientX: number; clientY: number }): Place {
+export function placeOf(frame: HTMLElement, pointer: { clientX: number; clientY: number }): Place {
   const { left, top, width, height } = frame.getBoundingClientRect();
   return {
     x: inside(((pointer.clientX - left) / width) * 1000),

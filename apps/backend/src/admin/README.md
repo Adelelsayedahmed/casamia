@@ -463,6 +463,39 @@ they did stays on the orders. **Switch on** brings the account back as it was.
   on the Team page. Medusa's own Users page, its invitations and its "Fulfill" button on an order are
   closed: people are added here, and an order is delivered with **Mark delivered**.
 
+## The homepage (feature 005)
+
+The words, photos and links around the products are on a page of their own in the menu, **Homepage
+content**, the owner's only. It lists twelve parts, in the order a visitor meets them:
+
+- **Top of every page**: Top bar, Links in the menu.
+- **Homepage**: Opening photos, Sale, Made to measure, Designer, Showroom.
+- **Footer of every page**: More links, Help links, WhatsApp and Instagram, Newsletter line, Payment
+  logos.
+
+**Edit** opens one part; **Save** puts it on the site within 5 minutes. The rooms and their photos are
+set on the categories, "Picked for you" on its collection, the large photo with pins under Looks, and
+the reviews on the Reviews page.
+
+- **Both languages**: every text has an English and an Arabic field. When one is empty, nothing is saved
+  and the message under the field says which. The sale line, the showroom's address and its opening
+  hours may be empty in both: the site then leaves them out. So may the WhatsApp number and the
+  Instagram account.
+- **Slides, links, lines**: add, remove, or move them with the arrows. The opening photos and the sale
+  keep at least one photo.
+- **Photos**: JPEG, PNG or WebP, 10 MB at most; the form says the smallest size. Put the
+  dot on what must stay in view: drag it, click the photo, or use the arrow keys (Shift for finer
+  steps). The two small pictures show how the photo is cut on a computer and on a phone. The description is read aloud to people who can't see it.
+- **Links**: open the page on the site, copy its address and paste it. A new or changed link is opened
+  on the site first and refused when it doesn't open; a page made just now opens after 5 minutes. An
+  address elsewhere starts with https://, and isn't checked.
+- **A sale**: in Sale, switch on "Show a sale on the homepage", then its texts, photos and last day. It
+  leaves the site by itself at the end of that day, Egypt time, with the line above the menu. That line
+  is written in Top bar, and shows without a sale too: after taking a sale off, empty it there. The
+  prices are set on the sale's price list (see "Sales" above).
+- **Two people at once**: when someone else saved the part while it was open, the window says who. "Open
+  the new version" drops what you typed; "Save mine over it" keeps yours.
+
 ## Photos of the pieces
 
 The shop shows a product's **first** photo on one solid warm background (`docs/homepage-design.md`
