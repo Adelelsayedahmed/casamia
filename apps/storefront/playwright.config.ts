@@ -50,6 +50,7 @@ export default defineConfig<SiteOptions>({
         "**/pay-request.spec.ts",
         "**/refunds.spec.ts",
         "**/staff.spec.ts",
+        "**/homepage-content.spec.ts",
       ],
       use: { siteLocale: "en" },
       dependencies: ["speed-ar"],
@@ -75,6 +76,7 @@ export default defineConfig<SiteOptions>({
         "**/pay-request.spec.ts",
         "**/refunds.spec.ts",
         "**/staff.spec.ts",
+        "**/homepage-content.spec.ts",
       ],
       use: { siteLocale: "ar" },
       dependencies: ["speed-ar"],
@@ -133,6 +135,14 @@ export default defineConfig<SiteOptions>({
     // Feature 005 (T015): people added to the team with a role, in the admin's own pages, their
     // invitations and new passwords read in Mailpit; touches nothing the others use.
     { name: "staff", testMatch: "**/staff.spec.ts", dependencies: ["en", "ar"] },
+    // Feature 005 (T089): the owner changes the homepage's content in the admin, on storefronts of
+    // its own (ports 3207 and 3208), and puts it back; after the tests that compare the page with
+    // the approved pictures.
+    {
+      name: "homepage-content",
+      testMatch: "**/homepage-content.spec.ts",
+      dependencies: ["en", "ar"],
+    },
     // T144: adds a room through the backend's Admin API and starts storefronts of its own, then
     // stops the backend, so it runs last.
     {
@@ -156,6 +166,7 @@ export default defineConfig<SiteOptions>({
         "pay-request",
         "refunds",
         "staff",
+        "homepage-content",
       ],
     },
     // The quiet error page, on a storefront of its own with an invalid setting: once per language,

@@ -1,7 +1,5 @@
-import { createServer, request } from "node:http";
-import type { AddressInfo } from "node:net";
 import { type APIRequestContext, expect, type Page, test } from "@playwright/test";
-import { type Storefront, startStorefront } from "./storefront";
+import { backendLink, type Storefront, startStorefront } from "./storefront";
 
 // T144, FR-041, FR-042: the categories come from the backend. A room made in the admin reaches
 // the homepage, the menu and the footer once the saved copy is older than CATALOG_CACHE_SECONDS
@@ -39,34 +37,6 @@ const PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
   "base64",
 );
-
-/** Stands between a storefront and the backend, so a test can stop the backend for it. */
-async function backendLink(target: string) {
-  const server = createServer((incoming, answer) => {
-    const forward = request(
-      new URL(incoming.url ?? "/", target),
-      { method: incoming.method, headers: incoming.headers },
-      (reply) => {
-        answer.writeHead(reply.statusCode ?? 502, reply.headers);
-        reply.pipe(answer);
-      },
-    );
-    forward.on("error", () => answer.destroy());
-    incoming.pipe(forward);
-  });
-  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-  const { port } = server.address() as AddressInfo;
-  return {
-    url: `http://127.0.0.1:${String(port)}`,
-    stop: () =>
-      new Promise<void>((resolve) => {
-        server.close(() => {
-          resolve();
-        });
-        server.closeAllConnections();
-      }),
-  };
-}
 
 const sectionsOf = (page: Page) =>
   page
@@ -240,8 +210,10 @@ test("a storefront started while the backend is down leaves out the category car
   await page.setViewportSize({ width: 1440, height: 900 });
   for (const locale of ["en", "ar"] as const) {
     await page.goto(`${restarted.url}/${locale}`);
+    // Without a copy of the owner's content either, the sale is left out, as it may have ended
+    // (feature 005, research R8).
     expect(await sectionsOf(page)).toEqual(
-      fullPage.filter((s) => !categorySections.includes(s ?? "")),
+      fullPage.filter((s) => ![...categorySections, "sale"].includes(s ?? "")),
     );
     await expect(page.locator("header")).toBeVisible();
     await expect(page.locator("footer")).toBeVisible();
