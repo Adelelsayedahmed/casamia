@@ -30,8 +30,9 @@ export async function invitedEmail(
   const identity = await req.scope
     .resolve(Modules.AUTH)
     .retrieveAuthIdentity(auth_context.auth_identity_id, { relations: ["provider_identities"] });
-  const { email = invite.email } = (req.body ?? {}) as { email?: unknown };
-  const given = [email, ...(identity.provider_identities ?? []).map((made) => made.entity_id)];
+  const { email = invite.email } = req.body as { email?: unknown };
+  const ways = identity.provider_identities as { entity_id: string }[];
+  const given = [email, ...ways.map((made) => made.entity_id)];
   // Letter for letter: it is the name they sign in with from now on.
   if (given.some((address) => address !== invite.email)) {
     refuse(res, "invited_email");

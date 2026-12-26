@@ -15,7 +15,7 @@ export function oneSignInAtATime(
   res: MedusaResponse,
   next: MedusaNextFunction,
 ): void {
-  const email = (req.body as { email?: unknown } | undefined)?.email;
+  const email = (req.body as { email?: unknown }).email;
   if (typeof email !== "string") {
     next();
     return;

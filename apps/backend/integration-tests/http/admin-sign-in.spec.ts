@@ -168,7 +168,7 @@ medusaIntegrationTestRunner({
     });
 
     it("leaves a sign-in without an email to Medusa", async () => {
-      for (const body of [{}, { email: 5, password: "x" }]) {
+      for (const body of [undefined, {}, { email: 5, password: "x" }]) {
         expect(await statusOf(api.post("/auth/user/emailpass", body))).toBe(401);
       }
     });

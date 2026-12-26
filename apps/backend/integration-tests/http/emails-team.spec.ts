@@ -3,7 +3,7 @@ import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils";
 import type { Logger } from "@medusajs/framework/types";
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils";
 import { teamAddress, resendFailedEmails } from "../../src/lib/send-email";
-import { sendInvitation } from "../../src/lib/send-staff-email";
+import { sendInvitation, sendNewPassword } from "../../src/lib/send-staff-email";
 import { hire, linkToken, type TeamPerson } from "../accounts";
 import { type HttpClient, openShop, OWNER_ENV, type Shop } from "../helpers";
 import { emailsTo, freshAddress, waitForEmail, waitForEmails } from "../mailpit";
@@ -81,6 +81,14 @@ medusaIntegrationTestRunner({
 
     it("says nothing for an invitation that ended meanwhile", async () => {
       expect(await sendInvitation(getContainer(), "invite_none")).toBe(false);
+    });
+
+    it("sends the back office's link for a new password to nobody else", async () => {
+      const asked = { entity_id: OWNER_ENV.ADMIN_EMAIL, token: "a-token" };
+      expect(await sendNewPassword(getContainer(), { ...asked, actor_type: "customer" })).toBe(
+        false,
+      );
+      expect(await sendNewPassword(getContainer(), { ...asked, actor_type: "user" })).toBe(true);
     });
 
     it("sends a failed invitation again within the day, with the link that works then", async () => {

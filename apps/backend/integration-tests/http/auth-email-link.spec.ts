@@ -145,6 +145,12 @@ medusaIntegrationTestRunner({
       }
     });
 
+    it("leaves a sign-in without an email to Medusa", async () => {
+      for (const body of [undefined, {}, { email: 5, key: "x" }]) {
+        expect(await statusOf(api.post("/auth/customer/email-link", body))).toBe(401);
+      }
+    });
+
     it("an account is made only with the email that signed in", async () => {
       const email = freshAddress("mona");
       const { token } = (await signIn(email, await keyFor(email))).data;

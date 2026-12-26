@@ -45,7 +45,7 @@ export async function invitedOnly(
   res: MedusaResponse,
   next: MedusaNextFunction,
 ): Promise<void> {
-  const { email } = (req.body ?? {}) as { email?: unknown };
+  const { email } = req.body as { email?: unknown };
   const [invite] =
     typeof email === "string" ? await req.scope.resolve(Modules.USER).listInvites({ email }) : [];
   if (invite === undefined || new Date(invite.expires_at).getTime() <= Date.now()) {

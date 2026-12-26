@@ -20,6 +20,7 @@ import {
   refusedWith,
   type Shop,
   statusOf,
+  whileRefused,
 } from "../helpers";
 import { emailsTo, freshAddress } from "../mailpit";
 
@@ -247,6 +248,16 @@ medusaIntegrationTestRunner({
         );
       expect((await accept()).status).toBe(200);
       expect(await statusOf(accept())).toBeGreaterThanOrEqual(400);
+      // Without an email of its own, it is the invited one's.
+      const third = freshAddress("hany");
+      await add(third, "workshop");
+      await api.post("/auth/user/emailpass/register", { email: third, password: STAFF_PASSWORD });
+      await api.post(
+        `/admin/invites/accept?token=${encodeURIComponent(await linkToken(third, "invite"))}`,
+        { first_name: "Hany", last_name: "Fawzy" },
+        asStaff(await staffSignIn(api, third)),
+      );
+      expect(await of(third)).toMatchObject({ name: "Hany Fawzy", status: "active" });
     });
 
     it("changes a role from the person's next request", async () => {
@@ -382,6 +393,35 @@ medusaIntegrationTestRunner({
       expect(await of(email)).toBeUndefined();
       expect(await invites()).toEqual([]);
       expect(await emailsTo(email)).toEqual([]);
+    });
+
+    it("leaves everyone and their history alone when a row can't be written", async () => {
+      const sales = await hire(api, shop, "sales");
+      const before = { people: await team(), history: await history(sales.id) };
+      const email = freshAddress("hany");
+      const off = { status: "off" };
+      for (const [refused, asked] of [
+        [{ table: "staff_member", on: "INSERT" }, () => add(email, "sales")],
+        [{ table: "staff_member", on: "UPDATE" }, () => change(sales.id, off)],
+        [{ table: "team_change", on: "INSERT" }, () => add(email, "sales")],
+        [{ table: "team_change", on: "INSERT" }, () => change(sales.id, off)],
+      ] as const) {
+        await whileRefused(getContainer(), refused, async () => {
+          expect(await statusOf(asked())).toBe(500);
+        });
+        expect({ people: await team(), history: await history(sales.id) }).toEqual(before);
+        expect(await invites()).toEqual([]);
+      }
+    });
+
+    it("knows nobody by an account that was deleted", async () => {
+      await accountOnTheServer("second@casamia.test");
+      const second = asStaff(await staffSignIn(api, "second@casamia.test"));
+      const users = getContainer().resolve(Modules.USER);
+      const [user] = await users.listUsers({ email: "second@casamia.test" });
+      await users.deleteUsers([user?.id as string]);
+      expect(await me(second)).toBe(401);
+      expect(await team()).toHaveLength(1);
     });
 
     it("answers for a person who is not there, and a change that is not one", async () => {
