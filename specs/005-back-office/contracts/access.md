@@ -19,9 +19,19 @@ The role is read from `staff_member` (D36) for every request, never from the ses
 applies from the next action (FR-019). While no staff row exists at all, the person signed in becomes
 Owner (R3). `/admin/invites/accept` is the one route outside the check: the person has no account yet.
 
+## Signing in (phase 1)
+
+| Address | Answer |
+|---|---|
+| `POST /auth/user/emailpass` | The team's only way in, with the pause of FR-020 |
+| `POST /auth/customer/email-link` | The customers' only way in (003) |
+| `POST /auth/user/emailpass/register` | Only for an address with an invitation that still waits, else 400 `no_invitation`; so a stranger can't take an address before its owner, or learn who has an account |
+| Either way in for any other kind of person, or by `GET`; `POST /auth/emailpass/user` | 404: Medusa would answer them, without the pause |
+
 ## Every role
 
-`GET` and `POST /admin/users/me` (own name), `GET /admin/stores`, `GET /admin/feature-flags`,
+`GET` and `POST /admin/users/me` (own name, and Medusa's other fields for one's own picture and notes),
+`GET /admin/stores`, `GET /admin/feature-flags`,
 `GET /admin/modules`, `GET /admin/plugins`, `GET /rbac/me/permissions`,
 `GET /admin/layouts/configurations` and `GET /admin/layouts/:zone/configuration`: what the dashboard's
 frame asks for. None holds customer data.

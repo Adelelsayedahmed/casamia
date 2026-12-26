@@ -592,9 +592,10 @@ export async function resendFailedEmails(
   });
   let sent = 0;
   for (const notification of failed) {
+    const { idempotency_key: key } = notification as unknown as { idempotency_key: string };
     if (notification.template === INVITATION) {
       const { invite_id } = notification.data as { invite_id: string };
-      if (await sendInvitation(container, invite_id)) sent += 1;
+      if (await sendInvitation(container, invite_id, key)) sent += 1;
       continue;
     }
     const data = notification.data as {
@@ -616,7 +617,7 @@ export async function resendFailedEmails(
       ...(data.payment_id === undefined ? {} : { paymentId: data.payment_id }),
       ...(data.refund_id === undefined ? {} : { refundId: data.refund_id }),
       event: notification.trigger_type as string,
-      key: (notification as unknown as { idempotency_key: string }).idempotency_key,
+      key,
     });
     if (done) sent += 1;
   }

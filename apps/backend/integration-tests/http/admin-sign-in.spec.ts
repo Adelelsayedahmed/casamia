@@ -2,6 +2,7 @@ import { createHmac } from "node:crypto";
 import { beforeEach, expect, it, jest } from "@jest/globals";
 import { Modules } from "@medusajs/framework/utils";
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils";
+import { tryLock } from "../../src/api/checks/sign-in-pause";
 import { PAUSE_MINUTES, pauseKey } from "../../src/lib/sign-in-pause";
 import { asStaff, hire, linkToken, staffSignIn, STAFF_PASSWORD } from "../accounts";
 import { type HttpClient, openShop, OWNER_ENV, refusal, type Shop, statusOf } from "../helpers";
@@ -86,10 +87,84 @@ medusaIntegrationTestRunner({
       expect(answers.filter(({ status }) => status === 429)).toHaveLength(4);
     });
 
+    it("takes a password at one address only, so there is no way round the pause", async () => {
+      const { email } = await hire(api, shop, "sales");
+      const right = { email, password: STAFF_PASSWORD };
+      const elsewhere = { status: 404, message: "Not found" };
+      for (const address of [
+        // Another kind of person with the team's way in.
+        "/auth/anything/emailpass",
+        "/auth/USER/emailpass",
+        // Or with a customer's.
+        "/auth/anything/email-link",
+        // Medusa's own way to make itself an account.
+        "/auth/emailpass/user",
+      ]) {
+        expect(await refusal(api.post(address, right))).toEqual(elsewhere);
+      }
+      for (const address of ["/auth/user/emailpass", "/auth/customer/email-link"]) {
+        expect(await refusal(api.get(address, { data: right } as never))).toEqual(elsewhere);
+      }
+      // Each with the other's: Medusa refuses it.
+      for (const address of ["/auth/customer/emailpass", "/auth/user/email-link"]) {
+        expect(await statusOf(api.post(address, right))).toBe(400);
+      }
+      await wrong(email, 5);
+      // The same address written another way: Express reads its parts decoded.
+      for (const address of ["/auth/%75ser/emailpass", "/auth/user/email%70ass"]) {
+        expect(await refusal(api.post(address, right))).toEqual(PAUSED);
+      }
+    });
+
+    it("lets others sign in after someone who hung up while waiting", async () => {
+      const { email } = await hire(api, shop, "sales");
+      await getContainer()
+        .resolve(Modules.LOCKING)
+        .execute(tryLock(email), async () => {
+          const gone = new AbortController();
+          const asked = api.post("/auth/user/emailpass", { email, password: "wrong" }, {
+            signal: gone.signal,
+          } as never);
+          const failed = expect(asked).rejects.toThrow("canceled");
+          await new Promise((resolve) => setTimeout(resolve, 500));
+          gone.abort();
+          await failed;
+          await new Promise((resolve) => setTimeout(resolve, 500));
+        });
+      // Neither waiting for good, nor counted as wrong.
+      expect(await wrong(email, 5)).toEqual(Array(5).fill(WRONG));
+      expect(await tryPassword(email, STAFF_PASSWORD)).toEqual(PAUSED);
+    });
+
     it("answers an account switched off as a wrong password", async () => {
       const { id, email } = await hire(api, shop, "sales");
       await api.post(`/admin/team/${id}`, { status: "off" }, shop.admin);
       expect(await tryPassword(email, STAFF_PASSWORD)).toEqual(WRONG);
+      // Medusa's own words for one with no password, as for everyone.
+      const none = await refusal(api.post("/auth/user/emailpass", { email }));
+      const nobody = freshAddress("nobody");
+      expect(await refusal(api.post("/auth/user/emailpass", { email: nobody }))).toEqual(none);
+    });
+
+    it("lets only someone invited choose a first password, and says the same to everyone else", async () => {
+      const register = (body: unknown) => refusal(api.post("/auth/user/emailpass/register", body));
+      const refused = {
+        status: 400,
+        message: "No invitation is waiting for this email. Ask the owner for one",
+      };
+      const { email } = await hire(api, shop, "sales");
+      const late = freshAddress("late");
+      await api.post("/admin/team", { email: late, role: "sales" }, shop.admin);
+      const users = getContainer().resolve(Modules.USER);
+      const [invite] = await users.listInvites({ email: late });
+      await users.updateInvites({
+        id: invite?.id as string,
+        expires_at: new Date(Date.now() - 1_000),
+      } as never);
+      for (const address of [email, freshAddress("nobody"), late, undefined, 5]) {
+        expect(await register({ email: address, password: "Stranger-1" })).toEqual(refused);
+      }
+      expect(await register(undefined)).toEqual(refused);
     });
 
     it("leaves a sign-in without an email to Medusa", async () => {
@@ -159,9 +234,11 @@ medusaIntegrationTestRunner({
     it("answers a forgotten password the same for everyone, and emails only the team", async () => {
       const nobody = freshAddress("nobody");
       expect((await forgot(nobody)).status).toBe(201);
-      // Anyone can choose a password with Medusa for any address; it opens nothing.
+      // Someone with a password who is not on the team.
       const stranger = freshAddress("stranger");
-      await api.post("/auth/user/emailpass/register", { email: stranger, password: "Stranger-1" });
+      await getContainer()
+        .resolve(Modules.AUTH)
+        .register("emailpass", { body: { email: stranger, password: "Stranger-1" } });
       expect((await forgot(stranger)).status).toBe(201);
       const off = await hire(api, shop, "sales");
       await api.post(`/admin/team/${off.id}`, { status: "off" }, shop.admin);

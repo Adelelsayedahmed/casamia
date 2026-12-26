@@ -7,7 +7,10 @@ import type { MedusaNextFunction, MedusaRequest, MedusaResponse } from "@medusaj
  */
 export function menuByRole(_req: MedusaRequest, res: MedusaResponse, next: MedusaNextFunction) {
   const json = res.json.bind(res);
-  res.json = (answer) =>
-    json({ modules: [...(answer as { modules: object[] }).modules, { key: "rbac" }] });
+  res.json = (answer) => {
+    const { modules } = answer as { modules?: object[] };
+    // An error is answered as it is.
+    return json(modules === undefined ? answer : { modules: [...modules, { key: "rbac" }] });
+  };
   next();
 }

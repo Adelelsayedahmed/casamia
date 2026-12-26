@@ -21,10 +21,22 @@ export const INVITATION = "invitation";
 const pageOf = (container: MedusaContainer, page: "invite" | "reset-password", token: string) =>
   `${addressesOf(container).backend}/app/${page}?token=${encodeURIComponent(token)}`;
 
-/** The invitation as it is now; nothing for one accepted, or ended, meanwhile. */
-export async function sendInvitation(container: MedusaContainer, id: string): Promise<boolean> {
+/** A new link each time they are invited, so each is sent once. */
+const inviteKey = (token: string) => `invite:${keyHash(token)}`;
+
+/**
+ * The invitation as it is now; nothing for one accepted, or ended, meanwhile. Sent again after it
+ * failed (`failed`, that email's key), nothing for one replaced by a newer link either.
+ */
+export async function sendInvitation(
+  container: MedusaContainer,
+  id: string,
+  failed?: string,
+): Promise<boolean> {
   const [invite] = await container.resolve(Modules.USER).listInvites({ id });
   if (invite === undefined) return false;
+  const key = inviteKey(invite.token);
+  if (failed !== undefined && failed !== key) return false;
   const [person] = await staffService(container).listStaffMembers({ email: invite.email });
   // Invitations are made only with their person (src/workflows/staff).
   const { id: about, role } = person as { id: string; role: "owner" | "sales" | "workshop" };
@@ -38,8 +50,7 @@ export async function sendInvitation(container: MedusaContainer, id: string): Pr
     to: invite.email,
     template: INVITATION,
     event: InviteWorkflowEvents.CREATED,
-    // A new link each time they are invited, so each is sent once.
-    key: `invite:${keyHash(invite.token)}`,
+    key,
     data: { invite_id: id },
     subject: invitationSubject(),
     element: InvitationEmail({

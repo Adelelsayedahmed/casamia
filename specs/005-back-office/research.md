@@ -70,7 +70,10 @@ Looks are picked by Adel from samples in each phase; nothing here settles a look
     fit: its windows start on the clock, and here five in a row must start the 15 minutes. Each try is
     counted before Medusa looks at the password, under a short lock for that address, so several at
     once still count one by one; success clears it, and so does a new password. An address with no
-    account counts and answers the same.
+    account counts and answers the same. Medusa also answers this way in for other kinds of person and
+    by `GET`, which would pass the pause by: those addresses are closed (`contracts/access.md`).
+  - A password is chosen first by someone invited: Medusa's register address takes any email from
+    anybody, so ours asks for an invitation that still waits.
   - The first account of a new shop is made on the server (`medusa user`, as today). While no staff
     row exists, the person who signs in becomes Owner; that covers staging's present account, CI and
     a new installation, with no script to run.

@@ -1,7 +1,7 @@
 import { beforeEach, expect, it, jest } from "@jest/globals";
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils";
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils";
-import { staffService } from "../../src/lib/staff";
+import { staffService, underStaffLock } from "../../src/lib/staff";
 import { teamChanges } from "../../src/workflows/team-change";
 import {
   acceptInvitation,
@@ -66,7 +66,6 @@ medusaIntegrationTestRunner({
           id: (authIdentity as { id: string }).id,
           app_metadata: { user_id: user?.id },
         });
-      return asStaff(await staffSignIn(api, email));
     };
 
     beforeEach(async () => {
@@ -84,7 +83,8 @@ medusaIntegrationTestRunner({
           invitedUntil: null,
         },
       ]);
-      const second = await accountOnTheServer("second@casamia.test");
+      await accountOnTheServer("second@casamia.test");
+      const second = asStaff(await staffSignIn(api, "second@casamia.test"));
       expect(await refusal(api.get("/admin/orders", second))).toEqual({
         status: 401,
         message: "Sign in to the back office",
@@ -210,7 +210,9 @@ medusaIntegrationTestRunner({
       const email = freshAddress("salma");
       await add(email, "sales");
       const token = await linkToken(email, "invite");
+      // Someone else who is invited too.
       const other = freshAddress("other");
+      await add(other, "workshop");
       expect(
         await refusal(acceptInvitation(api, token, { email: other, name: "Salma Adel" })),
       ).toEqual({ status: 400, message: "Accept the invitation with the email it was sent to" });
@@ -224,8 +226,8 @@ medusaIntegrationTestRunner({
       expect((await refusal(sneaked)).status).toBe(400);
       expect(await getContainer().resolve(Modules.USER).listUsers({ email: other })).toEqual([]);
 
-      const [invite] = await invites();
       const user = getContainer().resolve(Modules.USER);
+      const [invite] = await user.listInvites({ email });
       const until = invite?.expires_at as Date;
       const ended = { id: invite?.id as string, expires_at: new Date(Date.now() - 1_000) };
       await user.updateInvites(ended as never);
@@ -235,6 +237,7 @@ medusaIntegrationTestRunner({
       expect((await of(email)).status).toBe("invited");
 
       await user.updateInvites({ ...ended, expires_at: until } as never);
+      await api.post("/auth/user/emailpass/register", { email, password: STAFF_PASSWORD });
       const chosen = asStaff(await staffSignIn(api, email));
       const accept = () =>
         api.post(
@@ -280,10 +283,42 @@ medusaIntegrationTestRunner({
       ]);
     });
 
+    it("gives someone switched off while they were accepting their account back", async () => {
+      const email = freshAddress("salma");
+      await add(email, "sales");
+      const { id } = await of(email);
+      await change(id, { status: "off" });
+      // Medusa made their account at the same moment.
+      await accountOnTheServer(email);
+      const { data } = await change(id, { status: "active" });
+      expect(data.people[1]).toMatchObject({ status: "active", invitedUntil: null });
+      expect(await me(asStaff(await staffSignIn(api, email)))).toBe(200);
+    });
+
+    it("lists the team only between two changes to it", async () => {
+      const email = freshAddress("salma");
+      await add(email, "sales");
+      await acceptInvitation(api, await linkToken(email, "invite"), { email, name: "Salma Adel" });
+      // They have not opened the back office yet, so the list is what makes them active.
+      const { id } = (await staffService(getContainer()).listStaffMembers({ email }))[0] as {
+        id: string;
+      };
+      let listing: Promise<TeamPerson[]> | undefined;
+      await underStaffLock(getContainer(), async () => {
+        listing = team();
+        await new Promise((resolve) => setTimeout(resolve, 500));
+        await staffService(getContainer()).updateStaffMembers({ id, status: "off" });
+      });
+      expect((await listing)?.[1]).toMatchObject({ email, status: "off" });
+      expect(await of(email)).toMatchObject({ status: "off" });
+    });
+
     it("ends the invitation of someone switched off, and invites them anew when switched on", async () => {
       const email = freshAddress("salma");
       await add(email, "sales");
       const first = await linkToken(email, "invite");
+      // They chose their password and did not finish.
+      await api.post("/auth/user/emailpass/register", { email, password: STAFF_PASSWORD });
       const { id } = await of(email);
       const { data } = await change(id, { status: "off" });
       expect(data.people[1]).toMatchObject({ status: "off", invitedUntil: null });

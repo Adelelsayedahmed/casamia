@@ -26,5 +26,6 @@ saved even when its email can't be sent.
 - An invitation the mail server did not take is tried again for 24 hours, while it still waits. A new
   password's link is over after 15 minutes, so it is not: the person asks again, up to 5 times an hour
   for one address.
-- Invitation and password links are never written to the log, and the notifications list that keeps
-  the emails is the Owner's only (`access.md`).
+- Invitation and password links are never written to the log. Medusa's own line for each request holds
+  the whole address, so on a server it is off (`LOG_LEVEL: info` in `deploy/docker-compose.yml`). The
+  notifications list that keeps the emails is the Owner's only (`access.md`).

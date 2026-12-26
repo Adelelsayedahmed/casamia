@@ -103,6 +103,22 @@ medusaIntegrationTestRunner({
       expect(await resendFailedEmails(getContainer())).toBe(0);
     });
 
+    it("does not go over a failed invitation that a newer link replaced", async () => {
+      const email = freshAddress("salma");
+      gate.open = false;
+      const { id } = await add(email);
+      const failed = async () =>
+        getContainer()
+          .resolve(Modules.NOTIFICATION)
+          .listNotifications({ to: email, status: "failure" } as never);
+      while ((await failed()).length === 0) await new Promise((done) => setTimeout(done, 100));
+      gate.open = true;
+      await api.post(`/admin/team/${id}/invite`, {}, shop.admin);
+      expect(await waitForEmails(email, 1)).toHaveLength(1);
+      expect(await resendFailedEmails(getContainer())).toBe(0);
+      expect(await emailsTo(email)).toHaveLength(1);
+    });
+
     it("emails a link for a new password, at most five an hour, however often it is asked", async () => {
       const { email } = await hire(api, shop, "sales");
       await forgot(email);

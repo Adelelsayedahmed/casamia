@@ -5,6 +5,7 @@
 import type { MedusaNextFunction, MedusaRequest, MedusaResponse } from "@medusajs/framework/http";
 import { Modules } from "@medusajs/framework/utils";
 import { emailId } from "../../lib/sign-in-links";
+import { letOn } from "./answered";
 
 /** How long a sign-in waits for another with the same email, in seconds. */
 const SIGN_IN_WAIT = 10;
@@ -21,14 +22,8 @@ export function oneSignInAtATime(
   }
   req.scope
     .resolve(Modules.LOCKING)
-    .execute(
-      `casamia-email-link-sign-in:${emailId(email)}`,
-      () =>
-        new Promise<void>((answered) => {
-          res.once("close", answered);
-          next();
-        }),
-      { timeout: SIGN_IN_WAIT },
-    )
+    .execute(`casamia-email-link-sign-in:${emailId(email)}`, () => letOn(res, next), {
+      timeout: SIGN_IN_WAIT,
+    })
     .catch(next);
 }

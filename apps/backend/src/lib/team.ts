@@ -37,9 +37,9 @@ const invitesTo = (container: MedusaContainer, people: StaffRecord[]) =>
     .resolve(Modules.USER)
     .listInvites({ email: people.map(({ email }) => email) }, { take: null });
 
-/** The page's list. */
+/** The page's list. Read under the team's lock, as it may write who joined. */
 export async function teamList(container: MedusaContainer) {
-  const people = await everyone(container);
+  const people = await underStaffLock(container, () => everyone(container));
   const users = await container
     .resolve(Modules.USER)
     .listUsers({ id: people.flatMap(({ user_id }) => user_id ?? []) }, { take: null });
@@ -115,16 +115,21 @@ export function changePerson(
       return "last_owner";
     }
 
-    // One switched off before they accepted has no account: they are invited again.
-    const invited = switchedOn && person.user_id === null;
-    const { user_id } = person;
+    // One switched off before they accepted has no account: they are invited again. Switched off
+    // while they were accepting, they have one, which is theirs from now on.
+    const [account] =
+      switchedOn && person.user_id === null
+        ? await container.resolve(Modules.USER).listUsers({ email: person.email })
+        : [];
+    const user_id = person.user_id ?? account?.id ?? null;
+    const invited = switchedOn && user_id === null;
     const line = { what: "staff", about: id, by } as const;
     const changes: Change[] = [
       ...(newRole === null ? [] : [{ ...line, action: "role", from: person.role, to: newRole }]),
       ...(switchedOff ? [{ ...line, action: "switched_off" }] : []),
       ...(switchedOn ? [{ ...line, action: "switched_on" }] : []),
     ];
-    const before = { id, role: person.role, status: person.status, user_id };
+    const before = { id, role: person.role, status: person.status, user_id: person.user_id };
     const next = switchedOff ? "off" : invited ? "invited" : switchedOn ? "active" : person.status;
     await changePersonWorkflow(container).run({
       input: {

@@ -11,11 +11,12 @@ Changes to one order run under its lock (003). "Phase" is the plan's phase.
 | Route | Body → answer | Errors |
 |---|---|---|
 | `GET /admin/team` | `{ people: { id, email, name: string \| null, role, status, invitedUntil: string \| null }[] }` | |
-| `POST /admin/team` | `{ email, role }` → the list (201). Makes the invitation and sends it | `already_there` (409), `invalid` (400) |
+| `POST /admin/team` | `{ email, role }` → the list (201). Makes the invitation and sends it | `already_there` (409), `bad_email` (400) |
 | `POST /admin/team/:id` | `{ role? , status?: "active" \| "off" }` → the list | `last_owner` (409), `not_found` |
 | `POST /admin/team/:id/invite` | → the list; a new link, the old one stops working | `not_invited` (409) |
 
-`off` for an invited person ends the invitation. A person switched off is refused from their next
+`off` for an invited person ends the invitation. `active` for someone switched off gives the account
+back, or invites them again when they never made one. A person switched off is refused from their next
 request (401), whatever their session says.
 
 ## Stages (phase 2)

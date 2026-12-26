@@ -236,6 +236,11 @@ export const REFUSALS = {
     message:
       "Too many wrong passwords. Try again in 15 minutes, or choose a new password with “Reset”",
   },
+  no_invitation: {
+    status: 400,
+    code: "no_invitation",
+    message: "No invitation is waiting for this email. Ask the owner for one",
+  },
   invited_email: {
     status: 400,
     code: "email",

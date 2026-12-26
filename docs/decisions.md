@@ -796,3 +796,19 @@ Phase 1 of feature 005, staff accounts and roles.
   and a test reads every address of the running shop and fails when one is missing from it. An update
   of Medusa can't open anything by itself.
 - The two emails and all these texts are in the code, in English (`docs/content-model.md`).
+
+From the fresh-eye review of phase 1 (26 Dec 2026):
+
+- **For Adel to decide**: five wrong passwords pause an address for 15 minutes (FR-020), so someone who
+  knows the owner's email can keep them out by typing wrong ones again and again. A new password by
+  email always opens it. Kept as the spec says; the pause could count by address and by the network the
+  tries come from together, which keeps a stranger from shutting the owner out but lets one with many
+  networks try more often.
+- **Only someone invited can choose a password** for the back office. Medusa took one from anybody for
+  any address, so a stranger could have taken an address first, or learned who has an account.
+- **The team signs in at one address only.** Medusa answered the same sign-in at others, without the
+  pause; they are closed.
+- **The servers no longer log every request.** Medusa wrote each one's whole address, and an
+  invitation's or a new password's link would have been in it. Errors and events are logged as before.
+- **A person switched off before they made their account** is invited again when switched on; one whose
+  account exists gets it back.

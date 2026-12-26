@@ -47,7 +47,7 @@ export async function staff(
 
 /**
  * A new password ends every older sign-in (FR-020). Medusa sees to it for the dashboard's sessions;
- * a token sent in the request's header would stay good for a day.
+ * a token sent in the request's header would stay good for 30 days.
  */
 async function beforeNewPassword({
   scope,
