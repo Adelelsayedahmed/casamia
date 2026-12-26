@@ -9,7 +9,7 @@ import { lineTotal } from "./bag-money";
 import {
   methodOf,
   moneyOf,
-  type PaidOrder,
+  type OrderedOrder,
   paymentsOf,
   type PaymentWay,
   RECORDED_WAYS,
@@ -24,7 +24,7 @@ export interface Period {
 }
 
 /** What a report needs of an order. */
-export interface ReportOrder extends PaidOrder, PricedOrder {
+export interface ReportOrder extends OrderedOrder, PricedOrder {
   id: string;
   display_id: number;
   /** Whose order it is, as the team reads it. */
@@ -56,6 +56,13 @@ interface Orders {
   total: number;
 }
 
+/** An order as the reports name it. */
+export interface NamedOrder {
+  id: string;
+  number: number;
+  name: string;
+}
+
 export interface Report {
   placed: Orders;
   cancelled: Orders;
@@ -66,30 +73,60 @@ export interface Report {
   bestSellers: BestSeller[];
   /** Cash on delivery, as it stands now, whatever the period. */
   stillToPay: {
-    orders: { id: string; number: number; name: string; amount: number }[];
+    orders: (NamedOrder & { amount: number })[];
     total: number;
   };
+  /**
+   * In none of the figures: orders whose amounts the shop's own code refuses, as Medusa's "Edit order"
+   * can make them (more than 99 of a piece, half a pound, a code worth more than its pieces).
+   */
+  notCounted: NamedOrder[];
 }
 
 const WAYS: readonly PaymentWay[] = ["online", ...RECORDED_WAYS];
 const MOST = 10;
 
 const sum = (amounts: number[]) => amounts.reduce((total, amount) => total + amount, 0);
-const totalOf = (order: ReportOrder) => orderTotals(order).total;
-const counted = (orders: ReportOrder[]): Orders => ({
+const named = ({ id, display_id, name }: ReportOrder): NamedOrder => ({
+  ...{ id, number: display_id, name },
+});
+const byNumber = (a: NamedOrder, b: NamedOrder) => a.number - b.number;
+
+/** An order with its amounts. */
+interface Worked {
+  order: ReportOrder;
+  total: number;
+  stillToPay: number;
+  sold: BestSeller[];
+}
+const counted = (orders: Worked[]): Orders => ({
   count: orders.length,
-  total: sum(orders.map(totalOf)),
+  total: sum(orders.map(({ total }) => total)),
 });
 
+/** Its amounts; null when they can't be worked out: one order never takes the whole report with it. */
+function worked(order: ReportOrder): Worked | null {
+  try {
+    const { total } = orderTotals(order);
+    const { stillToPay } = moneyOf(order, total);
+    return { order, total, stillToPay, sold: soldOn(order) };
+  } catch {
+    return null;
+  }
+}
+
 /** The figures of a period, from every order it touches and every order still to pay. */
-export function reportOf(orders: ReportOrder[], { from, to }: Period): Report {
+export function reportOf(all: ReportOrder[], { from, to }: Period): Report {
   // A day the team gave (YYYY-MM-DD) is midnight UTC, still the same day in Egypt.
   const within = (at: string | null) => {
     if (at === null) return false;
     const day = egyptDay(new Date(at));
     return day >= from && day <= to;
   };
-  const placed = orders.filter((order) => within(order.created_at));
+  const every = all.map((order) => ({ order, amounts: worked(order) }));
+  const works = every.flatMap(({ amounts }) => amounts ?? []);
+  const orders = works.map(({ order }) => order);
+  const placed = works.filter(({ order }) => within(order.created_at));
   const payments = orders
     .flatMap(paymentsOf)
     .filter((payment) => payment.removed === null && within(payment.paidOn));
@@ -103,52 +140,58 @@ export function reportOf(orders: ReportOrder[], { from, to }: Period): Report {
       .filter((refund) => refund.status === "sent" && within(refund.sent_at))
       .map(({ amount }) => amount),
   );
-  const toPay = orders
-    .filter((order) => methodOf(order) === "cash_on_delivery")
-    .map((order) => ({
-      id: order.id,
-      number: order.display_id,
-      name: order.name,
-      amount: moneyOf(order, totalOf(order)).stillToPay,
-    }))
-    .filter(({ amount }) => amount > 0)
-    .sort((a, b) => a.number - b.number);
+  const toPay = works
+    .filter(({ order, stillToPay }) => stillToPay > 0 && methodOf(order) === "cash_on_delivery")
+    .map(({ order, stillToPay }) => ({ ...named(order), amount: stillToPay }))
+    .sort(byNumber);
   return {
     placed: counted(placed),
-    cancelled: counted(orders.filter((order) => within(order.canceled_at))),
+    cancelled: counted(works.filter(({ order }) => within(order.canceled_at))),
     collected,
     refunded,
     net: sum(collected.map(({ amount }) => amount)) - refunded,
-    bestSellers: bestSellers(placed),
+    bestSellers: bestSellers(placed.flatMap(({ sold }) => sold)),
     stillToPay: { orders: toPay, total: sum(toPay.map(({ amount }) => amount)) },
+    notCounted: every
+      .filter(({ amounts }) => amounts === null)
+      .map(({ order }) => named(order))
+      .sort(byNumber),
   };
 }
 
 /**
- * The ten pieces sold most of these orders: how many, and what was paid for them after codes. A
- * cancelled order and the pieces that came back count for nothing (contracts/money.md, "A return's
- * amount", rule 1: what was paid for a line, in proportion, rounded down). By number, then amount.
+ * What an order sold, line by line: how many, and what was paid for them after codes. A cancelled order
+ * and the pieces that came back count for nothing (contracts/money.md, "A return's amount", rule 1:
+ * what was paid for a line, in proportion, rounded down).
  */
-export function bestSellers(orders: ReportOrder[]): BestSeller[] {
+function soldOn({ status, items, returned }: ReportOrder): BestSeller[] {
+  if (status === "canceled") return [];
+  return items.map((item) => {
+    const back = returned[item.id] ?? 0;
+    const paid =
+      lineTotal(item.unit_price, item.quantity) -
+      sum(item.adjustments.map((a) => Number(a.amount)));
+    return {
+      productId: item.product_id,
+      name: item.title,
+      photo: item.thumbnail,
+      pieces: item.quantity - back,
+      amount: paid - Number((BigInt(paid) * BigInt(back)) / BigInt(item.quantity)),
+    };
+  });
+}
+
+/** The ten pieces sold most: each one's lines added up, by number, then amount. */
+function bestSellers(lines: BestSeller[]): BestSeller[] {
   const sold = new Map<string, BestSeller>();
-  for (const order of orders) {
-    if (order.status === "canceled") continue;
-    for (const item of order.items) {
-      const back = order.returned[item.id] ?? 0;
-      const paid =
-        lineTotal(item.unit_price, item.quantity) -
-        sum(item.adjustments.map((a) => Number(a.amount)));
-      const given = Number((BigInt(paid) * BigInt(back)) / BigInt(item.quantity));
-      const key = item.product_id ?? item.title;
-      const before = sold.get(key);
-      sold.set(key, {
-        productId: item.product_id,
-        name: item.title,
-        photo: item.thumbnail,
-        pieces: (before?.pieces ?? 0) + item.quantity - back,
-        amount: (before?.amount ?? 0) + paid - given,
-      });
-    }
+  for (const line of lines) {
+    const key = line.productId ?? line.name;
+    const before = sold.get(key);
+    sold.set(key, {
+      ...line,
+      pieces: (before?.pieces ?? 0) + line.pieces,
+      amount: (before?.amount ?? 0) + line.amount,
+    });
   }
   return [...sold.values()]
     .filter(({ pieces }) => pieces > 0)
@@ -195,6 +238,13 @@ export function reportCsv(report: Report, { from, to }: Period, today: string): 
       String(amount),
     ]),
     ["Still to pay now", "In all", "", String(stillToPay.orders.length), String(stillToPay.total)],
+    ...report.notCounted.map(({ number, name }): Row => [
+      "Not counted: its amounts can't be worked out",
+      csvCell(name),
+      String(number),
+      "",
+      "",
+    ]),
   ];
   return `\uFEFF${rows.map((row) => row.join(",")).join("\r\n")}\r\n`;
 }

@@ -617,17 +617,23 @@ any other days. All days are Egypt's.
 
 - **Orders placed**: how many, and what they cost with delivery, after codes. An order counts on the day it
   was placed, also when it was cancelled later. **Orders cancelled** are counted on the day they were
-  cancelled, so some may have been placed in an earlier month.
+  cancelled, so some may have been placed in an earlier month. An order made from a draft counts on the
+  day the draft was made.
 - **Money collected**, by each way of paying: on the day the money came in, whenever the order was
   placed. A payment written on an order counts on the day given there, not the day it was written; one
   removed as a mistake doesn't count.
-- **Refunded**: on the day the money went back. A refund that waits, or that Paymob didn't make, counts
+- **Refunded**: on the day the money went back; for a bank transfer, the day somebody pressed “Record as
+  sent”, so press it on the day you send it. A refund that waits, or that Paymob didn't make, counts
   once it is sent. **Net collected** is the money collected less the refunds; it can be below zero.
 - **Best sellers**: the ten pieces sold most on the orders placed in these days, all sizes and fabrics
   together, with what was paid for them after codes, without delivery. Cancelled orders are left out,
   and so are pieces that came back, once returns are in place.
 - **Still to pay**: every cash-on-delivery order not paid in full, the oldest first, each with a link to
   its page. This is how things stand **now**, whatever the days chosen above.
+- **Not counted** shows only when it has to. An order changed with Medusa's own “Edit order”, or made
+  from a draft, can have amounts the shop can't work with: more than 99 of one piece, half a pound, or a
+  code worth more than its pieces. It is in none of the figures and is named here and in the file, with
+  a link, until its amounts are put right.
 - **Download CSV** gives the same figures as one table for Excel, Google Sheets or the accountant. Its
   name holds the days, and its amounts are plain numbers that can be added up.
 

@@ -19,6 +19,7 @@ import {
   type HttpClient,
   type HttpResponse,
   makeRefund,
+  MONA,
   openBag,
   openShop,
   orderPanel,
@@ -60,6 +61,7 @@ const NOTHING: Report = {
   net: 0,
   bestSellers: [],
   stillToPay: { orders: [], total: 0 },
+  notCounted: [],
 };
 
 interface Bag {
@@ -121,12 +123,20 @@ medusaIntegrationTestRunner({
       }
     };
     /** The Owner adds a piece with Medusa's own "Edit order". */
-    const addPiece = async ({ orderId }: PlacedAnswer, variant_id: string) => {
+    const addPiece = async ({ orderId }: PlacedAnswer, variant_id: string, quantity = 1) => {
       const edit = `/admin/order-edits/${orderId}`;
       await api.post("/admin/order-edits", { order_id: orderId }, shop.admin);
-      await api.post(`${edit}/items`, { items: [{ variant_id, quantity: 1 }] }, shop.admin);
+      await api.post(`${edit}/items`, { items: [{ variant_id, quantity }] }, shop.admin);
       await api.post(`${edit}/request`, {}, shop.admin);
       await api.post(`${edit}/confirm`, {}, shop.admin);
+    };
+    /** Asks for this much of the order, and pays it on Paymob's page. */
+    const askAndPay = async ({ orderId }: PlacedAnswer, amount: number) => {
+      const { link } = requestIn((await requestPayment(api, shop, orderId, amount)).data);
+      const { paymobUrl } = (
+        await api.post<{ paymobUrl: string }>(`${payPath(link)}/pay`, {}, shop.store())
+      ).data;
+      await paymob.pay(api, paymobUrl);
     };
     const giveBack = async ({ orderId }: PlacedAnswer, amount: number) => {
       const { paymentId } = (await orderPanel(api, shop, orderId)).money.payments[0] as {
@@ -238,11 +248,7 @@ medusaIntegrationTestRunner({
             },
           ],
         });
-        const { link } = requestIn((await requestPayment(api, shop, custom.orderId, 25_547)).data);
-        const { paymobUrl } = (
-          await api.post<{ paymobUrl: string }>(`${payPath(link)}/pay`, {}, shop.store())
-        ).data;
-        await paymob.pay(api, paymobUrl);
+        await askAndPay(custom, 25_547);
         await on(custom, {
           placed: "2026-11-13T09:00:00.000Z",
           paid: "2026-11-14T09:00:00.000Z",
@@ -265,6 +271,18 @@ medusaIntegrationTestRunner({
           cancelled: "2026-11-08T09:00:00.000Z",
         });
 
+        // Four cushions paid online in October; only the 300 given back is November's.
+        const givenLater = await place({
+          lines: [{ variantId: cushion, quantity: 4 }],
+          online: true,
+        });
+        await giveBack(givenLater, 300);
+        await on(givenLater, {
+          placed: "2026-10-20T09:00:00.000Z",
+          paid: "2026-10-20T09:04:00.000Z",
+          refunded: "2026-11-21T09:00:00.000Z",
+        });
+
         // Paid online; the 500 to give back is refused by Paymob.
         const refused = await place({
           lines: [{ variantId: cushion, quantity: 4 }],
@@ -281,6 +299,36 @@ medusaIntegrationTestRunner({
         const late = await place({ lines: [{ variantId: cushion }] });
         await on(late, { placed: "2026-11-30T22:00:00.000Z" });
 
+        // Medusa keeps the codes and offers of an order again with each change to it. 62,700 with the
+        // code, and a cushion added since: 63,900.
+        const codeEdited = await place({ lines: [{ variantId: sofa }], code: "SHOWROOM10" });
+        await addPiece(codeEdited, cushion);
+        await on(codeEdited, { placed: "2026-11-17T09:00:00.000Z" });
+
+        // Two sofas delivered free, their 136,000 collected on delivery on 19 November.
+        const freeDelivered = await place({ lines: [{ variantId: sofa, quantity: 2 }] });
+        await deliver(api, shop, freeDelivered.orderId);
+        await on(freeDelivered, { placed: "2026-11-18T09:00:00.000Z" });
+        await sql(`update payment_collection
+          set metadata = jsonb_set(metadata, '{recorded,paid_on}', '"2026-11-19"')
+          where metadata ? 'recorded' and id in ${collections(freeDelivered)}`);
+
+        // A cushion in October, cancelled in November with nothing paid.
+        const droppedLater = await place({ lines: [{ variantId: cushion }] });
+        await cancelPaid(api, shop, droppedLater.orderId);
+        await on(droppedLater, {
+          placed: "2026-10-30T09:00:00.000Z",
+          cancelled: "2026-11-02T09:00:00.000Z",
+        });
+
+        // Four cushions in October; only the 1,000 asked for, paid online, is November's.
+        const askedLater = await place({ lines: [{ variantId: cushion, quantity: 4 }] });
+        await askAndPay(askedLater, 1_000);
+        await on(askedLater, {
+          placed: "2026-10-25T09:00:00.000Z",
+          paid: "2026-11-22T09:00:00.000Z",
+        });
+
         // A draft is not an order yet.
         await api.post(
           "/admin/draft-orders",
@@ -294,7 +342,8 @@ medusaIntegrationTestRunner({
         );
         orders = {
           ...{ given, kept, cushions, delivered, code, free },
-          ...{ custom, dropped, toSend, refused, late },
+          ...{ custom, dropped, toSend, givenLater, refused, late },
+          ...{ codeEdited, freeDelivered, droppedLater, askedLater },
         };
       });
 
@@ -308,27 +357,28 @@ medusaIntegrationTestRunner({
         const productId = expect.stringMatching(/^prod_/);
         const november = await report(NOVEMBER);
         expect(november).toEqual({
-          // 69,500 + 5,100 + 62,700 + 136,000 + 85,158 + 2,700 + 69,500 + 6,300
-          placed: { count: 8, total: 436_958 },
-          // 69,500 + 2,700 + 69,500
-          cancelled: { count: 3, total: 141_700 },
+          // 69,500 + 5,100 + 62,700 + 136,000 + 85,158 + 2,700 + 69,500 + 6,300 + 63,900 + 136,000
+          placed: { count: 10, total: 636_858 },
+          // 69,500 + 2,700 + 69,500 + 2,700
+          cancelled: { count: 4, total: 144_400 },
           collected: [
-            // 69,500 + 25,547 + 6,300
-            { way: "online", amount: 101_347 },
+            // 69,500 + 25,547 + 6,300 + 1,000
+            { way: "online", amount: 102_347 },
             // 1,000 + 10,000
             { way: "cash_showroom", amount: 11_000 },
             { way: "card_machine", amount: 20_000 },
-            { way: "cash_on_delivery", amount: 6_300 },
+            // 6,300 + 136,000
+            { way: "cash_on_delivery", amount: 142_300 },
             { way: "bank_transfer", amount: 0 },
           ],
-          // 5,000 + 48,650
-          refunded: 53_650,
-          // 138,647 − 53,650
-          net: 84_997,
+          // 5,000 + 48,650 + 300
+          refunded: 53_950,
+          // 275,647 − 53,950
+          net: 221_697,
           bestSellers: [
-            { productId, name: "Siwa cushion", photo, pieces: 7, amount: 8_400 },
-            // 68,000 + 61,200 + 136,000
-            { productId, name: "Nile sofa", photo, pieces: 4, amount: 265_200 },
+            { productId, name: "Siwa cushion", photo, pieces: 8, amount: 9_600 },
+            // 68,000 + 61,200 + 136,000 + 61,200 + 136,000
+            { productId, name: "Nile sofa", photo, pieces: 7, amount: 462_400 },
             { productId, name: "Sahel outdoor sofa", photo, pieces: 1, amount: 83_658 },
           ],
           stillToPay: {
@@ -338,9 +388,12 @@ medusaIntegrationTestRunner({
               row("free", "Mona Hassan", 136_000),
               row("custom", "Mona Hassan", 59_611),
               row("late", "Mona Hassan", 2_700),
+              row("codeEdited", "Mona Hassan", 63_900),
+              row("askedLater", "Mona Hassan", 5_300),
             ],
-            total: 244_611,
+            total: 313_811,
           },
+          notCounted: [],
         });
 
         const { data, headers } = (await api.get<string>(
@@ -352,31 +405,33 @@ medusaIntegrationTestRunner({
           'attachment; filename="casamia-report-2026-11-01-to-2026-11-30.csv"',
         );
         expect(headers["cache-control"]).toBe("no-store");
-        const { cushions, code, free, custom, late } = orders as Record<string, { number: number }>;
+        const numberOf = (name: string) => String((orders[name] as PlacedAnswer).number);
         // The client drops the byte order mark, looked at below.
         expect(data.split("\r\n")).toEqual([
           "Part,Name,Order,How many,Amount (EGP)",
           "Report,2026-11-01 to 2026-11-30,,,",
           `Report,Made on ${egyptDay(new Date())},,,`,
-          "Orders,Placed,,8,436958",
-          "Orders,Cancelled,,3,141700",
-          "Money collected,Online,,,101347",
+          "Orders,Placed,,10,636858",
+          "Orders,Cancelled,,4,144400",
+          "Money collected,Online,,,102347",
           "Money collected,Cash at the showroom,,,11000",
           "Money collected,Card machine at the showroom,,,20000",
-          "Money collected,Cash on delivery,,,6300",
+          "Money collected,Cash on delivery,,,142300",
           "Money collected,Bank transfer,,,0",
-          "Money collected,In all,,,138647",
-          "Money refunded,In all,,,53650",
-          "Net collected,In all,,,84997",
-          "Best sellers,Siwa cushion,,7,8400",
-          "Best sellers,Nile sofa,,4,265200",
+          "Money collected,In all,,,275647",
+          "Money refunded,In all,,,53950",
+          "Net collected,In all,,,221697",
+          "Best sellers,Siwa cushion,,8,9600",
+          "Best sellers,Nile sofa,,7,462400",
           "Best sellers,Sahel outdoor sofa,,1,83658",
-          `Still to pay now,منى حسن,${String(cushions?.number)},,3600`,
-          `Still to pay now,"'=HYPERLINK(""http://evil.example"")",${String(code?.number)},,42700`,
-          `Still to pay now,Mona Hassan,${String(free?.number)},,136000`,
-          `Still to pay now,Mona Hassan,${String(custom?.number)},,59611`,
-          `Still to pay now,Mona Hassan,${String(late?.number)},,2700`,
-          "Still to pay now,In all,,5,244611",
+          `Still to pay now,منى حسن,${numberOf("cushions")},,3600`,
+          `Still to pay now,"'=HYPERLINK(""http://evil.example"")",${numberOf("code")},,42700`,
+          `Still to pay now,Mona Hassan,${numberOf("free")},,136000`,
+          `Still to pay now,Mona Hassan,${numberOf("custom")},,59611`,
+          `Still to pay now,Mona Hassan,${numberOf("late")},,2700`,
+          `Still to pay now,Mona Hassan,${numberOf("codeEdited")},,63900`,
+          `Still to pay now,Mona Hassan,${numberOf("askedLater")},,5300`,
+          "Still to pay now,In all,,7,313811",
           "",
         ]);
 
@@ -391,9 +446,11 @@ medusaIntegrationTestRunner({
           stillToPay: november.stillToPay,
         });
         expect(await report("from=2026-10-01&to=2026-10-31")).toMatchObject({
-          placed: { count: 2, total: 75_800 },
-          net: 69_500,
-          bestSellers: [{ name: "Siwa cushion", pieces: 4, amount: 4_800 }],
+          // 69,500 + 6,300 + 6,300 + 2,700 + 6,300
+          placed: { count: 5, total: 91_100 },
+          // 69,500 + 6,300
+          net: 75_800,
+          bestSellers: [{ name: "Siwa cushion", pieces: 12, amount: 14_400 }],
         });
         expect(await report("from=2025-01-01&to=2025-12-31")).toEqual({
           ...NOTHING,
@@ -433,6 +490,58 @@ medusaIntegrationTestRunner({
             .filter(({ money }) => money.method === "cash_on_delivery" && money.stillToPay > 0)
             .map(({ orderId, money }) => [orderId, money.stillToPay]),
         );
+      });
+    });
+
+    it("names an order whose amounts can't be worked out, and counts the others", async () => {
+      const sofa = (await addMade(api, shop, "Nile sofa", 68_000)).variantId;
+      await place({ lines: [{ variantId: sofa }] });
+      const today = egyptDay(new Date());
+      const days = `from=${today}&to=${today}`;
+      const before = await report(days);
+      expect(before).toMatchObject({ placed: { count: 1, total: 69_500 }, notCounted: [] });
+
+      const odd = await place({ lines: [{ variantId: sofa }], name: "كريم سالم" });
+      // Medusa's own "Edit order" takes what the shop never sells: 100 of one piece on one line.
+      await addPiece(odd, sofa, 100);
+      const { orderId: id, number } = odd;
+      expect(await report(days)).toEqual({
+        ...before,
+        notCounted: [{ id, number, name: "كريم سالم" }],
+      });
+      const { data } = await api.get<string>(`/admin/reports/export?${days}`, shop.admin);
+      expect(data).toContain(
+        `Not counted: its amounts can't be worked out,كريم سالم,${String(number)},,`,
+      );
+    });
+
+    it("lists an order made from a draft as still to pay after a payment asked for online", async () => {
+      const sofa = (await addMade(api, shop, "Nile sofa", 68_000)).variantId;
+      const { data } = await api.post<{ draft_order: { id: string; display_id: number } }>(
+        "/admin/draft-orders",
+        {
+          email: "mona@example.com",
+          region_id: shop.regionId,
+          sales_channel_id: shop.channelId,
+          items: [{ variant_id: sofa, quantity: 1 }],
+          shipping_address: MONA.shipping_address,
+          // Placing keeps the customer's language; T132 does so for an order made by hand.
+          metadata: { locale: "en" },
+        },
+        shop.admin,
+      );
+      const { id, display_id } = data.draft_order;
+      await api.post(`/admin/draft-orders/${id}/convert-to-order`, {}, shop.admin);
+      const made = { orderId: id } as PlacedAnswer;
+      const total = 68_000;
+      await askAndPay(made, 20_000);
+      expect((await orderPanel(api, shop, id)).money).toMatchObject({
+        method: "cash_on_delivery",
+        stillToPay: total - 20_000,
+      });
+      expect((await report(NOVEMBER)).stillToPay).toEqual({
+        orders: [{ id, number: display_id, name: "Mona Hassan", amount: total - 20_000 }],
+        total: total - 20_000,
       });
     });
 

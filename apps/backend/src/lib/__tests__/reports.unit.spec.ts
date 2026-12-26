@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@jest/globals";
 import type { CollectionRecord, OrderRefundRecord, RecordedWay } from "../order-payments";
-import { bestSellers, type Report, reportCsv, type ReportOrder, reportOf } from "../reports";
+import { type Report, reportCsv, type ReportOrder, reportOf } from "../reports";
 
 // T116 (feature 005, US7, FR-042 to FR-044), contracts/money.md "Reports": every figure of a period
 // from a known set of orders. Days are Egypt's: UTC+2 in winter, UTC+3 in summer.
@@ -41,6 +41,7 @@ const order = (changes: Partial<ReportOrder> = {}): ReportOrder => {
     shipping_methods: [{ amount: 1_500, adjustments: [] }],
     payment_collections: [cashToCollect()],
     order_refunds: [],
+    payment_requests: [],
     returned: {},
     ...changes,
   };
@@ -153,6 +154,7 @@ describe("an empty period", () => {
       net: 0,
       bestSellers: [],
       stillToPay: { orders: [], total: 0 },
+      notCounted: [],
     });
   });
 });
@@ -322,7 +324,7 @@ describe("money refunded", () => {
 
 describe("the best sellers", () => {
   const sold = (...orders: ReportOrder[]) =>
-    bestSellers(orders).map(({ name, pieces, amount }) => [name, pieces, amount]);
+    january(...orders).bestSellers.map(({ name, pieces, amount }) => [name, pieces, amount]);
 
   it("add up each piece over the orders, less its share of a code, without the delivery", () => {
     expect(
@@ -447,11 +449,49 @@ describe("still to pay", () => {
     });
   });
 
+  it("lists an order the team made by hand once they asked for a payment online", () => {
+    const asked = online(2_000);
+    const byHand = order({
+      payment_collections: [asked],
+      payment_requests: [{ payment_collection: { id: asked.id } }],
+    });
+    expect(january(byHand).stillToPay).toMatchObject({ orders: [{ amount: 4_300 }], total: 4_300 });
+  });
+
   it("leaves out an order paid online, also when a piece was added to it since", () => {
     expect(january(order({ payment_collections: [online(5_000)] })).stillToPay).toEqual({
       orders: [],
       total: 0,
     });
+  });
+});
+
+// Medusa's "Edit order" and draft orders take amounts the shop's own code refuses.
+describe("an order whose amounts can't be worked out", () => {
+  it.each([
+    ["more than 99 of a piece", { items: [line({ quantity: 100 })] }],
+    ["half a pound", { items: [line({ unit_price: 1_200.5 })] }],
+    ["a code worth more than its pieces", { items: [line({ quantity: 1, discount: 1_300 })] }],
+  ])("%s: is left out of every figure and named, and the others count", (_, changes) => {
+    const good = order();
+    const alone = january(good);
+    const odd = order({
+      ...changes,
+      name: "كريم سالم",
+      payment_collections: [cashToCollect(), recorded(500)],
+      order_refunds: [refund(100)],
+    });
+    expect(january(good, odd)).toEqual({
+      ...alone,
+      notCounted: [{ id: odd.id, number: odd.display_id, name: "كريم سالم" }],
+    });
+  });
+
+  it("is named by number, the oldest first, cancelled or placed at another time too", () => {
+    const items = () => [line({ quantity: 100 })];
+    const first = cancelled(NOON, { items: items() });
+    const second = order({ items: items(), created_at: "2025-06-01T10:00:00.000Z" });
+    expect(january(second, first).notCounted.map(({ id }) => id)).toEqual([first.id, second.id]);
   });
 });
 
@@ -479,6 +519,7 @@ describe("the file", () => {
       ],
       total: 6_801,
     },
+    notCounted: [{ id: "order_4", number: 1045, name: "كريم سالم" }],
   };
 
   it("holds the same figures as plain numbers, one table, for Excel with its Arabic", () => {
@@ -504,6 +545,7 @@ describe("the file", () => {
       'Still to pay now,"\'=HYPERLINK(""http://evil.example"")",1043,,500',
       "Still to pay now,'+20 10,1044,,1",
       "Still to pay now,In all,,3,6801",
+      "Not counted: its amounts can't be worked out,كريم سالم,1045,,",
       "",
     ]);
   });

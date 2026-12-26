@@ -5,7 +5,7 @@ import {
   methodOf,
   moneyOf,
   orderPayment,
-  type PaidOrder,
+  type OrderedOrder,
   type PaymentRecord,
   paymentsOf,
   type Recorded,
@@ -91,14 +91,15 @@ const recorded = (
 
 const order = (
   collections: (CollectionRecord | PaymentRecord[])[],
-  changes: Partial<PaidOrder> = {},
-): PaidOrder => ({
+  changes: Partial<OrderedOrder> = {},
+): OrderedOrder => ({
   status: "pending",
   metadata: null,
   payment_collections: collections.map((given) =>
     Array.isArray(given) ? { id: "pay_col_bag", metadata: null, payments: given } : given,
   ),
   order_refunds: [],
+  payment_requests: [],
   ...changes,
 });
 
@@ -275,6 +276,13 @@ describe("methodOf", () => {
       ),
     ).toBe("cash_on_delivery");
     expect(methodOf(order([]))).toBe("cash_on_delivery");
+  });
+
+  it("is not told by a payment the team asked for: an order made by hand starts with none", () => {
+    const asked = { id: "pay_col_asked", metadata: null, payments: [online("card", "4242")] };
+    const payment_requests = [{ payment_collection: { id: "pay_col_asked" } }];
+    expect(methodOf(order([asked], { payment_requests }))).toBe("cash_on_delivery");
+    expect(methodOf(order([[online("card", "4242")], asked], { payment_requests }))).toBe("online");
   });
 });
 

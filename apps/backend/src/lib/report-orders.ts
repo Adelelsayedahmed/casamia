@@ -4,10 +4,10 @@
 // reads by the code of the order's own page (reports.ts). It chooses the orders placed or cancelled in
 // the period, those with a payment or a refund in it, and any with money still to pay. Money code:
 // 100% coverage (constitution V).
-import type { MedusaContainer } from "@medusajs/framework/types";
+import type { Logger, MedusaContainer } from "@medusajs/framework/types";
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils";
 import { endOfEgyptDay, startOfEgyptDay } from "./egypt-days";
-import type { PaidOrder } from "./order-payments";
+import type { OrderedOrder } from "./order-payments";
 import { type Period, type Report, type ReportOrder, reportOf } from "./reports";
 
 /** Tables, and which of their rows belong to the order `o`. */
@@ -42,6 +42,14 @@ const REMOVALS: Rows = ["refund f", "f.payment_id = p.id and f.deleted_at is nul
 const REFUNDS: Rows = [
   "order_order_order_refund_order_refund q join order_refund r on r.id = q.order_refund_id",
   "q.order_id = o.id and q.deleted_at is null and r.deleted_at is null",
+];
+
+/** Each payment the team asked for, with the collection it is paid in. */
+const REQUESTS: Rows = [
+  `order_order_payment_request_payment_request q
+   join payment_request_payment_request_payment_payment_collection x
+     on x.payment_request_id = q.payment_request_id`,
+  "q.order_id = o.id and q.deleted_at is null and x.deleted_at is null",
 ];
 
 /** What JSON says of a row: these columns, and what else it holds. */
@@ -87,6 +95,10 @@ const FOUND = row("o", "id display_id status metadata created_at canceled_at", {
     }),
   ),
   order_refunds: list(REFUNDS, "to_json(r)"),
+  payment_requests: list(
+    REQUESTS,
+    "json_build_object('payment_collection', json_build_object('id', x.payment_collection_id))",
+  ),
 });
 
 const OPEN = "o.status <> 'canceled'";
@@ -135,8 +147,11 @@ from "order" o left join order_address a on a.id = o.shipping_address_id
 where o.id in (select order_id from wanted) and o.deleted_at is null and not o.is_draft_order`;
 
 /** What the query answers of each order: all a report needs, less the pieces that came back. */
-type Found = Omit<ReportOrder, keyof PaidOrder | "returned"> &
-  Pick<PaidOrder, "status" | "metadata" | "payment_collections" | "order_refunds">;
+type Found = Omit<ReportOrder, keyof OrderedOrder | "returned"> &
+  Pick<
+    OrderedOrder,
+    "status" | "metadata" | "payment_collections" | "order_refunds" | "payment_requests"
+  >;
 
 /** Every order the report of a period counts, and every one with money still to pay. */
 export async function reportOrders(
@@ -165,6 +180,13 @@ export async function reportOrders(
 /** The report of a period, its best sellers with the name and photo they have in the shop now. */
 export async function readReport(container: MedusaContainer, period: Period): Promise<Report> {
   const report = reportOf(await reportOrders(container, period), period);
+  if (report.notCounted.length > 0) {
+    container
+      .resolve<Logger>(ContainerRegistrationKeys.LOGGER)
+      .warn(
+        `[reports] not counted, as their amounts can't be worked out: orders ${report.notCounted.map(({ number }) => number).join(", ")}`,
+      );
+  }
   const ids = report.bestSellers.flatMap(({ productId }) => productId ?? []);
   const { data } = await container.resolve(ContainerRegistrationKeys.QUERY).graph({
     entity: "product",

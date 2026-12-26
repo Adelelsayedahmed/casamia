@@ -6,10 +6,10 @@
 import { defineRouteConfig } from "@medusajs/admin-sdk";
 import { Button, Container, Heading, Input, Label, Table, Text } from "@medusajs/ui";
 import { useQuery } from "@tanstack/react-query";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { egyptDay, isDay } from "../../../lib/egypt-days";
-import type { Period, Report } from "../../../lib/reports";
+import type { NamedOrder, Period, Report } from "../../../lib/reports";
 import { WAY_NAMES } from "../../../lib/way-names";
 import { day, egp } from "../../lib/casamia-order";
 import { call } from "../../lib/request";
@@ -18,6 +18,8 @@ import { call } from "../../lib/request";
 const FIRST = 20;
 /** The cells of a column of figures: on a phone the words beside them wrap, not the amounts. */
 const AMOUNT = "text-end tabular-nums whitespace-nowrap";
+/** A long name without a space, or an email, wraps too. */
+const NAME = "[overflow-wrap:anywhere]";
 
 /** This month up to today, so the days said are the days counted. */
 const thisMonth = (today: string): Period => ({ from: `${today.slice(0, 7)}-01`, to: today });
@@ -29,10 +31,13 @@ function lastMonth(today: string): Period {
   return thisMonth(to);
 }
 
+/** A real day of this century, as the backend takes it. */
+const isAsked = (day: string) => isDay(day) && day.startsWith("20");
+
 /** The days in the page's address, if they are days in order. */
 function asked(params: URLSearchParams): Period | null {
   const [from, to] = [params.get("from") ?? "", params.get("to") ?? ""];
-  return isDay(from) && isDay(to) && from <= to ? { from, to } : null;
+  return isAsked(from) && isAsked(to) && from <= to ? { from, to } : null;
 }
 
 const same = (a: Period, b: Period) => a.from === b.from && a.to === b.to;
@@ -130,7 +135,7 @@ const BestSellers = ({ pieces }: { pieces: Report["bestSellers"] }) => (
                   ) : (
                     <img src={photo} alt="" className="size-8 shrink-0 rounded object-cover" />
                   )}
-                  {name}
+                  <span className={NAME}>{name}</span>
                 </div>
               </Table.Cell>
               <Table.Cell className={AMOUNT}>{sold.toLocaleString("en-US")}</Table.Cell>
@@ -146,6 +151,11 @@ const BestSellers = ({ pieces }: { pieces: Report["bestSellers"] }) => (
 const StillToPay = ({ stillToPay }: { stillToPay: Report["stillToPay"] }) => {
   const [all, setAll] = useState(false);
   const count = stillToPay.orders.length;
+  // The button goes once pressed: the keyboard goes on from the first order it brought.
+  const next = useRef<HTMLAnchorElement>(null);
+  useEffect(() => {
+    if (all) next.current?.focus();
+  }, [all]);
   return (
     <Part
       title="Still to pay"
@@ -163,15 +173,21 @@ const StillToPay = ({ stillToPay }: { stillToPay: Report["stillToPay"] }) => {
             </Table.Row>
           </Table.Header>
           <Table.Body>
-            {stillToPay.orders.slice(0, all ? count : FIRST).map(({ id, number, name, amount }) => (
-              <Table.Row key={id}>
-                <Table.Cell>
-                  <Link to={`/orders/${id}`} className="underline">{`#${String(number)}`}</Link>
-                </Table.Cell>
-                <Table.Cell>{name}</Table.Cell>
-                <Table.Cell className={AMOUNT}>{egp(amount)}</Table.Cell>
-              </Table.Row>
-            ))}
+            {stillToPay.orders
+              .slice(0, all ? count : FIRST)
+              .map(({ id, number, name, amount }, at) => (
+                <Table.Row key={id}>
+                  <Table.Cell>
+                    <Link
+                      ref={at === FIRST ? next : null}
+                      to={`/orders/${id}`}
+                      className="underline"
+                    >{`#${String(number)}`}</Link>
+                  </Table.Cell>
+                  <Table.Cell className={NAME}>{name}</Table.Cell>
+                  <Table.Cell className={AMOUNT}>{egp(amount)}</Table.Cell>
+                </Table.Row>
+              ))}
             <Table.Row className="font-medium text-ui-fg-base">
               <Table.Cell>In all</Table.Cell>
               <Table.Cell>{orders(count)}</Table.Cell>
@@ -196,6 +212,26 @@ const StillToPay = ({ stillToPay }: { stillToPay: Report["stillToPay"] }) => {
     </Part>
   );
 };
+
+/** Orders that are in none of the figures, so that none is missed. */
+const NotCounted = ({ orders: left }: { orders: NamedOrder[] }) => (
+  <Container className="px-6 py-4">
+    <Heading level="h2">{`${orders(left.length)} not counted`}</Heading>
+    <Text size="small" className="text-ui-fg-subtle">
+      The amounts of these can&apos;t be worked out, so none of the figures has them, whatever the
+      days: more than 99 of one piece, half a pound, or a code worth more than its pieces. Put them
+      right with “Edit order”.
+    </Text>
+    <ul aria-label="Not counted" className="mt-2 flex flex-col gap-y-1">
+      {left.map(({ id, number, name }) => (
+        <li key={id} className={`txt-small ${NAME}`}>
+          <Link to={`/orders/${id}`} className="underline">{`#${String(number)}`}</Link>
+          {` ${name}`}
+        </li>
+      ))}
+    </ul>
+  </Container>
+);
 
 const ReportsPage = () => {
   const [params, setParams] = useSearchParams();
@@ -294,6 +330,11 @@ const ReportsPage = () => {
                 : "Working out the figures…"}
             </Text>
           )}
+          {data !== undefined && isError && (
+            <Text size="small" className="text-ui-fg-error">
+              These figures could not be read again and may be old. Reload the page to try again.
+            </Text>
+          )}
         </div>
         {data !== undefined && (
           <dl className="grid divide-y sm:grid-cols-2 sm:divide-y-0 xl:grid-cols-4">
@@ -322,6 +363,7 @@ const ReportsPage = () => {
       </Container>
       {data !== undefined && (
         <>
+          {data.notCounted.length > 0 && <NotCounted orders={data.notCounted} />}
           <Money report={data} />
           <BestSellers pieces={data.bestSellers} />
           <StillToPay stillToPay={data.stillToPay} />
@@ -333,6 +375,7 @@ const ReportsPage = () => {
 
 export const config = defineRouteConfig({
   label: "Reports",
+  rank: 17,
   permissions: ["casamia_reports:read"],
 });
 

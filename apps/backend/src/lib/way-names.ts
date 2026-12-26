@@ -1,5 +1,5 @@
-// The ways to pay as the owner reads them in the reports and in their file (feature 005, FR-042,
-// FR-044): one list, so that the page and the file never name one differently.
+// The ways to pay as the team reads them on an order, in the reports and in their file (feature 005,
+// FR-042, FR-044): one list, so that none of them names one differently.
 import type { PaymentWay } from "./order-payments";
 
 export const WAY_NAMES: Record<PaymentWay, string> = {

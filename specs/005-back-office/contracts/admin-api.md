@@ -156,7 +156,8 @@ type PanelReturn = { id: string; status: "sent" | "accepted" | "declined" | "rec
 
 - `GET /admin/reports?from=&to=`: `{ placed: { count, total }, cancelled: { count, total }, collected:
   { way, amount }[], refunded, net, bestSellers: { productId, name, photo, pieces, amount }[], stillToPay:
-  { orders: { id, number, name, amount }[], total } }` (`money.md`, Reports). `collected` always has the
+  { orders: { id, number, name, amount }[], total }, notCounted: { id, number, name }[] }`
+  (`money.md`, Reports). `collected` always has the
   five ways, 0 included. `productId` is null for a piece written by hand on an order; `name` and `photo`
   are the product's of today, or the order's when the product was deleted.
 - `GET /admin/reports/export?from=&to=`: the same figures as a CSV that opens in Excel with its Arabic:

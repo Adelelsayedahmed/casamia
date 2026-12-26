@@ -52,6 +52,8 @@ For a period of days in Egypt:
 - **Best sellers**: pieces and what was paid for them on orders placed in the period, less cancelled
   orders and settled returns; the first ten.
 - **Still to pay**: cash-on-delivery orders with still to pay above 0, as they stand now.
+- An order whose amounts the money code refuses (over 99 of a piece, piasters, a code above its pieces)
+  is in no figure, and is named in `notCounted`.
 
 ## Examples (each one a test)
 

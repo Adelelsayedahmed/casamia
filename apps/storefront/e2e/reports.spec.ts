@@ -12,7 +12,7 @@ import {
   signIn,
 } from "./admin";
 import { expect, fits, test } from "./fixtures";
-import { askFor, placeSofa } from "./orders";
+import { addToBag, askFor, placeBag, placeSofa } from "./orders";
 import { standInUrl } from "./paymob";
 
 // T118 (feature 005, US7, quickstart Phase 7): the Owner's figures in the admin's own page. The shop
@@ -72,7 +72,10 @@ test("the month's figures follow the orders to the pound, and the file has the s
   const { context: customer, page } = await shopper(browser);
   const delivered = await placeSofa(page, admin, variant, "en", "report1");
   await markDelivered(admin, delivered.id, 69_500);
-  const inPart = await placeSofa(page, admin, variant, "ar", "report2");
+  // A name as long as an email, without a space: it wraps on a phone, and the amounts stay.
+  await addToBag(page, "ar", [variant]);
+  const longName = "mohamed.abdelrahman.elsayed1987@example.com";
+  const inPart = await placeBag(page, admin, "ar", "report2", 69_500, longName);
   const recorded = await admin.api.post(`/admin/orders/${inPart.id}/payments`, {
     ...admin.owner,
     data: { way: "cash_showroom", amount: 30_000, paidOn: today },
@@ -123,6 +126,7 @@ test("the month's figures follow the orders to the pound, and the file has the s
   await expect(owing.getByRole("row").filter({ hasText: `#${inPart.number}` })).toContainText(
     "EGP 39,500",
   );
+  await expect(owing).toContainText(longName);
   for (const { number: paid } of [delivered, cancelled]) {
     await expect(owing.getByRole("link", { name: `#${paid}`, exact: true })).toHaveCount(0);
   }

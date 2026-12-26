@@ -162,7 +162,7 @@ export default defineConfig<SiteOptions>({
     { name: "deliveries", testMatch: "**/deliveries.spec.ts", dependencies: ["stages"] },
     // Feature 005 (T118): how much the owner's figures move with three orders of its own. No other
     // test may place an order or pay meanwhile, so after every one that does.
-    { name: "reports", testMatch: "**/reports.spec.ts", dependencies: ["stages"] },
+    { name: "reports", testMatch: "**/reports.spec.ts", dependencies: ["deliveries"] },
     // T144: adds a room through the backend's Admin API and starts storefronts of its own, then
     // stops the backend, so it runs last.
     {

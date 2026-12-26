@@ -40,6 +40,7 @@ const report: Report = {
     ],
     total: 13_500,
   },
+  notCounted: [],
 };
 const empty: Report = {
   placed: { count: 0, total: 0 },
@@ -49,6 +50,7 @@ const empty: Report = {
   net: 0,
   bestSellers: [],
   stillToPay: { orders: [], total: 0 },
+  notCounted: [],
 };
 
 /** So many orders with EGP 100 still to pay. */
@@ -228,13 +230,15 @@ describe("the Reports page", () => {
     expect(await screen.findByRole("link", { name: "#1007" })).toBeTruthy();
   });
 
-  it.each(["?from=2026-11-31&to=2026-12-05", "?from=2026-11-30&to=2026-11-01", "?from=2026-11-01"])(
-    "opens on this month when its address has no days in order: %s",
-    (search) => {
-      open(`/reports${search}`);
-      expect(days()).toBe("1 Jan 2027 to 15 Jan 2027");
-    },
-  );
+  it.each([
+    "?from=2026-11-31&to=2026-12-05",
+    "?from=2026-11-30&to=2026-11-01",
+    "?from=2026-11-01",
+    "?from=1926-11-01&to=2026-11-30",
+  ])("opens on this month when its address has no days in order: %s", (search) => {
+    open(`/reports${search}`);
+    expect(days()).toBe("1 Jan 2027 to 15 Jan 2027");
+  });
 
   it("says so when nothing was sold and nothing is still to pay", async () => {
     open("/reports", () => empty);
@@ -259,6 +263,8 @@ describe("the Reports page", () => {
     await user.click(all);
     expect(lines("Still to pay")).toHaveLength(1_022);
     expect(screen.queryByRole("button", { name: /^Show all/ })).toBeNull();
+    // The button is gone: the keyboard goes on from the first order it brought.
+    expect(document.activeElement).toBe(screen.getByRole("link", { name: "#21" }));
   }, 20_000);
 
   it("shows exactly 20 without a button", async () => {
@@ -280,6 +286,45 @@ describe("the Reports page", () => {
     expect(await screen.findByText("13 orders")).toBeTruthy();
     expect(asked()).toHaveLength(2);
   });
+
+  it("names the orders that are in none of the figures, each with a link", async () => {
+    open("/reports", () => ({
+      ...report,
+      notCounted: [
+        { id: "order_3", number: 1003, name: "كريم سالم" },
+        { id: "order_4", number: 1004, name: "Omar Said" },
+      ],
+    }));
+    expect(await screen.findByRole("heading", { name: "2 orders not counted" })).toBeTruthy();
+    const list = within(screen.getByRole("list", { name: "Not counted" }));
+    expect(list.getAllByRole("listitem").map((one) => one.textContent)).toEqual([
+      "#1003 كريم سالم",
+      "#1004 Omar Said",
+    ]);
+    expect(list.getByRole("link", { name: "#1003" }).getAttribute("href")).toBe("/orders/order_3");
+  });
+
+  it("says nothing of orders not counted when every one is", async () => {
+    open();
+    expect(await screen.findByText("12 orders")).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: /not counted/ })).toBeNull();
+  });
+
+  it("keeps the figures it has when they can't be read again, and says that they may be old", async () => {
+    let now: Report | undefined = report;
+    open("/reports", () => now);
+    expect(await screen.findByText("12 orders")).toBeTruthy();
+    now = undefined;
+    act(() => {
+      window.dispatchEvent(new Event("visibilitychange"));
+    });
+    expect(
+      await screen.findByText(/^These figures could not be read again/, undefined, {
+        timeout: 15_000,
+      }),
+    ).toBeTruthy();
+    expect(screen.getByText("12 orders")).toBeTruthy();
+  }, 20_000);
 
   it("says so when the figures can't be worked out", async () => {
     open("/reports", () => undefined);

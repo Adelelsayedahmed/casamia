@@ -231,34 +231,34 @@ any payment, and a 30% deposit paid online or after a review call.
    EGP 40,792; 30% of EGP 83,658 = 25,097.40 → EGP 25,097. Prices typed in the back office are
    whole pounds.
 10. VAT (question 11, review #1; Adel, 15 Dec 2026, option A,
-   https://claude.ai/artifact/RWf6NyULTMD7tkBj6N2np3): prices include Egypt's 14% VAT, like
-   Ariika, and the site says so: "VAT included" under product prices, and "Includes EGP 8,535
-   VAT (14%)" under the checkout total (EGP 68,000 sofa + EGP 1,500 delivery). Delivery fees
-   include VAT too. Adel's reason: each order carries its VAT, clear for the tax authority. The
-   order keeps the exact VAT (with piasters); pages show it rounded to the pound (9). E-receipts
-   stay outside the site (7).
+    https://claude.ai/artifact/RWf6NyULTMD7tkBj6N2np3): prices include Egypt's 14% VAT, like
+    Ariika, and the site says so: "VAT included" under product prices, and "Includes EGP 8,535
+    VAT (14%)" under the checkout total (EGP 68,000 sofa + EGP 1,500 delivery). Delivery fees
+    include VAT too. Adel's reason: each order carries its VAT, clear for the tax authority. The
+    order keeps the exact VAT (with piasters); pages show it rounded to the pound (9). E-receipts
+    stay outside the site (7).
 11. Cancellations (question 15, review R4; Adel, 15 Dec 2026): every cancellation is a request
-   that the team reviews first; nothing is cancelled automatically. The customer asks from the
-   order page ("Ask to cancel") or on WhatsApp. The cancellation policy page (its own link in the
-   footer's Help column, Adel, 15 Dec 2026) states the guide the team follows
-   (option A, https://claude.ai/artifact/FoW2s7M1W2gBMKddKgJZHG): before production starts, a
-   full refund; once production has started, up to 30% may be kept to cover work done and the
-   rest is refunded. The team may keep less or nothing, never more. Final wording: Adel's lawyer.
-   Refunds go back the way the money came (Paymob to the same card or wallet; cash by bank
-   transfer). Returns after delivery (14 days) are the returns policy.
+    that the team reviews first; nothing is cancelled automatically. The customer asks from the
+    order page ("Ask to cancel") or on WhatsApp. The cancellation policy page (its own link in the
+    footer's Help column, Adel, 15 Dec 2026) states the guide the team follows
+    (option A, https://claude.ai/artifact/FoW2s7M1W2gBMKddKgJZHG): before production starts, a
+    full refund; once production has started, up to 30% may be kept to cover work done and the
+    rest is refunded. The team may keep less or nothing, never more. Final wording: Adel's lawyer.
+    Refunds go back the way the money came (Paymob to the same card or wallet; cash by bank
+    transfer). Returns after delivery (14 days) are the returns policy.
 12. Returns (feature 005; Adel, 26 Dec 2026, option B,
-   https://claude.ai/artifact/3PcwuybsPP1dVDs685U99k): within 14 days of delivery a customer may send
-   back a piece sold from stock without a reason. A piece made to order, in a standard or a custom
-   size, comes back only when it is faulty, damaged or not what was ordered (30 days). The product
-   page and checkout say so before the customer orders. Every return is a request the team reviews.
-   Egypt's Consumer Protection Law (181 of 2018) exempts pieces made to the customer's own
-   specifications but is not clear on standard sizes made to order: Adel's lawyer must agree before
-   launch, with the returns policy (feature 006); if not, only custom sizes keep the exception.
-   The trip back (Adel, 26 Dec 2026, option A, https://claude.ai/artifact/T6RQ1Zr5EFg74ATjS5yVno): when
-   the customer changed their mind, they pay for collecting the piece, the same as delivery to their
-   governorate, taken off the refund and shown before they ask; bringing it to the showroom is free,
-   and the first delivery's fee is not given back. When a piece is faulty, damaged or not what was
-   ordered, Casamia pays for everything.
+    https://claude.ai/artifact/3PcwuybsPP1dVDs685U99k): within 14 days of delivery a customer may send
+    back a piece sold from stock without a reason. A piece made to order, in a standard or a custom
+    size, comes back only when it is faulty, damaged or not what was ordered (30 days). The product
+    page and checkout say so before the customer orders. Every return is a request the team reviews.
+    Egypt's Consumer Protection Law (181 of 2018) exempts pieces made to the customer's own
+    specifications but is not clear on standard sizes made to order: Adel's lawyer must agree before
+    launch, with the returns policy (feature 006); if not, only custom sizes keep the exception.
+    The trip back (Adel, 26 Dec 2026, option A, https://claude.ai/artifact/T6RQ1Zr5EFg74ATjS5yVno): when
+    the customer changed their mind, they pay for collecting the piece, the same as delivery to their
+    governorate, taken off the refund and shown before they ask; bringing it to the showroom is free,
+    and the first delivery's fee is not given back. When a piece is faulty, damaged or not what was
+    ordered, Casamia pays for everything.
 
 ## Products
 
@@ -563,7 +563,6 @@ any payment, and a 30% deposit paid online or after a review call.
   https://claude.ai/artifact/HMGf1CngA4AHHaawaWB3bk): cards (Visa, Mastercard, Meeza), Apple Pay,
   mobile wallets, and installments with valU, souhoola and seven, so the footer matches the
   account. Not for now: Sympl, Forsa, Halan, bank installments, Aman/kiosk.
-
 
 ## Page addresses
 
@@ -1044,3 +1043,16 @@ Phase 7 of feature 005, reports. Adel was away: these are picks for their review
   each order's own page adds them up. So the report and an order never disagree. A month of 1,000 orders
   takes about a second.
 - Every text of the page and the file is in the code, in English (`docs/content-model.md`).
+
+From the fresh-eye review of phase 7:
+
+- **An order whose amounts can't be worked out never takes the report with it.** Medusa's own "Edit order"
+  and draft orders accept what the shop never sells (more than 99 of one piece, half a pound, a code
+  worth more than its pieces). Such an order is in none of the figures, and the page and the file name
+  it with its number. Phase 8 makes those pages refuse such amounts, and
+  makes orders made by hand work: today their own page and emails fail, as they keep no language (T132).
+- **An order made by hand stays "cash on delivery"** when its first payment was one the team asked for and
+  the customer paid online, so it is listed as still to pay until it is paid in full.
+- **A bank transfer counts on the day "Record as sent" was pressed**, and an order made from a draft on the
+  day the draft was made. The guide says both.
+- When the figures can't be read again, the page keeps the old ones and says so.
