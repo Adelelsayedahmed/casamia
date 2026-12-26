@@ -1,3 +1,4 @@
+import { describe, expect, it } from "@jest/globals";
 import { CONTROL, CONTROL_IN_NOTE, mayBeEmpty, VISIBLE } from "../typed-text";
 
 // Feature 005: what people type, before the database keeps it. A NUL breaks the write, and a text of

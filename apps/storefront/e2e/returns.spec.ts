@@ -19,9 +19,9 @@ import { app, browserOf, enter, hire, letGo, person } from "./team";
 // T105 (feature 005, US6, quickstart Phase 6): the product pages and checkout say what can be returned;
 // a customer asks to return glasses they don't want and a sofa with something wrong, on the order's
 // page. Salma of sales declines the sofa with a reason, accepts the glasses and records them back, fit
-// to sell; the owner sends the refund. The customer's page and emails follow, in both languages. A sofa
-// made to order and glasses from stock to Alexandria, whose fee is set to EGP 1,500 and put back after:
-// 68,000 + 1,200 + 1,500.
+// to sell; the owner sends the refund. The customer's page and emails follow, in both languages. The owner
+// also does a whole one by hand, for a customer who called. A sofa made to order and glasses from stock to
+// Alexandria, whose fee is set to EGP 1,500 and put back after: 68,000 + 1,200 + 1,500.
 test.describe.configure({ mode: "serial", timeout: 240_000 });
 
 const SALMA = person("Salma", `returns${Date.now().toString(36)}`);
@@ -261,3 +261,41 @@ for (const locale of ["en", "ar"] as const) {
     await customer.close();
   });
 }
+
+test("the owner does a whole return by hand, one form after the other", async ({ browser }) => {
+  const { context: customer, page } = await shopper(browser);
+  await addToBag(page, "en", [glasses]);
+  const order = await placeBag(page, admin, "en", "return", 2_700);
+  await markDelivered(admin, order.id, 2_700);
+  const stock = await inStock();
+
+  // Started for a customer who called: accepted at once.
+  const { office, team } = await openPanel(browser, order.id);
+  const form = team.getByRole("dialog");
+  const panel = team.getByRole("list", { name: "Returns" });
+  await team.getByRole("button", { name: "Start a return" }).click();
+  await form.getByLabel(/Rosetta glasses/).fill("1");
+  await form.getByRole("radio", { name: "Faulty or damaged" }).click();
+  // Something is wrong with the whole order: its delivery comes back too, and the trip is free.
+  await expect(form).toContainText("They get back EGP 2,700, with EGP 1,500 for the delivery");
+  expect(await seriousA11yIssues(team, '[role="dialog"]')).toEqual([]);
+  await form.getByRole("button", { name: "Start the return" }).click();
+  await expect(panel).toContainText("Accepted: on its way back");
+
+  // Back damaged, so not sold again. Pressed while the form before it is still closing, the next opens.
+  await team.getByRole("button", { name: "The pieces are back" }).click();
+  await form.getByRole("radio", { name: "Damaged" }).click();
+  await expect(form.getByRole("checkbox", { name: /^Sell again/ })).not.toBeChecked();
+  await form.getByRole("button", { name: "Record as back" }).click();
+  await team.getByRole("button", { name: "Refund the return" }).click();
+  const amount = form.getByLabel("Refund (EGP)");
+  await expect(amount).toHaveValue("2700");
+  await amount.fill("2000");
+  await expect(form).toContainText("EGP 2,000 by bank transfer");
+  await form.getByRole("button", { name: "Refund", exact: true }).click();
+  await expect(panel).toContainText("came back damaged · not sold again");
+  await expect(panel).toContainText("Refund: EGP 2,000");
+  expect(await inStock()).toBe(stock);
+  await office.close();
+  await customer.close();
+});

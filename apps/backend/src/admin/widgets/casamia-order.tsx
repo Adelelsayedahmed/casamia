@@ -420,10 +420,11 @@ const CasamiaOrderWidget = ({ data }: DetailWidgetProps<HttpTypes.AdminOrder>) =
   const [busy, setBusy] = useState(false);
   /** How often the backend refused something. */
   const [refusals, setRefusals] = useState(0);
-  // Kept as it was opened, also while the drawer slides away.
-  const [form, setForm] = useState<{ shown: Form | null; open: boolean }>({
-    shown: null,
-    open: false,
+  // Kept as it was opened, also while the drawer slides away. Each opening has a drawer of its own: one
+  // still sliding away would take a press on the next button as its own closing.
+  const [form, setForm] = useState<{ shown: Form | null; open: boolean; opening: number }>({
+    ...{ shown: null, open: false },
+    opening: 0,
   });
   const opener = useRef<HTMLElement>(null);
   /** What the opener is in, for the keyboard when the opener is gone once it is done. */
@@ -508,10 +509,10 @@ const CasamiaOrderWidget = ({ data }: DetailWidgetProps<HttpTypes.AdminOrder>) =
   const openForm = (shown: Form) => {
     opener.current = document.activeElement as HTMLElement;
     around.current = opener.current.closest<HTMLElement>("[tabindex='-1']");
-    setForm({ shown, open: true });
+    setForm(({ opening }) => ({ shown, open: true, opening: opening + 1 }));
   };
   const closeForm = () => {
-    setForm(({ shown }) => ({ shown, open: false }));
+    setForm((now) => ({ ...now, open: false }));
   };
   /** Sends a form, and closes it once the backend took it. */
   const submit = async (path: string, body: unknown) => {
@@ -939,7 +940,7 @@ const CasamiaOrderWidget = ({ data }: DetailWidgetProps<HttpTypes.AdminOrder>) =
           <Total label="Still to pay" amount={money.stillToPay} bold />
         </div>
       </div>
-      <Drawer open={form.open} onOpenChange={closeForm}>
+      <Drawer key={form.opening} open={form.open} onOpenChange={closeForm}>
         <Drawer.Content
           aria-describedby={undefined}
           // Back to the button that opened it, for the keyboard: Medusa's drawer knows only its own.
