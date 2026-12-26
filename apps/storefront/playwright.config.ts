@@ -51,6 +51,7 @@ export default defineConfig<SiteOptions>({
         "**/refunds.spec.ts",
         "**/staff.spec.ts",
         "**/homepage-content.spec.ts",
+        "**/stages.spec.ts",
       ],
       use: { siteLocale: "en" },
       dependencies: ["speed-ar"],
@@ -77,6 +78,7 @@ export default defineConfig<SiteOptions>({
         "**/refunds.spec.ts",
         "**/staff.spec.ts",
         "**/homepage-content.spec.ts",
+        "**/stages.spec.ts",
       ],
       use: { siteLocale: "ar" },
       dependencies: ["speed-ar"],
@@ -143,6 +145,9 @@ export default defineConfig<SiteOptions>({
       testMatch: "**/homepage-content.spec.ts",
       dependencies: ["en", "ar"],
     },
+    // Feature 005 (T038): the workshop and sales move orders on in the admin's own pages, and the
+    // customer follows; sets Alexandria's fee, so after the refunds.
+    { name: "stages", testMatch: "**/stages.spec.ts", dependencies: ["refunds"] },
     // T144: adds a room through the backend's Admin API and starts storefronts of its own, then
     // stops the backend, so it runs last.
     {
@@ -167,6 +172,7 @@ export default defineConfig<SiteOptions>({
         "refunds",
         "staff",
         "homepage-content",
+        "stages",
       ],
     },
     // The quiet error page, on a storefront of its own with an invalid setting: once per language,

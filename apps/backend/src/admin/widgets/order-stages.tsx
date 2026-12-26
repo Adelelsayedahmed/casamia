@@ -106,7 +106,7 @@ const OrderStages = () => {
                   {data.orders.map((order) => (
                     <Table.Row key={order.id}>
                       <Table.Cell>
-                        <Link to={`/orders/${order.id}`} className="text-ui-fg-interactive">
+                        <Link to={`/orders/${order.id}`} className="underline">
                           {`#${String(order.number)}`}
                         </Link>
                       </Table.Cell>

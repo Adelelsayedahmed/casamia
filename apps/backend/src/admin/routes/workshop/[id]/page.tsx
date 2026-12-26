@@ -46,7 +46,7 @@ const WorkshopOrderPage = () => {
   return (
     <Container className="divide-y p-0">
       <div className="px-6 py-4">
-        <Link to="/workshop" className="text-ui-fg-interactive txt-small">
+        <Link to="/workshop" className="txt-small underline">
           ← All orders to make
         </Link>
       </div>

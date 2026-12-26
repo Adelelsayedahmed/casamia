@@ -14,7 +14,8 @@ export const PieceToMake = ({ piece, large }: { piece: WorkshopPiece; large: boo
       {photo === null ? (
         <div className={`${size} bg-ui-bg-component shrink-0 rounded-md`} />
       ) : (
-        <img src={photo} alt="" className={`${size} shrink-0 rounded-md object-cover`} />
+        // The whole piece, never cut: its photo is on white.
+        <img src={photo} alt="" className={`${size} shrink-0 rounded-md bg-white object-contain`} />
       )}
       <div className="flex min-w-0 flex-col items-start gap-y-0.5">
         <Text size={large ? "large" : "small"} weight="plus">

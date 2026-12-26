@@ -219,6 +219,8 @@ A panel on the Store page (Settings → Store).
 Medusa's own order page shows the pieces, totals, payment and customer. Its address card shows
 the street, city and governorate only. The **Casamia order** panel, under Medusa's summary, adds:
 
+- its stage, the button to the next one and the timeline of its moves (see "Stages and the workshop's
+  list");
 - the whole delivery address: street, building, floor, apartment, city or area, governorate and
   landmark;
 - the mobile;
@@ -444,8 +446,8 @@ Each person signs in with their own email and password, and sees only what their
 - **Sales**: orders, the payments they ask for and record, customers, the stock numbers and reviews.
   Products and prices can only be read. Where a refund, a removed payment or cancelling a paid order
   would be, the order's panel says "the owner does this".
-- **Workshop**: the pieces to make, without the customer's name or any price. Its list comes with the
-  stages (phase 2); until then a Workshop account opens its own profile only.
+- **Workshop**: the pieces to make, without the customer's name or any price (see "Stages and the
+  workshop's list" below). Their list is the first page they see.
 
 **Add a person** asks for their email and role, and emails them an invitation. Its link works once,
 for 7 days; they choose their own password and sign in with that email. The list shows who has not
@@ -462,6 +464,41 @@ they did stays on the orders. **Switch on** brings the account back as it was.
 - The first person to sign in after this feature arrives becomes Owner; every later account is added
   on the Team page. Medusa's own Users page, its invitations and its "Fulfill" button on an order are
   closed: people are added here, and an order is delivered with **Mark delivered**.
+
+## Stages and the workshop's list (feature 005)
+
+Every order has one stage, for all of its pieces: **Placed**, **In production**, **Quality check**,
+**Ready**, then **Delivered** or **Cancelled**. An order whose pieces all come from stock goes from
+Placed straight to Ready.
+
+- **Moving it on**: the order's panel, and the workshop's page, have one button for the next stage
+  ("Start production", "To quality check", "Mark ready"). It says what the customer will see and asks
+  first. **Move back** beside it corrects a mistake; nobody is emailed.
+- **What the customer sees**: Placed, In production, Ready and Delivered on their order's page, each with
+  its day. Quality check still shows as In production. They are emailed when production starts and
+  when it is ready, once each, whatever is moved back and forward.
+- **The timeline** under the stage keeps every move with the day, the hour, who made it and whether the
+  customer was emailed.
+- **The due day** is the day the order was placed plus the longest lead time of its pieces made to
+  order. After it, the order shows as **Late** until it is ready. Only the team sees it. An order has
+  none when one of these pieces has no lead time in its Casamia details, or when nothing is to make.
+- **Starting production waits** while the customer asks to cancel: answer the request first. When a
+  payment you asked for is not paid yet, the panel names the amount and asks if you start anyway; the
+  workshop is sent to Sales or the owner instead.
+- **What can be kept** when a paid order is cancelled depends on it: nothing before production started,
+  up to 30% after, also if the order was moved back since.
+
+**Orders by stage**, above the list of orders, counts the orders at each stage and the late ones; press
+one to list them. Medusa's own list below stays as it was.
+
+**Workshop**, in the menu, lists the orders to make with the earliest due day first: photo, size, custom
+measurements, fabric and how many. A piece from stock says "From stock, nothing to make". An order leaves
+the list when it is ready, delivered or cancelled. There is no name, address or price on it, so it can
+stay open on a tablet in the workshop. An order placed before this feature isn't on it until Sales or
+the owner starts its production.
+
+If two people have the same order open and one moves it, the other is told "This order has moved since
+you opened it" and sees where it is now.
 
 ## The homepage (feature 005)
 
