@@ -29,7 +29,10 @@ medusaIntegrationTestRunner({
     const orders = async (zone: string) => {
       const { data } = await api.get<Layout>(`/admin/layouts/${zone}/configuration`, sales.as);
       const widgets = data.default_configuration?.configuration.widgets ?? {};
-      return Object.entries(widgets).map(([id, { order }]) => [id, order]);
+      // The database doesn't keep how the names were written, and the page goes by the numbers.
+      return Object.entries(widgets)
+        .map(([id, { order }]): [string, number] => [id, order])
+        .sort(([, a], [, b]) => a - b);
     };
 
     beforeEach(async () => {
