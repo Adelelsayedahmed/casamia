@@ -34,10 +34,11 @@ export async function placeBag(
   locale: Locale,
   tag: string,
   total: number,
+  name = "Mona Hassan",
 ): Promise<Placed> {
   const email = `mona+${tag}${locale}${String(Date.now())}@example.com`;
   await call(page, "/api/checkout/details", locale, {
-    name: "Mona Hassan",
+    name,
     mobile: "+201012345678",
     email,
     governorate: "eg-alx",

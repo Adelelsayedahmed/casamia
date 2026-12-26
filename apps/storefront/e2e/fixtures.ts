@@ -62,9 +62,15 @@ export async function fits(page: Page, what: string) {
   for (const width of widths) {
     await page.setViewportSize({ width, height: 900 });
     expect(await seriousA11yIssues(page), `${what} at ${String(width)} px`).toEqual([]);
-    const overflow = await page.evaluate(
-      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-    );
+    // In the back office it is `main` that scrolls, not the page.
+    const overflow = await page.evaluate(() => {
+      const main = [...document.querySelectorAll("main")].filter(
+        (part) => getComputedStyle(part).overflowX !== "visible",
+      );
+      return Math.max(
+        ...[document.documentElement, ...main].map((part) => part.scrollWidth - part.clientWidth),
+      );
+    });
     expect(overflow, `${what} at ${String(width)} px`).toBeLessThanOrEqual(0);
   }
   await page.setViewportSize({ width: 1440, height: 900 });

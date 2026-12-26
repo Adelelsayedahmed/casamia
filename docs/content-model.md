@@ -235,3 +235,12 @@ Phase 4, consultations.
 | Emails | "Egypt time" beside the time, and the words that open the shop ("book again on our site") | Code | Both languages, `apps/backend/src/emails/messages/` | 2026-12-26 |
 | Consultations page | What it says when someone else changed one meanwhile, or when one is not in the list any more | Code | English, as the rest of the admin | 2026-12-26 |
 | WhatsApp | The ready confirmation message | Code | In the visitor's language; the team can change it in WhatsApp before sending | 2026-12-26 |
+
+Phase 7, reports.
+
+| Section | Item | Admin or code | Notes | Decided |
+|---|---|---|---|---|
+| Reports page and its file | Every figure | Worked out | From the orders, payments and refunds, each time the page opens; nothing is stored | 2026-12-26 |
+| Reports page | The days | Chosen on the page | This month, last month, or any two days; kept in the page's address, not saved | 2026-12-26 |
+| Reports page and its file | The texts, the names of the ways of paying, the file's columns and its name | Code | English, as the rest of the admin | 2026-12-26 |
+| Reports page | Ten best sellers, and the first 20 orders still to pay before "Show all" | Code | The file has every order still to pay | 2026-12-26 |

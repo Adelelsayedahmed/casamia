@@ -114,6 +114,11 @@ export interface PaidOrder {
   order_refunds: OrderRefundRecord[];
 }
 
+/** An order with the payments asked for on it, each paid in a collection of its own (D31). */
+export interface OrderedOrder extends PaidOrder {
+  payment_requests: { payment_collection: { id: string } }[];
+}
+
 /** The payment fields of an order, for Medusa's query. */
 export const PAYMENT_FIELDS = [
   "status",
@@ -295,9 +300,14 @@ export const cashToCollect = (order: PaidOrder): string[] =>
     )
     .map((payment) => payment.id);
 
-/** How the order was ordered: online when its first payment came through Paymob. */
-export function methodOf(order: PaidOrder): OrderPayment["method"] {
+/**
+ * How the order was ordered: online when its first payment came through Paymob. One the team asked for
+ * later says nothing of it: an order they made by hand starts with no payment at all.
+ */
+export function methodOf(order: OrderedOrder): OrderPayment["method"] {
+  const askedFor = new Set(order.payment_requests.map((asked) => asked.payment_collection.id));
   const [first] = order.payment_collections
+    .filter(({ id }) => !askedFor.has(id))
     .flatMap((collection) => collection.payments)
     .sort(byCreation);
   return first?.provider_id === PAYMOB ? "online" : "cash_on_delivery";
@@ -308,7 +318,7 @@ export function methodOf(order: PaidOrder): OrderPayment["method"] {
  * first payment came through Paymob; every payment, oldest first, a removed one marked; and the
  * money from contracts/money.md.
  */
-export function orderPayment(order: PaidOrder, total: number): OrderPayment {
+export function orderPayment(order: OrderedOrder, total: number): OrderPayment {
   const money = moneyOf(order, total);
   return {
     method: methodOf(order),

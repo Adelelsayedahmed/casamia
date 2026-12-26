@@ -1,7 +1,8 @@
 # Every pull request and every push to main must pass these gates before it can merge (US1).
 # A lint error, type error, failing or skipped test, coverage below its limit or a broken build
-# fails the `ci` check. The backend's tests (Jest, against Postgres, Redis and Mailpit) run in four
+# fails the `ci` check. The backend's tests (Jest, against Postgres, Redis and Mailpit) run in six
 # parts side by side; `ci` waits for every part and checks their coverage joined, as one run would.
+# The browser tests run in two; `e2e` waits for both.
 name: ci
 
 on:
@@ -248,10 +249,17 @@ jobs:
   # the categories come from the backend (T157), so the job runs a seeded backend with the
   # placeholder catalogue, and the catalogue tests add a room through its Admin API. Since phase 7
   # the backend is built too (FR-051): both run as they ship.
-  e2e:
-    name: e2e
+  # In two parts side by side, each with a shop of its own (feature 005: one after the other they took
+  # over 30 minutes): "site" has the pages, their speed, the team and what is around the shop;
+  # "orders" everything that places orders. A step says its part; one that says none runs in both.
+  browser:
+    name: browser (${{ matrix.part }})
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [site, orders]
     services:
       postgres:
         image: postgres:16.16-alpine
@@ -380,12 +388,14 @@ jobs:
       # one language after the other (the speed projects in playwright.config.ts); the steps after
       # it run the other browser tests.
       - name: Check the pages' largest paint (LCP under 2.5 s) and a first purchase's time
+        if: matrix.part == 'site'
         run: pnpm --filter @casamia/storefront test:e2e --project=speed-en --project=speed-ar
         env:
           CI: "true"
 
       # --no-deps: the step above already ran the speed projects these depend on.
       - name: Run the browser tests
+        if: matrix.part == 'site'
         run: pnpm --filter @casamia/storefront test:e2e --project=en --project=ar --no-deps
         env:
           CI: "true"
@@ -393,6 +403,7 @@ jobs:
       # The quiet error page (errors.spec.ts) on a storefront of its own, English then Arabic: both
       # use port 3203, and --no-deps would run the two projects side by side.
       - name: Run the error page tests
+        if: matrix.part == 'site'
         run: |
           pnpm --filter @casamia/storefront test:e2e --project=errors-en --no-deps
           pnpm --filter @casamia/storefront test:e2e --project=errors-ar --no-deps
@@ -402,6 +413,7 @@ jobs:
       # T135: approving a test review in the admin shows it on the product page, and on the
       # homepage once picked; rejecting it takes it away again.
       - name: Run the review tests against the backend
+        if: matrix.part == 'site'
         run: pnpm --filter @casamia/storefront test:e2e --project=reviews --no-deps
         env:
           CI: "true"
@@ -409,6 +421,7 @@ jobs:
       # T018: a piece marked sold out, and one taken off the shop, in the admin: its page and a bag
       # that held it say so, and the bag cannot go to checkout.
       - name: Run the sold-out tests against the backend
+        if: matrix.part == 'site'
         run: pnpm --filter @casamia/storefront test:e2e --project=sold-out --no-deps
         env:
           CI: "true"
@@ -416,6 +429,7 @@ jobs:
       # Feature 003 (T049): a guest checks out with cash on delivery in both languages, the fee
       # for each governorate, a price changed while checking out, and the emails in Mailpit.
       - name: Run the checkout tests against the backend
+        if: matrix.part == 'orders'
         run: pnpm --filter @casamia/storefront test:e2e --project=checkout --no-deps
         env:
           CI: "true"
@@ -423,6 +437,7 @@ jobs:
       # Feature 003 (T077): an order followed on its page in both languages: asking to cancel, the
       # team declining and accepting, a paid order marked delivered, and their emails.
       - name: Run the order page tests against the backend
+        if: matrix.part == 'orders'
         run: pnpm --filter @casamia/storefront test:e2e --project=order-page --no-deps
         env:
           CI: "true"
@@ -430,6 +445,7 @@ jobs:
       # Feature 003 (T094): a coupon code refused or applied in the bag, kept at checkout and on
       # the order, and a free-delivery offer for textiles, in both languages, with axe.
       - name: Run the coupon and offer tests against the backend
+        if: matrix.part == 'orders'
         run: pnpm --filter @casamia/storefront test:e2e --project=coupons --no-deps
         env:
           CI: "true"
@@ -439,11 +455,13 @@ jobs:
       # other, as the projects' dependency says: a wishlist test takes a piece off sale for a
       # moment, which the account tests' checkouts would see.
       - name: Run the account tests against the backend
+        if: matrix.part == 'orders'
         run: pnpm --filter @casamia/storefront test:e2e --project=account --no-deps
         env:
           CI: "true"
 
       - name: Run the wishlist tests against the backend
+        if: matrix.part == 'orders'
         run: pnpm --filter @casamia/storefront test:e2e --project=wishlist --no-deps
         env:
           CI: "true"
@@ -452,11 +470,13 @@ jobs:
       # Mailpit; and a review written from a delivered order's page, approved through the Admin
       # API and shown on the product page. Each in a step of its own, as each runs alone.
       - name: Run the newsletter tests against the backend
+        if: matrix.part == 'site'
         run: pnpm --filter @casamia/storefront test:e2e --project=newsletter --no-deps
         env:
           CI: "true"
 
       - name: Run the order review tests against the backend
+        if: matrix.part == 'orders'
         run: pnpm --filter @casamia/storefront test:e2e --project=order-reviews --no-deps
         env:
           CI: "true"
@@ -464,6 +484,7 @@ jobs:
       # SC-010: a whole purchase, from a product page to the confirmation, with the keyboard alone
       # and a focus mark at each stop.
       - name: Run the keyboard purchase tests against the backend
+        if: matrix.part == 'orders'
         run: pnpm --filter @casamia/storefront test:e2e --project=keyboard --no-deps
         env:
           CI: "true"
@@ -472,6 +493,7 @@ jobs:
       # closed and confirmed later, the bag held while paying, paid twice, notices sent again or
       # forged, and Paymob out of reach; with axe, and no card detail on Casamia's pages.
       - name: Run the paying online tests against the backend
+        if: matrix.part == 'orders'
         run: pnpm --filter @casamia/storefront test:e2e --project=pay-online --no-deps
         env:
           CI: "true"
@@ -480,6 +502,7 @@ jobs:
       # Feature 004 (T049): the team records payments, removes one and collects the rest on delivery
       # in the admin's order page; the customer's order page follows in both languages, with axe.
       - name: Run the recorded payment tests against the backend
+        if: matrix.part == 'orders'
         run: pnpm --filter @casamia/storefront test:e2e --project=order-payments --no-deps
         env:
           CI: "true"
@@ -488,6 +511,7 @@ jobs:
       # the link from the email and the order's page, is declined, then pays on the Paymob stand-in;
       # another is recorded at the showroom; both languages, with axe.
       - name: Run the requested payment tests against the backend
+        if: matrix.part == 'orders'
         run: pnpm --filter @casamia/storefront test:e2e --project=pay-request --no-deps
         env:
           CI: "true"
@@ -497,6 +521,7 @@ jobs:
       # through the Paymob stand-in and by bank transfer; and money given back on a delivered order,
       # which the stand-in refuses first; both languages, with axe.
       - name: Run the refund tests against the backend
+        if: matrix.part == 'orders'
         run: pnpm --filter @casamia/storefront test:e2e --project=refunds --no-deps
         env:
           CI: "true"
@@ -505,6 +530,7 @@ jobs:
       # Feature 005 (T015): people added to the team with a role, their invitations and new passwords
       # read in Mailpit; each role's menu and every page's address, typed by hand.
       - name: Run the staff account tests against the backend
+        if: matrix.part == 'site'
         run: pnpm --filter @casamia/storefront test:e2e --project=staff --no-deps
         env:
           CI: "true"
@@ -513,6 +539,7 @@ jobs:
       # page; what is missing is named, two people at once are told, and the site keeps its words
       # while the backend is down. Puts everything back.
       - name: Run the homepage content tests against the backend
+        if: matrix.part == 'site'
         run: pnpm --filter @casamia/storefront test:e2e --project=homepage-content --no-deps
         env:
           CI: "true"
@@ -521,6 +548,7 @@ jobs:
       # forward; the customer's page and emails follow, in both languages. Pieces from stock go
       # straight to Ready; a request to cancel and an unpaid payment hold the start.
       - name: Run the order stage tests against the backend
+        if: matrix.part == 'orders'
         run: pnpm --filter @casamia/storefront test:e2e --project=stages --no-deps
         env:
           CI: "true"
@@ -528,6 +556,7 @@ jobs:
       # Feature 005 (T072): consultations booked in the drawer in both languages, confirmed and moved on
       # the back office's page, the emails read in Mailpit; a time that fills, and one just taken.
       - name: Run the consultation tests against the backend
+        if: matrix.part == 'site'
         run: pnpm --filter @casamia/storefront test:e2e --project=consultations --no-deps
         env:
           CI: "true"
@@ -535,13 +564,24 @@ jobs:
       # Feature 005 (T057): sales set, change and remove an order's delivery day, and the customer's page
       # and emails follow, in both languages; the Deliveries page on a phone, and one day on paper.
       - name: Run the delivery day tests against the backend
+        if: matrix.part == 'orders'
         run: pnpm --filter @casamia/storefront test:e2e --project=deliveries --no-deps
         env:
           CI: "true"
 
+      # Feature 005 (T118): the owner's reports move by three orders placed, paid and given back, to
+      # the pound; the file has the same figures; other days, and days without orders; with axe.
+      - name: Run the report tests against the backend
+        if: matrix.part == 'orders'
+        run: pnpm --filter @casamia/storefront test:e2e --project=reports --no-deps
+        env:
+          CI: "true"
+          PAYMOB_STAND_IN_URL: http://localhost:8030
+
       # T144: a room added through the Admin API reaches the site; with the backend stopped the
       # site shows its saved copy, or leaves the category cards and links out. Runs last.
       - name: Run the catalogue tests against the backend
+        if: matrix.part == 'site'
         run: pnpm --filter @casamia/storefront test:e2e --project=catalogue --no-deps
         env:
           CI: "true"
@@ -550,12 +590,28 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.part }}
           path: |
             apps/storefront/playwright-report/
             backend.log
             stand-in.log
           retention-days: 14
+
+  # The check that must pass to merge: both parts of the browser tests passed. It runs even when one
+  # failed or was cancelled, so that it fails rather than being skipped.
+  e2e:
+    name: e2e
+    needs: [browser]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Both parts passed
+        env:
+          BROWSER: ${{ needs.browser.result }}
+        run: |
+          echo "browser tests: $BROWSER"
+          test "$BROWSER" = success
 
   # Phase 6 (T182): both images built and the whole store run from deploy/docker-compose.yml, with
   # the deploy tests (smoke, worker, settings, backups, images). On an amd64 and an arm64 machine,

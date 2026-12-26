@@ -237,6 +237,8 @@ export const OWNER = `
 /admin/refund-reasons/:id GET POST DELETE
 /admin/regions POST
 /admin/regions/:id GET POST DELETE
+/admin/reports GET
+/admin/reports/export GET
 /admin/reservations POST
 /admin/reservations/:id GET POST DELETE
 /admin/return-reasons GET POST

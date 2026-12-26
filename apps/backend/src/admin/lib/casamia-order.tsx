@@ -5,6 +5,7 @@ import { Button, Drawer, Input, Label, Text } from "@medusajs/ui";
 import type { ReactNode } from "react";
 import type { DeliveryPlan } from "../../lib/delivery-plan";
 import type { OnlineMethod, OnlinePaid } from "../../lib/order-money";
+import { WAY_NAMES } from "../../lib/way-names";
 import type { Progress } from "./order-stage";
 
 export type RecordedWay = "cash_showroom" | "card_machine" | "cash_on_delivery" | "bank_transfer";
@@ -150,13 +151,9 @@ const DAY = new Intl.DateTimeFormat("en-GB", {
 });
 export const day = (iso: string) => DAY.format(new Date(iso));
 /** The ways the team records, in the form's order. */
-export const RECORDED: [RecordedWay, string][] = [
-  ["cash_showroom", "Cash at the showroom"],
-  ["card_machine", "Card machine at the showroom"],
-  ["cash_on_delivery", "Cash on delivery"],
-  ["bank_transfer", "Bank transfer"],
-];
-const RECORDED_NAMES = Object.fromEntries(RECORDED) as Record<RecordedWay, string>;
+export const RECORDED = (
+  ["cash_showroom", "card_machine", "cash_on_delivery", "bank_transfer"] as const
+).map((way) => [way, WAY_NAMES[way]] as const);
 
 /** A way to pay online as the team reads it; Paymob's own names kept as they are. */
 const WAYS: Record<OnlineMethod, string> = {
@@ -174,7 +171,7 @@ export const onlineName = ({ method, cardLast4 }: NonNullable<Payment["online"]>
 
 export function wayName({ way, online }: Payment): string {
   if (online !== null) return `Paid online, ${onlineName(online)}`;
-  return RECORDED_NAMES[way as RecordedWay];
+  return WAY_NAMES[way];
 }
 
 /** In place of a button only the Owner has. */

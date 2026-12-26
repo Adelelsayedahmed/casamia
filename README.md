@@ -80,4 +80,5 @@ The check is called `ci`. Any of these makes it fail:
 
 On since 11 Dec 2026 (Adel; task T022). A pull request can merge into `main` only when its
 required checks pass on a branch that is up to date with `main`: `ci` and `e2e`, and since
-15 Dec 2026 (Adel) `deploy (amd64)` and `deploy (arm64)`. The rule applies to admins too. No review is required, and nobody can force-push to `main` or delete it.
+15 Dec 2026 (Adel) `deploy (amd64)` and `deploy (arm64)`. `e2e` passes when both parts of the browser
+tests do, `browser (site)` and `browser (orders)`. The rule applies to admins too. No review is required, and nobody can force-push to `main` or delete it.
