@@ -243,6 +243,9 @@ export const OWNER = `
 /admin/shipping-profiles GET POST
 /admin/shipping-profiles/:id GET POST DELETE
 /admin/shop-order GET POST
+/admin/site-content GET
+/admin/site-content/:id POST
+/admin/site-content/photos POST
 /admin/stock-locations POST
 /admin/stock-locations/:id GET POST DELETE
 /admin/stock-locations/:id/fulfillment-providers POST

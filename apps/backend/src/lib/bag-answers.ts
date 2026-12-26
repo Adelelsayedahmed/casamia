@@ -246,6 +246,27 @@ export const REFUSALS = {
     code: "email",
     message: "Accept the invitation with the email it was sent to",
   },
+  // The homepage's content (feature 005, contracts/admin-api.md "Homepage content"). The route
+  // names each thing in its own message.
+  no_part: { status: 404, code: "not_found", message: "The homepage has no such part" },
+  content_missing: { status: 400, code: "invalid", message: "Something is missing or wrong" },
+  no_such_page: { status: 400, code: "no_such_page", message: "A link doesn't open on the site" },
+  changed_meanwhile: {
+    status: 409,
+    code: "changed_meanwhile",
+    message: "Someone else saved this while you had it open",
+  },
+  not_a_photo: {
+    status: 400,
+    code: "not_a_photo",
+    message: "This file isn't a photo the site can show. Choose a JPEG, PNG or WebP",
+  },
+  too_heavy: {
+    status: 400,
+    code: "too_heavy",
+    message: "This photo is over 10 MB. Save a lighter copy of it and choose that",
+  },
+  too_small: { status: 400, code: "too_small", message: "This photo is too small for its place" },
 } as const;
 
 export type Refusal = keyof typeof REFUSALS;

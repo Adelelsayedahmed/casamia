@@ -39,6 +39,9 @@ x-backend-env: &backend-env
   STORE_CORS: https://${SITE_HOST:?set SITE_HOST in deploy/.env}
   ADMIN_CORS: https://${BACKEND_HOST:?set BACKEND_HOST in deploy/.env}
   AUTH_CORS: https://${BACKEND_HOST:?set BACKEND_HOST in deploy/.env}
+  # Inside this network too: a new link of the homepage's content is opened there before it is
+  # saved (feature 005).
+  STOREFRONT_URL: http://storefront:3000
   S3_ENDPOINT: ${S3_ENDPOINT:?set S3_ENDPOINT in deploy/.env}
   S3_BUCKET: ${S3_BUCKET:?set S3_BUCKET in deploy/.env}
   S3_REGION: ${S3_REGION:?set S3_REGION in deploy/.env}

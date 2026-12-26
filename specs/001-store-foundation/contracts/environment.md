@@ -15,6 +15,7 @@ missing variable.
 | `WORKER_MODE` | no (dev), yes (deploy) | `shared` (default), `server`, `worker`; `server` and `worker` need `REDIS_URL` (start-up stops otherwise); the image's entrypoint migrates the database in `server` mode only |
 | `ADMIN_DISABLED` | no | `true` on the worker; only `true` or `false` (unset = `false`), anything else stops start-up |
 | `MEDUSA_BACKEND_URL` | no | the API's address for the admin, fixed when the admin is built; unset → the admin's own address (`/`), which the image keeps, as the admin and the API share the backend's address (option B) |
+| `STOREFRONT_URL` | no | the site as the backend reaches it, where a new link of the homepage's content is opened before it is saved (feature 005, research R8); the compose file sets `http://storefront:3000`; unset → the first address of `STORE_CORS` |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | seed only | owner account; seed stops without them |
 | `S3_ENDPOINT`, `S3_BUCKET`, `S3_REGION`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_FILE_URL` | all six or none (deploy: all) | Cloudflare R2 for uploaded photos (D2): `https://<account-id>.r2.cloudflarestorage.com`, region `auto`, `S3_FILE_URL` = the bucket's public address. None → Medusa's local file storage (development); some but not all stops start-up, naming the missing ones |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM` | no; on staging and production once Resend is set up | emails (feature 003, research R9): Resend's SMTP (`smtp.resend.com`, 587, user `resend`, the API key) on staging and production; Mailpit (`localhost`, 1025, no user) in development and tests. `EMAIL_FROM` such as `Casamia <orders@…>` is required with `SMTP_HOST`. No `SMTP_HOST` → emails are written to the log |
@@ -47,7 +48,8 @@ The showroom's address and opening hours were settings here until Adel made them
 | `IMAGE_TAG` | no | GHCR tag to run, default `main` |
 
 In deploy, the compose file sets the rest from these: `DATABASE_URL`, `REDIS_URL`, the three
-CORS lists, `WORKER_MODE`, `ADMIN_DISABLED`, `SITE_URL` (`https://` + `SITE_HOST`) and the
-storefront's `MEDUSA_BACKEND_URL` (the backend inside the stack). `PHOTO_URL` is a build setting
+CORS lists, `WORKER_MODE`, `ADMIN_DISABLED`, `SITE_URL` (`https://` + `SITE_HOST`), the
+storefront's `MEDUSA_BACKEND_URL` (the backend inside the stack) and the backend's
+`STOREFRONT_URL` (the storefront inside it). `PHOTO_URL` is a build setting
 of the storefront image (T209): the build stops without it, and refuses an address without a dot
 other than `localhost` (a name such as `medusa-server` works only inside the server).
