@@ -17,6 +17,19 @@ export interface Change {
   by: string | null;
 }
 
+/** The last line of an order's timeline: delivered or cancelled, and from which stage. */
+export const endedLine = ({
+  order_id,
+  from,
+  to,
+  by,
+}: {
+  order_id: string;
+  from: string;
+  to: "delivered" | "cancelled";
+  by: string;
+}): Change => ({ what: "order", about: order_id, action: "stage", from, to, by });
+
 export const teamChanges = (container: MedusaContainer) =>
   container.resolve<TeamChangeModuleService>(TEAM_CHANGE_MODULE);
 

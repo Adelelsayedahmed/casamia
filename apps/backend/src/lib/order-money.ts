@@ -135,9 +135,19 @@ const inHand = (money: OrderMoney) => Math.max(money.net - money.held, 0);
 
 /**
  * contracts/money.md "Kept on cancellation": the most a cancelled order may keep, 30% of the
- * total rounded down, and never more than was paid less refunds, sent or on their way.
+ * total rounded down, and never more than was paid less refunds, sent or on their way. Nothing while
+ * its production never started (feature 005, FR-007), which an order all from stock never does.
  */
-export function keptAllowed({ total, money }: { total: number; money: OrderMoney }): number {
+export function keptAllowed({
+  total,
+  money,
+  productionStarted,
+}: {
+  total: number;
+  money: OrderMoney;
+  productionStarted: boolean;
+}): number {
+  if (!productionStarted) return 0;
   const cap = Number((BigInt(whole(total, "The order's total")) * KEPT_CAP_PERCENT) / 100n);
   return Math.min(cap, inHand(money));
 }

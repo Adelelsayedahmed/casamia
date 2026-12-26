@@ -26,7 +26,10 @@ import {
   type OrderMoney,
   refundableNow,
 } from "./order-money";
+import { productionStarted } from "./order-progress";
 import { goneBack, onlinePaid, openFailures, refundsInOrder, removable } from "./order-refunds";
+import { movesOf } from "./order-stages";
+import { lateNow, timelineOf, whatItNeeds } from "./order-timeline";
 import { readStore } from "./orders-email";
 import { latestPaymentRequest, type PaymentRequestRecord, statusNow } from "./payment-requests";
 import { requestedProps } from "./requested-props";
@@ -36,6 +39,7 @@ import {
   type OrderStatus,
   orderStatus,
   orderTotals,
+  stageOf,
   waitingRequest,
 } from "./order-view";
 
@@ -79,6 +83,7 @@ export async function casamiaPanel(container: MedusaContainer, order: OrderRecor
     ...(await orderCodes(container, order)),
     status: status satisfies OrderStatus,
     statusAt: at,
+    progress: await panelProgress(container, order, role),
     total,
     money: await panelMoney(container, order, total, role),
     cancelRequest:
@@ -89,6 +94,19 @@ export async function casamiaPanel(container: MedusaContainer, order: OrderRecor
             reason: request.reason,
             at: new Date(request.created_at).toISOString(),
           },
+  };
+}
+
+/** The order's stage, where this role can move it, its due day and its timeline (FR-002, FR-006). */
+async function panelProgress(container: MedusaContainer, order: OrderRecord, role: Role) {
+  const stage = stageOf(order);
+  const { hasMadeToOrder, dueDay } = await whatItNeeds(container, order);
+  return {
+    stage,
+    dueDay,
+    late: lateNow(stage, dueDay),
+    ...movesOf(stage, hasMadeToOrder, role),
+    timeline: await timelineOf(container, order),
   };
 }
 
@@ -172,7 +190,7 @@ async function panelMoney(
     cancel:
       placed && money.net > 0
         ? {
-            most: keptAllowed({ total, money }),
+            most: keptAllowed({ total, money, productionStarted: productionStarted(order) }),
             net: money.net - money.held,
             online: online.map(({ id, amount, back, method }) => ({ id, amount, back, method })),
           }

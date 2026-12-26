@@ -545,6 +545,12 @@ B, B, A, A, A, A.
   delivered ("For a return, or anything about your pieces, message us on WhatsApp.", with the
   link) and cancelled ("This order is cancelled. There is nothing to pay."). Payment says "To pay
   on delivery: …", "Paid: …" or "Nothing to pay".
+- **Since feature 005, its steps** (chosen while Adel was away, `docs/decisions.md`): Placed, In
+  production (when something is made to order), Ready, then Delivered or Cancelled. On a computer they
+  stay along the same thin line; on a phone they go down the page, a dot each. The line is ink up to
+  where the order stands and grey after it, and where it stands is in medium weight. An order with
+  pieces of both kinds says "Your pieces arrive together, once the last one is made." under its
+  pieces; checkout says in about how many weeks.
 - **"Ask to cancel": a window over the page (B)**: a quiet underlined link, "Ask to cancel this
   order", under the details while the order is placed and no request waits. It opens a window over
   the dimmed page: "Ask to cancel", "Our team will look at your request and reply by email.

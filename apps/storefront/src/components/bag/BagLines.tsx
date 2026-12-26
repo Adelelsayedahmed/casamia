@@ -19,7 +19,7 @@ import { formatPrice } from "@/lib/format/price";
 import { paths } from "@/lib/routes";
 import { western } from "@casamia/phone";
 import { whatsAppHref } from "@/lib/whatsapp";
-import { choiceText } from "./lineText";
+import { choiceText, readyText } from "./lineText";
 import { useQuantity } from "./useQuantity";
 
 interface Props {
@@ -93,9 +93,7 @@ function Line({ line, whatsApp, onQuantity, onProblem }: Omit<Props, "lines"> & 
         {choice !== "" && <p className="mt-1 text-[13.5px] text-mute desktop:mt-1.5">{choice}</p>}
         {line.unavailable === null ? (
           <>
-            <p className="mt-1.5 text-[13.5px] text-mute">
-              {line.leadTimeWeeks === null ? t("ready") : t("made", { weeks: line.leadTimeWeeks })}
-            </p>
+            <p className="mt-1.5 text-[13.5px] text-mute">{readyText(line, t)}</p>
             {line.priceChanged !== null && (
               <p className={NOTE}>
                 {t("changed", { price: formatPrice(line.priceChanged.from, locale) })}

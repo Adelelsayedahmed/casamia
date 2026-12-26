@@ -140,11 +140,61 @@ describe("OrderView", () => {
     ).toBeTruthy();
   });
 
+  it.each([
+    ["en", "Your Nile sofa and Atlas chair are made to order in our workshop."],
+    ["ar", "تُصنع Nile sofa وAtlas chair حسب الطلب في ورشتنا."],
+  ] as const)("says no weeks when nobody knows how long one of them takes (%s)", (locale, said) => {
+    const lines = [...testOrder().lines, { ...chair, leadTimeWeeks: null }];
+    draw(locale, testOrder({ lines }), true, "Alexandria");
+    expect(screen.getByText(said)).toBeTruthy();
+  });
+
   it("says the team prepares an order of ready pieces", () => {
-    const order = testOrder({ lines: [{ ...chair, leadTimeWeeks: null }] });
+    const order = testOrder({ lines: [{ ...chair, madeToOrder: false, leadTimeWeeks: null }] });
     draw("en", order, true, "Alexandria");
     expect(screen.getByText("Our team prepares your order for delivery.")).toBeTruthy();
   });
+
+  it.each([
+    ["en", "Your pieces arrive together, once the last one is made.", "Ready to ship"],
+    ["ar", "تصل قطعك معًا، بعد الانتهاء من آخر قطعة.", "جاهز للشحن"],
+  ] as const)(
+    "says that ready pieces and pieces being made arrive together, until it is over (%s)",
+    (locale, said, ready) => {
+      const lines = [...testOrder().lines, { ...chair, madeToOrder: false, leadTimeWeeks: null }];
+      const { unmount } = draw(
+        locale,
+        testOrder({ lines, together: { weeks: 6 } }),
+        false,
+        "Alexandria",
+      );
+      expect(screen.getByText(said)).toBeTruthy();
+      expect(screen.getByText(ready)).toBeTruthy();
+      unmount();
+      // Once the last one is made, only that they come together.
+      const { placedAt } = testOrder();
+      const made = draw(
+        locale,
+        testOrder({
+          lines,
+          together: { weeks: 6 },
+          steps: [
+            { key: "placed", state: "done", on: placedAt },
+            { key: "in_production", state: "done", on: placedAt },
+            { key: "ready", state: "now", on: placedAt },
+            { key: "delivered", state: "next", on: null },
+          ],
+        }),
+        false,
+        "Alexandria",
+      );
+      expect(screen.getByText(messages[locale].checkout.togetherReady)).toBeTruthy();
+      expect(screen.queryByText(said)).toBeNull();
+      made.unmount();
+      draw(locale, testOrder({ lines, together: null }), false, "Alexandria");
+      expect(screen.queryByText(said)).toBeNull();
+    },
+  );
 
   it("is in Arabic on an Arabic page", () => {
     const m = messages.ar.order;

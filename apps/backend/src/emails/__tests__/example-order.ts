@@ -15,6 +15,7 @@ export const sofa: OrderViewLine = {
   quantity: 1,
   unitPrice: 68_000,
   lineTotal: 68_000,
+  madeToOrder: true,
   leadTimeWeeks: 6,
   review: null,
 };
@@ -25,6 +26,13 @@ export const example1: OrderView = {
   locale: "en",
   status: "placed",
   statusAt: null,
+  steps: [
+    { key: "placed", state: "now", on: "2026-12-22T10:00:00.000Z" },
+    { key: "in_production", state: "next", on: null },
+    { key: "ready", state: "next", on: null },
+    { key: "delivered", state: "next", on: null },
+  ],
+  together: null,
   cancelRequest: null,
   lines: [sofa],
   contact: { name: "Mona Hassan", mobile: "+201012345678", email: "mona@example.com" },

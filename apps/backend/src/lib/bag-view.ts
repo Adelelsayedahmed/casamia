@@ -11,6 +11,7 @@ import { bagTotal, lineTotal, pieces, vatShown } from "./bag-money";
 import { addressView, type AddressView, type DetailField, wrongDetails } from "./checkout-details";
 import { holdOf, stillOpen } from "./payment-hold";
 import { paymobNow } from "./paymob-now";
+import { togetherOf } from "./order-stages";
 import { type ProductRecord, toSizedProduct } from "./sized-products";
 import { sizeOptions } from "../modules/custom-size/standard-sizes";
 import type { LineCheck } from "../workflows/bag-check";
@@ -31,6 +32,9 @@ export interface BagViewLine {
   lineTotal: number;
   priceChanged: { from: number } | null;
   unavailable: Unavailable | null;
+  /** Made for this order, not taken from stock (feature 005). */
+  madeToOrder: boolean;
+  /** Made to order: the product's lead time, when it has one. */
   leadTimeWeeks: number | null;
 }
 
@@ -38,6 +42,8 @@ export interface BagView {
   id: string;
   lines: BagViewLine[];
   count: number;
+  /** Pieces from stock and made to order in one order arrive together (feature 005, FR-011). */
+  together: { weeks: number | null } | null;
   pieces: number;
   /** The shopper's one code the bag carries: a coupon's, or a free-delivery offer's. */
   code: string | null;
@@ -194,6 +200,7 @@ function lineView(item: ItemRecord, piece: ViewPiece | undefined, check: LineChe
     lineTotal: lineTotal(item.unit_price, item.quantity),
     priceChanged: from === null ? null : { from },
     unavailable: check.unavailable,
+    madeToOrder: check.madeToOrder,
     leadTimeWeeks: check.leadTimeWeeks,
   };
 }
@@ -236,6 +243,7 @@ export function bagView(
     id: cart.id,
     lines,
     count: lines.reduce((sum, line) => sum + line.quantity, 0),
+    together: togetherOf(Object.values(checks).filter((line) => line.unavailable === null)),
     pieces: subtotal,
     code: codes.code,
     coupon: codes.coupon,

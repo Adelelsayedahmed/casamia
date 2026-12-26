@@ -18,7 +18,7 @@ const words = {
   en: {
     status: "Order status",
     placed: /^Placed \d{1,2} [A-Z][a-z]{2}$/,
-    notYet: "Delivered, not yet",
+    notYet: ["In production, not yet", "Ready, not yet", "Delivered, not yet"],
     delivered: /^Delivered \d{1,2} [A-Z][a-z]{2}$/,
     cancelled: /^Cancelled \d{1,2} [A-Z][a-z]{2}$/,
     toPay: "To pay on delivery: EGP 69,500",
@@ -45,7 +45,7 @@ const words = {
   ar: {
     status: "حالة الطلب",
     placed: /^تم تسجيله \d{1,2} \S+$/,
-    notYet: "تم التوصيل، لم يتم بعد",
+    notYet: ["قيد التصنيع، لم يتم بعد", "جاهز، لم يتم بعد", "تم التوصيل، لم يتم بعد"],
     delivered: /^تم التوصيل \d{1,2} \S+$/,
     cancelled: /^تم الإلغاء \d{1,2} \S+$/,
     toPay: "المتبقي للدفع عند الاستلام: 69,500 ج.م",
@@ -127,7 +127,7 @@ for (const locale of ["en", "ar"] as const) {
     // Step 1: the order as placed; a changed key shows the not-found page.
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(order.path);
-    await expect(steps(page, locale)).toHaveText([t.placed, t.notYet]);
+    await expect(steps(page, locale)).toHaveText([t.placed, ...t.notYet]);
     await expect(page.getByText(t.toPay)).toBeVisible();
     const changed = `${order.path.slice(0, -1)}${order.path.endsWith("x") ? "y" : "x"}`;
     expect((await page.goto(changed))?.status()).toBe(404);

@@ -27,11 +27,14 @@ import {
 import { closeWaiting } from "../../lib/payment-requests";
 import { acceptWaiting } from "../cancel-request";
 import { addRefunds, dropRefunds, type NewRefund } from "../refund";
+import { endedLine, recordChangesStep } from "../team-change";
 
 export interface CancelPaidInput {
   order_id: string;
   /** The team member who cancels it (their user id). */
   canceled_by: string;
+  /** The stage it was at, for its timeline (feature 005, FR-002). */
+  from: string;
   /** What Casamia keeps, whole pounds from 0. */
   kept: number;
   /** What goes back, through Paymob or by bank transfer. */
@@ -123,6 +126,16 @@ export const cancelPaidOrderWorkflow = createWorkflow(
       update: { status: PaymentCollectionStatus.CANCELED },
     });
     answerWaitingStep({ order_id: input.order_id });
+    recordChangesStep(
+      transform({ input }, ({ input }) => [
+        endedLine({
+          order_id: input.order_id,
+          from: input.from,
+          to: "cancelled",
+          by: input.canceled_by,
+        }),
+      ]),
+    );
     emitEventStep({ eventName: "order.canceled", data: { id: input.order_id } });
     emitEventStep({
       eventName: "reservation-item.deleted",

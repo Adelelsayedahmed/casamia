@@ -858,3 +858,56 @@ From the fresh-eye review of phase 5 (26 Dec 2026):
 - **A page typed with a last slash or its language** (`/en/sale/`) is saved as the site writes it
   (`/sale`). It led to "Coming soon" before. A link to a page made in the last 5 minutes is still
   refused, and the form says so.
+
+Phase 2 of feature 005, stages.
+
+- **On the order's panel, the stage comes first**: its name in a colour, the due day, one dark button for
+  the next stage and a timeline with the latest move on top. "Mark delivered" is the dark button only
+  once the order is Ready; before that it is still there, quieter.
+- **Each move is two presses**: the button, then one question that says what the customer will see. The
+  way back is a small "Move back" list with the nearest stage first.
+- **Where our parts stand**: Medusa puts everything added to its pages at the bottom, so "Casamia order"
+  was under "Metadata" and "JSON", far from where Adel picked it (22 Dec 2026). It is now right under
+  the order's summary, and "Orders by stage" above the list, for everybody. The owner can arrange a
+  page differently with the button at its top right; that arrangement then stays.
+- **Orders by stage** is a row of buttons with counts above Medusa's list ("Placed · 4", "Late · 1").
+  Pressing one lists those orders there. Medusa's own list can't be filtered by our stages.
+- **The Workshop page** is a list by due day, each order with its photos, sizes and fabrics. An order
+  opens on a page of its own with large photos, where it is moved. Pieces that come from stock are
+  shown too, marked "From stock, nothing to make", so an order is packed whole. The Workshop role
+  lands on this list after signing in.
+- **The customer's steps** go down the page on a phone and stay along the thin line on a computer.
+- **"Your pieces arrive together"**: checkout says in about how many weeks, once the last one is made.
+  The order's page and the emails say the same without the weeks, which would soon be wrong.
+- **A piece made to order without a lead time** now says "Made to order" in the bag, at checkout and on
+  the order's page. It said "Ready to ship" before, which was wrong.
+- **The emails** "We are making your order 1042" and "Your order 1042 is ready" show the pieces with
+  their photos, as "Order placed" does. One of each per order. When an order is moved back nobody is
+  emailed. If the mail server was down and the order was delivered or cancelled meanwhile, the late email
+  is not sent.
+- **Orders placed before this feature** show as Placed. They join the workshop's list once Sales or the
+  owner starts their production, as nobody wrote down what was made to order then.
+- **An unpaid payment** stops only the start of production. Sales and the owner may start anyway; the
+  Workshop reads "Sales or the owner starts this one", without the amount.
+- Every text of this phase is in the code (`docs/content-model.md`).
+
+From the fresh-eye review of phase 2 (26 Dec 2026):
+
+- **The timeline says "the customer was emailed" only when the email really went.** Before, it said so of
+  every move that has one, also while the mail server was down.
+- **An email that waited is sent only if it is still so**: no "We are making your order" once the order is
+  ready, or after it was moved back by mistake.
+- **A piece added with Medusa's "Edit order"** reaches the workshop: the order gets its stages, and a due
+  day counted from the day the piece was added. It stayed out of the list before.
+- **When the lead time of a piece isn't known**, checkout, the order's page and "Order placed" say no
+  number of weeks at all, as nobody knows how long that piece takes. The team's due day still counts the
+  longest lead time that is known.
+- **An order from before the feature** keeps what its pieces are from its first move on. A change of the
+  stock could change it before.
+- **Cancelling a paid order before production started** says that everything goes back and why, without
+  an amount to fill in.
+- **Once the order is ready**, its page says "Your pieces arrive together.", without "once the last one is
+  made".
+- **The workshop's tablet** opens the list after each sign-in, and the page of one order reads it again when
+  the window is looked at. After a move the keyboard stays at the stage, which is read out.
+- **One failed write could have closed the workshop's list** for everybody. It can't any more.

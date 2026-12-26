@@ -296,6 +296,10 @@ export function CheckoutScreen({
     else setProblem(bagText("errors.tryAgain"));
   }
 
+  // Some pieces ready now, some made to order: said before the order is placed (FR-011).
+  const weeks = bag.together?.weeks ?? null;
+  const together =
+    bag.together === null ? null : weeks === null ? t("together") : t("togetherIn", { weeks });
   return (
     <div className="mx-auto max-w-content px-gutter-mobile pt-10 pb-20 desktop:px-gutter desktop:pt-16 desktop:pb-[120px]">
       <Link href={paths.bag} className="border-b border-current pb-px text-[13.5px]">
@@ -399,6 +403,7 @@ export function CheckoutScreen({
         <aside className="desktop:sticky desktop:top-[150px]">
           <Place
             lines={bag.lines.map((line) => ({ ...line, key: line.id, was: was[line.id] }))}
+            together={together}
             pieces={bag.pieces}
             coupon={bag.coupon}
             deliveryFee={bag.delivery?.fee ?? null}

@@ -22,6 +22,7 @@ function draw(
     locale,
     <Place
       lines={[sofa]}
+      together={null}
       pieces={68_000}
       coupon={null}
       deliveryFee={1_500}
@@ -81,6 +82,24 @@ describe("Place", () => {
       expect(screen.getByRole("button", { name: m.place })).toBeTruthy();
     },
   );
+
+  it("says what is ready, what is made and in how many weeks, and that they arrive together", () => {
+    const lines = [
+      sofa,
+      { ...testLine({ title: "Siwa cushion" }), key: "cali_cushion" },
+      { ...testLine({ title: "Atlas chair", madeToOrder: true }), key: "cali_chair" },
+    ];
+    draw("en", { lines, together: "Your pieces arrive together." });
+    const said = screen
+      .getAllByRole("listitem")
+      .map((line) => [...line.querySelectorAll("p")].at(-2)?.textContent);
+    expect(said).toEqual([
+      "Made to order, ready in about 6 weeks",
+      "Ready to ship",
+      "Made to order",
+    ]);
+    expect(screen.getByText("Your pieces arrive together.")).toBeTruthy();
+  });
 
   it("shows a dash until a governorate with a fee is picked, and Free for 0", () => {
     const { unmount } = draw("en", { deliveryFee: null });

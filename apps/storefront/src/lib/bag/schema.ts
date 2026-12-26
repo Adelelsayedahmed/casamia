@@ -21,8 +21,17 @@ const lineSchema = z.object({
   lineTotal: pounds,
   priceChanged: z.object({ from: pounds }).nullable(),
   unavailable: z.enum(["sold_out", "hidden", "size_not_allowed"]).nullable(),
+  /** Made for this order, not taken from stock (feature 005). */
+  madeToOrder: z.boolean(),
+  /** Made to order: in about how many weeks it is ready, when that is known. */
   leadTimeWeeks: z.number().int().nullable(),
 });
+
+/**
+ * Pieces from stock and made to order in one order arrive together (feature 005, FR-011), and in
+ * about how many weeks when that is known; null when they are all of one kind.
+ */
+export const togetherSchema = z.object({ weeks: z.number().int().min(1).nullable() }).nullable();
 
 /** A delivery address as checkout saved it (contracts/store-api.md `Address`). */
 export const addressSchema = z.object({
@@ -59,6 +68,7 @@ export const bagViewSchema = z.object({
   id: z.string(),
   lines: z.array(lineSchema),
   count: z.number().int(),
+  together: togetherSchema,
   pieces: pounds,
   /** The shopper's one code the bag carries: a coupon's, or a free-delivery offer's. */
   code: z.string().nullable(),
@@ -87,6 +97,7 @@ export const bagViewSchema = z.object({
 
 export type BagView = z.infer<typeof bagViewSchema>;
 export type BagLine = BagView["lines"][number];
+export type Together = BagView["together"];
 export type Address = z.infer<typeof addressSchema>;
 export type CodeRemoved = NonNullable<BagView["codeRemoved"]>;
 export type BagPayment = BagView["payment"];

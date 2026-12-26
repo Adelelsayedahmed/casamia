@@ -3,6 +3,7 @@
 // inside it skip their locks. The bag gets its payment collection and a session with the manual
 // provider (cash on delivery, authorized and not captured), Medusa completes it into an order
 // and reserves the stock, and the order keeps the checkout's language and its page key's hash.
+// Its progress starts in the same step (feature 005, data-model.md D37): Placed, with its due day.
 // Medusa reserves a tracked piece only where it has a stock record: a piece made to order whose
 // stock was never typed (every new choice, variant-defaults.ts) first gets an empty one at the
 // bag's stock location.
@@ -22,6 +23,7 @@ import {
   refreshPaymentCollectionForCartWorkflow,
 } from "@medusajs/medusa/core-flows";
 import { keyHash, pageKeyFor } from "../../lib/order-key";
+import { dropProgress, startProgress, type ToldOrder } from "../../lib/order-progress";
 import { removeSessionIfThere } from "../../lib/payment-sessions";
 import { attemptOf } from "../../modules/paymob/attempt";
 import { CASH_ON_DELIVERY, PAYMOB } from "../seed/ensure-region";
@@ -142,6 +144,36 @@ export const markOrderStep = createStep(
   },
 );
 
+/** The placed order's row (D37), from what the customer was told of its pieces (D39). */
+export const startProgressStep = createStep(
+  "start-order-progress",
+  async ({ order_id }: { order_id: string }, { container }) => {
+    const { data } = await container.resolve(ContainerRegistrationKeys.QUERY).graph({
+      entity: "order",
+      fields: [
+        "id",
+        "created_at",
+        "sales_channel_id",
+        "items.id",
+        "items.product_id",
+        "items.variant_id",
+        "items.quantity",
+        "items.unit_price",
+        "items.metadata",
+      ],
+      filters: { id: order_id },
+    });
+    const [order] = data as unknown as [ToldOrder];
+    const id = await startProgress(container, order);
+    return new StepResponse(id, { orderId: order_id, id });
+  },
+  // Medusa undoes a step that failed itself too, with nothing to take back.
+  async (started, { container }) => {
+    if (started === undefined) return;
+    await dropProgress(container, started);
+  },
+);
+
 /**
  * The bag's cash-on-delivery session, the only one Medusa can complete it with: one from an
  * earlier try goes, as does an online attempt cut off before Paymob gave its page. One let go of
@@ -207,5 +239,6 @@ export const placeOrderWorkflow = createWorkflow("place-order", (input: PlaceOrd
       locale: input.locale,
     })),
   );
+  startProgressStep(transform({ order }, ({ order }) => ({ order_id: order.id })));
   return new WorkflowResponse(placed);
 });

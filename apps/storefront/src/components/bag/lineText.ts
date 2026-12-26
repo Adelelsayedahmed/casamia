@@ -14,6 +14,15 @@ export const customSizeText = (size: NonNullable<BagLine["customSize"]>): string
       : [size.lengthCm, size.widthCm, size.heightCm],
   );
 
+/** When a piece is ready: now from stock; else made to order, in about how many weeks when known. */
+export function readyText(
+  { madeToOrder, leadTimeWeeks }: Pick<BagLine, "madeToOrder" | "leadTimeWeeks">,
+  t: (key: "ready" | "made" | "madeToOrder", values?: { weeks: number }) => string,
+): string {
+  if (!madeToOrder) return t("ready");
+  return leadTimeWeeks === null ? t("madeToOrder") : t("made", { weeks: leadTimeWeeks });
+}
+
 /** "220 cm · Linen", or "Custom size 242 × 100 × 85 cm · Velvet"; `custom` words the size. */
 export function choiceText(
   line: Pick<BagLine, "customSize" | "options">,

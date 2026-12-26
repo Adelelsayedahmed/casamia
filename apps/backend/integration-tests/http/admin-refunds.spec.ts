@@ -34,6 +34,8 @@ import {
   single,
   statusOf,
   whileRefused,
+  addMade,
+  startProduction,
 } from "../helpers";
 import { emailsTo, freshAddress, waitForEmail } from "../mailpit";
 import { usePaymob } from "../paymob";
@@ -135,7 +137,7 @@ medusaIntegrationTestRunner({
       await setFees(api, shop, { "eg-alx": 1_500 });
       team = freshAddress("team");
       await api.post("/admin/casamia-settings", { ordersEmail: team }, shop.admin);
-      variantId = (await addPriced(api, shop, "Nile sofa", 68_000)).variantId;
+      variantId = (await addMade(api, shop, "Nile sofa", 68_000)).variantId;
       customer = freshAddress("mona");
       placed = await placePaidOnline(api, shop, paymob, [{ variantId }], { email: customer });
       warnings = [];
@@ -694,6 +696,8 @@ medusaIntegrationTestRunner({
       });
 
       it("made after all once the same money went by bank transfer: counted, and nothing is asked for", async () => {
+        // Only an order whose production started keeps some of its money (feature 005, FR-007).
+        await startProduction(api, shop, placed.orderId);
         await paymob.settings({ refunds: "refuse" });
         const { data } = await cancelPaid(api, shop, placed.orderId, { kept: 20_000 });
         expect(single(data.money.refunds)).toMatchObject({ amount: 49_500, status: "failed" });

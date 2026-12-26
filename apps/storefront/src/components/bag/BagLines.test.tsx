@@ -102,7 +102,8 @@ describe("BagLines", () => {
   });
 
   it("writes prices and sizes in Arabic, a mattress width first", () => {
-    draw([{ ...mattress, unavailable: null, leadTimeWeeks: 2 }, cushions], { locale: "ar" });
+    const made = { ...mattress, unavailable: null, madeToOrder: true, leadTimeWeeks: 2 };
+    draw([made, cushions], { locale: "ar" });
     expect(items().map(textOf)).toEqual([
       "Nuweiba mattress29,600 ج.ممقاس خاص 210 × 230 سميُصنع حسب الطلب، جاهز خلال أسبوعين تقريبًا−1+إزالة",
       "Damietta cushion1,900 ج.م950 ج.م للقطعة50 × 50 cmجاهز للشحن−2+إزالة",
@@ -112,6 +113,15 @@ describe("BagLines", () => {
   it("says a line made in under a week is ready in less than a week", () => {
     draw([{ ...sofa, leadTimeWeeks: 0 }]);
     expect(screen.getByText("Made to order, ready in less than a week")).toBeTruthy();
+  });
+
+  it("says a line is made to order when nobody knows how long it takes", () => {
+    const some = { ...sofa, leadTimeWeeks: null };
+    const { unmount } = draw([some]);
+    expect(screen.getByText("Made to order")).toBeTruthy();
+    unmount();
+    draw([some], { locale: "ar" });
+    expect(screen.getByText("يُصنع حسب الطلب")).toBeTruthy();
   });
 
   it("says when a price has changed since the piece was added (FR-007)", () => {

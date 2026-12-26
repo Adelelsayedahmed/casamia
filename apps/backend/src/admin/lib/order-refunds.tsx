@@ -280,13 +280,26 @@ export const CancelForm = ({
         <Drawer.Title>{`${asked ? "Accept and cancel" : "Cancel"} order ${number}`}</Drawer.Title>
       </Drawer.Header>
       <Drawer.Body className="flex flex-1 flex-col gap-y-5 overflow-y-auto">
-        <Field
-          id="cancel-kept"
-          label="Casamia keeps (EGP)"
-          hint={`From 0 up to ${egp(terms.most)}. Never more than 30% of the order, or than what was paid`}
-        >
-          <AmountInput id="cancel-kept" min={0} max={terms.most} value={kept} onChange={setKept} />
-        </Field>
+        {terms.most === 0 ? (
+          <Text size="small">
+            Everything paid goes back. Part of it, up to 30% of the order, can be kept only once
+            production has started.
+          </Text>
+        ) : (
+          <Field
+            id="cancel-kept"
+            label="Casamia keeps (EGP)"
+            hint={`From 0 up to ${egp(terms.most)}. Never more than 30% of the order, or than what was paid`}
+          >
+            <AmountInput
+              id="cancel-kept"
+              min={0}
+              max={terms.most}
+              value={kept}
+              onChange={setKept}
+            />
+          </Field>
+        )}
         {/* Said again to a screen reader as the amount changes. */}
         <div aria-live="polite" className="flex flex-col gap-y-1">
           {back !== null && (

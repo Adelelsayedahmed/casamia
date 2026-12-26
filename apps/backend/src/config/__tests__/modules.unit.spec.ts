@@ -29,6 +29,8 @@ const STAFF = "./src/modules/staff";
 const TEAM_CHANGE = "./src/modules/team-change";
 // Feature 005 D41: the homepage's content.
 const SITE_CONTENT = "./src/modules/site-content";
+/** Feature 005 D37: each order's stage and due day. */
+const ORDER_PROGRESS = "./src/modules/order-progress";
 /** Medusa's notification module, with its providers (feature 003, research R9). */
 const NOTIFICATION = "@medusajs/medusa/notification";
 /** The custom modules, registered after Medusa's own. */
@@ -46,6 +48,7 @@ const CUSTOM = [
   STAFF,
   TEAM_CHANGE,
   SITE_CONTENT,
+  ORDER_PROGRESS,
 ];
 /** Medusa's auth module, with the password and email-link providers (research R10). */
 const AUTH = "@medusajs/medusa/auth";

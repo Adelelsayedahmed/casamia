@@ -5,6 +5,7 @@ import {
   type Fee,
   feesOf,
   markDelivered,
+  moveOn,
   nileSofa,
   openPanel,
   setFees,
@@ -144,6 +145,8 @@ for (const locale of ["en", "ar"] as const) {
     });
     expect(recorded.status()).toBe(201);
     await payByLink(page, order, 39_500, locale);
+    // Part can be kept once production started (feature 005, FR-003).
+    await moveOn(admin, order.id, "placed", "in_production");
     await page.goto(order.path);
     await page.getByRole("button", { name: t.ask }).click();
     await page.getByRole("dialog").getByRole("button", { name: t.send }).click();

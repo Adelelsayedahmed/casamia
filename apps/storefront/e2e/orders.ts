@@ -13,22 +13,30 @@ export interface Placed {
   email: string;
 }
 
-/** Places the sofa (`variant`) for a fresh email tagged `tag`, in `locale`. */
-export async function placeSofa(
+/** One of the storefront's own routes, as its pages call it. */
+async function call(page: Page, path: string, locale: Locale, data: unknown): Promise<unknown> {
+  const answer = await page.request.post(`${path}?locale=${locale}`, { data });
+  expect(answer.status(), path).toBeLessThan(300);
+  return answer.json();
+}
+
+/** Puts one of each of these pieces (variants) in the bag. */
+export async function addToBag(page: Page, locale: Locale, variants: readonly string[]) {
+  for (const variantId of variants) {
+    await call(page, "/api/bag/lines", locale, { variantId, quantity: 1 });
+  }
+}
+
+/** Places the bag for a fresh email tagged `tag`, in `locale`; it must come to `total`. */
+export async function placeBag(
   page: Page,
   admin: Admin,
-  variant: string,
   locale: Locale,
   tag: string,
+  total: number,
 ): Promise<Placed> {
   const email = `mona+${tag}${locale}${String(Date.now())}@example.com`;
-  const call = async (path: string, data: unknown) => {
-    const answer = await page.request.post(`${path}?locale=${locale}`, { data });
-    expect(answer.status(), path).toBeLessThan(300);
-    return (await answer.json()) as unknown;
-  };
-  await call("/api/bag/lines", { variantId: variant, quantity: 1 });
-  await call("/api/checkout/details", {
+  await call(page, "/api/checkout/details", locale, {
     name: "Mona Hassan",
     mobile: "+201012345678",
     email,
@@ -40,9 +48,9 @@ export async function placeSofa(
     apartment: "",
     landmark: "",
   });
-  const { address } = (await call("/api/checkout/place", { expectedTotal: 69_500 })) as {
-    address: string;
-  };
+  const { address } = (await call(page, "/api/checkout/place", locale, {
+    expectedTotal: total,
+  })) as { address: string };
   const path = address.replace(/\?placed=1$/, "");
   const id = decodeURIComponent(path.split("/")[3] as string);
   const order = await admin.api.get(`/admin/orders/${id}`, {
@@ -51,6 +59,18 @@ export async function placeSofa(
   });
   const { display_id } = ((await order.json()) as { order: { display_id: number } }).order;
   return { path, id, number: String(display_id), email };
+}
+
+/** Places the sofa (`variant`) for a fresh email tagged `tag`, in `locale`: EGP 69,500. */
+export async function placeSofa(
+  page: Page,
+  admin: Admin,
+  variant: string,
+  locale: Locale,
+  tag: string,
+): Promise<Placed> {
+  await addToBag(page, locale, [variant]);
+  return placeBag(page, admin, locale, tag, 69_500);
 }
 
 /** The team asks for `amount` of the order (feature 004): the link the customer pays it with. */

@@ -6,9 +6,9 @@ import { formatMobile } from "@casamia/phone";
 import type { ReactNode } from "react";
 import type { OrderPaymentLine } from "../lib/order-payments";
 import type { OrderView } from "../lib/order-view";
-import { sizeText } from "../lib/size-text";
 import { customerText, listOf, type Locale, money } from "./format";
 import { Button, Foot, h2, Layout, LINE, rule, SERIF, small, TILE } from "./layout";
+import { choicesOf } from "./pieces";
 import { onlineWayText } from "./way-text";
 
 export interface OrderPlacedProps {
@@ -23,14 +23,15 @@ export interface OrderPlacedProps {
 /** What happens next for the pieces the workshop makes (FR-017). */
 export function madeText({ locale, order }: Pick<OrderPlacedProps, "locale" | "order">): string {
   const t = customerText(locale);
-  const made = order.lines.filter((line) => line.leadTimeWeeks !== null);
+  const made = order.lines.filter((line) => line.madeToOrder);
   if (made.length === 0) return t("orderPlaced.prepared");
-  const names = [...new Set(made.map((line) => line.title))];
-  return t("orderPlaced.made", {
-    names: listOf(names, locale),
-    count: names.length,
-    weeks: Math.max(...made.map((line) => line.leadTimeWeeks as number)),
-  });
+  const titles = [...new Set(made.map((line) => line.title))];
+  const names = { names: listOf(titles, locale), count: titles.length };
+  const weeks = made.flatMap(({ leadTimeWeeks }) => leadTimeWeeks ?? []);
+  // Said only when it is known of every one of them.
+  return weeks.length < made.length
+    ? t("orderPlaced.madeSoon", names)
+    : t("orderPlaced.made", { ...names, weeks: Math.max(...weeks) });
 }
 
 export const orderPlacedSubject = ({ locale, order }: Pick<OrderPlacedProps, "locale" | "order">) =>
@@ -105,14 +106,7 @@ export function OrderPlacedEmail({ locale, order, governorate, link }: OrderPlac
                 <div style={{ font: `400 19px/1.2 ${SERIF}` }}>{line.title}</div>
                 <div style={small}>
                   {[
-                    ...line.options.map((option) => option.value),
-                    ...(line.customSize === null
-                      ? []
-                      : [
-                          t("orderPlaced.customSize", {
-                            size: sizeText(line.customSize),
-                          }),
-                        ]),
+                    ...choicesOf(locale, line),
                     t("orderPlaced.quantity", { count: line.quantity }),
                   ].join(comma)}
                 </div>

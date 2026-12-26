@@ -16,6 +16,8 @@ export function testLine(changes: Partial<BagLine> = {}): BagLine {
     lineTotal: 68_000,
     priceChanged: null,
     unavailable: null,
+    // From stock, unless it says in how many weeks it is made.
+    madeToOrder: (changes.leadTimeWeeks ?? null) !== null,
     leadTimeWeeks: null,
     ...changes,
   };
@@ -28,6 +30,7 @@ export function testBag(changes: Partial<BagView> = {}): BagView {
     id: "cart_01",
     lines,
     count: lines.reduce((sum, line) => sum + line.quantity, 0),
+    together: null,
     pieces,
     code: null,
     coupon: null,

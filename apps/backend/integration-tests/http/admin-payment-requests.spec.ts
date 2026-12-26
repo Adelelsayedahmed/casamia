@@ -26,6 +26,7 @@ import {
   type Shop,
   single,
   statusOf,
+  toldPanel,
   whileRefused,
 } from "../helpers";
 import { type Email, emailsTo, freshAddress, waitForEmail } from "../mailpit";
@@ -86,6 +87,7 @@ medusaIntegrationTestRunner({
       await setFees(api, shop, { "eg-alx": 1_500 });
       variantId = (await addPriced(api, shop, "Sahel sofa", 83_658)).variantId;
       placed = await placeLines(api, shop, [{ variantId }]);
+      await toldPanel(api, shop, placed.orderId);
     });
 
     describe("what it offers", () => {

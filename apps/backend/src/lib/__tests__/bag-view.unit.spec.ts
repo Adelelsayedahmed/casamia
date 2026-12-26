@@ -31,7 +31,7 @@ const cart = (items: ItemRecord[]): CartRecord => ({
   promotions: [],
   metadata: null,
 });
-const open = { unavailable: null, leadTimeWeeks: null };
+const open = { unavailable: null, madeToOrder: false, leadTimeWeeks: null };
 
 /** A sofa in sizes of its own and the fabric library's shared option (D9), listed first. */
 const sofa: ViewPiece = {
@@ -75,7 +75,7 @@ describe("bagView", () => {
       cart([item({ thumbnail: null })]),
       new Map(),
       {
-        cali_1: { unavailable: "hidden", leadTimeWeeks: null },
+        cali_1: { unavailable: "hidden", madeToOrder: false, leadTimeWeeks: null },
       },
       [],
     );

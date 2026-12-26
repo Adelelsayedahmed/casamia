@@ -29,7 +29,7 @@ or the workshop's view for Workshop.
 | Code | When |
 |---|---|
 | `moved_meanwhile` (409) | The order is no longer at `from`; the answer carries the present stage |
-| `not_a_move` (409) | Not the next stage nor an earlier one; `ready` straight from `placed` with something made to order; a delivered or cancelled order |
+| `not_a_move` (409) | Not the next stage nor an earlier one; `ready` straight from `placed` with something made to order. A delivered or cancelled order is no longer at `from`: `moved_meanwhile` |
 | `cancel_request_waiting` (409) | To `in_production` while a cancellation request waits (FR-004) |
 | `payment_waiting` (409) | To `in_production` while a requested payment is unpaid: names the amount; sent again with `confirmUnpaid`, it goes on. For Workshop: "Sales or the owner starts this one", without the amount (FR-004, FR-017) |
 
@@ -53,10 +53,14 @@ panel then says "The owner does this". Each line gains `madeToOrder`.
 
 - `GET /admin/workshop`: `{ orders: { id, number, stage, dueDay, late, pieces: { photo, name, size,
   measurements, fabric, quantity, madeToOrder }[] }[] }`, placed, in production and in quality check
-  with something made to order, earliest due day first (FR-005). `GET /admin/workshop/:orderId`: one
-  of them with its next stages. Nothing about the customer or money is in either.
+  with something made to order, earliest due day first (FR-005). As built, a piece's choices come as
+  `options: { name, value }[]` (Size, Fabric, or any other the owner names) and its measurements as
+  `customSize: { lengthCm, widthCm, heightCm } | null`. `GET /admin/workshop/:orderId`: one of them, or
+  one just made ready (to put a mistake right), with `next` and `back`; the order itself is the answer.
+  Any other order is 404. Nothing about the customer or money is in either.
 - `GET /admin/order-stages?stage=&late=&limit=&offset=`: `{ orders: { id, number, name, stage, dueDay,
-  late, total }[], count }` (FR-006).
+  late, total }[], count, open }` (FR-006); `open` counts the open orders: `{ placed, in_production,
+  quality_check, ready, late }`.
 
 ## Deliveries (phase 3)
 

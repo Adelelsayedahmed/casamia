@@ -39,10 +39,14 @@ const SALES: Rule[] = [
   "POST /admin/orders/:id/mark-delivered",
   "POST /admin/orders/:id/payment-requests",
   "POST /admin/orders/:id/payments",
+  "POST /admin/orders/:id/stage",
   "POST /admin/cancel-requests/:id/accept",
   "POST /admin/cancel-requests/:id/decline",
   "GET /admin/payments",
   "GET /admin/payments/:id",
+  "GET /admin/order-stages",
+  "GET /admin/workshop",
+  "GET /admin/workshop/:id",
   // Medusa's order page and list read these too; nothing makes one any more.
   "GET /admin/claims",
   "GET /admin/exchanges",
@@ -80,8 +84,12 @@ const SALES: Rule[] = [
   "POST /admin/reviews/:id",
 ];
 
-/** The workshop's own list comes with the stages (FR-017). */
-const WORKSHOP: Rule[] = [];
+/** The orders to make and their stages, with nothing about the customer or money (FR-017). */
+const WORKSHOP: Rule[] = [
+  "GET /admin/workshop",
+  "GET /admin/workshop/:id",
+  "POST /admin/orders/:id/stage",
+];
 
 /** What Sales may send where Medusa's route takes more: the rest is the Owner's. */
 const SALES_FIELDS: Record<Rule, string[]> = {
@@ -252,6 +260,7 @@ export const MENU: Record<Role, string[]> = {
     "casamia_shop:read",
     "casamia_team:read",
     "casamia_content:read",
+    "casamia_workshop:read",
   ],
   sales: [
     "order:read",
@@ -270,6 +279,7 @@ export const MENU: Record<Role, string[]> = {
     "refund:read",
     "fulfillment:read",
     "casamia_reviews:read",
+    "casamia_workshop:read",
   ],
-  workshop: [],
+  workshop: ["casamia_workshop:read"],
 };

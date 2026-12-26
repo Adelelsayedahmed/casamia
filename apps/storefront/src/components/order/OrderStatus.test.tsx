@@ -7,8 +7,8 @@ import { testOrder } from "@/test/order";
 import { OrderStatus } from "./OrderStatus";
 
 // T076, FR-024; docs/homepage-design.md "Following an order", question 1 B (Adel, 22 Dec 2026):
-// two steps on a line, Placed to Delivered or Cancelled, with their days in Egypt, and a note
-// under it when there is something to say.
+// its steps, with their days in Egypt (OrderSteps.test.tsx), and a note under them when there is
+// something to say.
 const WHATSAPP = "201120324907";
 const show = (order: OrderView, locale: Locale = "en", whatsApp = WHATSAPP) =>
   renderIn(locale, <OrderStatus order={order} whatsApp={whatsApp} />);
@@ -21,13 +21,26 @@ const note = () => document.querySelector("[aria-live='polite']")?.textContent;
 
 const asked = { status: "waiting", at: "2026-12-23T08:00:00.000Z" } as const;
 const declined = { status: "declined", at: "2026-12-24T10:00:00.000Z" } as const;
-const delivered = { status: "delivered", statusAt: "2027-02-01T22:30:00.000Z" } as const;
-const cancelled = { status: "cancelled", statusAt: "2026-12-24T10:00:00.000Z" } as const;
+const ended = (status: "delivered" | "cancelled", statusAt: string) =>
+  ({
+    ...{ status, statusAt },
+    steps: [
+      { key: "placed", state: "done", on: testOrder().placedAt },
+      { key: status, state: "now", on: statusAt },
+    ],
+  }) satisfies Partial<OrderView>;
+const delivered = ended("delivered", "2027-02-01T22:30:00.000Z");
+const cancelled = ended("cancelled", "2026-12-24T10:00:00.000Z");
 
 describe("OrderStatus", () => {
   it("shows a placed order on its first step, Delivered still to come, and no note", () => {
     show(testOrder());
-    expect(steps()).toEqual(["Placed 22 Dec", "Delivered, not yet"]);
+    expect(steps()).toEqual([
+      "Placed 22 Dec",
+      "In production, not yet",
+      "Ready, not yet",
+      "Delivered, not yet",
+    ]);
     expect(current()).toBe("Placed 22 Dec");
     expect(note()).toBe("");
   });
@@ -78,7 +91,12 @@ describe("OrderStatus", () => {
 
   it("is in Arabic on an Arabic page", () => {
     show(testOrder({ cancelRequest: asked }), "ar");
-    expect(steps("حالة الطلب")).toEqual(["تم تسجيله 22 ديسمبر", "تم التوصيل، لم يتم بعد"]);
+    expect(steps("حالة الطلب")).toEqual([
+      "تم تسجيله 22 ديسمبر",
+      "قيد التصنيع، لم يتم بعد",
+      "جاهز، لم يتم بعد",
+      "تم التوصيل، لم يتم بعد",
+    ]);
     expect(note()).toBe("طلبت إلغاء هذا الطلب في 23 ديسمبر. سيرد عليك فريقنا بالبريد الإلكتروني.");
   });
 

@@ -319,6 +319,8 @@ export function buildMedusaConfig(env: Env) {
       { resolve: "./src/modules/team-change" },
       // The homepage's words, photos and links, each part as last saved (feature 005 D41).
       { resolve: "./src/modules/site-content" },
+      // Each order's stage and due day (feature 005 D37).
+      { resolve: "./src/modules/order-progress" },
     ],
   } satisfies InputConfig;
 }

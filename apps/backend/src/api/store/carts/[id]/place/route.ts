@@ -3,6 +3,7 @@ import { ContainerRegistrationKeys, MedusaError, Modules } from "@medusajs/frame
 import { type Refusal, refuse } from "../../../../../lib/bag-answers";
 import { readCheckedBag } from "../../../../../lib/bag-view";
 import { allows, type LimitCache, PLACE_ORDER, record } from "../../../../../lib/limits";
+import { rememberTold } from "../../../../../lib/order-progress";
 import { paymobNow } from "../../../../../lib/paymob-now";
 import { PaymobUnavailable } from "../../../../../modules/paymob/client";
 import { bagCheckWorkflow } from "../../../../../workflows/bag-check";
@@ -61,7 +62,8 @@ async function orderOf(req: MedusaStoreRequest, cartId: string): Promise<string 
  * wrong, its governorate has no fee, its total is not the one the shopper saw (FR-014), or its
  * address placed 10 orders this hour. Medusa's own total must be the bag's, or nothing is placed
  * and the difference is logged. A code whose last use another order took meanwhile answers the
- * bag checked again, without it.
+ * bag checked again, without it. What the shopper was told of each piece (made to order or not, and
+ * its lead time) is kept on its line first, and goes on to the order (feature 005, D39).
  *
  * Paid online (feature 004, research R2, R4): the same checks, then the bag is held for its total
  * and the shopper is sent to Paymob's page; the order is placed when Paymob confirms. Sent again
@@ -116,6 +118,7 @@ export async function POST(req: MedusaStoreRequest, res: MedusaResponse): Promis
           `Bag ${cartId}: Medusa's total ${String(charged)} is not the bag's ${String(view.total)}; nothing was placed`,
         );
       }
+      await rememberTold(req.scope, cartId, result.lines);
       try {
         if (online) {
           const { result: held } = await holdBagWorkflow(req.scope).run({

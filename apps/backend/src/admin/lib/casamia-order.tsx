@@ -4,6 +4,7 @@
 import { Button, Drawer, Input, Label, Text } from "@medusajs/ui";
 import type { ReactNode } from "react";
 import type { OnlineMethod, OnlinePaid } from "../../lib/order-money";
+import type { Progress } from "./order-stage";
 
 export type RecordedWay = "cash_showroom" | "card_machine" | "cash_on_delivery" | "bank_transfer";
 
@@ -94,6 +95,8 @@ export interface CasamiaOrder {
   /** When it was delivered or cancelled. */
   statusAt: string | null;
   total: number;
+  /** Where it stands and how it got there (feature 005, contracts/admin-api.md "Stages"). */
+  progress: Progress;
   /** The payments and the money (contracts/admin-api.md `PanelMoney`). */
   money: {
     payments: Payment[];

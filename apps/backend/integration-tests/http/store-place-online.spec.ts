@@ -3,6 +3,7 @@ import type { MedusaContainer } from "@medusajs/framework/types";
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils";
 import { createPaymentCollectionForCartWorkflow } from "@medusajs/medusa/core-flows";
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils";
+import { egyptDay } from "../../src/lib/egypt-days";
 import { placeOrderWorkflow } from "../../src/workflows/place-order";
 import { holdBagWorkflow } from "../../src/workflows/pay-online/hold";
 import {
@@ -27,6 +28,13 @@ import {
   setStock,
   type Shop,
   usesOf,
+  addMade,
+  addLine,
+  cartPayment,
+  fillDetails,
+  openBag,
+  progressOf,
+  setLeadTime,
 } from "../helpers";
 import { usePaymob } from "../paymob";
 
@@ -127,6 +135,34 @@ medusaIntegrationTestRunner({
       await placeOnline(api, shop, cartId, total);
       const reserved = await heldReservations(getContainer(), cartId);
       expect(reserved.map((r) => Number(r.quantity))).toEqual([1]);
+    });
+
+    // T030 (feature 005): what the shopper was told as they went to pay, not what is true as they pay.
+    it("keeps what the shopper was told of each piece, though it changed while they paid", async () => {
+      const made = await addMade(api, shop, "Siwa bench", 21_000, 4);
+      const ready = await addStocked(api, shop, "Akhmim throw", { stock: 1, backorder: true });
+      const cartId = await openBag(api, shop);
+      await addLine(api, shop, cartId, made.variantId);
+      await addLine(api, shop, cartId, ready.variantId);
+      await fillDetails(api, shop, cartId);
+      const { total } = await checkBag(api, shop, cartId);
+      const { paymobUrl } = (await placeOnline(api, shop, cartId, total)).data;
+      await setStock(api, shop, made.productId, made.variantId, 5);
+      await setLeadTime(api, shop, made.productId, 2);
+      await paymob.pay(api, paymobUrl);
+      const answer = await cartPayment(api, shop, cartId);
+      expect(answer.state).toBe("placed");
+      const due = new Date(Date.parse(`${egyptDay(new Date())}T00:00:00Z`) + 28 * 86_400_000);
+      expect(
+        await progressOf(getContainer(), (answer as { orderId: string }).orderId),
+      ).toMatchObject({
+        row: {
+          stage: "placed",
+          has_made_to_order: true,
+          due_day: due.toISOString().slice(0, 10),
+        },
+        told: { "Siwa bench": [true, 4], "Akhmim throw": [false, null] },
+      });
     });
 
     it("answers the same page when sent again: one attempt (FR-006)", async () => {

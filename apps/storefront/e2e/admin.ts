@@ -70,6 +70,27 @@ export async function nileSofa(admin: Admin): Promise<{ id: string; variant: str
   return { id: product?.id ?? "", variant: variant?.id ?? "" };
 }
 
+/** The one choice of a piece that has only one, by the piece's address. */
+export async function onlyVariant(admin: Admin, handle: string): Promise<string> {
+  const answer = await admin.api.get("/admin/products", {
+    ...admin.owner,
+    params: { handle, fields: "id,variants.id" },
+  });
+  const [product] = ((await answer.json()) as { products: { variants: { id: string }[] }[] })
+    .products;
+  expect(product?.variants).toHaveLength(1);
+  return product?.variants[0]?.id ?? "";
+}
+
+/** Moves the order from one stage to the next (feature 005), as on the panel. */
+export async function moveOn(admin: Admin, orderId: string, from: string, to: string) {
+  const answer = await admin.api.post(`/admin/orders/${orderId}/stage`, {
+    ...admin.owner,
+    data: { from, to },
+  });
+  expect(answer.status()).toBe(200);
+}
+
 /**
  * "Mark delivered" on the "Casamia order" panel, with the cash still to pay collected; none on an
  * order already paid.

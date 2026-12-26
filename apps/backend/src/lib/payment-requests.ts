@@ -61,6 +61,20 @@ export const openRequest = (
 ): PaymentRequestRecord | null =>
   requests.find((request) => statusNow(request) === "waiting") ?? null;
 
+/**
+ * What was asked for and is not paid yet (feature 005, FR-004), or null: the request still waits, or
+ * its link ended with nothing paid on the order at all.
+ */
+export function unpaidRequest(
+  requests: readonly PaymentRequestRecord[],
+  { net, stillToPay }: { net: number; stillToPay: number },
+): number | null {
+  const latest = latestPaymentRequest(requests);
+  if (latest === null || stillToPay === 0) return null;
+  const status = statusNow(latest);
+  return status === "waiting" || (status === "ended" && net === 0) ? latest.amount : null;
+}
+
 /** The server's secret, which every private link's key is made with. */
 export const secretOf = (container: MedusaContainer): string =>
   container.resolve<ConfigModule>(ContainerRegistrationKeys.CONFIG_MODULE).projectConfig.http

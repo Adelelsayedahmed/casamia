@@ -44,6 +44,8 @@ import { type CartRecord, readCart, readLineFacts, toBagLine } from "./facts";
 /** What the check found about a line, for the bag's answer. */
 export interface LineCheck {
   unavailable: Unavailable | null;
+  /** The workshop makes it; false when it is ready to ship. */
+  madeToOrder: boolean;
   /** The product's lead time, for a line the workshop makes; null when ready to ship. */
   leadTimeWeeks: number | null;
 }
@@ -156,10 +158,11 @@ export async function planBagCheck(
     const line = toBagLine(item);
     const fact = facts.get(item.id) as NonNullable<ReturnType<typeof facts.get>>;
     const unavailable = unavailableOf(line, fact);
+    const made = unavailable === null && madeToOrder(line, fact.stock);
     check.lines[item.id] = {
       unavailable,
-      leadTimeWeeks:
-        unavailable === null && madeToOrder(line, fact.stock) ? fact.leadTimeWeeks : null,
+      madeToOrder: made,
+      leadTimeWeeks: made ? fact.leadTimeWeeks : null,
     };
     if (unavailable === null && fact.price !== item.unit_price) {
       check.updates.push({ selector: { id: item.id }, data: { unit_price: fact.price as number } });

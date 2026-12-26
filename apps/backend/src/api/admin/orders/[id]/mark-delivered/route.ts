@@ -9,6 +9,7 @@ import {
   orderStatus,
   orderTotals,
   readOrder,
+  stageOf,
   waitingRequest,
 } from "../../../../../lib/order-view";
 import { askedBy } from "../../../../../lib/staff";
@@ -55,6 +56,7 @@ export async function POST(req: AuthenticatedMedusaRequest, res: MedusaResponse)
         order_id: orderId,
         items: order.items.map((item) => ({ id: item.id, quantity: item.quantity })),
         created_by: req.auth_context.actor_id,
+        from: stageOf(order),
         collected,
       },
     });

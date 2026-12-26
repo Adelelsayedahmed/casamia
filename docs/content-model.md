@@ -183,6 +183,17 @@ Phase 1, staff accounts.
 | Casamia order panel | "Refund: the owner does this", "Remove: the owner does this", "Cancel order: the owner does this" | Code | What Sales sees in place of the button | 2026-12-26 |
 | Emails | "You're invited to Casamia's back office" and "Choose a new password" | Code | In `apps/backend/src/emails/messages/team.json`, in English | 2026-12-26 |
 
+Phase 2, stages.
+
+| Section | Item | Admin or code | Notes | Decided |
+|---|---|---|---|---|
+| Casamia order panel, Workshop page, Orders by stage | Each order's stage | Admin | Sales and the Owner move any order; the Workshop only through making | 2026-12-26 |
+| Casamia order panel, Workshop page | The due day | Worked out | The day the order was placed plus the longest lead time of its pieces, which is a field on each product | 2026-12-26 |
+| Back office | The stages' names, the buttons, the questions and the messages | Code | English, as the rest of the admin | 2026-12-26 |
+| Order page | The steps' names: Placed, In production, Ready, Delivered, Cancelled | Code | `messages/*.json`, both languages | 2026-12-26 |
+| Checkout and order page | "Your pieces arrive together…" and "Made to order" without a number of weeks | Code | `messages/*.json`, both languages | 2026-12-26 |
+| Emails | "We are making your order" and "Your order is ready" | Code | `apps/backend/src/emails/messages/{en,ar}.json` | 2026-12-26 |
+
 Phase 5, homepage content. The items marked "Admin" in the first table of this file for the hero, the
 top bar, the sale banner, the header's and footer's links, WhatsApp and Instagram, the newsletter line,
 the payment logos, the made-to-measure banner, the designer spread and the showroom are edited on the
