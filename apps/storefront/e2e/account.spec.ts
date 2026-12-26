@@ -1,7 +1,8 @@
 import type { BrowserContext, Page } from "@playwright/test";
-import { BASE_URL, emailFor, shopper, signIn } from "./account";
+import { emailFor, shopper, signIn } from "./account";
 import { type Admin, type Fee, feesOf, setFees, signIn as signInAdmin } from "./admin";
 import { cashOnDelivery, expect, type Locale, seriousA11yIssues, test, widths } from "./fixtures";
+import { BASE_URL } from "./site";
 
 // T112, US6, quickstart Phase 5 steps 1–3, in both languages, on the seeded backend: signing in
 // with the link read from Mailpit, the account made the first time, a link that works once; an
