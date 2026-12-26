@@ -19,6 +19,7 @@ import {
   setFees,
   type Shop,
   statusOf,
+  toldPanel,
 } from "../helpers";
 import { usePaymob } from "../paymob";
 
@@ -61,7 +62,8 @@ medusaIntegrationTestRunner({
     });
 
     it("answers the address parts, the mobile, the language, the custom sizes, the status and the money", async () => {
-      const { data } = await api.get(`/admin/orders/${orderId}/casamia`, shop.admin);
+      // Once "Order placed" went, as its timeline says.
+      const data = await toldPanel(api, shop, orderId);
       expect(data).toEqual({
         name: "Mona Hassan",
         mobile: "+20 10 1234 5678",

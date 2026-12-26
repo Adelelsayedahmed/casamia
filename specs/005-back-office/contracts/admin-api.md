@@ -29,7 +29,7 @@ or the workshop's view for Workshop.
 | Code | When |
 |---|---|
 | `moved_meanwhile` (409) | The order is no longer at `from`; the answer carries the present stage |
-| `not_a_move` (409) | Not the next stage nor an earlier one; `ready` straight from `placed` with something made to order; a delivered or cancelled order |
+| `not_a_move` (409) | Not the next stage nor an earlier one; `ready` straight from `placed` with something made to order. A delivered or cancelled order is no longer at `from`: `moved_meanwhile` |
 | `cancel_request_waiting` (409) | To `in_production` while a cancellation request waits (FR-004) |
 | `payment_waiting` (409) | To `in_production` while a requested payment is unpaid: names the amount; sent again with `confirmUnpaid`, it goes on. For Workshop: "Sales or the owner starts this one", without the amount (FR-004, FR-017) |
 

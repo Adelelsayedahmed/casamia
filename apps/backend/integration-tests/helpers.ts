@@ -623,6 +623,7 @@ export interface OrderViewAnswer {
   /** Its way from placed to delivered, and pieces that arrive together (feature 005). */
   steps: { key: string; state: "done" | "now" | "next"; on: string | null }[];
   together: { weeks: number | null } | null;
+  lines: { title: string; madeToOrder: boolean; leadTimeWeeks: number | null }[];
   cancelRequest: { status: "waiting" | "accepted" | "declined"; at: string } | null;
   total: number;
   /** Feature 004's `OrderPayment` (contracts/store-api.md). */
@@ -946,6 +947,25 @@ export function moveOrder<T = PanelAnswer>(
 ): Promise<HttpResponse<T>> {
   return api.post<T>(`/admin/orders/${orderId}/stage`, { from, to, ...body }, as);
 }
+
+/** Reads again until it is so, for 20 s at most: what the worker does a moment later. */
+export async function until<T>(read: () => Promise<T>, done: (now: T) => boolean): Promise<T> {
+  for (const end = Date.now() + 20_000; ;) {
+    const now = await read();
+    if (done(now) || Date.now() > end) return now;
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+}
+
+/**
+ * The panel, once each email its timeline tells of went: the worker sends them a moment later, and a
+ * panel read before that differs from one read after.
+ */
+export const toldPanel = (api: HttpClient, shop: Shop, orderId: string): Promise<PanelAnswer> =>
+  until(
+    () => orderPanel(api, shop, orderId),
+    ({ progress }) => progress.timeline.every(({ told }) => told),
+  );
 
 /** The workshop starts making it: from now on some of the money paid may be kept (FR-007). */
 export const startProduction = async (api: HttpClient, shop: Shop, orderId: string) =>

@@ -24,7 +24,7 @@ export interface WorkshopOrder {
   id: string;
   number: number;
   stage: Stage;
-  /** YYYY-MM-DD; null when a piece has no lead time. */
+  /** YYYY-MM-DD; null when none of its pieces has a lead time. */
   dueDay: string | null;
   late: boolean;
   pieces: WorkshopPiece[];
@@ -131,7 +131,10 @@ export async function workshopList(container: MedusaContainer): Promise<Workshop
     fields: ["order.id"],
     filters: { id: rows.map(({ id }) => id) },
   });
-  const ids = (data as unknown as { order: { id: string } }[]).map(({ order }) => order.id);
+  // A row is made a moment before it is linked to its order.
+  const ids = (data as { order?: { id: string } | null }[]).flatMap(({ order }) =>
+    order ? [order.id] : [],
+  );
   return (await readToMake(container, ids, TO_MAKE)).sort(byDueDay);
 }
 

@@ -32,6 +32,7 @@ import {
   single,
   startProduction,
   statusOf,
+  toldPanel,
   stockOf,
   waitingRequest,
   whileRefused,
@@ -88,6 +89,7 @@ medusaIntegrationTestRunner({
     const started = async <T extends PlacedAnswer>(placing: Promise<T>): Promise<T> => {
       const order = await placing;
       await startProduction(api, shop, order.orderId);
+      await toldPanel(api, shop, order.orderId);
       return order;
     };
 
@@ -462,7 +464,8 @@ medusaIntegrationTestRunner({
         // Another order cancelled before, with what it keeps and its refund.
         const other = await started(cash(68_000));
         await recordPayment(api, shop, other.orderId, { amount: 10_000 });
-        const others = (await cancelPaid(api, shop, other.orderId, { kept: 2_000 })).data;
+        await cancelPaid(api, shop, other.orderId, { kept: 2_000 });
+        const others = await toldPanel(api, shop, other.orderId);
         expect(others.money).toMatchObject({ kept: 2_000, refunds: [{ amount: 8_000 }] });
         const { productId, variantId } = await addMade(api, shop, "Aswan armchair", 68_000);
         const order = await started(placePaidOnline(api, shop, paymob, [{ variantId }]));

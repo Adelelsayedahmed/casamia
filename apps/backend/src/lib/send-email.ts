@@ -59,7 +59,7 @@ import {
   paymentsOf,
 } from "./order-payments";
 import type { OrderMoney } from "./order-money";
-import type { Stage } from "./order-stages";
+import type { ShownStage, Stage } from "./order-stages";
 import { openFailures } from "./order-refunds";
 import { type PaymentRequestRecord, requestService, statusNow } from "./payment-requests";
 import { requestedProps } from "./requested-props";
@@ -69,10 +69,10 @@ import { staffService } from "./staff";
 import {
   type CancelRequestRecord,
   type OrderRecord,
-  orderStatus,
   orderTotals,
   orderView,
   readOrder,
+  stageOf,
 } from "./order-view";
 
 /** Every email about an order: to the customer, and the team's "new-…" ones. */
@@ -421,10 +421,16 @@ async function orderOf(
 
 /** The email about each stage the customer hears of (feature 005, FR-012). */
 const STAGE_EMAILS = { in_production: "order-in-production", ready: "order-ready" } as const;
+/** Where the order may be for that email to be so: quality check shows as in production. */
+const WHILE: Record<(typeof STAGE_EMAILS)[keyof typeof STAGE_EMAILS], ShownStage[]> = {
+  "order-in-production": ["in_production", "quality_check"],
+  "order-ready": ["ready"],
+};
 
 /**
  * "In production" or "Ready" to the customer, the first time their order gets there: its key is the
- * order's, so reaching the stage again sends nothing. Quality check has none.
+ * order's, so reaching the stage again sends nothing. Quality check has none, nor has a stage the
+ * order already left again, or one that ended.
  */
 export async function sendOrderMoved(
   container: MedusaContainer,
@@ -433,6 +439,7 @@ export async function sendOrderMoved(
   if (stage !== "in_production" && stage !== "ready") return;
   const order = (await readOrder(container, id)) as OrderRecord;
   const template = STAGE_EMAILS[stage];
+  if (!WHILE[template].includes(stageOf(order))) return;
   await sendOrderEmail(container, {
     to: order.email,
     template,
@@ -651,10 +658,11 @@ export async function resendFailedEmails(
       const asked = await requestService(container).listPaymentRequests({ id: data.request_id });
       if (!asked.some((request) => statusNow(request) === "waiting")) continue;
     }
-    // Neither is "In production" or "Ready", once the order was delivered or cancelled.
-    if (Object.values<string>(STAGE_EMAILS).includes(notification.template)) {
+    // Neither is "In production" or "Ready", once the order is no longer there.
+    const stages = (WHILE as Partial<Record<string, ShownStage[]>>)[notification.template];
+    if (stages !== undefined) {
       const order = (await readOrder(container, data.order_id)) as OrderRecord;
-      if (orderStatus(order).status !== "placed") continue;
+      if (!stages.includes(stageOf(order))) continue;
     }
     const done = await sendOrderEmail(container, {
       to: notification.to,

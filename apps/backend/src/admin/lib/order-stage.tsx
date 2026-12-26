@@ -3,6 +3,7 @@
 // colour, the due day, the button to the next stage with "Move back" beside it, and the timeline.
 // Shared by the "Casamia order" panel, the Workshop's pages and the list above Medusa's orders.
 import { Button, DropdownMenu, Heading, StatusBadge, Text, usePrompt } from "@medusajs/ui";
+import { useEffect, useRef } from "react";
 import { isForward, type ShownStage, type Stage } from "../../lib/order-stages";
 import { day, egp } from "./casamia-order";
 import { call, type Refused, send } from "./request";
@@ -43,6 +44,25 @@ const COLOURS = {
 export const StageBadge = ({ stage }: { stage: ShownStage }) => (
   <StatusBadge color={COLOURS[stage]}>{STAGE_NAMES[stage]}</StatusBadge>
 );
+
+/**
+ * The stage of the order on the page, read out when it changes. The button that moved it may be gone by
+ * then: the keyboard goes on from here, not from the top of the page.
+ */
+export const StageNow = ({ stage }: { stage: ShownStage }) => {
+  const place = useRef<HTMLDivElement>(null);
+  const before = useRef(stage);
+  useEffect(() => {
+    if (before.current === stage) return;
+    before.current = stage;
+    if (document.activeElement === document.body) place.current?.focus();
+  }, [stage]);
+  return (
+    <div ref={place} tabIndex={-1} aria-live="polite" className="outline-none">
+      <StageBadge stage={stage} />
+    </div>
+  );
+};
 
 /** "Due 2 Feb 2027", in red with "late" once it has passed; nothing without a due day. */
 export const DueDay = ({ dueDay, late }: { dueDay: string | null; late: boolean }) =>
@@ -215,7 +235,7 @@ export const StagePart = ({
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <Heading level="h3">Stage</Heading>
-        <StageBadge stage={progress.stage} />
+        <StageNow stage={progress.stage} />
         <DueDay {...progress} />
       </div>
       <MoveButtons {...progress} busy={busy} onMove={onMove} />

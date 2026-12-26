@@ -55,8 +55,16 @@ export async function linkIn(admin: Admin, email: string, page: "invite" | "rese
 }
 
 /** Signs in on the dashboard's own page. */
-export async function enter(page: Page, { email, password }: Pick<Person, "email" | "password">) {
+export async function enter(page: Page, person: Pick<Person, "email" | "password">) {
   await page.goto(app("/login"));
+  await fillSignIn(page, person);
+}
+
+/** The same, already on that page. */
+export async function fillSignIn(
+  page: Page,
+  { email, password }: Pick<Person, "email" | "password">,
+) {
   await page.getByPlaceholder("Email").fill(email);
   await page.getByPlaceholder("Password").fill(password);
   await page.getByRole("button", { name: "Continue with Email" }).click();

@@ -478,10 +478,13 @@ Placed straight to Ready.
   its day. Quality check still shows as In production. They are emailed when production starts and
   when it is ready, once each, whatever is moved back and forward.
 - **The timeline** under the stage keeps every move with the day, the hour, who made it and whether the
-  customer was emailed.
+  customer's email about it was sent. An email that waited because the mail server was down is sent
+  later only if the order is still at that stage.
 - **The due day** is the day the order was placed plus the longest lead time of its pieces made to
-  order. After it, the order shows as **Late** until it is ready. Only the team sees it. An order has
-  none when one of these pieces has no lead time in its Casamia details, or when nothing is to make.
+  order. After it, the order shows as **Late** until it is ready. Only the team sees it. A piece with no
+  lead time in its Casamia details is not counted, so fill it in: with none known there is no due day.
+- **Pieces changed with Medusa's "Edit order"** count too: a piece to make that is added goes to the
+  workshop's list, and its lead time counts from the day it was added.
 - **Starting production waits** while the customer asks to cancel: answer the request first. When a
   payment you asked for is not paid yet, the panel names the amount and asks if you start anyway; the
   workshop is sent to Sales or the owner instead.
@@ -494,8 +497,8 @@ one to list them. Medusa's own list below stays as it was.
 **Workshop**, in the menu, lists the orders to make with the earliest due day first: photo, size, custom
 measurements, fabric and how many. A piece from stock says "From stock, nothing to make". An order leaves
 the list when it is ready, delivered or cancelled. There is no name, address or price on it, so it can
-stay open on a tablet in the workshop. An order placed before this feature isn't on it until Sales or
-the owner starts its production.
+stay open on a tablet in the workshop. An order placed before this feature isn't on it, nor under "Late", until Sales
+or the owner starts its production.
 
 If two people have the same order open and one moves it, the other is told "This order has moved since
 you opened it" and sees where it is now.

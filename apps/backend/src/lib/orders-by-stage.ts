@@ -8,23 +8,31 @@ import { egyptDay } from "./egypt-days";
 import type { ShownStage } from "./order-stages";
 import { type OrderRecord, orderTotals, readOrders } from "./order-view";
 
-const STAGED = `
-  select o.id, o.display_id, p.due_day,
-    case
-      when o.status = 'canceled' then 'cancelled'
-      when exists (
+/** An order the team marked delivered. */
+const DELIVERED = `exists (
         select 1 from order_fulfillment link
         join fulfillment f on f.id = link.fulfillment_id
         where link.order_id = o.id and link.deleted_at is null
           and f.delivered_at is not null and f.canceled_at is null
-      ) then 'delivered'
+      )`;
+
+/** Kept as they are read, so that "delivered" is looked up once for each order, not for each count. */
+const STAGED = (which = "true") => `with staged as materialized (
+  select o.id, o.display_id, p.due_day,
+    case
+      when o.status = 'canceled' then 'cancelled'
+      when ${DELIVERED} then 'delivered'
       else coalesce(p.stage, 'placed')
     end as stage
   from "order" o
   left join order_order_order_progress_order_progress way
     on way.order_id = o.id and way.deleted_at is null
   left join order_progress p on p.id = way.order_progress_id and p.deleted_at is null
-  where o.deleted_at is null and o.is_draft_order = false`;
+  where o.deleted_at is null and o.is_draft_order = false and ${which}
+)`;
+
+/** Most orders have ended: they are left out before anything else is read of them. */
+const OPEN = `o.status <> 'canceled' and not ${DELIVERED}`;
 
 /** As lib/order-stages.ts isLate. */
 const LATE = `(due_day < :today and stage in ('placed', 'in_production', 'quality_check'))`;
@@ -63,15 +71,15 @@ export async function ordersByStage(
     ...(stage === undefined ? [] : ["stage = :stage"]),
     ...(late === true ? [LATE] : []),
   ];
-  const from = `from (${STAGED}) staged ${wanted.length === 0 ? "" : `where ${wanted.join(" and ")}`}`;
+  const from = `from staged ${wanted.length === 0 ? "" : `where ${wanted.join(" and ")}`}`;
   const values = { today: egyptDay(new Date()), stage: stage ?? null, limit, offset };
   const { rows } = await sql.raw<{ rows: Row[] }>(
-    `select id, stage, due_day, coalesce(${LATE}, false) as late ${from}
+    `${STAGED()} select id, stage, due_day, coalesce(${LATE}, false) as late ${from}
      order by ${late === true ? "due_day, display_id" : "display_id desc"} limit :limit offset :offset`,
     values,
   );
   const { rows: counted } = await sql.raw<{ rows: [{ count: number }] }>(
-    `select count(*)::int as count ${from}`,
+    `${STAGED()} select count(*)::int as count ${from}`,
     values,
   );
   const orders = new Map(
@@ -106,13 +114,13 @@ export async function openCounts(container: MedusaContainer): Promise<OpenCounts
   const { rows } = await container
     .resolve(ContainerRegistrationKeys.PG_CONNECTION)
     .raw<{ rows: [OpenCounts] }>(
-      `select
+      `${STAGED(OPEN)} select
         count(*) filter (where stage = 'placed')::int as placed,
         count(*) filter (where stage = 'in_production')::int as in_production,
         count(*) filter (where stage = 'quality_check')::int as quality_check,
         count(*) filter (where stage = 'ready')::int as ready,
         count(*) filter (where ${LATE})::int as late
-       from (${STAGED}) staged`,
+       from staged`,
       { today: egyptDay(new Date()) },
     );
   return rows[0];

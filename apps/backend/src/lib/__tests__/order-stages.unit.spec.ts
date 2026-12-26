@@ -76,6 +76,14 @@ describe("the moves of an order (data-model.md 'Moves')", () => {
     expect(allowed("cancelled", true)).toEqual([]);
   });
 
+  it("lets an order go on when its piece to make was taken off it in the middle", () => {
+    expect(movesOf("in_production", false, "sales")).toEqual({
+      next: "quality_check",
+      back: ["placed"],
+    });
+    expect(movesOf("quality_check", false, "sales").next).toBe("ready");
+  });
+
   it("tells a move on from a move back", () => {
     expect(isForward("placed", "in_production")).toBe(true);
     expect(isForward("placed", "ready")).toBe(true);
@@ -111,6 +119,8 @@ describe("the due day (FR-003)", () => {
 
   it("reads the longest lead time of what is made to order only", () => {
     expect(longestWeeks([made(4), made(6), { madeToOrder: false, leadTimeWeeks: 9 }])).toBe(6);
+    // For the team, the longest that is known.
+    expect(longestWeeks([made(5), made(null)])).toBe(5);
     expect(longestWeeks([stock])).toBeNull();
   });
 });
@@ -133,6 +143,8 @@ describe("'Your pieces arrive together' (FR-011)", () => {
   it("only with pieces of both kinds, with the longest lead time when it is known", () => {
     expect(togetherOf([stock, made(6), made(4)])).toEqual({ weeks: 6 });
     expect(togetherOf([stock, made(null)])).toEqual({ weeks: null });
+    // Nobody knows how long one of them takes, so nobody knows when they all come.
+    expect(togetherOf([stock, made(5), made(null)])).toEqual({ weeks: null });
     // A lead time of 0 weeks says nothing to a customer.
     expect(togetherOf([stock, made(0)])).toEqual({ weeks: null });
     expect(togetherOf([made(6), made(4)])).toBeNull();

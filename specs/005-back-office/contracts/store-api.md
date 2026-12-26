@@ -13,7 +13,7 @@ steps: { key: "placed" | "in_production" | "ready" | "delivery" | "delivered" | 
 delivery: { day: string; from: string | null; to: string | null
             courier: { name: string; link: string | null } | null } | null    // phase 3
 together: { weeks: number | null } | null  // pieces from stock and made to order in one order (FR-011);
-                                       // weeks null when no piece made to order has a lead time
+                                       // weeks null unless every piece made to order has a lead time
 returns: { offer: { until: string; faultyUntil: string
                     lines: { lineId: string; quantityLeft: number
                              reasons: ("changed_mind" | "faulty" | "wrong_piece")[] }[]

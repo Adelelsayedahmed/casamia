@@ -319,16 +319,30 @@ medusaIntegrationTestRunner({
         });
       });
 
-      it("makes no order when its row can't be written, and one once it can", async () => {
-        const { cartId } = await readyBag(api, shop, sofa.variantId);
-        await whileRefused(getContainer(), { table: "order_progress", on: "INSERT" }, async () => {
-          await expect(placed(cartId, 69_500)).rejects.toThrow("500");
-        });
-        expect(await orderCount()).toBe(0);
-        const { orderId } = await placed(cartId, 69_500);
-        expect((await progressOf(getContainer(), orderId)).row).toMatchObject({ stage: "placed" });
-        expect(await orderCount()).toBe(1);
-      });
+      it.each([
+        "order_progress",
+        // The link between them: a row without its order would stand in the workshop's list.
+        "order_order_order_progress_order_progress",
+      ])(
+        "makes no order when its row can't be written (%s), and one once it can",
+        async (table) => {
+          const { cartId } = await readyBag(api, shop, sofa.variantId);
+          await whileRefused(getContainer(), { table, on: "INSERT" }, async () => {
+            await expect(placed(cartId, 69_500)).rejects.toThrow("500");
+          });
+          expect(await orderCount()).toBe(0);
+          const { orderId } = await placed(cartId, 69_500);
+          expect((await progressOf(getContainer(), orderId)).row).toMatchObject({
+            stage: "placed",
+          });
+          expect(await orderCount()).toBe(1);
+          const workshop = await api.get<{ orders: { id: string }[] }>(
+            "/admin/workshop",
+            shop.admin,
+          );
+          expect(workshop.data.orders.map(({ id }) => id)).toEqual([orderId]);
+        },
+      );
 
       it("empties the bag: the same bag is not found by the bag check any more", async () => {
         const { cartId } = await readyBag(api, shop, sofa.variantId);

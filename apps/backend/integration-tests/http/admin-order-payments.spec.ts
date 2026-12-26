@@ -19,6 +19,7 @@ import {
   type Shop,
   single,
   statusOf,
+  toldPanel,
 } from "../helpers";
 import { usePaymob } from "../paymob";
 
@@ -94,6 +95,7 @@ medusaIntegrationTestRunner({
       await setFees(api, shop, { "eg-alx": 1_500 });
       variantId = (await addPriced(api, shop, "Siwa sofa", 38_500)).variantId;
       placed = await placeLines(api, shop, [{ variantId }]);
+      await toldPanel(api, shop, placed.orderId);
     });
 
     describe("recording a payment", () => {

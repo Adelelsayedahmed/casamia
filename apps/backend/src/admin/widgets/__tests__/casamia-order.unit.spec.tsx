@@ -1039,6 +1039,30 @@ describe("the Casamia order panel", () => {
       expect(server.changes()).toEqual([]);
     });
 
+    it("before production ever started: everything goes back, and it says why nothing can be kept", async () => {
+      const { server, user } = open(
+        {
+          ...paid,
+          money: {
+            ...paid.money,
+            cancel: { ...(paid.money.cancel as NonNullable<Money["cancel"]>), most: 0 },
+          },
+        },
+        { [`POST /admin/orders/${ID}/cancel-paid`]: { status: 200, body: cancelled } },
+      );
+      await user.click(await screen.findByRole("button", { name: "Cancel order" }));
+      const form = await screen.findByRole("dialog");
+      expect(form.textContent).toContain(
+        "Everything paid goes back. Part of it, up to 30% of the order, can be kept only once production has started.",
+      );
+      expect(within(form).queryByRole("spinbutton")).toBeNull();
+      expect(goesBack(form)[0]).toBe("Goes back to the customer");
+      await user.click(within(form).getByRole("button", { name: "Cancel order" }));
+      await waitFor(() => {
+        expect(server.changes()).toMatchObject([{ body: { kept: 0 } }]);
+      });
+    });
+
     it("with nothing paid: only asks to confirm", async () => {
       const { server, user } = open(mona, {
         [`POST /admin/orders/${ID}/cancel-paid`]: {

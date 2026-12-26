@@ -209,8 +209,19 @@ describe("what happens next", () => {
     expect(madeText({ locale: "ar", order: zero })).toContain("خلال أقل من أسبوع");
   });
 
+  it("says no weeks when the lead time of one of them isn't known", () => {
+    const lines = [sofa, { ...sofa, title: "Siwa bench", leadTimeWeeks: null }];
+    const order = { ...example1, lines };
+    expect(madeText({ locale: "en", order })).toBe(
+      "Your Nile sofa and Siwa bench are made to order in our workshop.",
+    );
+    expect(madeText({ locale: "ar", order: { ...order, lines: lines.slice(1) } })).toBe(
+      "تُصنع Siwa bench حسب الطلب في ورشتنا.",
+    );
+  });
+
   it("says the team prepares the order when every piece was ready", () => {
-    const ready = { ...example1, lines: [{ ...sofa, leadTimeWeeks: null }] };
+    const ready = { ...example1, lines: [{ ...sofa, madeToOrder: false, leadTimeWeeks: null }] };
     expect(madeText({ locale: "en", order: ready })).toBe(
       "Our team prepares your order for delivery.",
     );

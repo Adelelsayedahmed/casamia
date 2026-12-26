@@ -1,11 +1,13 @@
 // One order to make (feature 005, FR-002, FR-005, contracts/admin-api.md "Lists"): its pieces large
-// enough to read from the bench, the button to its next stage, and "Move back" for a mistake.
+// enough to read from the bench, the button to its next stage, and "Move back" for a mistake. Read
+// again whenever the window is looked at, as someone else may have moved it.
 import { Container, Heading, Text, toast } from "@medusajs/ui";
-import { useEffect, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import type { Moves, Stage } from "../../../../lib/order-stages";
 import type { WorkshopOrder } from "../../../../lib/workshop";
-import { DueDay, MoveButtons, StageBadge, useMove } from "../../../lib/order-stage";
+import { DueDay, MoveButtons, StageNow, useMove } from "../../../lib/order-stage";
 import { call } from "../../../lib/request";
 import { PieceToMake } from "../../../lib/workshop-piece";
 
@@ -13,32 +15,33 @@ type Opened = WorkshopOrder & Moves;
 
 const WorkshopOrderPage = () => {
   const { id } = useParams();
-  const [order, setOrder] = useState<Opened | null>(null);
-  const [failed, setFailed] = useState<string | null>(null);
+  const queryKey = ["casamia", "workshop", id];
+  const queryClient = useQueryClient();
+  const {
+    data: order,
+    error,
+    refetch,
+  } = useQuery({
+    queryKey,
+    queryFn: () => call<Opened>(`/admin/workshop/${String(id)}`),
+    refetchOnWindowFocus: "always",
+    refetchOnMount: "always",
+    // An order that left the workshop is said at once.
+    retry: false,
+  });
   const [busy, setBusy] = useState(false);
   const { sure, move } = useMove<Opened>();
-
-  const read = async () => {
-    try {
-      setOrder(await call<Opened>(`/admin/workshop/${String(id)}`));
-    } catch (error) {
-      setFailed((error as Error).message);
-    }
-  };
-  useEffect(() => {
-    void read();
-  }, [id]);
 
   const go = async (opened: Opened, to: Stage) => {
     if (!(await sure(opened, to))) return;
     setBusy(true);
     try {
       const after = await move(opened, to);
-      if (after !== null) setOrder(after);
-    } catch (error) {
-      toast.error((error as Error).message);
+      if (after !== null) queryClient.setQueryData(queryKey, after);
+    } catch (refused) {
+      toast.error((refused as Error).message);
       // It may have moved, or been cancelled, since it was opened.
-      await read();
+      await refetch();
     }
     setBusy(false);
   };
@@ -50,16 +53,16 @@ const WorkshopOrderPage = () => {
           ← All orders to make
         </Link>
       </div>
-      {failed !== null || order === null ? (
+      {error !== null || order === undefined ? (
         <Text size="small" className="text-ui-fg-subtle px-6 py-4">
-          {failed ?? "Loading the order…"}
+          {error?.message ?? "Loading the order…"}
         </Text>
       ) : (
         <>
           <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-4">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <Heading level="h1">{`Order ${String(order.number)}`}</Heading>
-              <StageBadge stage={order.stage} />
+              <StageNow stage={order.stage} />
               <DueDay {...order} />
             </div>
             <MoveButtons {...order} busy={busy} onMove={(to) => void go(order, to)} />

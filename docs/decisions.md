@@ -890,3 +890,24 @@ Phase 2 of feature 005, stages.
 - **An unpaid payment** stops only the start of production. Sales and the owner may start anyway; the
   Workshop reads "Sales or the owner starts this one", without the amount.
 - Every text of this phase is in the code (`docs/content-model.md`).
+
+From the fresh-eye review of phase 2 (26 Dec 2026):
+
+- **The timeline says "the customer was emailed" only when the email really went.** Before, it said so of
+  every move that has one, also while the mail server was down.
+- **An email that waited is sent only if it is still so**: no "We are making your order" once the order is
+  ready, or after it was moved back by mistake.
+- **A piece added with Medusa's "Edit order"** reaches the workshop: the order gets its stages, and a due
+  day counted from the day the piece was added. It stayed out of the list before.
+- **When the lead time of a piece isn't known**, checkout, the order's page and "Order placed" say no
+  number of weeks at all, as nobody knows how long that piece takes. The team's due day still counts the
+  longest lead time that is known.
+- **An order from before the feature** keeps what its pieces are from its first move on. A change of the
+  stock could change it before.
+- **Cancelling a paid order before production started** says that everything goes back and why, without
+  an amount to fill in.
+- **Once the order is ready**, its page says "Your pieces arrive together.", without "once the last one is
+  made".
+- **The workshop's tablet** opens the list after each sign-in, and the page of one order reads it again when
+  the window is looked at. After a move the keyboard stays at the stage, which is read out.
+- **One failed write could have closed the workshop's list** for everybody. It can't any more.

@@ -1,6 +1,7 @@
 // An order's stage as the team sees it (feature 005, contracts/admin-api.md "Stages"): where it stands,
 // what it needs, whether it is late, and its history with who did what.
-import type { MedusaContainer } from "@medusajs/framework/types";
+import type { INotificationModuleService, MedusaContainer } from "@medusajs/framework/types";
+import { Modules } from "@medusajs/framework/utils";
 import { egyptDay } from "./egypt-days";
 import { movesMade, toldOf } from "./order-progress";
 import { dueDayOf, isForward, isLate, type ShownStage } from "./order-stages";
@@ -21,8 +22,31 @@ export async function whatItNeeds(container: MedusaContainer, order: OrderRecord
 export const lateNow = (stage: ShownStage, dueDay: string | null) =>
   isLate(stage, dueDay, egyptDay(new Date()));
 
-/** The moves the customer gets an email about, the first time (FR-012; 003's for the last two). */
-const ANNOUNCED = ["in_production", "ready", "delivered", "cancelled"];
+/** The email about each step, by its template (contracts/emails.md). */
+const EMAILS: Record<string, string> = {
+  "order-placed": "placed",
+  "order-in-production": "in_production",
+  "order-ready": "ready",
+  "order-delivered": "delivered",
+  "order-cancelled": "cancelled",
+};
+
+/** The steps the customer got an email about, and when it went: one that failed first went later. */
+async function emailsSent(container: MedusaContainer, orderId: string) {
+  const sent = await container.resolve(Modules.NOTIFICATION).listNotifications(
+    // Medusa's filter type leaves out `status`, which its notification model holds and filters on.
+    { resource_id: orderId, template: Object.keys(EMAILS), status: "success" } as Parameters<
+      INotificationModuleService["listNotifications"]
+    >[0],
+    { select: ["template", "updated_at"], take: null },
+  );
+  return (sent as unknown as { template: string; updated_at: Date }[]).map(
+    ({ template, updated_at }) => ({
+      to: EMAILS[template] as string,
+      at: new Date(updated_at).toISOString(),
+    }),
+  );
+}
 
 export interface TimelineLine {
   from: string | null;
@@ -30,7 +54,7 @@ export interface TimelineLine {
   at: string;
   /** Who did it; null for the customer's own order, or a button of Medusa's. */
   by: string | null;
-  /** The customer got an email about it. */
+  /** The customer got an email about it: sent, not only meant to be. */
   told: boolean;
 }
 
@@ -45,16 +69,19 @@ export async function timelineOf(
     moves.map(({ by }) => by),
   );
   const { status, at } = orderStatus(order);
-  const announced = new Set<string>();
-  const lines = moves.map(({ from, to, at, by }): TimelineLine => {
-    const told = isForward(from, to) && ANNOUNCED.includes(to) && !announced.has(to);
-    if (told) announced.add(to);
-    return { from, to, at, by: name(by), told };
-  });
+  const placed = { from: null, to: "placed", at: new Date(order.created_at).toISOString() };
+  const made = moves.map(({ from, to, at, by }) => ({ from, to, at, by: name(by) }));
   const ended =
     status === "placed" || moves.some(({ to }) => to === status)
       ? []
-      : [{ from: null, to: status, at: at as string, by: null, told: true }];
-  const placedAt = new Date(order.created_at).toISOString();
-  return [{ from: null, to: "placed", at: placedAt, by: null, told: true }, ...lines, ...ended];
+      : [{ from: null, to: status, at: at as string, by: null }];
+  const lines = [{ ...placed, by: null }, ...made, ...ended];
+  // The email is about the last time the order got there before it went; it is placed and it ends once.
+  const told = (await emailsSent(container, order.id)).map((email) => {
+    const there = lines.filter(
+      ({ from, to }) => to === email.to && (from === null || isForward(from, to)),
+    );
+    return there.findLast(({ at }) => at <= email.at) ?? there.at(-1);
+  });
+  return lines.map((line) => ({ ...line, told: told.includes(line) }));
 }

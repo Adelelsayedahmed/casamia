@@ -35,6 +35,7 @@
     "way_seven": "seven",
     "nextTitle": "What happens next",
     "made": "Your {names} {count, plural, one {is} other {are}} made to order in our workshop, ready in {weeks, plural, =0 {less than a week} one {about # week} other {about # weeks}}.",
+    "madeSoon": "Your {names} {count, plural, one {is} other {are}} made to order in our workshop.",
     "prepared": "Our team prepares your order for delivery.",
     "call": "Our team may call you about your order and its delivery."
   },

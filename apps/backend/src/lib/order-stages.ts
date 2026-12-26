@@ -11,9 +11,13 @@ export type Stage = (typeof STAGES)[number];
 export const SHOWN = [...STAGES, "delivered", "cancelled"] as const;
 export type ShownStage = (typeof SHOWN)[number];
 
-/** The stages an order goes through: pieces from stock are packed, with nothing to make. */
-const pathOf = (hasMadeToOrder: boolean): readonly Stage[] =>
-  hasMadeToOrder ? STAGES : ["placed", "ready"];
+const STOCK: readonly Stage[] = ["placed", "ready"];
+/**
+ * The stages an order goes through: pieces from stock are packed, with nothing to make. One whose piece
+ * to make was taken off it in the middle goes on from where it is.
+ */
+const pathOf = (hasMadeToOrder: boolean, at: ShownStage): readonly Stage[] =>
+  hasMadeToOrder || !STOCK.includes(at as Stage) ? STAGES : STOCK;
 
 /** The Workshop's own stages (FR-017); going back to Placed is for Sales and the Owner. */
 const WORKSHOP_TO: readonly Stage[] = ["in_production", "quality_check", "ready"];
@@ -26,7 +30,7 @@ export interface Moves {
 
 /** Where an order can go from here; nowhere once it is delivered or cancelled. */
 export function movesOf(stage: ShownStage, hasMadeToOrder: boolean, role: Role): Moves {
-  const path = pathOf(hasMadeToOrder);
+  const path = pathOf(hasMadeToOrder, stage);
   const at = path.indexOf(stage as Stage);
   if (at === -1) return { next: null, back: [] };
   const may = (to: Stage) => role !== "workshop" || WORKSHOP_TO.includes(to);
@@ -57,18 +61,22 @@ export function longestWeeks(lines: Iterable<Told>): number | null {
 
 /**
  * "Your pieces arrive together" (FR-011): an order with pieces ready now and pieces made to order, and
- * in about how many weeks when it is known; null when they are all of one kind.
+ * in about how many weeks when it is known of every one of them; null when they are all of one kind.
  */
 export function togetherOf(lines: readonly Told[]): { weeks: number | null } | null {
   const made = lines.filter((line) => line.madeToOrder);
   if (made.length === 0 || made.length === lines.length) return null;
-  const weeks = longestWeeks(made);
+  const known = made.every(({ leadTimeWeeks }) => leadTimeWeeks !== null);
+  const weeks = known ? longestWeeks(made) : null;
   return { weeks: weeks === 0 ? null : weeks };
 }
 
 const DAY = 86_400_000;
 
-/** The day in Egypt it was placed plus its longest lead time; null when nothing is made to order. */
+/**
+ * The day in Egypt it was placed plus the longest lead time known of its pieces; null when none is known
+ * or nothing is made to order. For the team only: a piece without one may take longer.
+ */
 export function dueDayOf(placedAt: Date, lines: Iterable<Told>): string | null {
   const weeks = longestWeeks(lines);
   if (weeks === null) return null;

@@ -23,14 +23,15 @@ export interface OrderPlacedProps {
 /** What happens next for the pieces the workshop makes (FR-017). */
 export function madeText({ locale, order }: Pick<OrderPlacedProps, "locale" | "order">): string {
   const t = customerText(locale);
-  const made = order.lines.filter((line) => line.leadTimeWeeks !== null);
+  const made = order.lines.filter((line) => line.madeToOrder);
   if (made.length === 0) return t("orderPlaced.prepared");
-  const names = [...new Set(made.map((line) => line.title))];
-  return t("orderPlaced.made", {
-    names: listOf(names, locale),
-    count: names.length,
-    weeks: Math.max(...made.map((line) => line.leadTimeWeeks as number)),
-  });
+  const titles = [...new Set(made.map((line) => line.title))];
+  const names = { names: listOf(titles, locale), count: titles.length };
+  const weeks = made.flatMap(({ leadTimeWeeks }) => leadTimeWeeks ?? []);
+  // Said only when it is known of every one of them.
+  return weeks.length < made.length
+    ? t("orderPlaced.madeSoon", names)
+    : t("orderPlaced.made", { ...names, weeks: Math.max(...weeks) });
 }
 
 export const orderPlacedSubject = ({ locale, order }: Pick<OrderPlacedProps, "locale" | "order">) =>

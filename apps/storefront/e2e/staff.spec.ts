@@ -2,7 +2,7 @@ import { type Page } from "@playwright/test";
 import { type Admin, openAdmin, setting, signIn } from "./admin";
 import { expect, seriousA11yIssues, test } from "./fixtures";
 import { emailsTo } from "./mailpit";
-import { app, browserOf, enter, letGo, linkIn, type Person, person } from "./team";
+import { app, browserOf, enter, fillSignIn, letGo, linkIn, type Person, person } from "./team";
 
 // T015 (feature 005, US3, quickstart Phase 1): in the admin's own pages, the Owner adds Salma as
 // Sales and Hany as Workshop; each opens their invitation from Mailpit, chooses a password and sees
@@ -142,6 +142,11 @@ test("each chooses a password with their invitation, once, and has only their ro
   await his.page.getByRole("link", { name: "Settings" }).click();
   await expect(his.page.getByRole("heading", { name: "Profile" })).toBeVisible();
   await expect.poll(() => menuOf(his.page)).toEqual(["Settings", "Profile"]);
+  // The next one to sign in on the same screen starts from the list again.
+  await his.page.locator("aside").getByRole("button").filter({ hasText: HANY.name }).click();
+  await his.page.getByRole("menuitem", { name: "Log out" }).click();
+  await fillSignIn(his.page, HANY);
+  await expect(his.page.getByRole("heading", { name: "Workshop", level: 1 })).toBeVisible();
   for (const path of [...SALES_PAGES, ...SHOP_PAGES, "/team"]) await refused(his.page, path);
   await his.office.close();
 });

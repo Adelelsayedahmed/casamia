@@ -52,8 +52,15 @@ export function OrderView({
   const checkout = useTranslations("checkout");
   const locale = useLocale();
   const mobile = ltr(formatMobile(order.contact.mobile));
-  const made = order.lines.filter((line) => line.leadTimeWeeks !== null);
+  const made = order.lines.filter((line) => line.madeToOrder);
   const names = [...new Set(made.map((line) => line.title))];
+  const pieces = {
+    names: new Intl.ListFormat(locale, { type: "conjunction" }).format(names),
+    count: names.length,
+  };
+  // The weeks are said only when they are known of every one of them.
+  const weeks = made.flatMap(({ leadTimeWeeks }) => leadTimeWeeks ?? []);
+  const ready = order.steps.some(({ key, state }) => key === "ready" && state === "now");
   const { address } = order;
   const street = [
     address.street,
@@ -87,11 +94,9 @@ export function OrderView({
               {[
                 made.length === 0
                   ? t("prepared")
-                  : t("made", {
-                      names: new Intl.ListFormat(locale, { type: "conjunction" }).format(names),
-                      count: names.length,
-                      weeks: Math.max(...made.map((line) => line.leadTimeWeeks as number)),
-                    }),
+                  : weeks.length < made.length
+                    ? t("madeSoon", pieces)
+                    : t("made", { ...pieces, weeks: Math.max(...weeks) }),
                 order.payment.stillToPay === 0 ? t("callPaid", { mobile }) : t("call", { mobile }),
                 t("keep"),
               ].map((text) => (
@@ -162,7 +167,9 @@ export function OrderView({
                   ),
               }))}
               // Without the weeks: they were counted from the day it was placed.
-              together={order.together === null ? null : checkout("together")}
+              together={
+                order.together === null ? null : checkout(ready ? "togetherReady" : "together")
+              }
               pieces={order.pieces}
               coupon={order.coupon}
               deliveryFee={order.deliveryFee}

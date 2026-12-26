@@ -7,6 +7,7 @@ import {
   addLine,
   addMade,
   addPriced,
+  addStocked,
   askToCancel,
   cancelPaid,
   checkBag,
@@ -17,6 +18,7 @@ import {
   moveOrder,
   openBag,
   openShop,
+  orderPage,
   orderPanel,
   OWNER_ENV,
   payPath,
@@ -29,10 +31,13 @@ import {
   requestPayment,
   sendWithMedusa,
   setFees,
+  setLeadTime,
+  setStock,
   type Shop,
   single,
   type StageName,
   statusOf,
+  until,
   waitingRequest,
   whileRefused,
 } from "../helpers";
@@ -43,6 +48,8 @@ import { usePaymob } from "../paymob";
 jest.setTimeout(300_000);
 
 const paymob = usePaymob();
+/** The table that links an order to its row. */
+const LINK = "order_order_order_progress_order_progress";
 
 interface Row {
   id: string;
@@ -72,13 +79,6 @@ medusaIntegrationTestRunner({
         });
       return (data as unknown as { order_progress?: Row | null }[])[0]?.order_progress ?? null;
     };
-    const until = async <T>(read: () => Promise<T>, done: (now: T) => boolean): Promise<T> => {
-      for (const end = Date.now() + 20_000; ;) {
-        const now = await read();
-        if (done(now) || Date.now() > end) return now;
-        await new Promise((resolve) => setTimeout(resolve, 100));
-      }
-    };
     /** Mona's sofa, made to order in 6 weeks. */
     const sofa = async () => {
       nile ??= await addMade(api, shop, "Nile sofa", 68_000);
@@ -90,6 +90,15 @@ medusaIntegrationTestRunner({
       refusedWith(moveOrder(api, as, order.orderId, [from, to]));
     const panel = async (order: PlacedAnswer) =>
       (await orderPanel(api, shop, order.orderId)).progress;
+    /** The panel's, once this many of its lines say that the customer was emailed: the worker's doing. */
+    const toldTimes = async (order: PlacedAnswer, count: number) => {
+      const progress = await until(
+        () => panel(order),
+        ({ timeline }) => timeline.filter(({ told }) => told).length >= count,
+      );
+      expect(progress.timeline.filter(({ told }) => told)).toHaveLength(count);
+      return progress;
+    };
     /** As an order placed before this feature: no row, and nothing kept on its lines. */
     const asBefore = async ({ orderId }: PlacedAnswer) => {
       await sql(`delete from order_progress where id in (
@@ -114,7 +123,7 @@ medusaIntegrationTestRunner({
         const order = await sofa();
         const today = egyptDay(new Date());
         const due = egyptDay(new Date(Date.parse(`${today}T12:00:00Z`) + 42 * 86_400_000));
-        expect(await panel(order)).toEqual({
+        expect(await toldTimes(order, 1)).toEqual({
           stage: "placed",
           dueDay: due,
           late: false,
@@ -129,8 +138,10 @@ medusaIntegrationTestRunner({
           next: "quality_check",
           back: ["placed"],
         });
+        await toldTimes(order, 2);
         await moveOrder(api, workshop.as, order.orderId, ["in_production", "quality_check"]);
-        const { progress } = (await move(order, "quality_check", "ready")).data;
+        await move(order, "quality_check", "ready");
+        const progress = await toldTimes(order, 3);
         expect(progress).toMatchObject({
           stage: "ready",
           next: null,
@@ -158,6 +169,7 @@ medusaIntegrationTestRunner({
       it("goes back to an earlier stage to correct a mistake, and tells the customer nothing new", async () => {
         const order = await sofa();
         await move(order, "placed", "in_production");
+        await toldTimes(order, 2);
         await move(order, "in_production", "quality_check");
         const back = (await move(order, "quality_check", "placed")).data.progress;
         expect(back).toMatchObject({ stage: "placed", next: "in_production", back: [] });
@@ -378,7 +390,8 @@ medusaIntegrationTestRunner({
       it("delivered from any stage: the last line of its history, and no longer open", async () => {
         const sales = await hire(api, shop, "sales", { name: "Salma Adel" });
         const early = await sofa();
-        const done = (await deliver(api, { ...shop, admin: sales.as }, early.orderId)).data;
+        await deliver(api, { ...shop, admin: sales.as }, early.orderId);
+        const done = { progress: await toldTimes(early, 2) };
         expect(done.progress).toMatchObject({
           stage: "delivered",
           next: null,
@@ -404,7 +417,9 @@ medusaIntegrationTestRunner({
       it("cancelled, by the panel with money paid or none, or by Medusa's own button", async () => {
         const unpaid = await sofa();
         await move(unpaid, "placed", "in_production");
-        const { progress } = (await cancelPaid(api, shop, unpaid.orderId)).data;
+        await toldTimes(unpaid, 2);
+        await cancelPaid(api, shop, unpaid.orderId);
+        const progress = await toldTimes(unpaid, 3);
         expect(progress).toMatchObject({ stage: "cancelled", next: null, back: [] });
         expect(progress.timeline.at(-1)).toMatchObject({
           from: "in_production",
@@ -502,6 +517,123 @@ medusaIntegrationTestRunner({
       });
     });
 
+    // An order from before: what its pieces are is read from today's stock, once.
+    it("keeps what an order from before is made of from its first move, whatever the stock does", async () => {
+      const { productId, variantId } = await addStocked(api, shop, "Siwa sofa", {
+        stock: 0,
+        backorder: true,
+      });
+      await setLeadTime(api, shop, productId, 4);
+      const order = await placeLines(api, shop, [{ variantId }]);
+      await asBefore(order);
+      await move(order, "placed", "in_production");
+      await setStock(api, shop, productId, variantId, 10);
+      expect(await panel(order)).toMatchObject({ stage: "in_production", next: "quality_check" });
+      const { steps, lines } = await orderPage(api, shop, order);
+      expect(steps.map(({ key, state }) => [key, state])).toEqual([
+        ["placed", "done"],
+        ["in_production", "now"],
+        ["ready", "next"],
+        ["delivered", "next"],
+      ]);
+      expect(lines).toMatchObject([{ madeToOrder: true, leadTimeWeeks: 4 }]);
+    });
+
+    describe("an order whose pieces the Owner changed with Medusa's own button", () => {
+      const edit = async (order: PlacedAnswer, change: (id: string) => Promise<unknown>) => {
+        const { data } = await api.post<{ order_change: { order_id: string } }>(
+          "/admin/order-edits",
+          { order_id: order.orderId },
+          shop.admin,
+        );
+        const id = data.order_change.order_id;
+        await change(id);
+        await api.post(`/admin/order-edits/${id}/request`, {}, shop.admin);
+        await api.post(`/admin/order-edits/${id}/confirm`, {}, shop.admin);
+      };
+      const add = (order: PlacedAnswer, variant_id: string) =>
+        edit(order, (id) =>
+          api.post(
+            `/admin/order-edits/${id}/items`,
+            { items: [{ variant_id, quantity: 1 }] },
+            shop.admin,
+          ),
+        );
+      const dueIn = (weeks: number) =>
+        egyptDay(
+          new Date(Date.parse(`${egyptDay(new Date())}T12:00:00Z`) + weeks * 7 * 86_400_000),
+        );
+
+      it("goes to the workshop once a piece to make is added, with its due day", async () => {
+        const chair = await addPriced(api, shop, "Aswan armchair", 12_000);
+        const sofa = await addMade(api, shop, "Nile sofa", 68_000);
+        const order = await placeLines(api, shop, [chair]);
+        expect(await panel(order)).toMatchObject({ next: "ready", dueDay: null });
+        await add(order, sofa.variantId);
+        const row = await until(
+          () => rowOf(order.orderId),
+          (now) => now?.has_made_to_order === true,
+        );
+        expect(row).toMatchObject({ has_made_to_order: true, due_day: dueIn(6) });
+        expect((await move(order, "placed", "in_production")).data.progress).toMatchObject({
+          stage: "in_production",
+          dueDay: dueIn(6),
+        });
+        // What was there keeps what the customer was told of it.
+        const { lines } = await orderPage(api, shop, order);
+        expect(lines.map(({ title, madeToOrder }) => [title, madeToOrder])).toEqual([
+          ["Aswan armchair", false],
+          ["Nile sofa", true],
+        ]);
+      });
+
+      it("is due later when a piece that takes longer is added, and never sooner", async () => {
+        const [sofa, bed, bench] = [
+          await addMade(api, shop, "Nile sofa", 68_000, 6),
+          await addMade(api, shop, "Dahab bed", 52_000, 8),
+          await addMade(api, shop, "Siwa bench", 21_000, 2),
+        ] as const;
+        const order = await placeLines(api, shop, [sofa]);
+        await add(order, bench.variantId);
+        await add(order, bed.variantId);
+        const row = await until(
+          () => rowOf(order.orderId),
+          (now) => now?.due_day === dueIn(8),
+        );
+        expect(row?.due_day).toBe(dueIn(8));
+      });
+
+      it("has nothing to make any more once that piece is taken off, and still goes on", async () => {
+        const chair = await addPriced(api, shop, "Aswan armchair", 12_000);
+        const sofa = await addMade(api, shop, "Nile sofa", 68_000);
+        const order = await placeLines(api, shop, [chair, sofa]);
+        await move(order, "placed", "in_production");
+        const { data } = await api.get<{
+          order: { items: { id: string; variant_id: string }[] };
+        }>(`/admin/orders/${order.orderId}?fields=items.id,items.variant_id`, shop.admin);
+        const line = single(data.order.items.filter((item) => item.variant_id === sofa.variantId));
+        await edit(order, (id) =>
+          api.post(`/admin/order-edits/${id}/items/item/${line.id}`, { quantity: 0 }, shop.admin),
+        );
+        const row = await until(
+          () => rowOf(order.orderId),
+          (now) => now?.has_made_to_order === false,
+        );
+        expect(row).toMatchObject({ has_made_to_order: false, due_day: null });
+        expect(await panel(order)).toMatchObject({ next: "quality_check", dueDay: null });
+      });
+
+      it("of an order from before the stages, waits for its first move", async () => {
+        const chair = await addPriced(api, shop, "Aswan armchair", 12_000);
+        const sofa = await addMade(api, shop, "Nile sofa", 68_000);
+        const order = await placeLines(api, shop, [chair]);
+        await asBefore(order);
+        await add(order, sofa.variantId);
+        await move(order, "placed", "in_production");
+        expect(await rowOf(order.orderId)).toMatchObject({ has_made_to_order: true });
+      });
+    });
+
     describe("a step that fails", () => {
       it.each([
         ["the row", { table: "order_progress", on: "UPDATE" }],
@@ -510,6 +642,7 @@ medusaIntegrationTestRunner({
         "%s: the order stays where it was, and moves once all is well",
         async (_, refused) => {
           const order = await sofa();
+          await toldTimes(order, 1);
           const before = await orderPanel(api, shop, order.orderId);
           await whileRefused(getContainer(), refused, async () => {
             expect(await statusOf(move(order, "placed", "in_production"))).toBe(500);
@@ -525,6 +658,7 @@ medusaIntegrationTestRunner({
 
       it.each([
         ["the row", { table: "order_progress", on: "INSERT" }],
+        ["the row's link", { table: LINK, on: "INSERT" }],
         ["the history", { table: "team_change", on: "INSERT" }],
       ] as const)("%s of an order from before: no row is left", async (_, refused) => {
         const order = await sofa();

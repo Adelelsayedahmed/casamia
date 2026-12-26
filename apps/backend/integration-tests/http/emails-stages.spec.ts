@@ -10,6 +10,7 @@ import {
   type HttpClient,
   moveOrder,
   openShop,
+  orderPanel,
   placeLines,
   setFees,
   type Shop,
@@ -156,6 +157,57 @@ medusaIntegrationTestRunner({
       expect(await resendFailedEmails(getContainer())).toBe(1);
       expect(
         await about(customer, `We are making your order ${String(placed.number)}`),
+      ).toHaveLength(1);
+    });
+
+    it("sends only what is still so once SMTP is back: not where the order was before", async () => {
+      const customer = freshAddress("mona");
+      const ready = await placeLines(api, shop, [{ variantId: sofa }], { email: customer });
+      const mistake = await placeLines(api, shop, [{ variantId: sofa }], { email: customer });
+      expect(await placedEmails(ready.orderId)).toBe(2);
+      expect(await placedEmails(mistake.orderId)).toBe(2);
+      gate.open = false;
+      for (const { orderId } of [ready, mistake]) {
+        await move(orderId, "placed", "in_production");
+        expect(await settled(orderId, 1, "failure")).toHaveLength(1);
+      }
+      await move(ready.orderId, "in_production", "quality_check");
+      await move(ready.orderId, "quality_check", "ready");
+      expect(await settled(ready.orderId, 2, "failure")).toHaveLength(2);
+      await move(mistake.orderId, "in_production", "placed");
+      gate.open = true;
+
+      expect(await resendFailedEmails(getContainer())).toBe(1);
+      expect(await about(customer, `Your order ${String(ready.number)} is ready`)).toHaveLength(1);
+      for (const { number } of [ready, mistake]) {
+        expect(await about(customer, `We are making your order ${String(number)}`)).toEqual([]);
+      }
+      // Nor does the back office say that they were told (FR-002).
+      const told = async (orderId: string) =>
+        (await orderPanel(api, shop, orderId)).progress.timeline.map(({ to, told }) => [to, told]);
+      expect(await told(ready.orderId)).toEqual([
+        ["placed", true],
+        ["in_production", false],
+        ["quality_check", false],
+        ["ready", true],
+      ]);
+      expect(await told(mistake.orderId)).toEqual([
+        ["placed", true],
+        ["in_production", false],
+        ["placed", false],
+      ]);
+
+      // Started for good later: they are told then, once.
+      await move(mistake.orderId, "placed", "in_production");
+      expect(await settled(mistake.orderId, 1)).toHaveLength(1);
+      expect(await told(mistake.orderId)).toEqual([
+        ["placed", true],
+        ["in_production", false],
+        ["placed", false],
+        ["in_production", true],
+      ]);
+      expect(
+        await about(customer, `We are making your order ${String(mistake.number)}`),
       ).toHaveLength(1);
     });
 

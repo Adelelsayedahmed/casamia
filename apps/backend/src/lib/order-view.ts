@@ -321,7 +321,8 @@ export async function orderView(
     statusAt: at,
     steps: stepsOf(
       stageOf(order),
-      pieceTold.some(({ madeToOrder }) => madeToOrder),
+      // Its row's word, as for the team.
+      order.order_progress?.has_made_to_order ?? pieceTold.some(({ madeToOrder }) => madeToOrder),
       {
         placedAt: new Date(order.created_at).toISOString(),
         endedAt: at,

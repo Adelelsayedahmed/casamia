@@ -137,13 +137,36 @@ async function toldBefore(
   );
 }
 
+/**
+ * Keeps on its lines what is read the old way, so that it no longer changes with the stock. Answers
+ * what all of its lines are, and those just kept.
+ */
+export async function keepTold(container: MedusaContainer, order: ToldOrder) {
+  const told = await toldOf(container, order);
+  const fresh = order.items.filter((item) => keptOn(item) === null);
+  if (fresh.length > 0) {
+    await container.resolve(Modules.ORDER).updateOrderLineItems(
+      fresh.map(({ id, metadata }) => {
+        const { madeToOrder, leadTimeWeeks } = told.get(id) as Told;
+        return {
+          selector: { id },
+          data: {
+            metadata: { ...metadata, made_to_order: madeToOrder, lead_time_weeks: leadTimeWeeks },
+          },
+        };
+      }),
+    );
+  }
+  return { told, fresh: fresh.map(({ id }) => told.get(id) as Told) };
+}
+
 /** Starts the order's row, linked to it. Answers its id, for the caller to take back. */
 export async function startProgress(
   container: MedusaContainer,
   order: ToldOrder,
   move?: { stage: Stage; production_started: boolean },
 ): Promise<string> {
-  const told = [...(await toldOf(container, order)).values()];
+  const told = [...(await keepTold(container, order)).told.values()];
   const id = generateEntityId(undefined, "oprog");
   await progressService(container).createOrderProgresses({
     id,
@@ -151,11 +174,39 @@ export async function startProgress(
     due_day: dueDayOf(new Date(order.created_at), told),
     ...move,
   });
-  await container.resolve(ContainerRegistrationKeys.LINK).create({
-    [Modules.ORDER]: { order_id: order.id },
-    [ORDER_PROGRESS_MODULE]: { order_progress_id: id },
-  });
+  try {
+    await container.resolve(ContainerRegistrationKeys.LINK).create({
+      [Modules.ORDER]: { order_id: order.id },
+      [ORDER_PROGRESS_MODULE]: { order_progress_id: id },
+    });
+  } catch (error) {
+    // A step that fails here has nothing to undo yet: no row is left without its order.
+    await progressService(container).deleteOrderProgresses(id);
+    throw error;
+  }
   return id;
+}
+
+/**
+ * After the Owner changed an order's pieces with Medusa's "Edit order": what a new piece is, and with
+ * it whether there is something to make and by when. A piece added later counts from today. An order
+ * from before the stages has no row to correct.
+ */
+export async function piecesChanged(
+  container: MedusaContainer,
+  order: ToldOrder & Pick<OrderRecord, "order_progress">,
+): Promise<void> {
+  const row = order.order_progress ?? null;
+  if (row === null) return;
+  const left = { ...order, items: order.items.filter(({ quantity }) => quantity > 0) };
+  const { told, fresh } = await keepTold(container, left);
+  const made = [...told.values()].some(({ madeToOrder }) => madeToOrder);
+  const days = [row.due_day, dueDayOf(new Date(), fresh)].filter((day) => day !== null);
+  await progressService(container).updateOrderProgresses({
+    id: row.id,
+    has_made_to_order: made,
+    due_day: made ? (days.sort().at(-1) ?? null) : null,
+  });
 }
 
 export async function dropProgress(

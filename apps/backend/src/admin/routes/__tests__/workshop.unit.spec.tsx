@@ -3,7 +3,7 @@
  */
 import { beforeEach, describe, expect, it } from "@jest/globals";
 import { Toaster } from "@medusajs/ui";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import type { Moves } from "../../../lib/order-stages";
@@ -153,6 +153,34 @@ describe("the Workshop pages", () => {
     expect(server.changes().map(({ body }) => body)).toEqual([
       { from: "placed", to: "in_production" },
     ]);
+  });
+
+  it("say the new stage, and keep the keyboard there once its button is gone", async () => {
+    const checked: Opened = { ...nile, stage: "quality_check", next: "ready" };
+    const ready: Opened = { ...checked, stage: "ready", next: null, back: ["in_production"] };
+    const { user } = open("/workshop/order_1042", backend(checked, { status: 200, body: ready }));
+    await press(user, "Mark ready");
+    const stage = (await screen.findByText("Ready")).closest("[aria-live]") as HTMLElement;
+    expect(stage.getAttribute("aria-live")).toBe("polite");
+    await waitFor(() => {
+      expect(document.activeElement).toBe(stage);
+    });
+  });
+
+  it("read the order again when the window is looked at, as someone else may have moved it", async () => {
+    let now = nile;
+    open("/workshop/order_1042", ({ path }) =>
+      path === "/admin/workshop/order_1042" ? { status: 200, body: now } : undefined,
+    );
+    const button = await screen.findByRole("button", { name: "Start production" });
+    button.focus();
+    now = { ...nile, stage: "in_production", next: "quality_check" };
+    act(() => {
+      window.dispatchEvent(new Event("visibilitychange"));
+    });
+    expect(await screen.findByRole("button", { name: "To quality check" })).toBeTruthy();
+    // Whoever is on a button stays on it.
+    expect(document.activeElement).toBe(button);
   });
 
   it("send a payment still waited for to Sales, without its amount, and read the order again", async () => {
