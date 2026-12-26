@@ -11,6 +11,7 @@ import { Modules } from "@medusajs/framework/utils";
 import { CUSTOM_SIZE_MODULE } from "../modules/custom-size";
 import type CustomSizeModuleService from "../modules/custom-size/service";
 import { GOVERNORATES, type Governorate, provinceCode } from "../scripts/seed-data/governorates";
+import type { Role } from "./access";
 import { customSizeOf } from "./bag-check";
 import { addressView, type AddressView } from "./checkout-details";
 import { type PromotionRecord, readPromotions } from "./codes-and-offers";
@@ -38,7 +39,8 @@ import {
   waitingRequest,
 } from "./order-view";
 
-export async function casamiaPanel(container: MedusaContainer, order: OrderRecord) {
+/** For the role that asks: `money.can` says what only the Owner does (feature 005, FR-016). */
+export async function casamiaPanel(container: MedusaContainer, order: OrderRecord, role: Role) {
   const sized = order.items.flatMap((item) => {
     const size = customSizeOf(item.metadata);
     return size === null ? [] : [{ item, size }];
@@ -78,7 +80,7 @@ export async function casamiaPanel(container: MedusaContainer, order: OrderRecor
     status: status satisfies OrderStatus,
     statusAt: at,
     total,
-    money: await panelMoney(container, order, total),
+    money: await panelMoney(container, order, total, role),
     cancelRequest:
       request === null
         ? null
@@ -97,7 +99,12 @@ export async function casamiaPanel(container: MedusaContainer, order: OrderRecor
  * asking again offers (D34), every refund with where it stands and what can still go back (phase
  * 4), what cancelling it would keep and return, and the money from contracts/money.md.
  */
-async function panelMoney(container: MedusaContainer, order: OrderRecord, total: number) {
+async function panelMoney(
+  container: MedusaContainer,
+  order: OrderRecord,
+  total: number,
+  role: Role,
+) {
   const entries = paymentsOf(order);
   const money = moneyOf(order, total);
   const asked = latestPaymentRequest(order.payment_requests);
@@ -195,6 +202,10 @@ async function panelMoney(container: MedusaContainer, order: OrderRecord, total:
       record: !money.cancelled && money.stillToPay > 0,
       request: !money.cancelled && money.stillToPay > 0,
       cancel: placed,
+      // Money going back, or a payment taken off the order, is the Owner's (feature 005, FR-016).
+      refund: role === "owner",
+      removePayment: role === "owner",
+      cancelPaid: role === "owner",
     },
   };
 }

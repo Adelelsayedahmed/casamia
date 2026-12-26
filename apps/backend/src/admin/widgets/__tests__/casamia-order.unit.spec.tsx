@@ -21,6 +21,8 @@ const ID = "order_1042";
 const PATH = `/admin/orders/${ID}/casamia`;
 type Money = CasamiaOrder["money"];
 const TOTAL = 153_158;
+/** What the Owner alone does (feature 005, FR-016). */
+const OWNER = { refund: true, removePayment: true, cancelPaid: true };
 /** The money with this much paid, by these payments. */
 const paidSo = (paid: number, payments: Money["payments"] = []): Money => ({
   payments,
@@ -35,7 +37,7 @@ const paidSo = (paid: number, payments: Money["payments"] = []): Money => ({
   stillToPay: TOTAL - paid,
   owedBack: 0,
   kept: null,
-  can: { record: paid < TOTAL, request: paid < TOTAL, cancel: true },
+  can: { record: paid < TOTAL, request: paid < TOTAL, cancel: true, ...OWNER },
 });
 const cash: Money["payments"][number] = {
   id: "pay_col_1",
@@ -67,7 +69,7 @@ const nothing: Money = {
   ...paidSo(0),
   offer: null,
   stillToPay: 0,
-  can: { record: false, request: false, cancel: false },
+  can: { record: false, request: false, cancel: false, ...OWNER },
 };
 const online = (
   method: NonNullable<Money["payments"][number]["online"]>["method"],
@@ -1247,6 +1249,112 @@ describe("the Casamia order panel", () => {
       await user.click(within(await confirmWindow()).getByRole("button", { name: "Decline" }));
       expect(await screen.findByText(server.refusal.message)).toBeTruthy();
       expect(screen.getByText("Cancellation requested on 23 Dec 2026")).toBeTruthy();
+    });
+  });
+
+  // Feature 005 T014, FR-016, contracts/access.md: Sales reads the order's money, records and asks
+  // for payments; where money would go back, or a payment come off, it reads who does that.
+  describe("for Sales", () => {
+    const card = online("card", "4242");
+    const asSales = (order: CasamiaOrder): CasamiaOrder => ({
+      ...order,
+      money: {
+        ...order.money,
+        can: { ...order.money.can, refund: false, removePayment: false, cancelPaid: false },
+      },
+    });
+    const buttons = () => screen.getAllByRole("button").map((button) => button.textContent);
+    const ownerDoes = () =>
+      screen.queryAllByText(/: the owner does this$/).map((line) => line.textContent);
+    const paid: CasamiaOrder = {
+      ...mona,
+      money: {
+        ...paidSo(30_000, [card, { ...cash, amount: 30_000 }]),
+        refundable: { online: [], bankTransfer: 30_000 },
+        cancel: { most: 30_000, net: 30_000, online: [] },
+        refunds: [
+          {
+            id: "oref_1",
+            way: "paymob",
+            amount: 5_000,
+            status: "failed",
+            failure: "Card expired",
+            at: "2026-12-25T09:00:00.000Z",
+            by: null,
+            sentAt: null,
+            sentBy: null,
+            paymentId: card.paymentId,
+            canRetry: true,
+          },
+          {
+            id: "oref_2",
+            way: "bank_transfer",
+            amount: 1_000,
+            status: "to_send",
+            failure: null,
+            at: "2026-12-25T09:00:00.000Z",
+            by: null,
+            sentAt: null,
+            sentBy: null,
+            paymentId: null,
+            canRetry: false,
+          },
+        ],
+      },
+    };
+
+    it("says the owner refunds, tries again, records a transfer, removes and cancels", async () => {
+      open(asSales(paid));
+      await screen.findByText("Casamia order");
+      expect(ownerDoes()).toEqual([
+        "Cancel order: the owner does this",
+        "Refund: the owner does this",
+        "Remove: the owner does this",
+        "Try again: the owner does this",
+        "Record as sent: the owner does this",
+      ]);
+      expect(buttons()).toEqual(["Mark delivered", "Request payment", "Record payment"]);
+    });
+
+    it("gives the Owner each of those buttons, and no such words", async () => {
+      open(paid);
+      await screen.findByText("Casamia order");
+      expect(ownerDoes()).toEqual([]);
+      expect(buttons()).toEqual([
+        "Cancel order",
+        "Mark delivered",
+        "Refund",
+        "Request payment",
+        "Record payment",
+        "Remove",
+        "Try again",
+        "Record as sent",
+      ]);
+    });
+
+    it("leaves accepting a request on a paid order to the owner, and declining to Sales", async () => {
+      open(asSales({ ...paid, cancelRequest: waiting }));
+      await screen.findByText("Cancellation requested on 23 Dec 2026");
+      expect(ownerDoes()[0]).toBe("Accept and cancel: the owner does this");
+      expect(buttons()).toContain("Decline");
+      expect(buttons()).not.toContain("Accept and cancel");
+    });
+
+    it("lets Sales cancel, and accept a request, while nothing is paid", async () => {
+      open(asSales({ ...mona, cancelRequest: waiting }));
+      await screen.findByText("Cancellation requested on 23 Dec 2026");
+      expect(ownerDoes()).toEqual([]);
+      expect(buttons()).toEqual([
+        "Decline",
+        "Accept and cancel",
+        "Request payment",
+        "Record payment",
+      ]);
+    });
+
+    it("offers Cancel order while nothing is paid", async () => {
+      open(asSales(mona));
+      expect(await screen.findByRole("button", { name: "Cancel order" })).toBeTruthy();
     });
   });
 });

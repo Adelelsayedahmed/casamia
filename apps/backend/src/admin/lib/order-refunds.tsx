@@ -14,6 +14,7 @@ import {
   Field,
   FormButtons,
   onlineName,
+  OwnerDoes,
   type Payment,
   type Refund,
 } from "./casamia-order";
@@ -51,12 +52,15 @@ function trace({ way, status, at, by, sentAt, sentBy }: Refund): string {
 export const RefundLine = ({
   refund,
   payments,
+  allowed,
   busy,
   onRetry,
   onSent,
 }: {
   refund: Refund;
   payments: Payment[];
+  /** Whether whoever is looking refunds. */
+  allowed: boolean;
   busy: boolean;
   onRetry: () => void;
   onSent: () => void;
@@ -86,7 +90,9 @@ export const RefundLine = ({
         <Badge size="2xsmall" color={color}>
           {status}
         </Badge>
-        {refund.canRetry && (
+        {!allowed && refund.canRetry && <OwnerDoes what="Try again" />}
+        {!allowed && refund.status === "to_send" && <OwnerDoes what="Record as sent" />}
+        {allowed && refund.canRetry && (
           <Button
             size="small"
             variant="secondary"
@@ -97,7 +103,7 @@ export const RefundLine = ({
             Try again
           </Button>
         )}
-        {refund.status === "to_send" && (
+        {allowed && refund.status === "to_send" && (
           <Button
             size="small"
             variant="secondary"

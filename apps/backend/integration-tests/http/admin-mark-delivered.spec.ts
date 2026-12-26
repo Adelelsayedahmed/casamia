@@ -16,6 +16,7 @@ import {
   placePaidOnline,
   recordPayment,
   refusedWith,
+  sendWithMedusa,
   setFees,
   type Shop,
   statusOf,
@@ -130,12 +131,7 @@ medusaIntegrationTestRunner({
     });
 
     it("refuses an order fulfilled with Medusa's own Fulfill items, saying what to do", async () => {
-      const { items } = await fulfillmentsOf(placed.orderId);
-      await api.post(
-        `/admin/orders/${placed.orderId}/fulfillments`,
-        { items: items.map((item) => ({ id: item.id, quantity: item.quantity })) },
-        shop.admin,
-      );
+      await sendWithMedusa(getContainer(), api, shop, placed.orderId);
       const refused = await refusedWith(markDelivered(placed.orderId));
       expect(refused.status).toBe(400);
       expect(refused.data.message).toBe(
@@ -145,21 +141,8 @@ medusaIntegrationTestRunner({
     });
 
     it("delivers again after Medusa's own fulfillment was cancelled", async () => {
-      const { items } = await fulfillmentsOf(placed.orderId);
-      await api.post(
-        `/admin/orders/${placed.orderId}/fulfillments`,
-        { items: items.map((item) => ({ id: item.id, quantity: item.quantity })) },
-        shop.admin,
-      );
-      const { data } = await api.get<{ order: { fulfillments: { id: string }[] } }>(
-        `/admin/orders/${placed.orderId}?fields=fulfillments.id`,
-        shop.admin,
-      );
-      await api.post(
-        `/admin/orders/${placed.orderId}/fulfillments/${(data.order.fulfillments[0] as { id: string }).id}/cancel`,
-        {},
-        shop.admin,
-      );
+      const sent = await sendWithMedusa(getContainer(), api, shop, placed.orderId);
+      await api.post(`/admin/orders/${placed.orderId}/fulfillments/${sent}/cancel`, {}, shop.admin);
       expect((await markDelivered(placed.orderId)).data).toMatchObject({ status: "delivered" });
     });
 

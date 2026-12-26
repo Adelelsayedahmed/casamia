@@ -9,6 +9,7 @@ import { type Refusal, refuse } from "./bag-answers";
 import { casamiaPanel } from "./casamia-panel";
 import { underOrderLock } from "./order-lock";
 import { type CancelRequestRecord, type OrderRecord, orderStatus, readOrder } from "./order-view";
+import { askedBy } from "./staff";
 
 /**
  * Answers the request in the address with `answer`, under its order's lock, then sends the refunds
@@ -54,5 +55,11 @@ export async function answerRequest(
     return;
   }
   await sendRefunds(req.scope, orderId, answered.refunds);
-  res.json(await casamiaPanel(req.scope, (await readOrder(req.scope, orderId)) as OrderRecord));
+  res.json(
+    await casamiaPanel(
+      req.scope,
+      (await readOrder(req.scope, orderId)) as OrderRecord,
+      askedBy(req).role,
+    ),
+  );
 }

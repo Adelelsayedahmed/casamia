@@ -2,6 +2,7 @@ import type { AuthenticatedMedusaRequest, MedusaResponse } from "@medusajs/frame
 import { MedusaError } from "@medusajs/framework/utils";
 import { casamiaPanel } from "../../../../../lib/casamia-panel";
 import { readOrder } from "../../../../../lib/order-view";
+import { askedBy } from "../../../../../lib/staff";
 
 /**
  * The "Casamia order" panel (contracts/admin-api.md "New panels", data-model.md D17, D25): what
@@ -12,5 +13,5 @@ export async function GET(req: AuthenticatedMedusaRequest, res: MedusaResponse):
   if (order === null) {
     throw new MedusaError(MedusaError.Types.NOT_FOUND, "This order was not found");
   }
-  res.json(await casamiaPanel(req.scope, order));
+  res.json(await casamiaPanel(req.scope, order, askedBy(req).role));
 }

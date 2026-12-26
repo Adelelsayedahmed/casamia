@@ -8,6 +8,7 @@ import { Button, Container, Heading, Input, Label, Text, toast } from "@medusajs
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { ALT_MAX } from "../../lib/alt-text";
+import { IfMay } from "../lib/if-may";
 import { call, send } from "../lib/request";
 
 /** Where Medusa's own product pages keep the products they read (its dashboard's query key). */
@@ -36,7 +37,7 @@ const rowsOf = (images: HttpTypes.AdminProductImage[] | null | undefined): Row[]
       altAr: text(image.metadata, "alt_ar"),
     }));
 
-const PhotoDescriptionsWidget = ({ data }: DetailWidgetProps<HttpTypes.AdminProduct>) => {
+const PhotoDescriptions = ({ data }: DetailWidgetProps<HttpTypes.AdminProduct>) => {
   const queryClient = useQueryClient();
   // The page's own product holds the photos with their descriptions (Medusa reads `*images`), so
   // the panel asks for nothing (code review of 16 Dec 2026). When the product is read again,
@@ -131,6 +132,12 @@ const PhotoDescriptionsWidget = ({ data }: DetailWidgetProps<HttpTypes.AdminProd
     </Container>
   );
 };
+
+const PhotoDescriptionsWidget = (props: DetailWidgetProps<HttpTypes.AdminProduct>) => (
+  <IfMay what="product:update">
+    <PhotoDescriptions {...props} />
+  </IfMay>
+);
 
 export const config = defineWidgetConfig({ zone: "product.details.after" });
 

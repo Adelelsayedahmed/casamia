@@ -366,6 +366,9 @@ const CustomSizeRulesPage = () => {
   );
 };
 
-export const config = defineRouteConfig({ label: "Custom size rules" });
+export const config = defineRouteConfig({
+  label: "Custom size rules",
+  permissions: ["casamia_shop:read"],
+});
 
 export default CustomSizeRulesPage;

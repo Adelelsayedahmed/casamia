@@ -11,7 +11,8 @@
 // "Request payment" slides in the same way, and while the customer has not paid, a strip above the
 // payments sends the link on WhatsApp, copies it, records it as paid or asks for another amount
 // (T083, Adel's picks A, 25 Dec 2026). Refunds list under the payments with where each stands, and
-// "Refund" and "Cancel order" slide in too (T106, lib/order-refunds.tsx).
+// "Refund" and "Cancel order" slide in too (T106, lib/order-refunds.tsx). Where only the Owner may
+// do something, others read "the owner does this" in its place (feature 005, FR-016).
 import { defineWidgetConfig } from "@medusajs/admin-sdk";
 import type { DetailWidgetProps, HttpTypes } from "@medusajs/framework/types";
 import {
@@ -39,6 +40,7 @@ import {
   egp,
   Field,
   FormButtons,
+  OwnerDoes,
   type Payment,
   type PaymentRequest,
   RECORDED,
@@ -79,10 +81,13 @@ function trace({ online, recordedBy, removed, requestedOn }: Payment): string | 
 
 const PaymentLine = ({
   payment,
+  allowed,
   busy,
   onRemove,
 }: {
   payment: Payment;
+  /** Whether whoever is looking removes payments. */
+  allowed: boolean;
   busy: boolean;
   onRemove: () => void;
 }) => {
@@ -111,7 +116,8 @@ const PaymentLine = ({
           {egp(payment.amount)}
         </Text>
         {payment.removed !== null && <Badge size="2xsmall">Removed</Badge>}
-        {payment.removable && (
+        {payment.removable && !allowed && <OwnerDoes what="Remove" />}
+        {payment.removable && allowed && (
           <Button
             size="small"
             variant="transparent"
@@ -476,6 +482,8 @@ const CasamiaOrderWidget = ({ data }: DetailWidgetProps<HttpTypes.AdminOrder>) =
     if (await change(path, send(body))) closeForm();
   };
   const request = order.cancelRequest;
+  // With money paid on it, cancelling sends money back.
+  const ownerCancels = money.cancel !== null && !money.can.cancelPaid;
   /** Cancels at `path`: asking what is kept with money paid on it, and only to confirm without. */
   const cancel = (path: string, asked: boolean) => {
     if (money.cancel !== null) {
@@ -552,7 +560,10 @@ const CasamiaOrderWidget = ({ data }: DetailWidgetProps<HttpTypes.AdminOrder>) =
         <Heading level="h2">Casamia order</Heading>
         <div className="flex items-center gap-2">
           <Badge size="2xsmall">{`Language: ${LANGUAGES[order.locale]}`}</Badge>
-          {money.can.cancel && request === null && (
+          {money.can.cancel && request === null && ownerCancels && (
+            <OwnerDoes what="Cancel order" />
+          )}
+          {money.can.cancel && request === null && !ownerCancels && (
             <Button
               size="small"
               variant="secondary"
@@ -617,16 +628,20 @@ const CasamiaOrderWidget = ({ data }: DetailWidgetProps<HttpTypes.AdminOrder>) =
             >
               Decline
             </Button>
-            <Button
-              size="small"
-              variant="danger"
-              disabled={busy}
-              onClick={() => {
-                cancel(`/admin/cancel-requests/${request.id}/accept`, true);
-              }}
-            >
-              Accept and cancel
-            </Button>
+            {ownerCancels ? (
+              <OwnerDoes what="Accept and cancel" />
+            ) : (
+              <Button
+                size="small"
+                variant="danger"
+                disabled={busy}
+                onClick={() => {
+                  cancel(`/admin/cancel-requests/${request.id}/accept`, true);
+                }}
+              >
+                Accept and cancel
+              </Button>
+            )}
           </div>
         </div>
       )}
@@ -634,7 +649,8 @@ const CasamiaOrderWidget = ({ data }: DetailWidgetProps<HttpTypes.AdminOrder>) =
         <div className="flex items-center justify-between gap-3">
           <Heading level="h3">Payments</Heading>
           <div className="flex gap-2">
-            {canRefund(money) && (
+            {canRefund(money) && !money.can.refund && <OwnerDoes what="Refund" />}
+            {canRefund(money) && money.can.refund && (
               <Button
                 size="small"
                 variant={money.owedBack > 0 ? "primary" : "secondary"}
@@ -701,6 +717,7 @@ const CasamiaOrderWidget = ({ data }: DetailWidgetProps<HttpTypes.AdminOrder>) =
               <PaymentLine
                 key={payment.id}
                 payment={payment}
+                allowed={money.can.removePayment}
                 busy={busy}
                 onRemove={() =>
                   void act(
@@ -724,6 +741,7 @@ const CasamiaOrderWidget = ({ data }: DetailWidgetProps<HttpTypes.AdminOrder>) =
                 key={refund.id}
                 refund={refund}
                 payments={money.payments}
+                allowed={money.can.refund}
                 busy={busy}
                 onRetry={() =>
                   void act(

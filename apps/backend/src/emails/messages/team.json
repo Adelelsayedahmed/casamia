@@ -60,5 +60,28 @@
     "paid": "Paid",
     "left": "Still to pay",
     "open": "Open the order"
+  },
+  "invitation": {
+    "subject": "You're invited to Casamia's back office",
+    "title": "You're invited to Casamia's back office",
+    "by": "Invited by",
+    "role": "Your role",
+    "email": "You sign in with",
+    "until": "The link works",
+    "untilValue": "once, until {day}",
+    "owner": "Owner: everything",
+    "sales": "Sales: orders, payments, customers, stock and reviews",
+    "workshop": "Workshop: the pieces to make",
+    "button": "Choose a password",
+    "ignore": "If you weren't expecting this, do nothing: no account is made until you choose a password."
+  },
+  "newPassword": {
+    "subject": "A new password for Casamia's back office",
+    "title": "Choose a new password",
+    "email": "For",
+    "until": "The link works",
+    "untilValue": "once, for 15 minutes",
+    "button": "Choose a new password",
+    "ignore": "If you didn't ask for this, do nothing: your password stays as it is."
   }
 }

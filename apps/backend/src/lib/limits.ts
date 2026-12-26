@@ -33,6 +33,9 @@ export const SIGN_IN_LINKS_EMAIL: Limit = { name: "sign-in-links-email", most: 5
 /** Sign-in links: 20 an hour from one address, whatever the email (research R10). */
 export const SIGN_IN_LINKS_ADDRESS: Limit = { name: "sign-in-links-address", most: 20 };
 
+/** New-password links for the team: 5 an hour for one email (feature 005). */
+export const PASSWORD_LINKS: Limit = { name: "password-links", most: 5 };
+
 /** Newsletter sign-ups: 10 an hour from one address (FR-038, Adel's pick A, 24 Dec 2026). */
 export const NEWSLETTER_SIGN_UPS: Limit = { name: "newsletter-sign-ups", most: 10 };
 

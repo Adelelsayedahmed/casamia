@@ -7,7 +7,7 @@ import { Toaster } from "@medusajs/ui";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import ProductDetailWidget, { config, DELIVERIES } from "../product-detail";
-import { browserShims, dismissMessages, fakeBackend } from "./jsdom";
+import { browserShims, dismissMessages, fakeBackend, InMedusa } from "./jsdom";
 
 // T018, data-model D7: the Casamia details panel on a product's page. Medusa's product route and
 // the backend's detail route are played by a stand-in that keeps what was saved.
@@ -48,10 +48,10 @@ async function open(server: ReturnType<typeof backend>) {
   globalThis.fetch = server.fetch;
   const user = userEvent.setup();
   render(
-    <>
+    <InMedusa>
       <Toaster />
       <ProductDetailWidget data={nile} />
-    </>,
+    </InMedusa>,
   );
   await screen.findByText("Casamia details");
   return user;
@@ -80,8 +80,8 @@ describe("the Casamia details panel", () => {
       delivery_class: "parcel",
       care_notes: "Wipe with a dry cloth.",
     }).fetch;
-    render(<ProductDetailWidget data={nile} />);
-    expect(screen.getByText("Loading the details…")).toBeTruthy();
+    render(<ProductDetailWidget data={nile} />, { wrapper: InMedusa });
+    expect(await screen.findByText("Loading the details…")).toBeTruthy();
 
     await screen.findByText("Casamia details");
     expect(soldAs("Made to order").getAttribute("aria-checked")).toBe("true");
@@ -221,7 +221,7 @@ describe("the Casamia details panel", () => {
     const server = backend(null);
     server.failing.push(`GET ${PRODUCT}`);
     globalThis.fetch = server.fetch;
-    render(<ProductDetailWidget data={nile} />);
+    render(<ProductDetailWidget data={nile} />, { wrapper: InMedusa });
     expect(
       await screen.findByText("The details could not be loaded. Reload the page to try again."),
     ).toBeTruthy();

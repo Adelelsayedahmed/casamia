@@ -740,6 +740,9 @@ const CodesAndOffersPage = () => {
   );
 };
 
-export const config = defineRouteConfig({ label: "Codes and offers" });
+export const config = defineRouteConfig({
+  label: "Codes and offers",
+  permissions: ["casamia_shop:read"],
+});
 
 export default CodesAndOffersPage;

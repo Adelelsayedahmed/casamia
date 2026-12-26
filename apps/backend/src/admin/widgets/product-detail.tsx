@@ -18,6 +18,7 @@ import {
   toast,
 } from "@medusajs/ui";
 import { useEffect, useState } from "react";
+import { IfMay } from "../lib/if-may";
 import { call, send } from "../lib/request";
 
 /** data-model D7, with the words the owner sees. */
@@ -53,7 +54,7 @@ interface Detail {
   care_notes: string;
 }
 
-const ProductDetailWidget = ({ data }: DetailWidgetProps<HttpTypes.AdminProduct>) => {
+const ProductDetailPanel = ({ data }: DetailWidgetProps<HttpTypes.AdminProduct>) => {
   const path = `/admin/products/${data.id}/detail`;
   /** Medusa's own product route gives the linked details (code review of 16 Dec 2026). */
   const read = `/admin/products/${data.id}?fields=id,${DETAIL_FIELDS}`;
@@ -208,6 +209,12 @@ const ProductDetailWidget = ({ data }: DetailWidgetProps<HttpTypes.AdminProduct>
     </Container>
   );
 };
+
+const ProductDetailWidget = (props: DetailWidgetProps<HttpTypes.AdminProduct>) => (
+  <IfMay what="product:update">
+    <ProductDetailPanel {...props} />
+  </IfMay>
+);
 
 export const config = defineWidgetConfig({ zone: "product.details.side.after" });
 

@@ -24,17 +24,37 @@ import { bagFields } from "./checks/bag-fields";
 import { closed } from "./checks/closed";
 import { accountEmail } from "./checks/account-email";
 import { guestEmail } from "./checks/guest-email";
+import { invitedEmail } from "./checks/invited-email";
 import { lineQuantity } from "./checks/line-quantity";
+import { menuByRole } from "./checks/menu-by-role";
 import { savedAddress } from "./checks/saved-address";
 import { oneSignInAtATime } from "./checks/one-sign-in";
 import { paymentOpen } from "./checks/payment-open";
 import { publishExisting, publishNew } from "./checks/publish";
+import { endPause, pauseSignIn } from "./checks/sign-in-pause";
+import { staff } from "./checks/staff";
 import { cancelPaidOnPanel, useCasamiaPanel } from "./checks/use-casamia-panel";
 import { wholePoundFields, wholePounds } from "./checks/whole-pounds";
 import { AskCustomSizePrice } from "./store/custom-size-prices/validators";
 
 export default defineMiddlewares({
   routes: [
+    // Who may do what in the back office (feature 005, contracts/access.md): before everything
+    // else on its routes, each time.
+    { matcher: "/admin*", middlewares: [staff] },
+    { matcher: "/admin/modules", middlewares: [menuByRole] },
+    // The team signs in with a password: invited people with the invited email only, and with a
+    // pause after five wrong ones (research R3).
+    {
+      matcher: "/admin/invites/accept",
+      methods: ["POST"],
+      middlewares: [
+        authenticate("user", ["session", "bearer"], { allowUnregistered: true }),
+        invitedEmail,
+      ],
+    },
+    { matcher: "/auth/user/emailpass", methods: ["POST"], middlewares: [pauseSignIn] },
+    { matcher: "/auth/user/emailpass/update", methods: ["POST"], middlewares: [endPause] },
     // Medusa's store routes the shop does not use (feature 003, contracts/store-api.md). No
     // `methods`, so they answer before Medusa checks the body; `closed` checks the method.
     { matcher: "/store/carts/:id/line-items", middlewares: [closed("POST")] },

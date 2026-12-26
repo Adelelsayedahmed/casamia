@@ -142,6 +142,9 @@ const DeliveryFeesPage = () => {
   );
 };
 
-export const config = defineRouteConfig({ label: "Delivery fees" });
+export const config = defineRouteConfig({
+  label: "Delivery fees",
+  permissions: ["casamia_shop:read"],
+});
 
 export default DeliveryFeesPage;

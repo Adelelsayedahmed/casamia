@@ -189,6 +189,16 @@ const AUTH_MODULE: ModuleEntry = {
 };
 
 /**
+ * The team's accounts (feature 005, research R3): an invitation to the back office works for 7 days
+ * (FR-020). Listing the user module replaces Medusa's default entry; its secret still comes from
+ * JWT_SECRET.
+ */
+const USER_MODULE = (jwtSecret: string): ModuleEntry => ({
+  resolve: "@medusajs/medusa/user",
+  options: { jwt_secret: jwtSecret, valid_duration: 7 * 24 * 60 * 60 },
+});
+
+/**
  * Payments (feature 004, research R1): Medusa's built-in cash on delivery (`pp_system_default`,
  * always there) and the Paymob provider (`pp_paymob_paymob`). The provider is always registered,
  * so the region keeps it; Paymob's settings are read at each use (lib/paymob-now.ts), and without
@@ -264,6 +274,7 @@ export function buildMedusaConfig(env: Env) {
       ...fileModules(env),
       notificationModule(env),
       AUTH_MODULE,
+      USER_MODULE(setting("JWT_SECRET")),
       paymentModule(env),
       // Category photos (data-model.md D2), also fabric photos (feature 002 D9).
       { resolve: "./src/modules/category-media" },
@@ -285,6 +296,10 @@ export function buildMedusaConfig(env: Env) {
       { resolve: "./src/modules/payment-request" },
       // The refunds the team makes on an order (feature 004 D32).
       { resolve: "./src/modules/order-refund" },
+      // The people of the back office and their roles (feature 005 D36).
+      { resolve: "./src/modules/staff" },
+      // Who did what in the back office, and when (feature 005 D38).
+      { resolve: "./src/modules/team-change" },
     ],
   } satisfies InputConfig;
 }

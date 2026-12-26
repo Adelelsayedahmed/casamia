@@ -3,6 +3,7 @@ import { refuse } from "../../../../../../../lib/bag-answers";
 import { casamiaPanel } from "../../../../../../../lib/casamia-panel";
 import { underOrderLock } from "../../../../../../../lib/order-lock";
 import { type OrderRecord, readOrder } from "../../../../../../../lib/order-view";
+import { askedBy } from "../../../../../../../lib/staff";
 import { transferSent } from "../../../../../../../workflows/refund";
 
 /**
@@ -18,7 +19,11 @@ export async function POST(req: AuthenticatedMedusaRequest, res: MedusaResponse)
     if (refund === undefined) return "no_refund" as const;
     if (refund.status !== "to_send") return "wrong_status" as const;
     await transferSent(req.scope, orderId, refundId, req.auth_context.actor_id);
-    return casamiaPanel(req.scope, (await readOrder(req.scope, orderId)) as OrderRecord);
+    return casamiaPanel(
+      req.scope,
+      (await readOrder(req.scope, orderId)) as OrderRecord,
+      askedBy(req).role,
+    );
   });
   if (typeof answer === "string") {
     refuse(res, answer);

@@ -5,6 +5,7 @@ import { underOrderLock } from "../../../../../../lib/order-lock";
 import { moneyOf, paymentsOf } from "../../../../../../lib/order-payments";
 import { removable } from "../../../../../../lib/order-refunds";
 import { type OrderRecord, orderTotals, readOrder } from "../../../../../../lib/order-view";
+import { askedBy } from "../../../../../../lib/staff";
 import { removePaymentWorkflow } from "../../../../../../workflows/remove-payment";
 
 /**
@@ -37,7 +38,11 @@ export async function DELETE(req: AuthenticatedMedusaRequest, res: MedusaRespons
         ...(payment.requestId === undefined ? {} : { request_id: payment.requestId }),
       },
     });
-    return casamiaPanel(req.scope, (await readOrder(req.scope, orderId)) as OrderRecord);
+    return casamiaPanel(
+      req.scope,
+      (await readOrder(req.scope, orderId)) as OrderRecord,
+      askedBy(req).role,
+    );
   });
   if (typeof answer === "string") {
     refuse(res, answer);
