@@ -348,7 +348,7 @@ jobs:
           timeout 30 bash -c 'until curl -sf http://localhost:8030/__test/intentions > /dev/null; do sleep 1; done'
 
       - name: Set up the backend's database
-        run: pnpm --filter @casamia/backend exec medusa db:migrate
+        run: pnpm --filter @casamia/backend run migrate
 
       # The seed prints the storefront's publishable key; the later steps read it from GITHUB_ENV.
       - name: Seed the backend and load the placeholder catalogue

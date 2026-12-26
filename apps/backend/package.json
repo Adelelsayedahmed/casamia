@@ -11,6 +11,7 @@
     "dev": "pnpm run shared && medusa develop",
     "build": "pnpm run shared && medusa build",
     "start": "medusa start",
+    "migrate": "pnpm run shared && medusa db:migrate",
     "seed": "pnpm run shared && medusa exec ./src/scripts/seed.ts",
     "placeholder-catalogue": "pnpm run shared && medusa exec ./src/scripts/placeholder-catalogue.ts",
     "lint": "eslint . --max-warnings 0",
