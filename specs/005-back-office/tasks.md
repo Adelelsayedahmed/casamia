@@ -330,7 +330,7 @@ settled by the Owner, what product pages and checkout say, the emails (FR-033 to
 - [X] T111 [US6] Implement per the pick `apps/backend/src/admin/routes/returns/page.tsx` and `apps/backend/src/admin/lib/order-returns.tsx` on the panel
 - [X] T112 [US6] Implement per the pick `apps/storefront/src/components/order/ReturnForm.tsx` and `OrderReturns.tsx`, the pages `apps/storefront/src/app/[locale]/orders/[id]/[key]/return/page.tsx` and `apps/storefront/src/app/[locale]/account/orders/[id]/return/page.tsx`, their handlers, and the notes on product pages and at checkout; texts
 - [X] T113 [US6] Add the `returns` Playwright project and its CI step; the 100% limits of `return-rules.ts` and `workflows/return-request/`; the owner's guide "Returns"
-- [ ] T114 [US6] Run quickstart Phase 6 by hand and note the result in the PR
+- [X] T114 [US6] Run quickstart Phase 6 by hand and note the result in the PR
 
 **Checkpoint**: PR 6 complete. A return is asked for, answered, received and refunded, and the order's
 money still adds up.

@@ -601,6 +601,21 @@ medusaIntegrationTestRunner({
       });
     });
 
+    it("lists the requests waiting for an answer from the oldest", async () => {
+      const [first, second] = [await cushions(), await cushions()];
+      for (const order of [second, first]) {
+        await askReturn(api, shop, order, await pieces(order, [[1, "faulty"]]));
+      }
+      const { data } = await api.get<{ returns: ListedReturn[] }>(
+        "/admin/return-requests",
+        shop.admin,
+      );
+      expect(data.returns.map(({ order, status }) => [order.id, status])).toEqual([
+        [second.orderId, "sent"],
+        [first.orderId, "sent"],
+      ]);
+    });
+
     describe("who may do what", () => {
       it("leaves the refund to the Owner", async () => {
         const order = await cushions();

@@ -6,6 +6,7 @@ import { daysAfter } from "../../src/lib/return-rules";
 import { signInCustomer } from "../accounts";
 import {
   addMade,
+  addOffer,
   addPriced,
   askReturn,
   deliver,
@@ -152,6 +153,29 @@ medusaIntegrationTestRunner({
       });
     });
 
+    describe("asking what comes back", () => {
+      it("gives no delivery back on an order that had it free", async () => {
+        await addOffer(api, shop, { name: "From 4,000", minOrder: 4_000 });
+        const order = await cushions();
+        expect(
+          await quoteReturn(api, shop, order, await body(order, 4, { reason: "faulty" })),
+        ).toEqual({ pieces: 4_800, tripFee: 0, delivery: 0, offered: 4_800 });
+        // Collecting after a change of mind still costs the governorate's fee.
+        expect(await quoteReturn(api, shop, order, await body(order, 4))).toMatchObject({
+          ...{ tripFee: 1_500, offered: 3_300 },
+        });
+      });
+
+      it("refuses what it can't read", async () => {
+        const order = await cushions();
+        const asked = { ...(await body(order, 1)), backBy: "post" };
+        const quote = `/store/order-pages/${order.orderId}/${order.pageKey}/returns/quote`;
+        expect(await refusedWith(api.post(quote, asked, shop.store()))).toMatchObject({
+          ...{ status: 400, data: { code: "invalid" } },
+        });
+      });
+    });
+
     describe("asking", () => {
       it("keeps the request as it was quoted, waiting for the team, and shows it on the page", async () => {
         const order = await cushions();
@@ -233,10 +257,12 @@ medusaIntegrationTestRunner({
         ).toMatchObject({ status: 400, data: { code: "invalid" } });
       });
 
-      it("keeps nothing when a step fails, and works once all is well", async () => {
+      it.each([
+        ["the request itself", "return_request"],
+        ["its link to the order", "order_order_return_request_return_request"],
+      ])("keeps nothing when a step fails, and works once all is well: %s", async (_, table) => {
         const order = await cushions();
         const asked = await body(order, 2);
-        const table = "order_order_return_request_return_request";
         await whileRefused(getContainer(), { table, on: "INSERT" }, async () => {
           expect(await statusOf(askReturn(api, shop, order, asked))).toBe(500);
         });

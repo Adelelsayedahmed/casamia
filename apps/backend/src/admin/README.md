@@ -656,7 +656,7 @@ any other days. All days are Egypt's.
   once it is sent. **Net collected** is the money collected less the refunds; it can be below zero.
 - **Best sellers**: the ten pieces sold most on the orders placed in these days, all sizes and fabrics
   together, with what was paid for them after codes, without delivery. Cancelled orders are left out,
-  and so are pieces that came back, once returns are in place.
+  and so are pieces that came back, once you have refunded their return.
 - **Still to pay**: every cash-on-delivery order not paid in full, the oldest first, each with a link to
   its page. This is how things stand **now**, whatever the days chosen above.
 - **Not counted** shows only when it has to. An order changed with Medusa's own “Edit order”, or made
