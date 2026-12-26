@@ -153,6 +153,7 @@ describe("the menu of each role", () => {
 
   it("is what contracts/access.md lists for Sales, and nothing of Medusa's for the Workshop", () => {
     expect([...MENU.sales].sort()).toEqual([
+      "casamia_consultations:read",
       "casamia_reviews:read",
       "customer:read",
       "customer:update",
@@ -175,6 +176,7 @@ describe("the menu of each role", () => {
 
   it("gives the Owner every page of Casamia's", () => {
     expect(MENU.owner.filter((name) => name.startsWith("casamia_"))).toEqual([
+      "casamia_consultations:read",
       "casamia_reviews:read",
       "casamia_shop:read",
       "casamia_team:read",

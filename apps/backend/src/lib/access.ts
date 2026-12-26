@@ -78,6 +78,13 @@ const SALES: Rule[] = [
   "GET /admin/stock-locations",
   "GET /admin/reviews",
   "POST /admin/reviews/:id",
+  // Consultations, all but how many can be held at the same time (FR-025, FR-026).
+  "GET /admin/consultations",
+  "POST /admin/consultations",
+  "POST /admin/consultations/:id",
+  "POST /admin/consultations/:id/confirm",
+  "POST /admin/consultations/:id/cancel",
+  "POST /admin/consultations/:id/done",
 ];
 
 /** The workshop's own list comes with the stages (FR-017). */
@@ -248,6 +255,7 @@ export const MENU: Record<Role, string[]> = {
     ...OWNER_READS.map((record) => `${record}:read`),
     // Finishes an order sent with Medusa's button before it was closed.
     "fulfillment:update",
+    "casamia_consultations:read",
     "casamia_reviews:read",
     "casamia_shop:read",
     "casamia_team:read",
@@ -269,6 +277,7 @@ export const MENU: Record<Role, string[]> = {
     "payment:read",
     "refund:read",
     "fulfillment:read",
+    "casamia_consultations:read",
     "casamia_reviews:read",
   ],
   workshop: [],

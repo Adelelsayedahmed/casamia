@@ -59,6 +59,11 @@ import { openFailures } from "./order-refunds";
 import { type PaymentRequestRecord, requestService, statusNow } from "./payment-requests";
 import { requestedProps } from "./requested-props";
 import { sendOnce } from "./send-once";
+import {
+  CONSULTATION_TEMPLATES,
+  isConsultationTemplate,
+  resendConsultationEmail,
+} from "./send-consultation-email";
 import { INVITATION, sendInvitation } from "./send-staff-email";
 import { staffService } from "./staff";
 import {
@@ -570,9 +575,9 @@ export async function sendCancelDeclined(
 const DAY_MS = 24 * 3_600_000;
 
 /**
- * Sends again the emails about orders, and the team's invitations, that failed in the last 24 hours
- * (FR-028), each with its own key, so one sent meanwhile is not sent twice. Older failures are left.
- * Answers how many went.
+ * Sends again the emails about orders and consultations, and the team's invitations, that failed in
+ * the last 24 hours (FR-028), each with its own key, so one sent meanwhile is not sent twice. Older
+ * failures are left. Answers how many went.
  */
 export async function resendFailedEmails(
   container: MedusaContainer,
@@ -583,7 +588,7 @@ export async function resendFailedEmails(
   const filters = {
     status: "failure",
     channel: "email",
-    template: [...ORDER_TEMPLATES, INVITATION],
+    template: [...ORDER_TEMPLATES, INVITATION, ...CONSULTATION_TEMPLATES],
     created_at: { $gte: new Date(now - DAY_MS).toISOString() },
   } as Parameters<typeof notifications.listNotifications>[0];
   const failed = await notifications.listNotifications(filters, {
@@ -596,6 +601,12 @@ export async function resendFailedEmails(
     if (notification.template === INVITATION) {
       const { invite_id } = notification.data as { invite_id: string };
       if (await sendInvitation(container, invite_id, key)) sent += 1;
+      continue;
+    }
+    const { template, to } = notification;
+    if (isConsultationTemplate(template)) {
+      const again = { template, to, data: notification.data };
+      if (await resendConsultationEmail(container, again)) sent += 1;
       continue;
     }
     const data = notification.data as {

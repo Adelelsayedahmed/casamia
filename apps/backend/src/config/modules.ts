@@ -319,6 +319,8 @@ export function buildMedusaConfig(env: Env) {
       { resolve: "./src/modules/team-change" },
       // The homepage's words, photos and links, each part as last saved (feature 005 D41).
       { resolve: "./src/modules/site-content" },
+      // The free consultations booked on the site or added by the team (feature 005 D40).
+      { resolve: "./src/modules/consultation" },
     ],
   } satisfies InputConfig;
 }

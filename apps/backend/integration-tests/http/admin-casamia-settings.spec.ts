@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { Modules } from "@medusajs/framework/utils";
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils";
+import { teamChanges } from "../../src/workflows/team-change";
+import { hire } from "../accounts";
 import { type HttpClient, openShop, refusedWith, type Shop, statusOf } from "../helpers";
 
 // T040: the "Casamia settings" panel's routes (contracts/admin-api.md, data-model.md D24
@@ -9,7 +11,15 @@ import { type HttpClient, openShop, refusedWith, type Shop, statusOf } from "../
 // payment request offers and the days its link works, empty meaning 30% and 7 days.
 jest.setTimeout(240_000);
 
-const EMPTY = { ordersEmail: null, paymentSharePercent: null, paymentLinkDays: null };
+// Feature 005 T068 (D40 `Store.metadata.consultations_at_once`): how many consultations can be held
+// at the same time, empty meaning one; and who changed which setting (D38).
+
+const EMPTY = {
+  ordersEmail: null,
+  paymentSharePercent: null,
+  paymentLinkDays: null,
+  consultationsAtOnce: null,
+};
 
 medusaIntegrationTestRunner({
   testSuite: ({ api: runnerApi, getContainer }) => {
@@ -82,8 +92,9 @@ medusaIntegrationTestRunner({
         const before = await metadata();
         await save("team@example.com");
         const saved = { paymentSharePercent: 25, paymentLinkDays: 3 };
-        expect((await set(saved)).data).toEqual({ ordersEmail: "team@example.com", ...saved });
-        expect(await read()).toEqual({ ordersEmail: "team@example.com", ...saved });
+        const all = { ...EMPTY, ordersEmail: "team@example.com", ...saved };
+        expect((await set(saved)).data).toEqual(all);
+        expect(await read()).toEqual(all);
         expect(await metadata()).toEqual({
           ...before,
           orders_email: "team@example.com",
@@ -112,6 +123,55 @@ medusaIntegrationTestRunner({
         expect((await refusedWith(set(body))).status).toBe(400);
         expect(await read()).toEqual(EMPTY);
       });
+    });
+
+    describe("how many consultations at the same time", () => {
+      const set = (consultationsAtOnce: unknown, as = shop.admin) =>
+        api.post<Record<string, unknown>>("/admin/casamia-settings", { consultationsAtOnce }, as);
+
+      it("saves the number, keeping the other settings, and empty clears it", async () => {
+        await save("team@example.com");
+        const all = { ...EMPTY, ordersEmail: "team@example.com", consultationsAtOnce: 2 };
+        expect((await set(2)).data).toEqual(all);
+        expect(await read()).toEqual(all);
+        expect(await metadata()).toMatchObject({ consultations_at_once: 2 });
+        expect((await set(null)).data).toEqual({ ...all, consultationsAtOnce: null });
+        expect(await metadata()).not.toHaveProperty("consultations_at_once");
+      });
+
+      it.each([[0], [-1], [1.5], [21], ["2"]])("refuses %j", async (value) => {
+        const { status, data } = await refusedWith(set(value));
+        expect(status).toBe(400);
+        // Medusa's own words for a wrong field, which name it.
+        expect(JSON.stringify(data)).toContain("consultationsAtOnce");
+        expect(await read()).toEqual(EMPTY);
+      });
+
+      it("is the Owner's only", async () => {
+        const sales = await hire(api, shop, "sales");
+        expect(await statusOf(set(2, sales.as))).toBe(403);
+        expect(await read()).toEqual(EMPTY);
+      });
+    });
+
+    it("keeps who changed which setting, and never the address itself", async () => {
+      const owner = (await api.get<{ user: { id: string } }>("/admin/users/me", shop.admin)).data
+        .user.id;
+      const set = (body: Record<string, unknown>) =>
+        api.post("/admin/casamia-settings", body, shop.admin);
+      await set({ ordersEmail: "team@example.com", consultationsAtOnce: 1 });
+      await set({ ordersEmail: "team@example.com", consultationsAtOnce: 3 });
+      const lines = await teamChanges(getContainer()).listTeamChanges(
+        { what: "settings" },
+        { order: { created_at: "ASC", about: "ASC" } },
+      );
+      expect(lines.map(({ about, action, from, to, by }) => [about, action, from, to, by])).toEqual(
+        [
+          ["consultations_at_once", "saved", null, "1", owner],
+          ["orders_email", "saved", null, null, owner],
+          ["consultations_at_once", "saved", "1", "3", owner],
+        ],
+      );
     });
 
     describe("without an admin session", () => {
