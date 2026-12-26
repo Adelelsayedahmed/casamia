@@ -140,6 +140,20 @@ medusaIntegrationTestRunner({
         expect(await contentService(getContainer()).listSiteContents()).toHaveLength(1);
       });
 
+      it("keep nothing of a photo that was replaced, nor of one that could not be saved", async () => {
+        const { image, line } = startValues.made_to_measure;
+        const plain = { line, image: { src: image.src, alt: image.alt } };
+        await save("made_to_measure", startValues.made_to_measure);
+        // Without its point of focus: the photo is shown from its middle.
+        const saved = (await save("made_to_measure", plain, 1)).data;
+        expect(saved.value).toEqual(plain);
+        jest
+          .spyOn(teamChanges(getContainer()), "createTeamChanges")
+          .mockRejectedValueOnce(new Error("The database went away"));
+        expect(await statusOf(save("made_to_measure", startValues.made_to_measure, 2))).toBe(500);
+        expect(await present("made_to_measure")).toEqual(saved);
+      });
+
       it("take a sale off, then put another on", async () => {
         expect((await save("sale", null)).data.value).toBeNull();
         expect((await present("sale")).value).toBeNull();
@@ -264,11 +278,13 @@ medusaIntegrationTestRunner({
         });
       });
 
-      it("copied from the browser becomes the page, in the visitor's own language", async () => {
+      it("typed or copied from the browser becomes the page, in the visitor's own language", async () => {
         const { data } = await save("more_links", [
           link("http://localhost:3000/ar/collections/winter"),
+          link("/en/collections/winter/"),
         ]);
-        expect(data.value).toEqual([link("/collections/winter")]);
+        expect(data.value).toEqual([link("/collections/winter"), link("/collections/winter")]);
+        expect(asked).toEqual(["/en/collections/winter"]);
       });
 
       it("elsewhere is https, and is never opened", async () => {

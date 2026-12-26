@@ -1,5 +1,5 @@
 // A photo of the homepage's content (feature 005, FR-029): the photo itself, its point of focus,
-// moved with the pointer or the arrow keys, how it is cut on a computer and on a phone, and its
+// dragged, put where the photo is clicked, or moved with the arrow keys, how it is cut on a computer and on a phone, and its
 // description in both languages. A chosen file is sent at once, so a photo that is too small or too
 // heavy is said there and then; it shows on the site once the part is saved.
 import { type Image, type PhotoPart, photoSizes } from "@casamia/site-content";
@@ -74,7 +74,6 @@ export function PhotoField({ form, path }: { form: Form; path: string }) {
   };
   const drag = (event: ReactPointerEvent) => {
     event.preventDefault(); // the photo itself is not dragged
-    follow(event);
     const letGo = () => {
       window.removeEventListener("pointermove", follow);
       window.removeEventListener("pointerup", letGo);
@@ -102,8 +101,8 @@ export function PhotoField({ form, path }: { form: Form; path: string }) {
             <div
               ref={frame}
               data-testid={`${id}-frame`}
-              className="relative w-fit cursor-crosshair touch-none select-none"
-              onPointerDown={drag}
+              className="relative w-fit cursor-crosshair select-none"
+              onClick={follow}
             >
               <img src={src} alt="" draggable={false} className="max-h-64 max-w-full rounded-md" />
               <button
@@ -111,14 +110,19 @@ export function PhotoField({ form, path }: { form: Form; path: string }) {
                 aria-label={`Point of focus: ${String(x)}% across, ${String(y)}% down`}
                 aria-describedby={`${id}-focus-hint`}
                 style={{ left: `${String(x)}%`, top: `${String(y)}%` }}
-                className="shadow-elevation-flyout bg-ui-bg-base focus-visible:shadow-borders-focus absolute grid size-7 -translate-x-1/2 -translate-y-1/2 cursor-grab place-items-center rounded-full"
+                className="shadow-elevation-flyout bg-ui-bg-base focus-visible:shadow-borders-focus absolute grid size-7 -translate-x-1/2 -translate-y-1/2 cursor-grab touch-none place-items-center rounded-full"
+                onPointerDown={drag}
+                onClick={(event) => {
+                  event.stopPropagation(); // not a click on the photo
+                }}
                 onKeyDown={byKeyboard}
               >
                 <span className="bg-ui-fg-base size-2 rounded-full" />
               </button>
             </div>
             <Hint id={`${id}-focus-hint`}>
-              Put the dot on what must stay in view: drag it, or use the arrow keys.
+              Put the dot on what must stay in view: drag it, click the photo, or use the arrow
+              keys.
             </Hint>
           </div>
           {FRAMES[part].map(({ on, ratio }) => (

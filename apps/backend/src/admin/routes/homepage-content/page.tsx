@@ -103,6 +103,7 @@ const HomepageContentPage = () => {
       ))}
       {open !== null && (
         <PartEditor
+          key={open.part}
           saved={open}
           site={content.site}
           onClose={() => {

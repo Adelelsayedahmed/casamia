@@ -19,11 +19,20 @@ export interface Localized {
   ar: string;
 }
 
+/** An address that opens, without a name and password in it. */
+const opens = (address: string) => {
+  if (!URL.canParse(address)) return false;
+  const { username, password } = new URL(address);
+  return username === "" && password === "";
+};
+
 /** A site path ("/showroom", "/#rooms") or an https address. */
-const href = text("link").regex(
-  /^(\/(?!\/)|https:\/\/)/,
-  "the link starts with / for a page of the shop, or with https://",
-);
+const href = text("link")
+  .regex(/^(\/(?!\/)|https:\/\/)/, {
+    error: "the link starts with / for a page of the shop, or with https://",
+    abort: true,
+  })
+  .refine((link) => link.startsWith("/") || opens(link), "the link is not a web address");
 
 export const linkSchema = z.object({ label: words("name"), href });
 export type Link = z.infer<typeof linkSchema>;

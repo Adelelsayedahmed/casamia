@@ -841,3 +841,20 @@ Phase 5 of feature 005, homepage content.
 - **If the shop is restarted while the back office is down**, the homepage shows the words and photos it
   started with, without a sale, until the back office answers. Otherwise it keeps what it last showed.
 - Every text of this page is in the code, in English (`docs/content-model.md`).
+
+From the fresh-eye review of phase 5 (26 Dec 2026):
+
+- **For Adel to decide**: the line above the menu shows without a sale too, as decided for feature 001.
+  So after a sale that ended is switched off, its old line comes back until it is emptied in "Top bar".
+  Kept, and the Sale window now says so; the line could instead show only while a sale does.
+- **A replaced photo starts from its middle** in every part. In three of them it kept the point of focus
+  of the photo before it.
+- **While a part is being saved nothing more can be typed in it**, and while a photo is on its way its
+  place stays: typing was lost, or the page stopped working. Closing or reloading the page with
+  something typed asks first. The browser's Back button inside the back office does not ask yet, as
+  with looks.
+- **The dot on a photo** is dragged by itself, or put where the photo is clicked, so a finger that
+  scrolls past the photo no longer moves it.
+- **A page typed with a last slash or its language** (`/en/sale/`) is saved as the site writes it
+  (`/sale`). It led to "Coming soon" before. A link to a page made in the last 5 minutes is still
+  refused, and the form says so.

@@ -139,6 +139,16 @@ describe("site content schema", () => {
     },
   );
 
+  it.each([
+    "https://",
+    "https://a b",
+    "https://user:secret@x.example",
+    "https://user@x.example",
+    "https://:secret@x.example",
+  ])("rejects %j, which is no web address to send a visitor to", (href) => {
+    expect(check({ headerLinks: [{ label: { en: "A", ar: "أ" }, href }] })).toBe(false);
+  });
+
   it("rejects an empty translation and a badge listed twice", () => {
     expect(check({ newsletterLine: { en: "News", ar: " " } })).toBe(false);
     expect(check({ paymentBadges: ["visa", "visa"] })).toBe(false);

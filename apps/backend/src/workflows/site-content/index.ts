@@ -10,13 +10,11 @@ import {
 } from "@medusajs/framework/workflows-sdk";
 import { SITE_CONTENT_MODULE } from "../../modules/site-content";
 import type SiteContentModuleService from "../../modules/site-content/service";
+import type { Json } from "../../modules/site-content/service";
 import { type Change, recordChangesStep } from "../team-change";
 
 export const contentService = (container: MedusaContainer) =>
   container.resolve<SiteContentModuleService>(SITE_CONTENT_MODULE);
-
-/** A part's value as its JSON column takes it: a list is one too. */
-type Json = Record<string, unknown> | null;
 
 interface SavePart {
   part: Part;
@@ -32,7 +30,7 @@ const saveStep = createStep(
     const after = { value: value as unknown as Json, version };
     const [row] = await content.listSiteContents({ part });
     const { id } = row ?? (await content.createSiteContents({ part, ...after }));
-    if (row !== undefined) await content.updateSiteContents({ id, ...after });
+    if (row !== undefined) await content.replaceValue({ id, ...after });
     const before = row === undefined ? null : { value: row.value, version: row.version };
     return new StepResponse(null, { id, before });
   },
@@ -41,7 +39,7 @@ const saveStep = createStep(
     if (saved === undefined) return;
     const { id, before } = saved;
     if (before === null) await contentService(container).deleteSiteContents(id);
-    else await contentService(container).updateSiteContents({ id, ...before });
+    else await contentService(container).replaceValue({ id, ...before });
   },
 );
 

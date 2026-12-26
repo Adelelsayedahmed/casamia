@@ -4,6 +4,7 @@
 import { type Localized, type Part, type PaymentBadge, paymentBadges } from "@casamia/site-content";
 import { Button, Heading, Hint, IconButton, Input, Label, Switch, Textarea } from "@medusajs/ui";
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { egyptDay } from "../../../lib/egypt-days";
 import { at, type Field, place } from "./parts";
 import { PhotoField } from "./photo";
 
@@ -108,8 +109,10 @@ export function WordsField(props: Omit<Of<"words">, "kind" | "at">) {
 }
 
 /** One line for both languages: a link, a number, a name or a day. */
-function LineField({ form, path, kind, label, hint }: Of<"text" | "link" | "day">) {
+function LineField({ form, path, kind, label, hint, past }: Of<"text" | "link" | "day">) {
   const id = idOf(path);
+  const value = (at(form.value, path) as string | null) ?? "";
+  const over = past !== undefined && value !== "" && value < egyptDay(new Date());
   return (
     <div className="flex flex-col gap-y-2">
       <Label htmlFor={id} size="small" weight="plus">
@@ -120,13 +123,13 @@ function LineField({ form, path, kind, label, hint }: Of<"text" | "link" | "day"
         dir="ltr"
         type={kind === "day" ? "date" : "text"}
         {...described(form, path, `${id}-hint`)}
-        value={(at(form.value, path) as string | null) ?? ""}
+        value={value}
         onChange={({ target }) => {
           form.change(path, kind === "day" && target.value === "" ? null : target.value);
         }}
       />
       <Wrong form={form} path={path} />
-      <Hint id={`${id}-hint`}>{hint}</Hint>
+      <Hint id={`${id}-hint`}>{over ? past : hint}</Hint>
     </div>
   );
 }
@@ -219,11 +222,17 @@ function ListField({ form, path, one, fields, blank, needed = false }: Of<"list"
 }
 
 /** A label beside its switch. */
-function OnOff(props: { id: string; on: boolean; turn: (on: boolean) => void; label: ReactNode }) {
-  const { id, on, turn, label } = props;
+function OnOff(props: {
+  id: string;
+  on: boolean;
+  turn: (on: boolean) => void;
+  label: ReactNode;
+  disabled?: boolean;
+}) {
+  const { id, on, turn, label, disabled = false } = props;
   return (
     <div className="flex items-center gap-x-2">
-      <Switch id={id} checked={on} onCheckedChange={turn} />
+      <Switch id={id} checked={on} onCheckedChange={turn} disabled={disabled} />
       <Label htmlFor={id} size="small" weight="plus">
         {label}
       </Label>
@@ -242,6 +251,8 @@ function SwitchField({ form, path, label, hint, fields, blank }: Of<"switch">) {
           id={`${idOf(path)}-on`}
           label={label}
           on={value !== null}
+          // A photo on its way needs its place to arrive at.
+          disabled={form.sending}
           turn={(on) => {
             if (!on) setTyped(value);
             form.change(path, on ? typed : null);

@@ -10,7 +10,7 @@
     "verbatimModuleSyntax": false,
     "rootDir": "src",
     "outDir": "dist",
-    "types": []
+    "types": ["node"]
   },
   "include": ["src"],
   "exclude": ["src/**/*.test.ts"]

@@ -483,15 +483,16 @@ the reviews on the Reviews page.
   Instagram account.
 - **Slides, links, lines**: add, remove, or move them with the arrows. The opening photos and the sale
   keep at least one photo.
-- **Photos**: JPEG, PNG or WebP, 10 MB at most; the form says the smallest size. Drag the dot onto what
-  must stay in view, or use the arrow keys (Shift for finer steps): the two small pictures show how the
-  photo is cut on a computer and on a phone. The description is read aloud to people who can't see it.
+- **Photos**: JPEG, PNG or WebP, 10 MB at most; the form says the smallest size. Put the
+  dot on what must stay in view: drag it, click the photo, or use the arrow keys (Shift for finer
+  steps). The two small pictures show how the photo is cut on a computer and on a phone. The description is read aloud to people who can't see it.
 - **Links**: open the page on the site, copy its address and paste it. A new or changed link is opened
-  on the site first and refused when it doesn't open. An address elsewhere starts with https://, and
-  isn't checked.
+  on the site first and refused when it doesn't open; a page made just now opens after 5 minutes. An
+  address elsewhere starts with https://, and isn't checked.
 - **A sale**: in Sale, switch on "Show a sale on the homepage", then its texts, photos and last day. It
   leaves the site by itself at the end of that day, Egypt time, with the line above the menu. That line
-  is written in Top bar. The prices are set on the sale's price list (see "Sales" above).
+  is written in Top bar, and shows without a sale too: after taking a sale off, empty it there. The
+  prices are set on the sale's price list (see "Sales" above).
 - **Two people at once**: when someone else saved the part while it was open, the window says who. "Open
   the new version" drops what you typed; "Save mine over it" keeps yours.
 

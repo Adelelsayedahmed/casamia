@@ -13,6 +13,7 @@ import { afterEach, beforeAll, describe, expect, it } from "@jest/globals";
 import { Toaster } from "@medusajs/ui";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { egyptDay } from "../../../lib/egypt-days";
 import type { SavedPart } from "../../lib/site-content/parts";
 import { browserShims, dismissMessages, fakeBackend } from "../../widgets/__tests__/jsdom";
 import HomepageContentPage, { config } from "../homepage-content/page";
@@ -60,6 +61,22 @@ function backend(changes: Partial<Record<Part, unknown>> = {}) {
     return { status: 200, body: after };
   });
   return { ...server, refusals };
+}
+
+/** Holds back the answers to what is sent, until each is let go. */
+function heldBack(server: ReturnType<typeof backend>) {
+  const waiting: (() => void)[] = [];
+  const fetch: typeof globalThis.fetch = async (input, init) => {
+    if (init?.method === "POST") await new Promise<void>((go) => waiting.push(go));
+    return server.fetch(input, init);
+  };
+  /** Lets the oldest one go, and what follows from it happen. */
+  const letGo = () =>
+    act(async () => {
+      (waiting.shift() as () => void)();
+      await new Promise((resolve) => setTimeout(resolve));
+    });
+  return { ...server, fetch, letGo };
 }
 
 async function open(server = backend(), name?: string) {
@@ -266,6 +283,34 @@ describe("the Homepage content page", () => {
       expect(sent(server)[1]?.body).toEqual({ value: null, version: 1 });
     });
 
+    it("takes nothing more, and stays open, while it is being saved", async () => {
+      const server = heldBack(backend());
+      const { user } = await open(server, "Newsletter line");
+      await user.type(field("Line, English"), "!");
+      await save(user);
+      await user.type(field("Line, English"), " lost");
+      expect(field("Line, English").value).toBe(`${startValues.newsletter.en}!`);
+      expect(screen.getByRole<HTMLButtonElement>("button", { name: "Cancel" }).disabled).toBe(true);
+      await user.keyboard("{Escape}");
+      expect(screen.queryByRole("alertdialog")).toBeNull();
+      expect(screen.getByRole("dialog", { name: "Newsletter line" })).toBeTruthy();
+      await server.letGo();
+      await closed();
+      expect(await screen.findByText(/^Newsletter line is saved/)).toBeTruthy();
+    });
+
+    it("says when the sale's last day has passed in Egypt", async () => {
+      await open(backend(), "Sale");
+      const day = screen.getByLabelText("Last day (optional)");
+      const over =
+        "That day has passed: the site shows neither the sale nor the sale line above the menu.";
+      expect(screen.queryByText(over)).toBeNull();
+      fireEvent.change(day, { target: { value: "2026-01-31" } });
+      expect(day.getAttribute("aria-describedby")).toBe(screen.getByText(over).id);
+      fireEvent.change(day, { target: { value: egyptDay(new Date()) } });
+      expect(screen.queryByText(over)).toBeNull();
+    });
+
     it("starts a new sale from an empty form that leads to the sale's page", async () => {
       const { user } = await open(backend({ sale: null }), "Sale");
       await user.click(screen.getByRole("switch", { name: "Show a sale on the homepage" }));
@@ -387,6 +432,23 @@ describe("the Homepage content page", () => {
       });
     });
 
+    it("keeps its place while it is on its way: the sale can't be switched off meanwhile", async () => {
+      const server = heldBack(backend());
+      const { user } = await open(server, "Sale");
+      const [first] = screen.getAllByLabelText("Replace the photo") as [HTMLElement];
+      await user.upload(first, file);
+      const show = () =>
+        screen.getByRole<HTMLButtonElement>("switch", { name: "Show a sale on the homepage" });
+      expect(show().disabled).toBe(true);
+      await user.click(show());
+      await server.letGo();
+      expect(entry("Photo 1").getAllByText("Replace the photo")).toHaveLength(1);
+      expect(
+        document.querySelector("[data-testid='content-photos-0-frame'] img")?.getAttribute("src"),
+      ).toBe(PHOTO);
+      expect(show().disabled).toBe(false);
+    });
+
     it("says at once why it can't be used, and keeps the one before", async () => {
       const { user, server } = await open(backend(), "Made to measure");
       const small = "This photo is 800 × 600. This place needs at least 1600 × 1000";
@@ -426,7 +488,16 @@ describe("the Homepage content page", () => {
           target.dispatchEvent(new MouseEvent(type, { bubbles: true, clientX: x, clientY: y }));
         });
       };
+      // A finger that scrolls past the photo moves nothing: only a click, or the dot itself.
       pointer("pointerdown", frame, 100, 20);
+      pointer("pointermove", window, 100, 120);
+      pointer("pointercancel", window, 100, 120);
+      expect(point().getAttribute("aria-label")).toBe("Point of focus: 50% across, 50% down");
+      expect(frame.className).not.toContain("touch-none");
+      pointer("click", frame, 100, 20);
+      expect(point().getAttribute("aria-label")).toBe("Point of focus: 25% across, 10% down");
+      pointer("pointerdown", point(), 100, 20);
+      pointer("click", point(), 0, 0); // pressed with the keyboard: it stays
       expect(point().getAttribute("aria-label")).toBe("Point of focus: 25% across, 10% down");
       pointer("pointermove", window, 300, 900);
       expect(point().getAttribute("aria-label")).toBe("Point of focus: 75% across, 100% down");
@@ -539,6 +610,34 @@ describe("the Homepage content page", () => {
       });
     });
 
+    it("waits for a photo on its way before one of the two is picked", async () => {
+      const server = heldBack(backend());
+      const { user } = await open(server, "Opening photos");
+      server.refusals.push({
+        status: 409,
+        body: {
+          code: "changed_meanwhile",
+          message: "Someone else saved this",
+          present: {
+            ...{ ...theirs, part: "hero" },
+            value: { ...startValues.hero, slides: startValues.hero.slides.slice(0, 1) },
+          },
+        },
+      });
+      await user.type(field("Headline, English"), "!");
+      await save(user);
+      await server.letGo();
+      const pick = (name: string) => screen.getByRole<HTMLButtonElement>("button", { name });
+      expect(pick("Open the new version").disabled).toBe(false);
+      const last = screen.getAllByLabelText("Replace the photo").at(-1) as HTMLElement;
+      await user.upload(last, new File(["photo"], "room.jpg", { type: "image/jpeg" }));
+      expect(pick("Open the new version").disabled).toBe(true);
+      expect(pick("Save mine over it").disabled).toBe(true);
+      await server.letGo();
+      await press(user, "Open the new version");
+      expect(entries()).toEqual(["Slide 1"]);
+    });
+
     it("or takes mine over it, also after something in it was missing", async () => {
       const { user, server } = await meanwhile();
       server.refusals.push(missing({ path: "ar", message: "The Arabic line is missing" }));
@@ -552,6 +651,34 @@ describe("the Homepage content page", () => {
         { body: { value: { en: "Mine", ar: `${startValues.newsletter.ar}!` }, version: 4 } },
       ]);
     });
+  });
+
+  it("opens the last of two parts that were pressed quickly", async () => {
+    await open();
+    fireEvent.click(screen.getByRole("button", { name: "Edit Newsletter line" }));
+    fireEvent.click(screen.getByRole("button", { name: "Edit Opening photos" }));
+    expect((await screen.findByRole("dialog", { name: "Opening photos" })).textContent).toContain(
+      "Headline, English",
+    );
+    expect(field("Headline, English").value).toBe(startValues.hero.line.en);
+  });
+
+  it("has the browser ask before the page goes with something typed, and not otherwise", async () => {
+    const leaving = () => {
+      const event = new Event("beforeunload", { cancelable: true });
+      window.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    const { user } = await open(backend(), "Newsletter line");
+    expect(leaving()).toBe(false);
+    await user.type(field("Line, English"), "!");
+    expect(leaving()).toBe(true);
+    await user.type(field("Line, English"), "{Backspace}");
+    expect(leaving()).toBe(false);
+    await user.type(field("Line, English"), "!");
+    await save(user);
+    await closed();
+    expect(leaving()).toBe(false);
   });
 
   it("asks before it closes over something typed, and not otherwise", async () => {

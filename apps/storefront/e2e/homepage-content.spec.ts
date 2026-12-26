@@ -99,10 +99,11 @@ async function showsTheSale(page: Page, url: string, locale: "en" | "ar") {
   const sale = page.locator("[data-section='sale']");
   await soon(page, `${url}/${locale}`, async () => {
     await expect(sale).toContainText(SALE.title[locale], { timeout: 1_000 });
+    // Saved after the sale: the storefront may have read the one without the other.
+    await expect(page.getByText(SALE.line[locale])).toBeAttached({ timeout: 1_000 });
   });
   await expect(sale).toContainText(SALE.day[locale]);
   await expect(sale.locator("img[src*='homepage-sale']").first()).toBeAttached();
-  await expect(page.getByText(SALE.line[locale])).toBeAttached();
 }
 
 test("the Owner changes the sale and the top bar, and the site shows them in both languages", async ({

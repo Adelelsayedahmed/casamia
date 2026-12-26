@@ -16,12 +16,10 @@ moduleIntegrationTestRunner<SiteContentModuleService>({
   testSuite: ({ service, MikroOrmWrapper }) => {
     /** Saves a part's value again and reads it back from the database. */
     const saveAgain = async (id: string, value: unknown) => {
-      await service.updateSiteContents({
-        id,
-        value: value as Record<string, unknown>,
-        version: 2,
-      });
-      return (await service.listSiteContents({ id }))[0]?.value;
+      await service.replaceValue({ id, value: value as Record<string, unknown>, version: 2 });
+      const [read] = await service.listSiteContents({ id });
+      expect(read?.version).toBe(2);
+      return read?.value;
     };
     const row = (value: unknown, part = "hero") =>
       service.createSiteContents({ part, value: value as Record<string, unknown>, version: 1 });
@@ -70,6 +68,19 @@ moduleIntegrationTestRunner<SiteContentModuleService>({
         expect(await saveAgain(id, fewer)).toEqual(fewer);
         expect(await saveAgain(id, startValues.hero)).toEqual(startValues.hero);
       });
+
+      it.each(["made_to_measure", "designer", "showroom"] as const)(
+        "drops the point of focus of a photo that was replaced: %s",
+        async (part) => {
+          const { id } = await row(startValues[part], part);
+          const { alt, focus } = startValues[part].image;
+          expect(focus).toBeDefined();
+          const image = { src: "https://files.example/another.jpg", alt };
+          const replaced = { ...startValues[part], image };
+          expect(await saveAgain(id, replaced)).toEqual(replaced);
+          expect(await saveAgain(id, startValues[part])).toEqual(startValues[part]);
+        },
+      );
 
       it("replaces a sale by none, and none by a sale", async () => {
         const { id } = await row(startValues.sale, "sale");

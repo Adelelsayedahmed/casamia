@@ -26,7 +26,13 @@ export type Field = { at: string } & (
       /** Left out of the site while empty in both languages. */
       optional?: boolean;
     }
-  | { kind: "text" | "link" | "day"; label: string; hint: string }
+  | {
+      kind: "text" | "link" | "day";
+      label: string;
+      hint: string;
+      /** A day: what is said in place of the hint once it has passed in Egypt. */
+      past?: string;
+    }
   | { kind: "photo" | "badges" }
   | {
       /** Entries that are added, removed and moved, each with the same fields. */
@@ -63,7 +69,7 @@ const links: Field = {
       at: "href",
       kind: "link",
       label: "Link",
-      hint: "Open the page on the site, copy its address and paste it here. An address elsewhere starts with https://",
+      hint: "Open the page on the site, copy its address and paste it here; one made just now opens after 5 minutes. An address elsewhere starts with https://",
     },
   ],
 };
@@ -120,7 +126,7 @@ export const PARTS: Record<Part, { name: string; about: string; fields: Field[] 
         at: "",
         kind: "switch",
         label: "Show a sale on the homepage",
-        hint: "The sale line above the menu is in Top bar: change or empty it there too.",
+        hint: "The sale line above the menu is in Top bar, and shows without a sale too: change or empty it there as well.",
         blank: {
           label: words,
           title: words,
@@ -144,6 +150,7 @@ export const PARTS: Record<Part, { name: string; about: string; fields: Field[] 
             kind: "day",
             label: "Last day (optional)",
             hint: "The sale leaves the site at the end of that day, Egypt time. Empty: it stays until you take it off.",
+            past: "That day has passed: the site shows neither the sale nor the sale line above the menu.",
           },
           {
             at: "photos",

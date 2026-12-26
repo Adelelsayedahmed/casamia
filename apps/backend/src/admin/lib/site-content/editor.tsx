@@ -41,6 +41,17 @@ export function PartEditor({ saved, site, onClose, onSaved }: Props) {
   useEffect(() => {
     body.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
   }, [refusals]);
+  // The page closed or loaded again: the browser asks before what was typed is lost.
+  useEffect(() => {
+    if (!changed) return;
+    const ask = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+    };
+    window.addEventListener("beforeunload", ask);
+    return () => {
+      window.removeEventListener("beforeunload", ask);
+    };
+  }, [changed]);
   // It stands over the form, which may be scrolled far down.
   useEffect(() => {
     notice.current?.focus();
@@ -52,6 +63,8 @@ export function PartEditor({ saved, site, onClose, onSaved }: Props) {
   };
 
   const close = async () => {
+    // What is on its way is saved, or comes back with what is wrong.
+    if (saving) return;
     const leave =
       !changed ||
       (await confirm({
@@ -100,7 +113,12 @@ export function PartEditor({ saved, site, onClose, onSaved }: Props) {
               </Text>
             </FocusModal.Title>
             <div className="flex gap-x-2">
-              <Button size="small" variant="secondary" onClick={() => void close()}>
+              <Button
+                size="small"
+                variant="secondary"
+                disabled={saving}
+                onClick={() => void close()}
+              >
                 Cancel
               </Button>
               <Button
@@ -135,6 +153,7 @@ export function PartEditor({ saved, site, onClose, onSaved }: Props) {
                   <Button
                     size="small"
                     variant="secondary"
+                    disabled={sending || saving}
                     onClick={() => {
                       setRead(theirs);
                       setValue(theirs.value);
@@ -148,6 +167,7 @@ export function PartEditor({ saved, site, onClose, onSaved }: Props) {
                     size="small"
                     variant="secondary"
                     isLoading={saving}
+                    disabled={sending}
                     onClick={() => void save(theirs.version)}
                   >
                     Save mine over it
@@ -162,24 +182,31 @@ export function PartEditor({ saved, site, onClose, onSaved }: Props) {
                   : `${String(wrong.size)} things to fix, marked below.`}
               </Text>
             )}
-            <Fields
-              // The switches start again with another version.
-              key={read.version}
-              fields={fields}
-              base=""
-              form={{
-                part,
-                site,
-                value,
-                wrong,
-                change,
-                refuse: (path, message) => {
-                  setWrong((now) => new Map([...now, [path, message]]));
-                },
-                sending,
-                setSending,
-              }}
-            />
+            {/* Nothing more is typed while it is saved: it would be lost as the window closes. */}
+            <fieldset
+              role="presentation"
+              disabled={saving}
+              className="flex min-w-0 flex-col gap-y-6"
+            >
+              <Fields
+                // The switches start again with another version.
+                key={read.version}
+                fields={fields}
+                base=""
+                form={{
+                  part,
+                  site,
+                  value,
+                  wrong,
+                  change,
+                  refuse: (path, message) => {
+                    setWrong((now) => new Map([...now, [path, message]]));
+                  },
+                  sending,
+                  setSending,
+                }}
+              />
+            </fieldset>
           </div>
         </FocusModal.Body>
       </FocusModal.Content>

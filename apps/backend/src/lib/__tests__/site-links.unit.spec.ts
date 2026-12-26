@@ -146,12 +146,24 @@ describe("sitePath", () => {
     ["https://shop.example/ar/", "/"],
     ["https://shop.example/entrance", "/entrance"],
     [" /sale ", "/sale"],
-  ])("turns %s, copied from the browser, into its page %s in either language", (typed, path) => {
-    expect(sitePath(typed, shop)).toBe(path);
-  });
+    ["/sale/", "/sale"],
+    ["/collections/winter//?sort=new", "/collections/winter?sort=new"],
+    ["/en/sale", "/sale"],
+    ["/ar", "/"],
+    ["/#rooms", "/#rooms"],
+    ["/rooms/../sale", "/sale"],
+  ])(
+    "turns %s, typed or copied from the browser, into its page %s in either language",
+    (typed, path) => {
+      expect(sitePath(typed, shop)).toBe(path);
+    },
+  );
 
   it.each([
     "https://elsewhere.example/en/sale",
+    "//elsewhere.example/sale",
+    "/\\elsewhere.example/sale",
+    "sale",
     "/sale",
     "/en-suite",
     "",

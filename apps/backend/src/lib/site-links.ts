@@ -23,15 +23,16 @@ export function textsNamed(
 }
 
 /**
- * The page of an address copied from the browser while on the shop's site, without its language:
- * a visitor stays in their own. Any other link is left as it is.
+ * A page of the shop, typed or copied from the browser, as the site writes it: without its language,
+ * as a visitor stays in their own, and without a last slash. Any other link is left as it is.
  */
 export function sitePath(href: string, shop: string): string {
   const typed = href.trim();
-  if (typed.startsWith("/")) return typed;
-  if (!URL.canParse(typed) || new URL(typed).origin !== shop) return href;
-  const { pathname, search, hash } = new URL(typed);
-  const page = pathname.replace(/^\/(en|ar)(?=\/|$)/, "").replace(/\/$/, "");
+  const site = typed.startsWith("/") ? shop : undefined;
+  if (!URL.canParse(typed, site)) return href;
+  const { origin, pathname, search, hash } = new URL(typed, site);
+  if (origin !== shop) return href;
+  const page = pathname.replace(/^\/(en|ar)(?=\/|$)/, "").replace(/\/+$/, "");
   return `${page === "" ? "/" : page}${search}${hash}`;
 }
 
