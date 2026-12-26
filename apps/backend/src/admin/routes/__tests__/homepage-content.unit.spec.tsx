@@ -517,6 +517,8 @@ describe("the Homepage content page", () => {
       expect((await screen.findByRole("alert")).textContent).toContain(
         "Mona Samir saved it on 26 Dec 2026, 14:05, while you had it open. Yours isn't saved yet.",
       );
+      // In view, however far down the form was.
+      expect(document.activeElement).toBe(screen.getByRole("alert"));
       // Nothing typed is lost, and nothing is saved before one is picked.
       expect(field("Line, English").value).toBe("Mine");
       expect(screen.getByRole<HTMLButtonElement>("button", { name: "Save" }).disabled).toBe(true);

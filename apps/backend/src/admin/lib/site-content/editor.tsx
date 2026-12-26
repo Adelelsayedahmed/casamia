@@ -30,6 +30,7 @@ export function PartEditor({ saved, site, onClose, onSaved }: Props) {
   const [saving, setSaving] = useState(false);
   const [sending, setSending] = useState(false);
   const body = useRef<HTMLDivElement>(null);
+  const notice = useRef<HTMLDivElement>(null);
   /** Goes up with each refused save, to put the keyboard on the first thing to fix. */
   const [refusals, setRefusals] = useState(0);
   const confirm = usePrompt();
@@ -40,6 +41,10 @@ export function PartEditor({ saved, site, onClose, onSaved }: Props) {
   useEffect(() => {
     body.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
   }, [refusals]);
+  // It stands over the form, which may be scrolled far down.
+  useEffect(() => {
+    notice.current?.focus();
+  }, [theirs]);
 
   const change = (path: string, next: unknown) => {
     setValue((now: unknown) => put(now, path, next));
@@ -118,8 +123,10 @@ export function PartEditor({ saved, site, onClose, onSaved }: Props) {
             </FocusModal.Description>
             {theirs !== null && (
               <div
+                ref={notice}
                 role="alert"
-                className="bg-ui-bg-subtle flex flex-col items-start gap-y-3 rounded-lg border p-4"
+                tabIndex={-1}
+                className="bg-ui-bg-subtle flex flex-col items-start gap-y-3 rounded-lg border p-4 outline-hidden"
               >
                 <Text size="small">
                   {`${savedOn(theirs)}, while you had it open. Yours isn't saved yet.`}
