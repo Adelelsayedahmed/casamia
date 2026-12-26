@@ -182,3 +182,17 @@ Phase 1, staff accounts.
 | Team page | Its texts, the three roles' names and what each may do | Code | English, as the rest of the admin. A role's rights are one list in the code, tested address by address | 2026-12-26 |
 | Casamia order panel | "Refund: the owner does this", "Remove: the owner does this", "Cancel order: the owner does this" | Code | What Sales sees in place of the button | 2026-12-26 |
 | Emails | "You're invited to Casamia's back office" and "Choose a new password" | Code | In `apps/backend/src/emails/messages/team.json`, in English | 2026-12-26 |
+
+Phase 5, homepage content. The items marked "Admin" in the first table of this file for the hero, the
+top bar, the sale banner, the header's and footer's links, WhatsApp and Instagram, the newsletter line,
+the payment logos, the made-to-measure banner, the designer spread and the showroom are edited on the
+"Homepage content" page, since this phase.
+
+| Section | Item | Admin or code | Notes | Decided |
+|---|---|---|---|---|
+| Homepage content page | The twelve parts: Top bar, Links in the menu, Opening photos, Sale, Made to measure, Designer, Showroom, More links, Help links, WhatsApp and Instagram, Newsletter line, Payment logos | Admin | The Owner's page only. The site shows a change within 5 minutes | 2026-12-26 |
+| Homepage content page | Each photo's description in both languages, and the point that stays in view | Admin | Beside the photo | 2026-12-26 |
+| Homepage content page | Its texts, hints and messages, and the names of the parts | Code | English, as the rest of the admin | 2026-12-26 |
+| Homepage content page | The smallest size of each photo, and 10 MB at most | Code | In `packages/site-content/src/parts.ts` and the photo's route | 2026-12-26 |
+| Homepage | The words and photos a new shop starts with | Code | In `packages/site-content/src/start.ts`; they also show if the shop starts while the back office is down, without the sale | 2026-12-26 |
+| Homepage | The placeholder reviews | Code | Until the first review is switched on in the Reviews page (feature 002) | 2026-12-26 |

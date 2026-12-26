@@ -272,27 +272,27 @@ office is down, nothing changed on the first day (FR-028 to FR-032).
 
 ### Gates
 
-- [ ] T082 [US5] ⏸ Adel: samples of the Homepage content page (its parts, one part open, a photo with its point of focus, what is missing, changed meanwhile); then admin-or-code for each new text
+- [X] T082 [US5] ⏸ Adel (away: chosen for them and written in `docs/decisions.md`, 26 Dec 2026, for their review): samples of the Homepage content page (its parts, one part open, a photo with its point of focus, what is missing, changed meanwhile); then admin-or-code for each new text
 
 ### Tests for User Story 5 ⚠️ write first
 
-- [ ] T083 [P] [US5] Tests of `packages/site-content/src/*.test.ts`: the storefront's `schema.ts` and `home.ts` cases moved here; data-model.md D41 `site_content.part` (the twelve parts) each with its own schema, together exactly `SiteContent` and `HomeContent` without the reviews; an uploaded photo's address accepted; each missing text named in words
-- [ ] T084 [P] [US5] Module test `apps/backend/src/modules/site-content/__tests__/service.spec.ts`: data-model.md D41 `site_content.id` (prefix `cont`), `site_content.part` (unique), `site_content.value`, `site_content.version`
-- [ ] T085 [P] [US5] Integration test `apps/backend/integration-tests/http/admin-site-content.spec.ts`: contracts/admin-api.md "Homepage content": the starting words with `version` 0; one part saved and its `team_change` line; `changed_meanwhile` for two at once; `invalid` naming each missing thing; a new or changed link opened on the site (a small server standing for it), an unchanged one never asked for, `no_such_page`; photos: `not_a_photo`, `too_heavy`, `too_small`; the Owner's only
-- [ ] T086 [P] [US5] Integration test `apps/backend/integration-tests/http/store-site-content.spec.ts`: `GET /store/site-content` holds the same words as `packages/site-content` before anything is saved, then the saved part; no versions or people
-- [ ] T087 [P] [US5] Page test `apps/backend/src/admin/routes/__tests__/homepage-content.unit.spec.tsx`: each part's form, slides and links added, removed and moved, one slide always left, Arabic fields right to left, what is missing named beside its field, changed meanwhile
-- [ ] T088 [P] [US5] Storefront tests: `apps/storefront/src/content/source.test.ts` (extend: read from the backend, kept 5 minutes, the last good copy when it is down, the starting words without the sale after a restart, a wrong answer never shown), `apps/storefront/src/next-config.test.ts` or its present test (the shop's photo address allowed)
-- [ ] T089 [P] [US5] Playwright `apps/storefront/e2e/homepage-content.spec.ts` (its own project): quickstart Phase 5 steps 2–5; the homepage's screenshots unchanged before anything is saved, in both languages at phone and desktop widths (SC-007); axe on the content page
+- [X] T083 [P] [US5] Tests of `packages/site-content/src/*.test.ts`: the storefront's `schema.ts` and `home.ts` cases moved here; data-model.md D41 `site_content.part` (the twelve parts) each with its own schema, together exactly `SiteContent` and `HomeContent` without the reviews; an uploaded photo's address accepted; each missing text named in words
+- [X] T084 [P] [US5] Module test `apps/backend/src/modules/site-content/__tests__/service.spec.ts`: data-model.md D41 `site_content.id` (prefix `cont`), `site_content.part` (unique), `site_content.value`, `site_content.version`
+- [X] T085 [P] [US5] Integration test `apps/backend/integration-tests/http/admin-site-content.spec.ts`: contracts/admin-api.md "Homepage content": the starting words with `version` 0; one part saved and its `team_change` line; `changed_meanwhile` for two at once; `invalid` naming each missing thing; a new or changed link opened on the site (a small server standing for it), an unchanged one never asked for, `no_such_page`; photos: `not_a_photo`, `too_heavy`, `too_small`; the Owner's only
+- [X] T086 [P] [US5] Integration test `apps/backend/integration-tests/http/store-site-content.spec.ts`: `GET /store/site-content` holds the same words as `packages/site-content` before anything is saved, then the saved part; no versions or people
+- [X] T087 [P] [US5] Page test `apps/backend/src/admin/routes/__tests__/homepage-content.unit.spec.tsx`: each part's form, slides and links added, removed and moved, one slide always left, Arabic fields right to left, what is missing named beside its field, changed meanwhile
+- [X] T088 [P] [US5] Storefront tests: `apps/storefront/src/content/source.test.ts` (extend: read from the backend, kept 5 minutes, the last good copy when it is down, the starting words without the sale after a restart, a wrong answer never shown), `apps/storefront/src/next-config.test.ts` or its present test (the shop's photo address allowed)
+- [X] T089 [P] [US5] Playwright `apps/storefront/e2e/homepage-content.spec.ts` (its own project): quickstart Phase 5 steps 2–5; the homepage's screenshots unchanged before anything is saved, in both languages at phone and desktop widths (SC-007); axe on the content page
 
 ### Implementation for User Story 5
 
-- [ ] T090 [US5] Add `packages/site-content/` (`package.json` named `@casamia/site-content` built like `@casamia/phone`, `src/schema.ts`, `src/parts.ts`, `src/start.ts` from `apps/storefront/src/content/schema.ts` and `home.ts`); add it to both `package.json`s and both `Dockerfile`s; `apps/storefront/src/content/` keeps `source.ts` and what draws the page
-- [ ] T091 [US5] Add the module `apps/backend/src/modules/site-content/` (model per data-model.md D41 `site_content.id`, `site_content.part`, `site_content.value`, `site_content.version`; service; `index.ts`), register it and generate its migration
-- [ ] T092 [US5] Add the workflow `apps/backend/src/workflows/site-content/index.ts` (save a part by its version, with its `team_change` line), `apps/backend/src/lib/site-links.ts` (does a new link open?) and the routes `apps/backend/src/api/admin/site-content/route.ts`, `[part]/route.ts`, `photos/route.ts`, `apps/backend/src/api/store/site-content/route.ts` with validators
-- [ ] T093 [US5] Read the content in `apps/storefront/src/content/source.ts` with `createSavedCopy` (`apps/storefront/src/lib/catalog/saved-copy.ts`) (research R8)
-- [ ] T094 [US5] Implement per the pick `apps/backend/src/admin/routes/homepage-content/page.tsx` with its parts' forms in `apps/backend/src/admin/lib/site-content/`
-- [ ] T095 [US5] Add the `homepage-content` Playwright project and its CI step; the owner's guide "The homepage"; mark the items of `docs/content-model.md` as edited there
-- [ ] T096 [US5] Run quickstart Phase 5 by hand, timed for SC-006, and note the result in the PR
+- [X] T090 [US5] Add `packages/site-content/` (`package.json` named `@casamia/site-content` built like `@casamia/phone`, `src/schema.ts`, `src/parts.ts`, `src/start.ts` from `apps/storefront/src/content/schema.ts` and `home.ts`); add it to both `package.json`s and both `Dockerfile`s; `apps/storefront/src/content/` keeps `source.ts` and what draws the page
+- [X] T091 [US5] Add the module `apps/backend/src/modules/site-content/` (model per data-model.md D41 `site_content.id`, `site_content.part`, `site_content.value`, `site_content.version`; service; `index.ts`), register it and generate its migration
+- [X] T092 [US5] Add the workflow `apps/backend/src/workflows/site-content/index.ts` (save a part by its version, with its `team_change` line), `apps/backend/src/lib/site-links.ts` (does a new link open?) and the routes `apps/backend/src/api/admin/site-content/route.ts`, `[part]/route.ts`, `photos/route.ts`, `apps/backend/src/api/store/site-content/route.ts` with validators
+- [X] T093 [US5] Read the content in `apps/storefront/src/content/source.ts` with `createSavedCopy` (`apps/storefront/src/lib/catalog/saved-copy.ts`) (research R8)
+- [X] T094 [US5] Implement per the pick `apps/backend/src/admin/routes/homepage-content/page.tsx` with its parts' forms in `apps/backend/src/admin/lib/site-content/`
+- [X] T095 [US5] Add the `homepage-content` Playwright project and its CI step; the owner's guide "The homepage"; mark the items of `docs/content-model.md` as edited there
+- [X] T096 [US5] Run quickstart Phase 5 by hand, timed for SC-006, and note the result in the PR
 
 **Checkpoint**: PR 5 complete. The owner changes the homepage without a developer.
 

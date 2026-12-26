@@ -3,6 +3,8 @@
 FR-039. Homepage sections read admin-editable content only through this interface. In feature
 001 the implementation is a typed file (`src/content/home.ts`). The admin content page (feature
 005) replaces the implementation, not the sections.
+Since feature 005 the shapes and the starting words are in `packages/site-content`, and the content is
+read from the backend (`specs/005-back-office/contracts/store-api.md`, "Homepage content").
 
 ```ts
 type Locale = "en" | "ar"
