@@ -1,6 +1,8 @@
-// The storefront's content until the admin content page (feature 005) replaces this file
-// (contracts/content-source.md). Which items are admin-editable: docs/content-model.md.
-// Arabic drafts are for Adel's review. Photos are placeholders (design/PHOTO-SOURCES.md).
+// The words and photos the site started with (feature 001): what a part of the homepage's content
+// shows until it is first saved on the "Homepage content" page (feature 005, FR-032). Changing them
+// here changes nothing a visitor sees once the part is saved. Which items are admin-editable:
+// docs/content-model.md. Arabic drafts are for Adel's review. Photos are placeholders in the
+// storefront's public/ (design/PHOTO-SOURCES.md).
 import type { HomeContent, SiteContent } from "./schema";
 
 export const siteContent: SiteContent = {

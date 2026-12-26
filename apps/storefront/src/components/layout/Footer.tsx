@@ -8,7 +8,7 @@
 import { useLocale, useTranslations } from "next-intl";
 import type { CSSProperties } from "react";
 import { Link } from "@/components/ui/Link";
-import type { PaymentBadge } from "@/content/schema";
+import type { PaymentBadge } from "@casamia/site-content";
 import type { SiteLink } from "@/content/source";
 import type { MenuCategory } from "@/lib/catalog/navigation";
 import { paths } from "@/lib/routes";

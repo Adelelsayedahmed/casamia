@@ -1,0 +1,37 @@
+{
+  "name": "@casamia/site-content",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The homepage's editable content: its rules, its twelve parts and its starting words, shared by the storefront and the backend (feature 005, research R8).",
+  "main": "./dist/index.js",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "require": "./dist/index.js",
+      "default": "./src/index.ts"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "lint": "eslint . --max-warnings 0",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run --coverage",
+    "build": "tsc -p tsconfig.build.json"
+  },
+  "dependencies": {
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@casamia/eslint-config": "workspace:0.0.0",
+    "@casamia/tsconfig": "workspace:0.0.0",
+    "@types/node": "24.19.4",
+    "@vitest/coverage-v8": "5.1.2",
+    "eslint": "10.16.0",
+    "typescript": "6.0.3",
+    "vite": "8.4.1",
+    "vitest": "5.1.2"
+  }
+}

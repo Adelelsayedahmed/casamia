@@ -1,6 +1,7 @@
 import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { besideContent } from "@/test/categories";
 import { medusaAddress, testAddress } from "@/test/account";
 import { onlineBag, openBag, testBag, testLine } from "@/test/bag";
 import { messages, renderIn, testRouter } from "@/test/intl";
@@ -53,7 +54,7 @@ beforeEach(() => {
   routes.clear();
   routes.set("/store/delivery-fees", { status: 200, body: { fees: testFees() } });
   routes.set("/store/carts/cart_01/check", { status: 200, body: testBag() });
-  vi.stubGlobal("fetch", fetchMock);
+  vi.stubGlobal("fetch", besideContent(fetchMock));
   vi.spyOn(console, "error").mockImplementation(() => undefined);
 });
 afterEach(() => {

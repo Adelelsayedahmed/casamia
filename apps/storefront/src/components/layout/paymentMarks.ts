@@ -3,7 +3,7 @@
 // even. Sources: Visa, Mastercard and Apple Pay from Simple Icons (CC0); meeza from Wikimedia Commons
 // (File:Meeza.svg, public domain); valU from valugroup.com; souhoola from souhoola.com; seven from
 // seven.eg (its word "seven"; the triangle behind it there is a picture).
-import type { PaymentBadge } from "@/content/schema";
+import type { PaymentBadge } from "@casamia/site-content";
 
 export interface PaymentMark {
   viewBox: string;

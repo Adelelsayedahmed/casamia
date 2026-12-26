@@ -1,19 +1,26 @@
 // The only way the storefront reads admin-editable content (contracts/content-source.md, FR-039).
-// Sections get strings already chosen for the page's language. Categories come from the backend
-// instead (src/lib/catalog/navigation.ts).
-import { cache } from "react";
-import type { Locale } from "@/i18n/locales";
-import { saleShowing } from "@/lib/dates";
-import { homeContent, siteContent } from "./home";
+// Sections get strings already chosen for the page's language. The owner changes it in the back
+// office (feature 005, FR-028 to FR-032); it is read with the same saved copy as the catalogue.
+// Categories have a reader of their own (src/lib/catalog/navigation.ts).
 import {
-  homeContentSchema,
   type HomeContent,
+  homeContent,
   type Image,
   type Link,
   type Localized,
-  siteContentSchema,
+  type SavedContent,
+  savedContentSchema,
   type SiteContent,
-} from "./schema";
+  siteContent,
+} from "@casamia/site-content";
+import Medusa from "@medusajs/js-sdk";
+import { cache } from "react";
+import type { Locale } from "@/i18n/locales";
+import type { CatalogSettings } from "@/lib/catalog/navigation";
+import { timed } from "@/lib/catalog/pages";
+import { createSavedCopy } from "@/lib/catalog/saved-copy";
+import { saleShowing } from "@/lib/dates";
+import { readEnv } from "@/lib/env";
 
 /** A link with its label in the page's language. */
 export interface SiteLink {
@@ -60,16 +67,50 @@ export function currentSiteContent(site: SiteContent, home: HomeContent, now: Da
   return ended ? { ...site, topBar: { ...site.topBar, saleLine: null } } : site;
 }
 
-// Each is read once per visit, however many parts of the page ask (React's cache lasts one
-// request): the frame and the homepage both need the content.
-const readSiteContent = cache(() => siteContentSchema.parse(siteContent));
-const readHomeContent = cache(() => homeContentSchema.parse(homeContent));
+/**
+ * What the site shows when it starts while the backend is down: the words and photos it began with,
+ * without the sale, so one that ended long ago never comes back (research R8).
+ */
+const withoutBackend: SavedContent = {
+  site: { ...siteContent, topBar: { ...siteContent.topBar, saleLine: null } },
+  home: { ...homeContent, sale: null },
+};
+
+export function createContentReader(settings: CatalogSettings) {
+  const sdk = new Medusa({
+    baseUrl: settings.medusaBackendUrl,
+    publishableKey: settings.medusaPublishableKey,
+  });
+  // One copy: every text comes in both languages.
+  const copy = createSavedCopy<SavedContent, "all">({
+    none: withoutBackend,
+    freshSeconds: settings.catalogCacheSeconds,
+    failure:
+      "The homepage's content could not be read from the backend: the last good copy is served, " +
+      "or the words the site started with, without the sale, until it answers.",
+    read: async () =>
+      savedContentSchema.parse(
+        await timed((signal) => sdk.client.fetch<unknown>("/store/site-content", { signal })),
+      ),
+  });
+  return { getContent: () => copy.get("all") };
+}
+
+let shared: ReturnType<typeof createContentReader> | undefined;
+
+// Asked once per visit, however many parts of the page need it (React's cache lasts one request),
+// so the frame and the page always show the same copy.
+const readContent = cache(() => {
+  shared ??= createContentReader(readEnv(process.env));
+  return shared.getContent();
+});
 
 export const contentSource = {
-  getSiteContent(): Promise<SiteContent> {
-    return Promise.resolve(readSiteContent());
+  async getSiteContent(): Promise<SiteContent> {
+    return (await readContent()).site;
   },
-  getHomeContent(): Promise<HomeContent> {
-    return Promise.resolve(readHomeContent());
+  /** The reviews are the placeholders shown until the team picks some (lib/catalog/reviews.ts). */
+  async getHomeContent(): Promise<HomeContent> {
+    return { ...(await readContent()).home, reviews: homeContent.reviews };
   },
 };

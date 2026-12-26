@@ -9,8 +9,8 @@ const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 const nextConfig: NextConfig = {
   // A self-contained server bundle for the production Docker image (phase 6).
   output: "standalone",
-  // The design tokens and phone packages ship TypeScript source.
-  transpilePackages: ["@casamia/design-tokens", "@casamia/phone"],
+  // The design tokens, phone and site content packages ship TypeScript source.
+  transpilePackages: ["@casamia/design-tokens", "@casamia/phone", "@casamia/site-content"],
   // The owner's category photos, from the backend's photo storage (PHOTO_URL).
   images: photoImages(process.env.PHOTO_URL),
   // The 404 for addresses no page matches is drawn on the server (app/global-not-found.tsx):

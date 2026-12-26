@@ -1,75 +1,128 @@
 // @vitest-environment node
-import { describe, expect, it } from "vitest";
-import { homeContent, siteContent } from "./home";
-import { type HomeContent, siteContentSchema } from "./schema";
-import { contentSource, currentSale, currentSiteContent, pick } from "./source";
+import {
+  contentOf,
+  type HomeContent,
+  homeContent,
+  siteContent,
+  startValues,
+} from "@casamia/site-content";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createContentReader, currentSale, currentSiteContent, pick } from "./source";
 
-// T079, contracts/content-source.md: the content file matches its schema and sections get strings
-// in one language. Categories come from the backend (src/lib/catalog/navigation.test.ts).
-describe("content file", () => {
-  it("matches the site content schema", () => {
-    expect(siteContentSchema.safeParse(siteContent).success).toBe(true);
-  });
+// T088, FR-031, research R8, contracts/store-api.md "Site content": the owner's content comes from
+// the backend, with the catalogue's saved copy. Its shapes and words are the package's tests.
+const settings = {
+  medusaBackendUrl: "http://localhost:9000",
+  medusaPublishableKey: "pk_test",
+  catalogCacheSeconds: 300,
+};
+const started = contentOf(startValues);
+const saved = contentOf({ ...startValues, newsletter: { en: "Letters", ar: "رسائل" } });
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+const down = () => Promise.reject(new TypeError("fetch failed"));
 
-  it("never mentions Cairo", () => {
-    const all = JSON.stringify({ siteContent, homeContent }).toLowerCase();
-    expect(all).not.toContain("cairo");
-    expect(all).not.toContain("القاهرة");
-  });
+let fetchMock: ReturnType<typeof vi.fn<typeof fetch>>;
+beforeEach(() => {
+  fetchMock = vi.fn<typeof fetch>(() => Promise.resolve(json(started)));
+  vi.stubGlobal("fetch", fetchMock);
+  vi.spyOn(console, "error").mockImplementation(() => undefined);
+});
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+  vi.restoreAllMocks();
 });
 
-describe("site content schema", () => {
-  const valid = siteContentSchema.parse(siteContent);
-  const check = (patch: object) => siteContentSchema.safeParse({ ...valid, ...patch }).success;
-
-  it.each(["201234567890", ""])("accepts the WhatsApp number %j", (whatsapp) => {
-    expect(check({ contact: { whatsapp, instagram: "" } })).toBe(true);
+describe("the content from the backend", () => {
+  it("is asked for with the storefront's key", async () => {
+    expect(await createContentReader(settings).getContent()).toEqual(started);
+    const [url, init] = fetchMock.mock.calls[0] as [URL | string, RequestInit];
+    expect(new URL(url).pathname).toBe("/store/site-content");
+    expect(new Headers(init.headers).get("x-publishable-api-key")).toBe("pk_test");
   });
 
-  it.each(["+201234567890", "01234567890", "20 123 456", "abc"])(
-    "rejects the WhatsApp number %j",
-    (whatsapp) => {
-      expect(check({ contact: { whatsapp, instagram: "" } })).toBe(false);
-    },
-  );
-
-  it.each(["casamia.home", ""])("accepts the Instagram account %j", (instagram) => {
-    expect(check({ contact: { whatsapp: "", instagram } })).toBe(true);
+  it("is kept, and read again before 5 minutes have passed", async () => {
+    vi.useFakeTimers({ now: new Date("2026-12-26T10:00:00Z") });
+    const reader = createContentReader(settings);
+    await reader.getContent();
+    fetchMock.mockImplementation(() => Promise.resolve(json(saved)));
+    expect(await reader.getContent()).toEqual(started);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(299_000);
+    expect(await reader.getContent()).toEqual(saved);
   });
 
-  it.each(["@casamia", "casa mia", "https://instagram.com/x"])(
-    "rejects the Instagram account %j",
-    (instagram) => {
-      expect(check({ contact: { whatsapp: "", instagram } })).toBe(false);
-    },
-  );
+  it("stays the last good copy while the backend is down", async () => {
+    vi.useFakeTimers({ now: new Date("2026-12-26T10:00:00Z") });
+    fetchMock.mockImplementation(() => Promise.resolve(json(saved)));
+    const reader = createContentReader(settings);
+    await reader.getContent();
+    fetchMock.mockImplementation(down);
+    await vi.advanceTimersByTimeAsync(3_600_000);
+    expect(await reader.getContent()).toEqual(saved);
+    expect(vi.mocked(console.error)).toHaveBeenCalledTimes(1);
+  });
 
-  it.each(["//evil.example", "http://x.example", "showroom", "javascript:alert(1)"])(
-    "rejects the link %j",
-    (href) => {
-      expect(check({ headerLinks: [{ label: { en: "A", ar: "أ" }, href }] })).toBe(false);
-    },
-  );
+  it("is the starting words without the sale when the site starts while the backend is down", async () => {
+    fetchMock.mockImplementation(down);
+    const { site, home } = await createContentReader(settings).getContent();
+    expect(home.sale).toBeNull();
+    expect(site.topBar).toEqual({ ...siteContent.topBar, saleLine: null });
+    expect(home.hero).toEqual(homeContent.hero);
+    expect({ ...site, topBar: siteContent.topBar }).toEqual(siteContent);
+    expect(String(vi.mocked(console.error).mock.calls[0]?.[0])).toContain("homepage's content");
+  });
 
-  it("rejects an empty translation and a badge listed twice", () => {
-    expect(check({ newsletterLine: { en: "News", ar: " " } })).toBe(false);
-    expect(check({ paymentBadges: ["visa", "visa"] })).toBe(false);
-    expect(check({ paymentBadges: ["paypal"] })).toBe(false);
+  it.each([
+    ["a part missing", { site: started.site, home: { ...started.home, hero: undefined } }],
+    [
+      "a text in one language only",
+      { ...started, site: { ...started.site, newsletterLine: { en: "News", ar: "" } } },
+    ],
+    [
+      "a link to a program",
+      {
+        ...started,
+        site: {
+          ...started.site,
+          headerLinks: [{ label: { en: "A", ar: "أ" }, href: "javascript:alert(1)" }],
+        },
+      },
+    ],
+    ["something else", "<html>"],
+  ])("never shows a wrong answer: %s", async (_, answer) => {
+    vi.useFakeTimers({ now: new Date("2026-12-26T10:00:00Z") });
+    const reader = createContentReader(settings);
+    await reader.getContent();
+    fetchMock.mockImplementation(() => Promise.resolve(json(answer)));
+    await vi.advanceTimersByTimeAsync(300_000);
+    expect(fetchMock.mock.calls.length).toBeGreaterThan(1);
+    expect(await reader.getContent()).toEqual(started);
   });
 });
 
 describe("content source", () => {
-  it("gives the site content", async () => {
-    expect(await contentSource.getSiteContent()).toEqual(siteContent);
+  it("gives the site's and the homepage's content, read once for the whole server", async () => {
+    vi.resetModules();
+    vi.stubEnv("SITE_URL", "http://localhost:3000");
+    vi.stubEnv("MEDUSA_BACKEND_URL", "http://localhost:9000");
+    vi.stubEnv("MEDUSA_PUBLISHABLE_KEY", "pk_test");
+    fetchMock.mockImplementation(() => Promise.resolve(json(saved)));
+    const { contentSource: source } = await import("./source");
+    expect(await source.getSiteContent()).toEqual({
+      ...siteContent,
+      newsletterLine: { en: "Letters", ar: "رسائل" },
+    });
+    // With the placeholder reviews, shown until the team picks some.
+    expect(await source.getHomeContent()).toEqual(homeContent);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it("picks one language", () => {
     expect(pick({ en: "Sale", ar: "التخفيضات" }, "en")).toBe("Sale");
     expect(pick({ en: "Sale", ar: "التخفيضات" }, "ar")).toBe("التخفيضات");
-  });
-
-  it("gives the homepage content", async () => {
-    expect(await contentSource.getHomeContent()).toEqual(homeContent);
   });
 });
 

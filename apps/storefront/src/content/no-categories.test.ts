@@ -49,6 +49,9 @@ const names = [
 ];
 
 const src = new URL("..", import.meta.url).pathname;
+// The words the site starts with, moved to a package the backend reads too (feature 005).
+const startingWords = new URL("../../../../packages/site-content/src/start.ts", import.meta.url)
+  .pathname;
 
 /** Every source file the site ships: code and messages, without tests and test data. */
 function shipped(dir: string): string[] {
@@ -61,7 +64,7 @@ function shipped(dir: string): string[] {
 
 describe("the storefront's source", () => {
   it("has no category handle or name as a string of its own", () => {
-    const found = shipped(src).flatMap((file) => {
+    const found = [...shipped(src), startingWords].flatMap((file) => {
       const text = readFileSync(file, "utf8");
       return [...handles, ...names]
         .filter((word) => [`"${word}"`, `'${word}'`, `\`${word}\``].some((q) => text.includes(q)))
@@ -72,7 +75,8 @@ describe("the storefront's source", () => {
 
   it("looks at the files that once held the list", () => {
     const files = shipped(src).map((file) => relative(src, file));
-    expect(files).toContain("content/home.ts");
+    expect(files).toContain("content/source.ts");
+    expect(readFileSync(startingWords, "utf8")).toContain("export const homeContent");
     expect(files).toContain("messages/en.json");
     expect(files).not.toContain("test/categories.ts");
   });

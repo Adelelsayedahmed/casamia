@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { contentSource } from "@/content/source";
 import type { Locale } from "@/i18n/locales";
 import type { PayPage as Page } from "@/lib/pay/schema";
+import { besideContent } from "@/test/categories";
 import { renderIn, testRouter } from "@/test/intl";
 import { testPayPage } from "@/test/order";
 import { isNotFound, useTestShop } from "@/test/shop-page";
@@ -22,7 +23,7 @@ const fetchMock = vi.fn<typeof fetch>((input) => {
 useTestShop();
 beforeEach(() => {
   answers.page = { status: 200, body: testPayPage() };
-  vi.stubGlobal("fetch", fetchMock);
+  vi.stubGlobal("fetch", besideContent(fetchMock));
 });
 afterEach(() => {
   vi.restoreAllMocks();

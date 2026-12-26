@@ -73,9 +73,10 @@ describe("pnpm workspace", () => {
     expect(workspaceGlobs("publicHoistPattern:\n  - a\n")).toEqual([]);
   });
 
-  // 001's five, 003's shared phone rules (specs/003-cart-checkout/research.md R6), and 004's
-  // Paymob stand-in (specs/004-paymob-payments/research.md R13).
-  it("holds the seven planned workspaces", () => {
+  // 001's five, 003's shared phone rules (specs/003-cart-checkout/research.md R6), 004's Paymob
+  // stand-in (specs/004-paymob-payments/research.md R13), and 005's site content
+  // (specs/005-back-office/research.md R8).
+  it("holds the eight planned workspaces", () => {
     const names = workspaceDirs().map((dir) => readJson(join(root, dir, "package.json")).name);
     expect(names.sort()).toEqual([
       "@casamia/backend",
@@ -83,6 +84,7 @@ describe("pnpm workspace", () => {
       "@casamia/eslint-config",
       "@casamia/paymob-stand-in",
       "@casamia/phone",
+      "@casamia/site-content",
       "@casamia/storefront",
       "@casamia/tsconfig",
     ]);

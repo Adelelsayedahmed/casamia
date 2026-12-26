@@ -2,6 +2,7 @@
 // structure A (D6), set up the way the owner does it in the admin (photo, caption, homepage
 // section). The site reads them from the backend (src/lib/catalog/navigation.ts); this is test
 // data only, moved here from the content file when phase 5 connected the backend.
+import { contentOf, startValues } from "@casamia/site-content";
 import type { HomeSection } from "@/content/sections";
 import type { Locale } from "@/i18n/locales";
 import { type NavCategory, toNavCategories } from "@/lib/catalog/navigation";
@@ -283,6 +284,7 @@ const storeLists = (products: (locale: Locale) => StoreProduct[]) => ({
   "/store/products": (locale: Locale) => page("products", products(locale)),
   "/store/fabrics": (locale: Locale) => ({ fabrics: storeFabrics(locale) }),
   "/store/looks": (locale: Locale) => ({ looks: storeLooks(locale) }),
+  "/store/site-content": () => contentOf(startValues),
   "/store/regions": () => page("regions", [{ id: "reg_egypt", currency_code: "egp" }]),
 });
 
@@ -333,6 +335,17 @@ export const storeApiWithSofa = answering((locale) => [
   ...storeProducts(locale),
   ...storeSofa(locale),
 ]);
+
+/**
+ * `calls` for a page test that answers or counts its own calls: the site's content (the shop's
+ * WhatsApp number among it), which every page reads as it is drawn, is answered apart.
+ */
+export const besideContent =
+  (calls: typeof fetch): typeof fetch =>
+  (input, init) =>
+    input instanceof URL && input.pathname === "/store/site-content"
+      ? storeApi(input, init)
+      : calls(input, init);
 
 /** The backend settings the storefront needs (contracts/environment.md). */
 export const backendEnv = {

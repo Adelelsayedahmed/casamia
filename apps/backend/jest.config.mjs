@@ -30,9 +30,11 @@ export default {
     ],
   },
   moduleFileExtensions: ["ts", "tsx", "js", "json"],
-  // The shared phone checks from their source, as the storefront reads them; the running backend
-  // loads their build (packages/phone/package.json).
-  moduleNameMapper: { "^@casamia/phone$": "<rootDir>/../../packages/phone/src/index.ts" },
+  // The shared phone checks and site content from their source, as the storefront reads them; the
+  // running backend loads their build (packages/phone/package.json).
+  moduleNameMapper: {
+    "^@casamia/(phone|site-content)$": "<rootDir>/../../packages/$1/src/index.ts",
+  },
   modulePathIgnorePatterns: ["dist/", "<rootDir>/.medusa/"],
   setupFiles: ["./integration-tests/setup.ts"],
   testMatch: testMatchByType[process.env.TEST_TYPE ?? ""] ?? Object.values(testMatchByType).flat(),
