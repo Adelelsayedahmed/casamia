@@ -69,7 +69,7 @@ medusaIntegrationTestRunner({
       });
       await api.post(`/admin/team/${sales.id}`, { role: "workshop" }, shop.admin);
       expect(await menu(sales.as)).toMatchObject({
-        permissions: [],
+        permissions: ["casamia_workshop:read"],
         roles: [{ id: "workshop", name: "Workshop" }],
       });
       await api.post(`/admin/team/${sales.id}`, { status: "off" }, shop.admin);

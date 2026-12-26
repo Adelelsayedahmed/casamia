@@ -146,6 +146,7 @@ medusaIntegrationTestRunner({
     it("answers nobody who is not signed in, or signed in with a secret API key", async () => {
       const all = [
         ...LISTS.EVERYONE.filter((route) => route !== "GET /admin/feature-flags"),
+        ...LISTS.MAKING,
         ...LISTS.SALES,
         ...LISTS.OWNER,
         ...LISTS.TEAM_PAGE,
@@ -192,12 +193,11 @@ medusaIntegrationTestRunner({
       const workshop = (await hire(api, shop, "workshop")).as.headers.authorization;
       const refused = (answers: [string, Answer][]) =>
         answers.filter(([, { status }]) => status === 401 || status === 403);
-      expect(refused(await askAll(LISTS.EVERYONE, workshop))).toEqual([]);
-      expect(refused(await askAll([...LISTS.EVERYONE, ...LISTS.SALES], sales))).toEqual([]);
+      const every = [...LISTS.EVERYONE, ...LISTS.MAKING];
+      expect(refused(await askAll(every, workshop))).toEqual([]);
+      expect(refused(await askAll([...every, ...LISTS.SALES], sales))).toEqual([]);
       const owner = shop.admin.headers.authorization;
-      expect(
-        refused(await askAll([...LISTS.EVERYONE, ...LISTS.SALES, ...LISTS.OWNER], owner)),
-      ).toEqual([]);
+      expect(refused(await askAll([...every, ...LISTS.SALES, ...LISTS.OWNER], owner))).toEqual([]);
       expect(notRefusedAs(await askAll(LISTS.MONEY, owner), 403, "use_casamia_panel")).toEqual([]);
     });
 

@@ -12,7 +12,8 @@ steps: { key: "placed" | "in_production" | "ready" | "delivery" | "delivered" | 
          state: "done" | "now" | "next"; on: string | null }[]     // phase 2; "quality_check" shows as in_production
 delivery: { day: string; from: string | null; to: string | null
             courier: { name: string; link: string | null } | null } | null    // phase 3
-together: { weeks: number } | null     // pieces from stock and made to order in one order (FR-011)
+together: { weeks: number | null } | null  // pieces from stock and made to order in one order (FR-011);
+                                       // weeks null when no piece made to order has a lead time
 returns: { offer: { until: string; faultyUntil: string
                     lines: { lineId: string; quantityLeft: number
                              reasons: ("changed_mind" | "faulty" | "wrong_piece")[] }[]
@@ -22,8 +23,8 @@ returns: { offer: { until: string; faultyUntil: string
 
 Never in it: the team's note, who moved it, quality check, the due day. Each line gains `madeToOrder`.
 
-`BagView` (003) gains `together: { weeks: number } | null`, by the same rule, and each line
-`returnable: "14_days" | "if_faulty"` (phases 2 and 6). Placing an order writes D39's fields and
+`BagView` (003) gains `together: { weeks: number | null } | null`, by the same rule, and each line
+`madeToOrder: boolean` (phase 2) and `returnable: "14_days" | "if_faulty"` (phase 6). Placing an order writes D39's fields and
 the order's progress row.
 
 ### `POST /store/order-pages/:id/:key/returns`, `POST /store/customers/me/orders/:id/returns` (phase 6)

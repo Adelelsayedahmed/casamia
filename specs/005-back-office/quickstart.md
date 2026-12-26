@@ -12,7 +12,7 @@ pnpm --filter @casamia/storefront test:e2e    # with 004's environment
 ```
 
 Phases 1 to 6 add tables or fields: after pulling one, run
-`pnpm --filter @casamia/backend exec medusa db:migrate` with the SMTP settings (003's quickstart).
+`pnpm --filter @casamia/backend run migrate` with the SMTP settings (003's quickstart).
 Amounts are `contracts/money.md`'s examples; who may do what is `contracts/access.md`.
 
 ## Phase 1: staff accounts and roles

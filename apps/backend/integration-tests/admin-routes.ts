@@ -13,6 +13,12 @@ export const EVERYONE = `
 /admin/stores GET
 /admin/users/me GET POST`;
 
+/** All three roles: the orders to make and their stages (feature 005 phase 2). */
+export const MAKING = `
+/admin/orders/:id/stage POST
+/admin/workshop GET
+/admin/workshop/:id GET`;
+
 /** Sales and the Owner. */
 export const SALES = `
 /admin/cancel-requests/:id/accept POST
@@ -31,6 +37,7 @@ export const SALES = `
 /admin/inventory-items/:id GET
 /admin/inventory-items/:id/location-levels GET
 /admin/inventory-items/:id/location-levels/:id POST
+/admin/order-stages GET
 /admin/orders GET
 /admin/orders/:id GET POST
 /admin/orders/:id/cancel POST

@@ -2,7 +2,7 @@
 // checked before the storefront uses it: the governorates' delivery fees, a placed order, and an
 // order as its private page shows it. Every amount is the backend's, in whole pounds.
 import { z } from "zod";
-import { addressSchema, ONLINE_WAYS } from "@/lib/bag/schema";
+import { addressSchema, ONLINE_WAYS, togetherSchema } from "@/lib/bag/schema";
 
 const pounds = z.number().int();
 
@@ -62,6 +62,13 @@ const orderRefundLineSchema = z.object({
   at: z.string(),
 });
 
+/** One step of an order on its way (feature 005, FR-011), with its day once it is reached. */
+const stepSchema = z.object({
+  key: z.enum(["placed", "in_production", "ready", "delivered", "cancelled"]),
+  state: z.enum(["done", "now", "next"]),
+  on: z.string().nullable(),
+});
+
 export const orderViewSchema = z.object({
   number: z.number().int(),
   placedAt: z.string(),
@@ -69,6 +76,9 @@ export const orderViewSchema = z.object({
   status: z.enum(["placed", "delivered", "cancelled"]),
   /** When it was delivered or cancelled; null while placed. */
   statusAt: z.string().nullable(),
+  steps: z.array(stepSchema).min(1),
+  /** Null too once it is delivered or cancelled. */
+  together: togetherSchema,
   /** The latest request to cancel: `at` is when it was answered, else when it was asked. */
   cancelRequest: z
     .object({ status: z.enum(["waiting", "accepted", "declined"]), at: z.string() })
@@ -86,6 +96,7 @@ export const orderViewSchema = z.object({
       quantity: z.number().int().min(1),
       unitPrice: pounds,
       lineTotal: pounds,
+      madeToOrder: z.boolean(),
       leadTimeWeeks: z.number().int().nullable(),
       /** On a delivered order: whether the piece can still be reviewed, or was (FR-041). */
       review: z.enum(["can_write", "written"]).nullable(),
@@ -121,6 +132,7 @@ export const orderViewSchema = z.object({
 });
 
 export type OrderView = z.infer<typeof orderViewSchema>;
+export type OrderStep = OrderView["steps"][number];
 export type OrderLine = OrderView["lines"][number];
 export type OrderPaymentLine = OrderView["payment"]["payments"][number];
 export type OrderRefundLine = OrderView["payment"]["refunds"][number];

@@ -6,7 +6,8 @@
 // included (feature 004, Adel's pick A, 25 Dec 2026). Every word is in messages/*.json.
 import type { OrderView } from "../lib/order-view";
 import { customerText, dayMonth, firstName, type Locale, money } from "./format";
-import { Button, Foot, h2, Layout, rule, SERIF, small, TILE } from "./layout";
+import { Button, Foot, h2, Layout, rule, SERIF, small } from "./layout";
+import { Pieces } from "./pieces";
 
 export interface OrderDeliveredProps {
   locale: Locale;
@@ -43,39 +44,18 @@ export function OrderDeliveredEmail({ locale, order, link }: OrderDeliveredProps
       <hr style={rule} />
       <h2 style={h2}>{t("orderDelivered.reviewTitle")}</h2>
       <p style={small}>{t("orderDelivered.reviewText")}</p>
-      <table role="presentation" width="100%" cellPadding={0} cellSpacing={0}>
-        <tbody>
-          {order.lines.map((line, at) => (
-            <tr key={at}>
-              <td style={{ width: "64px", padding: "0 0 12px", verticalAlign: "top" }}>
-                {line.thumbnail === null ? (
-                  <div style={{ width: "64px", height: "64px", background: TILE }} />
-                ) : (
-                  <img
-                    src={line.thumbnail}
-                    alt=""
-                    width={64}
-                    height={64}
-                    style={{ display: "block", objectFit: "cover", background: TILE }}
-                  />
-                )}
-              </td>
-              <td style={{ padding: "0 14px 12px", verticalAlign: "top" }}>
-                <div style={{ font: `400 19px/1.2 ${SERIF}` }}>{line.title}</div>
-                <div style={small}>
-                  {line.options.map((option) => option.value).join(t("orderPlaced.comma"))}
-                </div>
-                <a
-                  href={`${link}?review=${encodeURIComponent(line.productId)}`}
-                  style={{ ...small, color: "inherit" }}
-                >
-                  {t("orderDelivered.write")}
-                </a>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <Pieces
+        locale={locale}
+        lines={order.lines}
+        after={(line) => (
+          <a
+            href={`${link}?review=${encodeURIComponent(line.productId)}`}
+            style={{ ...small, color: "inherit" }}
+          >
+            {t("orderDelivered.write")}
+          </a>
+        )}
+      />
       <Button locale={locale} href={link} label={t("common.view")} />
       <hr style={rule} />
       <p style={{ ...small, margin: 0 }}>{t("orderDelivered.returns")}</p>

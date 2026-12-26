@@ -15,6 +15,7 @@ import {
 } from "@medusajs/medusa/core-flows";
 import { egyptDay } from "../../lib/egypt-days";
 import { recordPaymentWorkflow } from "../record-payment";
+import { endedLine, recordChangesStep } from "../team-change";
 
 export interface MarkDeliveredInput {
   order_id: string;
@@ -22,6 +23,8 @@ export interface MarkDeliveredInput {
   items: { id: string; quantity: number }[];
   /** The team member who pressed it. */
   created_by: string;
+  /** The stage it was at, for its timeline (feature 005, FR-002). */
+  from: string;
   /** The cash collected on delivery: what was still to pay; null when nothing was. */
   collected: number | null;
 }
@@ -49,6 +52,16 @@ export const markDeliveredWorkflow = createWorkflow(
     markOrderFulfillmentAsDeliveredWorkflow.runAsStep({
       input: { orderId: input.order_id, fulfillmentId },
     });
+    recordChangesStep(
+      transform({ input }, ({ input }) => [
+        endedLine({
+          order_id: input.order_id,
+          from: input.from,
+          to: "delivered",
+          by: input.created_by,
+        }),
+      ]),
+    );
     return new WorkflowResponse(fulfillmentId);
   },
 );

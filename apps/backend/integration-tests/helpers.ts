@@ -431,6 +431,8 @@ export interface BagViewAnswer {
   coupon: { code: string; discount: number } | null;
   codeRemoved: { code: string; reason: string; minOrder: number | null } | null;
   delivery: { governorate: string; fee: number; waivedBy: string | null } | null;
+  /** Pieces from stock and made to order in one order (feature 005). */
+  together: { weeks: number | null } | null;
   total: number;
   vat: number;
   canPlace: boolean;
@@ -618,6 +620,9 @@ export interface OrderViewAnswer {
   number: number;
   status: "placed" | "delivered" | "cancelled";
   statusAt: string | null;
+  /** Its way from placed to delivered, and pieces that arrive together (feature 005). */
+  steps: { key: string; state: "done" | "now" | "next"; on: string | null }[];
+  together: { weeks: number | null } | null;
   cancelRequest: { status: "waiting" | "accepted" | "declined"; at: string } | null;
   total: number;
   /** Feature 004's `OrderPayment` (contracts/store-api.md). */
@@ -738,12 +743,26 @@ export interface PanelMoneyAnswer {
   can: { record: boolean; request: boolean; cancel: boolean };
 }
 
+/** Where an order stands before it is delivered (feature 005). */
+export type StageName = "placed" | "in_production" | "quality_check" | "ready";
+
+/** The panel's "Progress" part (contracts/admin-api.md "Stages", feature 005 phase 2). */
+export interface PanelProgressAnswer {
+  stage: StageName | "delivered" | "cancelled";
+  dueDay: string | null;
+  late: boolean;
+  next: StageName | null;
+  back: StageName[];
+  timeline: { from: string | null; to: string; at: string; by: string | null; told: boolean }[];
+}
+
 /** The "Casamia order" panel, the parts tests check. */
 export interface PanelAnswer {
   status: "placed" | "delivered" | "cancelled";
   statusAt: string | null;
   total: number;
   money: PanelMoneyAnswer;
+  progress: PanelProgressAnswer;
 }
 
 export async function orderPanel(
@@ -892,6 +911,45 @@ export function payPath(link: string): string {
   const [id, key] = new URL(link).pathname.split("/").slice(-2) as [string, string];
   return `/store/payment-requests/${id}/${key}`;
 }
+
+/** What the order keeps of how it was sold: its row, and each line in the bag's order (D37, D39). */
+export async function progressOf(container: MedusaContainer, orderId: string) {
+  const { data } = await container.resolve(ContainerRegistrationKeys.QUERY).graph({
+    entity: "order",
+    fields: ["order_progress.*", "items.product_title", "items.metadata"],
+    filters: { id: orderId },
+  });
+  const [order] = data as unknown as [
+    {
+      order_progress?: { has_made_to_order: boolean; due_day: string | null; stage: string } | null;
+      items: { product_title: string; metadata: Record<string, unknown> | null }[];
+    },
+  ];
+  return {
+    row: order.order_progress ?? null,
+    told: Object.fromEntries(
+      order.items.map(({ product_title, metadata }) => [
+        product_title,
+        [metadata?.made_to_order, metadata?.lead_time_weeks],
+      ]),
+    ),
+  };
+}
+
+/** Moves the order from the stage the person saw to another (feature 005). */
+export function moveOrder<T = PanelAnswer>(
+  api: HttpClient,
+  as: { headers?: Record<string, string> },
+  orderId: string,
+  [from, to]: readonly [string, string],
+  body: Record<string, unknown> = {},
+): Promise<HttpResponse<T>> {
+  return api.post<T>(`/admin/orders/${orderId}/stage`, { from, to, ...body }, as);
+}
+
+/** The workshop starts making it: from now on some of the money paid may be kept (FR-007). */
+export const startProduction = async (api: HttpClient, shop: Shop, orderId: string) =>
+  (await moveOrder(api, shop.admin, orderId, ["placed", "in_production"])).data;
 
 /** "Mark delivered" on the panel, collecting the cash still to pay, if any. */
 export async function deliver(
@@ -1044,6 +1102,27 @@ export async function addPriced(
     },
   );
 }
+
+/**
+ * A published piece at this price made after it is ordered: none in stock, and a lead time of so many
+ * weeks (feature 005: only an order with one can go into production).
+ */
+export async function addMade(
+  api: HttpClient,
+  shop: Shop,
+  title: string,
+  price: number,
+  weeks: number | null = 6,
+): Promise<StockedProductAnswer> {
+  const piece = await addPriced(api, shop, title, price);
+  await setStock(api, shop, piece.productId, piece.variantId, 0);
+  if (weeks !== null) await setLeadTime(api, shop, piece.productId, weeks);
+  return piece;
+}
+
+/** The lead time on the product's page (feature 002). */
+export const setLeadTime = (api: HttpClient, shop: Shop, productId: string, weeks: number) =>
+  api.post(`/admin/products/${productId}/detail`, { lead_time_weeks: weeks }, shop.admin);
 
 /** The bag's discounts as Medusa keeps them: each line's coupon share and the delivery's. */
 export async function adjustmentsOf(container: MedusaContainer, cartId: string) {

@@ -18,6 +18,13 @@ export function testOrder(changes: Partial<OrderView> = {}): OrderView {
     locale: "en",
     status: "placed",
     statusAt: null,
+    steps: [
+      { key: "placed", state: "now", on: "2026-12-22T09:30:00.000Z" },
+      { key: "in_production", state: "next", on: null },
+      { key: "ready", state: "next", on: null },
+      { key: "delivered", state: "next", on: null },
+    ],
+    together: null,
     cancelRequest: null,
     lines: [
       {
@@ -33,6 +40,7 @@ export function testOrder(changes: Partial<OrderView> = {}): OrderView {
         quantity: 1,
         unitPrice: 68_000,
         lineTotal: 68_000,
+        madeToOrder: true,
         leadTimeWeeks: 6,
         review: null,
       },

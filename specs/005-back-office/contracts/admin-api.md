@@ -53,10 +53,14 @@ panel then says "The owner does this". Each line gains `madeToOrder`.
 
 - `GET /admin/workshop`: `{ orders: { id, number, stage, dueDay, late, pieces: { photo, name, size,
   measurements, fabric, quantity, madeToOrder }[] }[] }`, placed, in production and in quality check
-  with something made to order, earliest due day first (FR-005). `GET /admin/workshop/:orderId`: one
-  of them with its next stages. Nothing about the customer or money is in either.
+  with something made to order, earliest due day first (FR-005). As built, a piece's choices come as
+  `options: { name, value }[]` (Size, Fabric, or any other the owner names) and its measurements as
+  `customSize: { lengthCm, widthCm, heightCm } | null`. `GET /admin/workshop/:orderId`: one of them, or
+  one just made ready (to put a mistake right), with `next` and `back`; the order itself is the answer.
+  Any other order is 404. Nothing about the customer or money is in either.
 - `GET /admin/order-stages?stage=&late=&limit=&offset=`: `{ orders: { id, number, name, stage, dueDay,
-  late, total }[], count }` (FR-006).
+  late, total }[], count, open }` (FR-006); `open` counts the open orders: `{ placed, in_production,
+  quality_check, ready, late }`.
 
 ## Deliveries (phase 3)
 

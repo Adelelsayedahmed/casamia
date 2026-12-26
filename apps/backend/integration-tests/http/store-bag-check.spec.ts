@@ -48,6 +48,7 @@ interface BagViewLine {
   lineTotal: number;
   priceChanged: { from: number } | null;
   unavailable: "sold_out" | "hidden" | "size_not_allowed" | null;
+  madeToOrder: boolean;
   leadTimeWeeks: number | null;
 }
 interface BagView {
@@ -57,6 +58,7 @@ interface BagView {
   pieces: number;
   coupon: null;
   delivery: null;
+  together: { weeks: number | null } | null;
   total: number;
   vat: number;
   canPlace: boolean;
@@ -121,6 +123,7 @@ medusaIntegrationTestRunner({
         coupon: null,
         delivery: null,
         total: 219_658,
+        together: null, // everything is made to order (feature 005)
         vat: 26_976, // 219,658 × 14 / 114 = 26,975.54
         canPlace: false, // no contact or address before checkout (phase 2)
         email: null,
@@ -141,6 +144,8 @@ medusaIntegrationTestRunner({
         lineTotal: 136_000,
         priceChanged: null,
         unavailable: null,
+        // Not kept in stock.
+        madeToOrder: true,
         leadTimeWeeks: null,
       });
       // A custom size shows its measurements instead of the standard size it was priced from.
@@ -324,15 +329,44 @@ medusaIntegrationTestRunner({
         await add({ variant_id: ready.variantId, quantity: 2 });
         await add({ variant_id: variant });
         const bag = await check();
-        expect(bag.lines.map((line) => [line.title, line.leadTimeWeeks]).sort()).toEqual([
-          ["Nile sofa", null],
-          ["Ready chair", null],
+        expect(
+          bag.lines.map((line) => [line.title, line.madeToOrder, line.leadTimeWeeks]).sort(),
+        ).toEqual([
+          ["Nile sofa", true, null],
+          ["Ready chair", false, null],
         ]);
         // A third chair is more than the stock: the line is made to order.
         await add({ variant_id: ready.variantId });
         expect(
           (await check()).lines.find((line) => line.title === "Ready chair")?.leadTimeWeeks,
         ).toBe(4);
+      });
+    });
+
+    describe("pieces that arrive together (feature 005, FR-011)", () => {
+      it("says so for pieces of both kinds, with the longest lead time when it is known", async () => {
+        const ready = await addStocked(api, shop, "Ready chair", { stock: 2, backorder: true });
+        await leadTime(ready.productId, 9);
+        await add({ variant_id: ready.variantId });
+        expect((await check()).together).toBeNull();
+        await add({ variant_id: variant });
+        // No lead time on its product yet.
+        expect((await check()).together).toEqual({ weeks: null });
+        await leadTime(sofa.id, 6);
+        const made = await addStocked(api, shop, "Made chair", { stock: 0, backorder: true });
+        await leadTime(made.productId, 4);
+        const bag = await add({ variant_id: made.variantId });
+        expect(bag.together).toEqual({ weeks: 6 });
+        expect((await check()).together).toEqual({ weeks: 6 });
+      });
+
+      it("does not count a piece that can no longer be ordered", async () => {
+        const last = await addStocked(api, shop, "Last chair", { stock: 1, backorder: false });
+        await add({ variant_id: last.variantId });
+        await add({ variant_id: variant });
+        expect((await check()).together).toEqual({ weeks: null });
+        await setStock(api, shop, last.productId, last.variantId, 0);
+        expect((await check()).together).toBeNull();
       });
     });
 

@@ -113,7 +113,11 @@ describe("contracts/money.md examples", () => {
 
   it("11: example 1 cancelled, 30% kept: up to 20,850, and 48,650 back through Paymob", () => {
     expect(
-      keptAllowed({ total: 69_500, money: order({ total: 69_500, captures: [69_500] }) }),
+      keptAllowed({
+        total: 69_500,
+        money: order({ total: 69_500, captures: [69_500] }),
+        productionStarted: true,
+      }),
     ).toBe(20_850);
     const money = order({
       total: 69_500,
@@ -152,7 +156,11 @@ describe("contracts/money.md examples", () => {
 
   it("14: example 2 cancelled: kept allowed up to 25,547, all of what was paid", () => {
     expect(
-      keptAllowed({ total: 85_158, money: order({ total: 85_158, captures: [25_547] }) }),
+      keptAllowed({
+        total: 85_158,
+        money: order({ total: 85_158, captures: [25_547] }),
+        productionStarted: true,
+      }),
     ).toBe(25_547);
     const money = order({ total: 85_158, cancelled: true, kept: 25_547, captures: [25_547] });
     expectRow(money, [25_547, 0, 25_547, 0, 0]);
@@ -347,16 +355,37 @@ describe("Kept on cancellation", () => {
 
   it("allows up to 30% of the total, rounded down, and never more than was paid less refunds", () => {
     expect(
-      keptAllowed({ total: 85_158, money: order({ total: 85_158, captures: [85_158] }) }),
+      keptAllowed({
+        total: 85_158,
+        money: order({ total: 85_158, captures: [85_158] }),
+        productionStarted: true,
+      }),
     ).toBe(25_547);
-    expect(keptAllowed({ total: 99, money: order({ total: 99, captures: [99] }) })).toBe(29);
+    expect(
+      keptAllowed({
+        total: 99,
+        money: order({ total: 99, captures: [99] }),
+        productionStarted: true,
+      }),
+    ).toBe(29);
     expect(
       keptAllowed({
         total: 69_500,
         money: order({ total: 69_500, captures: [69_500], refunds: [sent(60_000, "given_back")] }),
+        productionStarted: true,
       }),
     ).toBe(9_500);
-    expect(keptAllowed({ total: 69_500, money: order({ total: 69_500 }) })).toBe(0);
+    expect(
+      keptAllowed({ total: 69_500, money: order({ total: 69_500 }), productionStarted: true }),
+    ).toBe(0);
+  });
+
+  it("32 to 34: nothing before production, or when nothing is made; then as before", () => {
+    const paid = { total: 69_500, money: order({ total: 69_500, captures: [69_500] }) };
+    // 32: never started. 34: everything from stock, so it never does.
+    expect(keptAllowed({ ...paid, productionStarted: false })).toBe(0);
+    // 33: started once, then moved back to Placed.
+    expect(keptAllowed({ ...paid, productionStarted: true })).toBe(20_850);
   });
 
   it("keeps none of the money on its way back", () => {
@@ -365,6 +394,7 @@ describe("Kept on cancellation", () => {
       keptAllowed({
         total: 69_500,
         money: order({ total: 69_500, captures: [69_500], refunds: [pending] }),
+        productionStarted: true,
       }),
     ).toBe(4_500);
   });

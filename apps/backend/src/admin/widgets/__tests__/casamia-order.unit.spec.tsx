@@ -107,6 +107,14 @@ const mona: CasamiaOrder = {
   status: "placed",
   statusAt: null,
   total: TOTAL,
+  progress: {
+    stage: "placed",
+    dueDay: "2027-02-03",
+    late: false,
+    next: "in_production",
+    back: [],
+    timeline: [{ from: null, to: "placed", at: "2026-12-23T08:00:00.000Z", by: null, told: true }],
+  },
   money: paidSo(0),
   cancelRequest: null,
   coupon: null,
@@ -315,10 +323,8 @@ describe("the Casamia order panel", () => {
         removed: { by: "omar@casamia.test", at: "2026-12-25T08:00:00.000Z" },
       };
       open({ ...mona, money: paidSo(10_000, [{ ...cash, note: "Receipt 12" }, mistake]) });
-      const [kept, removed] = (await screen.findAllByRole("listitem")) as [
-        HTMLElement,
-        HTMLElement,
-      ];
+      const list = await screen.findByRole("list", { name: "Payments" });
+      const [kept, removed] = within(list).getAllByRole("listitem") as [HTMLElement, HTMLElement];
       expect(kept.textContent).toBe(
         "Cash at the showroom · 24 Dec 2026Recorded by sara@casamia.testNote: Receipt 12EGP 10,000Remove",
       );
@@ -1313,7 +1319,12 @@ describe("the Casamia order panel", () => {
         "Try again: the owner does this",
         "Record as sent: the owner does this",
       ]);
-      expect(buttons()).toEqual(["Mark delivered", "Request payment", "Record payment"]);
+      expect(buttons()).toEqual([
+        "Mark delivered",
+        "Start production",
+        "Request payment",
+        "Record payment",
+      ]);
     });
 
     it("gives the Owner each of those buttons, and no such words", async () => {
@@ -1323,6 +1334,7 @@ describe("the Casamia order panel", () => {
       expect(buttons()).toEqual([
         "Cancel order",
         "Mark delivered",
+        "Start production",
         "Refund",
         "Request payment",
         "Record payment",
@@ -1355,6 +1367,209 @@ describe("the Casamia order panel", () => {
     it("offers Cancel order while nothing is paid", async () => {
       open(asSales(mona));
       expect(await screen.findByRole("button", { name: "Cancel order" })).toBeTruthy();
+    });
+  });
+
+  // Feature 005 T036, FR-001 to FR-004, SC-001: where the order stands, the next stage in two
+  // presses, "Move back" for a mistake, and who moved it when.
+  describe("the stage", () => {
+    const MOVE = `/admin/orders/${ID}/stage`;
+    const making: CasamiaOrder = {
+      ...mona,
+      progress: {
+        stage: "in_production",
+        dueDay: "2027-02-03",
+        late: false,
+        next: "quality_check",
+        back: ["placed"],
+        timeline: [
+          ...mona.progress.timeline,
+          {
+            from: "placed",
+            to: "in_production",
+            // 01:30 on 27 December in Egypt.
+            at: "2026-12-26T23:30:00.000Z",
+            by: "Hany Fathy",
+            told: true,
+          },
+        ],
+      },
+    };
+    const timeline = () =>
+      within(screen.getByRole("list", { name: "Timeline, latest first" }))
+        .getAllByRole("listitem")
+        .map((line) => line.textContent);
+    const button = (name: string) => screen.queryByRole("button", { name });
+
+    it("is moved to the next one in two presses, and the timeline says who and when", async () => {
+      const { server, user } = open(mona, { [`POST ${MOVE}`]: { status: 200, body: making } });
+      expect(await screen.findByText("Due 3 Feb 2027")).toBeTruthy();
+      expect(timeline()).toEqual(["Placed23 Dec 2026, 10:00 · the customer was emailed"]);
+      expect(button("Move back")).toBeNull();
+      await user.click(screen.getByRole("button", { name: "Start production" }));
+      const question = await confirmWindow();
+      expect(question.textContent).toContain("Start production · order 1042?");
+      expect(question.textContent).toContain("emailed that we are making it, once per order");
+      await user.click(within(question).getByRole("button", { name: "Start production" }));
+
+      expect(await screen.findByRole("button", { name: "To quality check" })).toBeTruthy();
+      expect(server.changes()).toMatchObject([
+        { path: MOVE, body: { from: "placed", to: "in_production" } },
+      ]);
+      expect(timeline()).toEqual([
+        "In production27 Dec 2026, 01:30 · by Hany Fathy · the customer was emailed",
+        "Placed23 Dec 2026, 10:00 · the customer was emailed",
+      ]);
+    });
+
+    it("stays when the question is cancelled", async () => {
+      const { server, user } = open(making);
+      await user.click(await screen.findByRole("button", { name: "To quality check" }));
+      const question = await confirmWindow();
+      expect(question.textContent).toContain("still sees “In production”, and isn't emailed");
+      await user.click(within(question).getByRole("button", { name: "Cancel" }));
+      await waitFor(() => {
+        expect(screen.queryByRole("alertdialog")).toBeNull();
+      });
+      expect(server.changes()).toEqual([]);
+      expect(
+        screen.getByRole<HTMLButtonElement>("button", { name: "To quality check" }).disabled,
+      ).toBe(false);
+    });
+
+    it("goes back to an earlier one, the nearest first, and says so in the timeline", async () => {
+      const ready: CasamiaOrder = {
+        ...mona,
+        progress: {
+          ...making.progress,
+          stage: "ready",
+          next: null,
+          back: ["placed", "in_production", "quality_check"],
+        },
+      };
+      const moved: CasamiaOrder = {
+        ...making,
+        progress: {
+          ...making.progress,
+          timeline: [
+            ...making.progress.timeline,
+            {
+              from: "ready",
+              to: "in_production",
+              at: "2026-12-28T09:00:00.000Z",
+              by: null,
+              told: false,
+            },
+          ],
+        },
+      };
+      const { server, user } = open(ready, { [`POST ${MOVE}`]: { status: 200, body: moved } });
+      await user.click(await screen.findByRole("button", { name: "Move back" }));
+      const choices = await screen.findAllByRole("menuitem");
+      expect(choices.map((choice) => choice.textContent)).toEqual([
+        "To Quality check",
+        "To In production",
+        "To Placed",
+      ]);
+      await user.click(choices[1] as HTMLElement);
+      const question = await confirmWindow();
+      expect(question.textContent).toContain("Move order 1042 back to In production?");
+      await user.click(within(question).getByRole("button", { name: "Move back" }));
+      await waitFor(() => {
+        expect(timeline()[0]).toBe("Back to In production28 Dec 2026, 11:00");
+      });
+      expect(server.changes()[0]?.body).toEqual({ from: "ready", to: "in_production" });
+    });
+
+    it("asks again while a payment asked for is unpaid, naming it, and goes on only then", async () => {
+      const answers: Answers = {
+        [`POST ${MOVE}`]: {
+          status: 409,
+          body: {
+            code: "payment_waiting",
+            message: "A payment you asked for is not paid yet",
+            amount: 45_947,
+          },
+        },
+      };
+      const { server, user } = open(mona, answers);
+      const start = async () => {
+        await user.click(await screen.findByRole("button", { name: "Start production" }));
+        await user.click(
+          within(await confirmWindow()).getByRole("button", { name: "Start production" }),
+        );
+        return screen.findByRole("alertdialog", { name: "EGP 45,947 is not paid yet" });
+      };
+      await user.click(within(await start()).getByRole("button", { name: "Cancel" }));
+      await waitFor(() => {
+        expect(screen.queryByRole("alertdialog")).toBeNull();
+      });
+      expect(server.changes()).toHaveLength(1);
+
+      const question = await start();
+      answers[`POST ${MOVE}`] = { status: 200, body: making };
+      await user.click(within(question).getByRole("button", { name: "Start anyway" }));
+      expect(await screen.findByRole("button", { name: "To quality check" })).toBeTruthy();
+      expect(server.changes().at(-1)?.body).toEqual({
+        ...{ from: "placed", to: "in_production" },
+        confirmUnpaid: true,
+      });
+    });
+
+    it("says that someone moved it meanwhile, and shows where it stands now", async () => {
+      let present = mona;
+      const server = fakeBackend(({ method }) => {
+        if (method === "GET") return { status: 200, body: present };
+        present = making;
+        return {
+          status: 409,
+          body: { code: "moved_meanwhile", message: "This order has moved since you opened it" },
+        };
+      });
+      globalThis.fetch = server.fetch;
+      render(
+        <QueryClientProvider client={medusaQueries}>
+          <Toaster />
+          <CasamiaOrderWidget data={{ id: ID, display_id: 1042 } as HttpTypes.AdminOrder} />
+        </QueryClientProvider>,
+      );
+      const user = userEvent.setup({ pointerEventsCheck: 0 });
+      await user.click(await screen.findByRole("button", { name: "Start production" }));
+      await user.click(
+        within(await confirmWindow()).getByRole("button", { name: "Start production" }),
+      );
+      expect(await screen.findByText("This order has moved since you opened it")).toBeTruthy();
+      expect(await screen.findByRole("button", { name: "To quality check" })).toBeTruthy();
+    });
+
+    it("can't start while the customer's request to cancel waits, and shows a late one", async () => {
+      open({
+        ...mona,
+        cancelRequest: waiting,
+        progress: { ...mona.progress, late: true, dueDay: "2026-12-20" },
+      });
+      expect(await screen.findByText("Late: due 20 Dec 2026")).toBeTruthy();
+      expect(button("Start production")).toBeNull();
+      expect(button("Decline")).toBeTruthy();
+    });
+
+    it("has nothing to press once it is over, and no due day when none is known", async () => {
+      open({
+        ...mona,
+        status: "delivered",
+        statusAt: DELIVERED,
+        progress: {
+          ...{ stage: "delivered", dueDay: null, late: false, next: null, back: [] },
+          timeline: [
+            ...mona.progress.timeline,
+            { from: "ready", to: "delivered", at: DELIVERED, by: "Sara", told: true },
+          ],
+        },
+      });
+      await screen.findByText("Language: Arabic");
+      expect(timeline()[0]).toBe("Delivered2 Feb 2027, 00:30 · by Sara · the customer was emailed");
+      expect(screen.queryByText(/^Due|^Late/)).toBeNull();
+      expect(button("Move back")).toBeNull();
     });
   });
 });

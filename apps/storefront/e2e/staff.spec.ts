@@ -1,7 +1,8 @@
-import { type Browser, type Page } from "@playwright/test";
+import { type Page } from "@playwright/test";
 import { type Admin, openAdmin, setting, signIn } from "./admin";
 import { expect, seriousA11yIssues, test } from "./fixtures";
-import { emailsTo, textOf } from "./mailpit";
+import { emailsTo } from "./mailpit";
+import { app, browserOf, enter, letGo, linkIn, type Person, person } from "./team";
 
 // T015 (feature 005, US3, quickstart Phase 1): in the admin's own pages, the Owner adds Salma as
 // Sales and Hany as Workshop; each opens their invitation from Mailpit, chooses a password and sees
@@ -11,9 +12,8 @@ import { emailsTo, textOf } from "./mailpit";
 test.describe.configure({ mode: "serial", timeout: 180_000 });
 
 const run = Date.now().toString(36);
-const SALMA = { name: "Salma", email: `salma+${run}@example.com`, password: "Salma-Password-1" };
-const HANY = { name: "Hany", email: `hany+${run}@example.com`, password: "Hany-Password-1" };
-type Person = typeof SALMA;
+const SALMA = person("Salma", run);
+const HANY = person("Hany", run);
 
 /** Pages of the dashboard: what Sales work with, what the shop is set up with, and the settings. */
 const SALES_PAGES = ["/orders", "/products", "/inventory", "/customers", "/reviews"];
@@ -44,7 +44,6 @@ const OWNER_PAGES = [
   "/settings/secret-api-keys",
 ];
 
-const app = (path: string) => `${setting("MEDUSA_BACKEND_URL")}/app${path}`;
 let admin: Admin;
 
 test.beforeAll(async ({ playwright }) => {
@@ -52,53 +51,9 @@ test.beforeAll(async ({ playwright }) => {
 });
 
 test.afterAll(async () => {
-  // Nobody made here can sign in after.
-  const { people } = (await (await admin.api.get("/admin/team", admin.owner)).json()) as {
-    people: { id: string; email: string; status: string }[];
-  };
-  for (const { id, email } of people) {
-    if (![SALMA.email, HANY.email].includes(email)) continue;
-    await admin.api.post(`/admin/team/${id}`, { ...admin.owner, data: { status: "off" } });
-  }
+  await letGo(admin, [SALMA, HANY]);
   await admin.api.dispose();
 });
-
-/** A browser of someone else's, as the proxy in front of the admin says in production. */
-async function browserOf(browser: Browser) {
-  const office = await browser.newContext({
-    viewport: { width: 1440, height: 1000 },
-    extraHTTPHeaders: { "x-forwarded-proto": "https" },
-  });
-  return { office, page: await office.newPage() };
-}
-
-/** The newest link to this page of the dashboard, of the emails to this address. */
-async function linkIn(email: string, page: "invite" | "reset-password") {
-  let links: string[] = [];
-  await expect
-    .poll(
-      async () => {
-        const texts = await Promise.all(
-          (await emailsTo(admin.api, email)).map((sent) => textOf(admin.api, sent)),
-        );
-        links = texts.flatMap(
-          (text) => new RegExp(`https?://\\S+/app/${page}\\?token=[\\w.%-]+`).exec(text) ?? [],
-        );
-        return links.length;
-      },
-      { timeout: 60_000 },
-    )
-    .toBeGreaterThan(0);
-  const link = new URL(links[0] as string);
-  return `${link.pathname.replace(/^\/app/, "")}${link.search}`;
-}
-
-async function enter(page: Page, { email, password }: Pick<Person, "email" | "password">) {
-  await page.goto(app("/login"));
-  await page.getByPlaceholder("Email").fill(email);
-  await page.getByPlaceholder("Password").fill(password);
-  await page.getByRole("button", { name: "Continue with Email" }).click();
-}
 
 async function accept(page: Page, person: Person, link: string) {
   await page.goto(app(link));
@@ -152,7 +107,7 @@ test("the Owner adds two people on the Team page, who appear as invited", async 
 test("each chooses a password with their invitation, once, and has only their role's pages", async ({
   browser,
 }) => {
-  const link = await linkIn(SALMA.email, "invite");
+  const link = await linkIn(admin, SALMA.email, "invite");
   const hers = await browserOf(browser);
   await accept(hers.page, SALMA, link);
   await expect(hers.page.getByText("Your account has been registered")).toBeVisible();
@@ -171,15 +126,20 @@ test("each chooses a password with their invitation, once, and has only their ro
       "Inventory",
       "Customers",
       "Reviews",
+      "Workshop",
       "Settings",
     ]);
   for (const path of [...SHOP_PAGES, ...OWNER_PAGES, "/team"]) await refused(hers.page, path);
   await hers.office.close();
 
   const his = await browserOf(browser);
-  await accept(his.page, HANY, await linkIn(HANY.email, "invite"));
+  await accept(his.page, HANY, await linkIn(admin, HANY.email, "invite"));
   await expect(his.page.getByText("Your account has been registered")).toBeVisible();
   await enter(his.page, HANY);
+  // The workshop's list is his first page (feature 005, FR-005); his profile opens when he asks.
+  await expect(his.page.getByRole("heading", { name: "Workshop", level: 1 })).toBeVisible();
+  await expect.poll(() => menuOf(his.page)).toEqual(["Workshop", "Settings"]);
+  await his.page.getByRole("link", { name: "Settings" }).click();
   await expect(his.page.getByRole("heading", { name: "Profile" })).toBeVisible();
   await expect.poll(() => menuOf(his.page)).toEqual(["Settings", "Profile"]);
   for (const path of [...SALES_PAGES, ...SHOP_PAGES, "/team"]) await refused(his.page, path);
@@ -208,6 +168,7 @@ test("the Owner has every page but Medusa's own page of users", async ({ browser
         "Reviews",
         "Shop order",
         "Team",
+        "Workshop",
         "Settings",
       ]),
     );
@@ -246,7 +207,7 @@ test("a role changed or an account switched off counts from the next click", asy
   await expect(team.getByText(`${SALMA.name} Adel is switched on`)).toBeVisible();
   await enter(hers.page, SALMA);
   // Back on the page she was on, which her new role has not.
-  await expect.poll(() => menuOf(hers.page)).toEqual(["Settings"]);
+  await expect.poll(() => menuOf(hers.page)).toEqual(["Workshop", "Settings"]);
   await expect(hers.page.getByText("Access Denied")).toBeVisible();
   await hers.office.close();
   await office.close();
@@ -284,7 +245,7 @@ test("five wrong passwords pause signing in, and a new password by email opens i
     await page.getByRole("button", { name: "Send reset instructions" }).click();
     await expect(page.getByText("If this address has an account, a link")).toBeVisible();
   }
-  const link = await linkIn(HANY.email, "reset-password");
+  const link = await linkIn(admin, HANY.email, "reset-password");
   expect(await emailsTo(admin.api, nobody)).toEqual([]);
 
   const choose = async (password: string) => {
@@ -296,7 +257,7 @@ test("five wrong passwords pause signing in, and a new password by email opens i
   await choose("Hany-Password-2");
   await expect(page.getByText("Password reset successful")).toBeVisible();
   await enter(page, { ...HANY, password: "Hany-Password-2" });
-  await expect(page.getByRole("heading", { name: "Profile" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Workshop", level: 1 })).toBeVisible();
 
   // The link worked once.
   await choose("Hany-Password-3");

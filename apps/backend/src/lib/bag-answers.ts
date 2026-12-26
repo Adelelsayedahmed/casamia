@@ -228,6 +228,23 @@ export const REFUSALS = {
     code: "not_invited",
     message: "This person isn't waiting for an invitation",
   },
+  // An order's stages (feature 005 phase 2, contracts/admin-api.md "Stages").
+  moved_meanwhile: {
+    status: 409,
+    code: "moved_meanwhile",
+    message: "This order has moved since you opened it",
+  },
+  not_a_move: { status: 409, code: "not_a_move", message: "This order can't go there from here" },
+  cancel_request_waiting: {
+    status: 409,
+    code: "cancel_request_waiting",
+    message: "The customer asked to cancel this order. Answer that first",
+  },
+  payment_waiting: {
+    status: 409,
+    code: "payment_waiting",
+    message: "A payment you asked for is not paid yet",
+  },
   no_person: { status: 404, code: "not_found", message: "This person was not found" },
   // Signing in (research R3).
   sign_in_paused: {

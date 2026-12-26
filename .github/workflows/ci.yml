@@ -348,7 +348,7 @@ jobs:
           timeout 30 bash -c 'until curl -sf http://localhost:8030/__test/intentions > /dev/null; do sleep 1; done'
 
       - name: Set up the backend's database
-        run: pnpm --filter @casamia/backend exec medusa db:migrate
+        run: pnpm --filter @casamia/backend run migrate
 
       # The seed prints the storefront's publishable key; the later steps read it from GITHUB_ENV.
       - name: Seed the backend and load the placeholder catalogue
@@ -514,6 +514,14 @@ jobs:
       # while the backend is down. Puts everything back.
       - name: Run the homepage content tests against the backend
         run: pnpm --filter @casamia/storefront test:e2e --project=homepage-content --no-deps
+        env:
+          CI: "true"
+
+      # Feature 005 (T038): the workshop moves an order on from a phone and sales move it back and
+      # forward; the customer's page and emails follow, in both languages. Pieces from stock go
+      # straight to Ready; a request to cancel and an unpaid payment hold the start.
+      - name: Run the order stage tests against the backend
+        run: pnpm --filter @casamia/storefront test:e2e --project=stages --no-deps
         env:
           CI: "true"
 
