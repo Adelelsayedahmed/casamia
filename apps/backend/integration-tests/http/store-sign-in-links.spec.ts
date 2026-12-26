@@ -2,7 +2,15 @@ import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { Modules } from "@medusajs/framework/utils";
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils";
 import { EMAIL_LINK } from "../../src/lib/sign-in-links";
-import { type HttpClient, openShop, refusedWith, type Shop, single, statusOf } from "../helpers";
+import {
+  type HttpClient,
+  openShop,
+  refusedWith,
+  type Shop,
+  single,
+  statusOf,
+  insideOneWindow,
+} from "../helpers";
 import { type Email, emailsTo, freshAddress, waitForEmails } from "../mailpit";
 
 // T104, US6, contracts/store-api.md "Accounts", research R10, FR-033: asking for a sign-in link
@@ -131,6 +139,7 @@ medusaIntegrationTestRunner({
     });
 
     it("refuses the 6th link for one email in an hour", async () => {
+      await insideOneWindow();
       const email = freshAddress("mona");
       for (let i = 0; i < 5; i += 1) {
         expect((await ask({ email, locale: "en" }, `${from}${String(i)}`)).status).toBe(202);
@@ -145,6 +154,7 @@ medusaIntegrationTestRunner({
     });
 
     it("refuses the 21st link from one address in an hour", async () => {
+      await insideOneWindow();
       for (let i = 0; i < 20; i += 1) {
         expect((await ask({ email: freshAddress(`many${String(i)}`), locale: "en" })).status).toBe(
           202,

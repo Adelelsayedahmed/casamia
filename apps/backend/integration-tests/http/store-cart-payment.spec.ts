@@ -18,6 +18,7 @@ import {
   setFees,
   type Shop,
   single,
+  insideOneWindow,
 } from "../helpers";
 import { usePaymob } from "../paymob";
 
@@ -176,6 +177,7 @@ medusaIntegrationTestRunner({
     });
 
     it("answers 240 an hour per bag", async () => {
+      await insideOneWindow();
       const { cartId } = await held();
       for (let i = 0; i < 240; i++) await cartPayment(api, shop, cartId);
       const { status, data } = await refusedWith(
