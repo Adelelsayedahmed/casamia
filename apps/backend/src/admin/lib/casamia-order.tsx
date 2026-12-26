@@ -3,6 +3,7 @@
 // drawer's fields.
 import { Button, Drawer, Input, Label, Text } from "@medusajs/ui";
 import type { ReactNode } from "react";
+import type { DeliveryPlan } from "../../lib/delivery-plan";
 import type { OnlineMethod, OnlinePaid } from "../../lib/order-money";
 import type { Progress } from "./order-stage";
 
@@ -97,6 +98,8 @@ export interface CasamiaOrder {
   total: number;
   /** Where it stands and how it got there (feature 005, contracts/admin-api.md "Stages"). */
   progress: Progress;
+  /** The day agreed with the customer (feature 005 phase 3); null before there is one. */
+  delivery: DeliveryPlan | null;
   /** The payments and the money (contracts/admin-api.md `PanelMoney`). */
   money: {
     payments: Payment[];

@@ -9,7 +9,7 @@ import type { Place } from "../modules/consultation/values";
 import { customerText, firstName, type Locale } from "./format";
 import { Foot, Layout, LINE, MUTE, SERIF } from "./layout";
 import { whatsAppLink, withLinks } from "./linked";
-import { hourText, longDay, slotText } from "./slot";
+import { longDay, slotText, timeText } from "./slot";
 
 export interface ConsultationProps {
   what: "received" | "confirmed" | "moved" | "cancelled";
@@ -55,7 +55,7 @@ export function ConsultationEmail(props: ConsultationProps) {
   const rows: [string, ReactNode][] = [
     [t("consultation.place"), t(`consultation.${place}`)],
     [t("consultation.day"), longDay(day, locale)],
-    [t("consultation.time"), t("consultation.egyptTime", { time: hourText(time, locale) })],
+    [t("consultation.time"), t("consultation.egyptTime", { time: timeText(time, locale) })],
   ];
   if (where !== null && what !== "cancelled") {
     rows.push([t(`consultation.${place === "video" ? "link" : "address"}`), placeOf(where)]);

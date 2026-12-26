@@ -30,6 +30,7 @@ import {
   deliver,
   moveOrder,
   OWNER_ENV,
+  planDelivery,
   setLeadTime,
   startProduction,
   type StageName,
@@ -79,6 +80,7 @@ medusaIntegrationTestRunner({
           { key: "delivered", state: "next", on: null },
         ],
         together: null,
+        delivery: null,
         cancelRequest: null,
         lines: [
           {
@@ -187,6 +189,41 @@ medusaIntegrationTestRunner({
         expect((await orderPage(api, shop, order)).together).toEqual({ weeks: 4 });
         await cancelPaid(api, shop, order.orderId);
         expect((await orderPage(api, shop, order)).together).toBeNull();
+      });
+
+      // T055 (feature 005, US2, FR-011).
+      it("shows the delivery day with its hours and the courier, until the order ends", async () => {
+        const day = egyptDay(new Date(Date.now() + 5 * 86_400_000));
+        const plan = (body: object) =>
+          planDelivery(api, shop.admin, placed.orderId, { day, ...body });
+        await plan({
+          from: "10:00",
+          to: "14:00",
+          carrier: "casamia",
+          note: "Third floor, no lift",
+        });
+        const slot = { day, from: "10:00", to: "14:00" };
+        expect((await orderPage(api, shop, placed)).delivery).toEqual({ ...slot, courier: null });
+        expect((await steps(placed)).at(-1)).toBe(`delivery next ${day}`);
+
+        await plan({ carrier: "courier", courierName: "Bosta", note: "Third floor, no lift" });
+        const { data } = await page(placed.orderId, placed.pageKey);
+        expect(data.delivery).toEqual({
+          ...{ day, from: null, to: null },
+          courier: { name: "Bosta", link: null },
+        });
+        // The driver's note and who set the day are the team's.
+        for (const kept of ["Third floor", "carrier", OWNER_ENV.ADMIN_EMAIL]) {
+          expect(JSON.stringify(data)).not.toContain(kept);
+        }
+        await plan({ carrier: "courier", courierLink: "https://bosta.example/track/7" });
+        expect((await orderPage(api, shop, placed)).delivery?.courier).toEqual({
+          name: null,
+          link: "https://bosta.example/track/7",
+        });
+        await deliver(api, shop, placed.orderId);
+        expect((await orderPage(api, shop, placed)).delivery).toBeNull();
+        expect((await steps(placed)).at(-1)).toBe(`delivered now ${today}`);
       });
 
       it("never says who moved it, that it went back, or the day it is due", async () => {

@@ -30,6 +30,7 @@ describe("the names Casamia's pages need", () => {
       "codes-and-offers": ["casamia_shop:read"],
       consultations: ["casamia_consultations:read"],
       "custom-size-rules": ["casamia_shop:read"],
+      deliveries: ["casamia_deliveries:read"],
       "delivery-fees": ["casamia_shop:read"],
       "homepage-content": ["casamia_content:read"],
       looks: ["casamia_shop:read"],
@@ -44,7 +45,7 @@ describe("the names Casamia's pages need", () => {
         .filter(([, need]) => need?.every((name) => MENU[role].includes(name)))
         .map(([page]) => page);
     expect(open("owner")).toEqual(Object.keys(needed));
-    expect(open("sales")).toEqual(["consultations", "reviews", "workshop"]);
+    expect(open("sales")).toEqual(["consultations", "deliveries", "reviews", "workshop"]);
     expect(open("workshop")).toEqual(["workshop"]);
   });
 });

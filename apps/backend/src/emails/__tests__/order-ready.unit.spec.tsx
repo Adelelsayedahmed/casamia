@@ -5,7 +5,7 @@ import { OrderReadyEmail, type OrderReadyProps, orderReadySubject } from "../ord
 import { example1, sofa, wordsOf } from "./example-order";
 
 // Feature 005 T034, US1, contracts/emails.md "Ready": every piece of the order, and that we call to
-// agree on a day; never the day itself, which is not set yet (FR-012).
+// agree on a day, or the day itself when it is already set, so that one email says both (FR-012).
 const LINK = "http://localhost:3000/en/orders/order_1/key";
 const cushion = {
   ...sofa,
@@ -45,6 +45,29 @@ describe("Ready, in English", () => {
     expect(words).toContain("View your order");
     expect(page).toContain(`href="${LINK}"`);
   });
+});
+
+describe("Ready, with the delivery day already set", () => {
+  beforeAll(loadTexts);
+
+  const delivery = { day: "2027-01-06", from: "10:00", to: "14:00", courier: null };
+
+  it.each([
+    [
+      "en",
+      "Your order 1042 is ready to leave our workshop. It comes on: Wednesday 6 January Between 10 am and 2 pm",
+      "call you",
+    ],
+    ["ar", "ويصلك يوم: الأربعاء 6 يناير بين 10 صباحًا و2 مساءً", "سنتصل بك"],
+  ] as const)(
+    "says the day and hours, and not that we will call (%s)",
+    async (locale, said, call) => {
+      const order = { ...props().order, delivery };
+      const words = wordsOf(await html(props({ locale, order })));
+      expect(words).toContain(said);
+      expect(words).not.toContain(call);
+    },
+  );
 });
 
 describe("Ready, in Arabic", () => {

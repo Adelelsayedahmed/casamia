@@ -13,7 +13,8 @@
 // (T083, Adel's picks A, 25 Dec 2026). Refunds list under the payments with where each stands, and
 // "Refund" and "Cancel order" slide in too (T106, lib/order-refunds.tsx). Where only the Owner may
 // do something, others read "the owner does this" in its place (feature 005, FR-016). Its stage, the
-// button to the next one and the timeline come first (feature 005, lib/order-stage.tsx).
+// button to the next one and the timeline come first (feature 005, lib/order-stage.tsx), then the
+// day it is delivered (lib/order-delivery.tsx).
 import { defineWidgetConfig } from "@medusajs/admin-sdk";
 import type { DetailWidgetProps, HttpTypes } from "@medusajs/framework/types";
 import {
@@ -31,7 +32,7 @@ import {
   usePrompt,
 } from "@medusajs/ui";
 import { useQueryClient } from "@tanstack/react-query";
-import { type ReactNode, type SyntheticEvent, useEffect, useState } from "react";
+import { type ReactNode, type SyntheticEvent, useEffect, useRef, useState } from "react";
 import { call, send } from "../lib/request";
 import {
   AmountInput,
@@ -50,6 +51,7 @@ import {
   wayName,
 } from "../lib/casamia-order";
 import { CancelForm, canRefund, RefundForm, RefundLine, seen } from "../lib/order-refunds";
+import { DeliveryForm, DeliveryPart } from "../lib/order-delivery";
 import { type Movable, StagePart, useMove } from "../lib/order-stage";
 import { egyptDay } from "../../lib/egypt-days";
 import { sizeText } from "../../lib/size-text";
@@ -390,6 +392,7 @@ type Form =
       asked: PaymentRequest | null;
     }
   | { kind: "record"; asked: PaymentRequest | null }
+  | { kind: "delivery" }
   | { kind: "refund"; money: CasamiaOrder["money"] }
   | { kind: "cancel"; terms: CancelTerms; path: string; asked: boolean };
 
@@ -404,6 +407,7 @@ const CasamiaOrderWidget = ({ data }: DetailWidgetProps<HttpTypes.AdminOrder>) =
     shown: null,
     open: false,
   });
+  const opener = useRef<HTMLElement>(null);
   const confirm = usePrompt();
   const { sure, move } = useMove<CasamiaOrder>();
   const queryClient = useQueryClient();
@@ -482,6 +486,7 @@ const CasamiaOrderWidget = ({ data }: DetailWidgetProps<HttpTypes.AdminOrder>) =
   const offered = money.offer as NonNullable<typeof money.offer>;
   const asked = money.request?.status === "waiting" ? money.request : null;
   const openForm = (shown: Form) => {
+    opener.current = document.activeElement as HTMLElement;
     setForm({ shown, open: true });
   };
   const closeForm = () => {
@@ -539,6 +544,17 @@ const CasamiaOrderWidget = ({ data }: DetailWidgetProps<HttpTypes.AdminOrder>) =
             asked={shown.asked}
             busy={busy}
             onRecord={(body) => void submit(`${on}/payments`, body)}
+          />
+        );
+      case "delivery":
+        return (
+          <DeliveryForm
+            // Filled in again when someone else changed it meanwhile (the save is then refused).
+            key={JSON.stringify(order.delivery)}
+            number={number}
+            plan={order.delivery}
+            busy={busy}
+            onSave={(plan) => void submit(`${on}/delivery`, { ...plan, seen: order.delivery })}
           />
         );
       case "refund":
@@ -670,6 +686,27 @@ const CasamiaOrderWidget = ({ data }: DetailWidgetProps<HttpTypes.AdminOrder>) =
           void sure(movable, to).then((yes) => (yes ? doing(() => move(movable, to)) : false))
         }
       />
+      {order.status === "placed" && (
+        <DeliveryPart
+          plan={order.delivery}
+          busy={busy}
+          onSet={() => {
+            openForm({ kind: "delivery" });
+          }}
+          onRemove={() =>
+            void act(
+              {
+                title: "Remove the delivery day?",
+                description:
+                  "The customer's page no longer shows it. They aren't emailed: call them if they expect you.",
+                confirmText: "Remove the day",
+              },
+              `/admin/orders/${data.id}/delivery`,
+              send({ day: null, seen: order.delivery }),
+            )
+          }
+        />
+      )}
       <div className="flex flex-col gap-y-3 px-6 py-4">
         <div className="flex items-center justify-between gap-3">
           <Heading level="h3">Payments</Heading>
@@ -807,7 +844,14 @@ const CasamiaOrderWidget = ({ data }: DetailWidgetProps<HttpTypes.AdminOrder>) =
         </div>
       </div>
       <Drawer open={form.open} onOpenChange={closeForm}>
-        <Drawer.Content aria-describedby={undefined}>
+        <Drawer.Content
+          aria-describedby={undefined}
+          // Back to the button that opened it, for the keyboard: Medusa's drawer knows only its own.
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            opener.current?.focus();
+          }}
+        >
           {form.shown !== null && drawer(form.shown)}
         </Drawer.Content>
       </Drawer>

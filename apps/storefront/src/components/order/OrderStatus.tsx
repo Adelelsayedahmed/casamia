@@ -43,7 +43,7 @@ export function OrderStatus({ order, whatsApp }: Props) {
 
   return (
     <>
-      <OrderSteps steps={order.steps} />
+      <OrderSteps steps={order.steps} delivery={order.delivery} />
       <div id={ORDER_NOTE} tabIndex={-1} aria-live="polite" className="outline-none">
         {note !== null && (
           <p className="mt-[22px] bg-paper2 px-[18px] py-4 text-[14.5px] break-words">{note}</p>

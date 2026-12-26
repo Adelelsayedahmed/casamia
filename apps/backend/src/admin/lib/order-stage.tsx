@@ -4,8 +4,11 @@
 // Shared by the "Casamia order" panel, the Workshop's pages and the list above Medusa's orders.
 import { Button, DropdownMenu, Heading, StatusBadge, Text, usePrompt } from "@medusajs/ui";
 import { useEffect, useRef } from "react";
+import { DAY_SET } from "../../lib/delivery-plan";
 import { isForward, type ShownStage, type Stage } from "../../lib/order-stages";
+import type { TimelineLine } from "../../lib/order-timeline";
 import { day, egp } from "./casamia-order";
+import { slotName } from "./order-delivery";
 import { call, type Refused, send } from "./request";
 
 /** As the panel gets it (`progress`); the due day is YYYY-MM-DD. */
@@ -15,13 +18,7 @@ export interface Progress {
   late: boolean;
   next: Stage | null;
   back: Stage[];
-  timeline: {
-    from: string | null;
-    to: ShownStage;
-    at: string;
-    by: string | null;
-    told: boolean;
-  }[];
+  timeline: TimelineLine[];
 }
 
 export const STAGE_NAMES: Record<ShownStage, string> = {
@@ -201,19 +198,26 @@ const MOMENT = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Africa/Cairo",
 });
 
+/** "In production", "Back to Placed", "Delivery day: Wednesday 6 January 2027", … */
+function happened({ from, to, slot }: TimelineLine): string {
+  if (to === DAY_SET) {
+    return slot ? `Delivery day: ${slotName(slot)}` : "Delivery day removed";
+  }
+  const stage = STAGE_NAMES[to as ShownStage];
+  return from === null || isForward(from, to) ? stage : `Back to ${stage}`;
+}
+
 /** Every move with when, who, and whether the customer was emailed, the latest first. */
 const Timeline = ({ timeline }: Pick<Progress, "timeline">) => (
   <ol aria-label="Timeline, latest first" className="flex flex-col gap-y-2">
-    {timeline.toReversed().map(({ from, to, at, by, told }, index) => (
+    {timeline.toReversed().map((line, index) => (
       <li key={timeline.length - index}>
-        <Text size="small">
-          {from === null || isForward(from, to) ? STAGE_NAMES[to] : `Back to ${STAGE_NAMES[to]}`}
-        </Text>
+        <Text size="small">{happened(line)}</Text>
         <Text size="xsmall" className="text-ui-fg-subtle">
           {[
-            MOMENT.format(new Date(at)),
-            ...(by === null ? [] : [`by ${by}`]),
-            ...(told ? ["the customer was emailed"] : []),
+            MOMENT.format(new Date(line.at)),
+            ...(line.by === null ? [] : [`by ${line.by}`]),
+            ...(line.told ? ["the customer was emailed"] : []),
           ].join(" · ")}
         </Text>
       </li>

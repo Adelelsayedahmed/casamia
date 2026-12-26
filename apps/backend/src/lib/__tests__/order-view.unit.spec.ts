@@ -31,6 +31,7 @@ const order = (
       variant_id: "variant_220",
       product_handle: "nile-sofa",
       product_title: "Nile sofa",
+      variant_title: "220 cm",
       thumbnail: null,
       metadata: null,
       quantity: 2,

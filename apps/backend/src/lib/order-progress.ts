@@ -12,10 +12,11 @@ import { ORDER_PROGRESS_MODULE } from "../modules/order-progress";
 import type OrderProgressModuleService from "../modules/order-progress/service";
 import { teamChanges } from "../workflows/team-change";
 import { madeToOrder } from "./bag-check";
+import type { PlanRecord } from "./delivery-plan";
 import { dueDayOf, type Stage, type Told } from "./order-stages";
 import type { OrderRecord } from "./order-view";
 
-export interface ProgressRecord {
+export interface ProgressRecord extends PlanRecord {
   id: string;
   stage: Stage;
   production_started: boolean;
@@ -32,10 +33,31 @@ export const PROGRESS_FIELDS = [
   "order_progress.has_made_to_order",
   "order_progress.due_day",
   "order_progress.open",
+  "order_progress.delivery_day",
+  "order_progress.delivery_from",
+  "order_progress.delivery_to",
+  "order_progress.carrier",
+  "order_progress.delivery_note",
+  "order_progress.courier_name",
+  "order_progress.courier_link",
 ];
 
 export const progressService = (container: MedusaContainer) =>
   container.resolve<OrderProgressModuleService>(ORDER_PROGRESS_MODULE);
+
+/** The orders these rows are beside. */
+export async function ordersOfRows(container: MedusaContainer, ids: string[]): Promise<string[]> {
+  if (ids.length === 0) return [];
+  const { data } = await container.resolve(ContainerRegistrationKeys.QUERY).graph({
+    entity: "order_progress",
+    fields: ["order.id"],
+    filters: { id: ids },
+  });
+  // A row is made a moment before it is linked to its order.
+  return (data as { order?: { id: string } | null }[]).flatMap(({ order }) =>
+    order ? [order.id] : [],
+  );
+}
 
 /** What reading a line needs of its order. */
 export type ToldOrder = Pick<OrderRecord, "id" | "created_at" | "sales_channel_id" | "items">;
@@ -160,11 +182,14 @@ export async function keepTold(container: MedusaContainer, order: ToldOrder) {
   return { told, fresh: fresh.map(({ id }) => told.get(id) as Told) };
 }
 
-/** Starts the order's row, linked to it. Answers its id, for the caller to take back. */
+/**
+ * Starts the order's row, linked to it, with what a first move or delivery plan sets on it. Answers its
+ * id, for the caller to take back.
+ */
 export async function startProgress(
   container: MedusaContainer,
   order: ToldOrder,
-  move?: { stage: Stage; production_started: boolean },
+  set?: { stage: Stage; production_started: boolean } | PlanRecord,
 ): Promise<string> {
   const told = [...(await keepTold(container, order)).told.values()];
   const id = generateEntityId(undefined, "oprog");
@@ -172,7 +197,7 @@ export async function startProgress(
     id,
     has_made_to_order: told.some(({ madeToOrder }) => madeToOrder),
     due_day: dueDayOf(new Date(order.created_at), told),
-    ...move,
+    ...set,
   });
   try {
     await container.resolve(ContainerRegistrationKeys.LINK).create({
@@ -232,16 +257,18 @@ export interface Move {
   by: string | null;
 }
 
-/** The order's moves, oldest first (data-model.md D38). */
-export async function movesMade(container: MedusaContainer, orderId: string): Promise<Move[]> {
+/** What the team did on the order of these kinds, oldest first (data-model.md D38). */
+export async function changesOf(container: MedusaContainer, orderId: string, actions: string[]) {
   const lines = await teamChanges(container).listTeamChanges(
-    { what: "order", about: orderId, action: "stage" },
+    { what: "order", about: orderId, action: actions },
     { order: { created_at: "ASC", id: "ASC" }, take: null },
   );
-  return lines.map(({ from, to, by, created_at }) => ({
-    from: from as string,
-    to: to as string,
+  return lines.map(({ id, action, from, to, by, created_at }) => ({
+    ...{ id, action, from, to, by },
     at: new Date(created_at).toISOString(),
-    by,
   }));
 }
+
+/** The order's moves, oldest first. */
+export const movesMade = async (container: MedusaContainer, orderId: string): Promise<Move[]> =>
+  (await changesOf(container, orderId, ["stage"])) as Move[];

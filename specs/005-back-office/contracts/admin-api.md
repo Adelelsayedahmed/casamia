@@ -40,9 +40,9 @@ progress: { stage: "placed" | "in_production" | "quality_check" | "ready" | "del
             dueDay: string | null; late: boolean
             next: string | null; back: string[]           // where it can go now
             timeline: { from: string | null; to: string; at: string; by: string | null; told: boolean }[] }
-delivery: { day: string | null; from: string | null; to: string | null   // phase 3
+delivery: { day: string; from: string | null; to: string | null           // phase 3; null with no day
             carrier: "casamia" | "freight" | "courier" | null
-            note: string | null; courierName: string | null; courierLink: string | null }
+            note: string | null; courierName: string | null; courierLink: string | null } | null
 returns: PanelReturn[]                                    // phase 6
 ```
 
@@ -64,12 +64,20 @@ panel then says "The owner does this". Each line gains `madeToOrder`.
 
 ## Deliveries (phase 3)
 
-- `POST /admin/orders/:id/delivery`: `{ day, from?, to?, carrier?, note?, courierName?, courierLink? }`
-  → the panel. `day: null` removes the plan. Errors: `past_day`, `invalid` (400), `closed_order` (409).
-  The customer is emailed only when the day or the hours differ from before.
+- `POST /admin/orders/:id/delivery`: `{ seen, day, from?, to?, carrier?, note?, courierName?, courierLink? }`
+  → the panel. `seen` is the whole `delivery` the panel showed, or null: what someone else saved meanwhile
+  is not replaced. `day: null` removes the plan. Errors: `past_day` (a new day or new hours for a day that
+  passed), `invalid` (400; also a day more than a year ahead), `closed_order`, `changed_meanwhile`,
+  `cancel_request_waiting` (409; a new day or new hours while the customer asks to cancel). The customer is emailed only when the day or the hours
+  differ from before. A save that changes nothing writes no line and sends nothing.
 - `GET /admin/deliveries`: `{ noDay: Stop[], overdue: Stop[], days: { day, stops: Stop[] }[] }`, `Stop` =
-  order id and number, name, mobile, governorate, address, landmark, pieces, hours, carrier, note,
-  `toCollect`. The page and the printed day (`/app/deliveries?day=…&print=1`) read it.
+  `{ id, number, stage, name, mobile, governorate, address, pieces, plan, toCollect,
+  cancelAsked }`: `address` with
+  the landmark, `pieces` as the workshop's (`name`, `options`, `customSize`, `quantity`), `plan` =
+  `{ day, from, to, carrier, note, courierName, courierLink } | null`. The page reads it, and prints one
+  day from what it already has: no address of its own.
+- The panel's timeline has a line for each day set or removed: `to: "delivery_day"`, with `slot: { day,
+  from, to } | null`.
 
 ## Consultations (phase 4)
 

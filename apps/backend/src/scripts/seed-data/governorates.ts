@@ -51,3 +51,7 @@ export const GOVERNORATES: readonly Governorate[] = [
 export function provinceCode(isoCode: string): string {
   return isoCode.toLowerCase();
 }
+
+/** The one with this province code ("eg-alx"). */
+export const governorateOf = (code: string): Governorate | undefined =>
+  GOVERNORATES.find(({ isoCode }) => provinceCode(isoCode) === code);

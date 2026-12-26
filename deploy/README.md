@@ -209,6 +209,9 @@ CPU types (`IMAGE_TAG`, `main` unless set).
 
 ### Updating
 
+Update the backend and the storefront together, and go back with both: an older storefront can't read an
+order's page that has a delivery day (feature 005).
+
 After a merge, once `images.yml` has finished:
 
 ```bash

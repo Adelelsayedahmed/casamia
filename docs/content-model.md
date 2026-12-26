@@ -194,6 +194,15 @@ Phase 2, stages.
 | Checkout and order page | "Your pieces arrive together…" and "Made to order" without a number of weeks | Code | `messages/*.json`, both languages | 2026-12-26 |
 | Emails | "We are making your order" and "Your order is ready" | Code | `apps/backend/src/emails/messages/{en,ar}.json` | 2026-12-26 |
 
+Phase 3, deliveries.
+
+| Section | Item | Admin or code | Notes | Decided |
+|---|---|---|---|---|
+| Casamia order panel | The delivery day, hours, who delivers, the courier's name and link, the driver's note | Admin | Sales and the Owner, on each order. The customer sees all but the note | 2026-12-26 |
+| Casamia order panel, Deliveries page, printed day | Their texts | Code | English, as the rest of the admin | 2026-12-26 |
+| Order page | "Delivery" with its day and hours, "… brings it.", "Follow your parcel" | Code | `messages/*.json`, both languages | 2026-12-26 |
+| Emails | "Your order … comes on …", "Your delivery day has changed", and the day in "Your order is ready" | Code | `apps/backend/src/emails/messages/{en,ar}.json` | 2026-12-26 |
+
 Phase 5, homepage content. The items marked "Admin" in the first table of this file for the hero, the
 top bar, the sale banner, the header's and footer's links, WhatsApp and Instagram, the newsletter line,
 the payment logos, the made-to-measure banner, the designer spread and the showroom are edited on the

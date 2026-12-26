@@ -33,6 +33,7 @@ export const example1: OrderView = {
     { key: "delivered", state: "next", on: null },
   ],
   together: null,
+  delivery: null,
   cancelRequest: null,
   lines: [sofa],
   contact: { name: "Mona Hassan", mobile: "+201012345678", email: "mona@example.com" },

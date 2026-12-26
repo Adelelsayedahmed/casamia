@@ -1,7 +1,7 @@
 import { screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { Locale } from "@/i18n/locales";
-import type { OrderStep } from "@/lib/checkout/schema";
+import type { OrderDelivery, OrderStep } from "@/lib/checkout/schema";
 import { renderIn } from "@/test/intl";
 import { OrderSteps } from "./OrderSteps";
 
@@ -16,8 +16,8 @@ const making: OrderStep[] = [
   { key: "ready", state: "next", on: null },
   { key: "delivered", state: "next", on: null },
 ];
-const draw = (steps: OrderStep[], locale: Locale = "en") => {
-  renderIn(locale, <OrderSteps steps={steps} />);
+const draw = (steps: OrderStep[], locale: Locale = "en", delivery: OrderDelivery | null = null) => {
+  renderIn(locale, <OrderSteps steps={steps} delivery={delivery} />);
   return within(screen.getByRole("list")).getAllByRole("listitem");
 };
 const texts = (items: HTMLElement[]) => items.map((item) => item.textContent);
@@ -52,6 +52,57 @@ describe("OrderSteps", () => {
   it("draws the line in ink up to where the order stands, and grey after it", () => {
     const line = (item: HTMLElement) => /before:bg-(ink|line)/.exec(item.className)?.[1];
     expect(draw(making).map(line)).toEqual(["ink", "line", "line", undefined]);
+  });
+
+  // US2: the day the team agreed with the customer, in place of "Delivered" until it is.
+  describe("with a delivery day", () => {
+    const day = "2027-01-06";
+    const agreed: OrderStep[] = [
+      { key: "placed", state: "done", on: PLACED },
+      { key: "ready", state: "now", on: STARTED },
+      { key: "delivery", state: "next", on: day },
+    ];
+    const hours = { day, from: "10:00", to: "14:30", courier: null };
+
+    it.each([
+      ["en", "Delivery Wed 6 Jan10 am to 2:30 pm"],
+      ["ar", "التوصيل الأربعاء 6 ينايرمن 10 صباحًا إلى 2:30 مساءً"],
+    ] as const)("shows it last, with its hours (%s)", (locale, said) => {
+      expect(texts(draw(agreed, locale, hours)).at(-1)).toBe(said);
+      expect(screen.queryByRole("link")).toBeNull();
+    });
+
+    it("leaves out hours that were not agreed", () => {
+      expect(texts(draw(agreed, "en", { ...hours, from: null, to: null })).at(-1)).toBe(
+        "Delivery Wed 6 Jan",
+      );
+    });
+
+    it.each([
+      ["en", "Bosta brings it. Follow your parcel", "Follow your parcel"],
+      ["ar", "يصلك مع Bosta. تتبّع شحنتك", "تتبّع شحنتك"],
+    ] as const)(
+      "names the courier, with the link to follow the parcel (%s)",
+      (locale, said, link) => {
+        const courier = { name: "Bosta", link: "https://bosta.example/track/7" };
+        draw(agreed, locale, { ...hours, courier });
+        const follow = screen.getByRole("link", { name: link });
+        expect(follow.getAttribute("href")).toBe("https://bosta.example/track/7");
+        expect(follow.closest("p")?.textContent).toBe(said);
+      },
+    );
+
+    it("says a courier brings it when only one of the two is known", () => {
+      draw(agreed, "en", { ...hours, courier: { name: null, link: "https://bosta.example/7" } });
+      expect(screen.getByText(/^A courier brings it\./)).toBeTruthy();
+      expect(screen.getByRole("link")).toBeTruthy();
+    });
+
+    it("has no link without one", () => {
+      draw(agreed, "en", { ...hours, courier: { name: "Bosta", link: null } });
+      expect(screen.getByText("Bosta brings it.")).toBeTruthy();
+      expect(screen.queryByRole("link")).toBeNull();
+    });
   });
 
   it("shows a step passed on a day that isn't known without one", () => {

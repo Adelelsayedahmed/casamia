@@ -10,7 +10,7 @@ import type { MedusaContainer } from "@medusajs/framework/types";
 import { Modules } from "@medusajs/framework/utils";
 import { CUSTOM_SIZE_MODULE } from "../modules/custom-size";
 import type CustomSizeModuleService from "../modules/custom-size/service";
-import { GOVERNORATES, type Governorate, provinceCode } from "../scripts/seed-data/governorates";
+import { type Governorate, governorateOf } from "../scripts/seed-data/governorates";
 import type { Role } from "./access";
 import { customSizeOf } from "./bag-check";
 import { addressView, type AddressView } from "./checkout-details";
@@ -18,6 +18,7 @@ import { type PromotionRecord, readPromotions } from "./codes-and-offers";
 import { loadTexts } from "../emails/format";
 import { whatsappText } from "../emails/payment-requested";
 import { askSettingsOf, DEFAULT_LINK_DAYS, DEFAULT_SHARE_PERCENT, lastDayOf } from "./ask-settings";
+import { planOf } from "./delivery-plan";
 import {
   bankTransferAllowed,
   keptAllowed,
@@ -69,9 +70,7 @@ export async function casamiaPanel(container: MedusaContainer, order: OrderRecor
     address: {
       ...address,
       // Placing checks the governorate, so it is always one of the 27.
-      governorateName: (
-        GOVERNORATES.find((g) => provinceCode(g.isoCode) === address.governorate) as Governorate
-      ).name,
+      governorateName: (governorateOf(address.governorate) as Governorate).name,
     },
     locale: (order.metadata as { locale: "en" | "ar" }).locale,
     customSizes: sized.map(({ item, size }, at) => ({
@@ -84,6 +83,7 @@ export async function casamiaPanel(container: MedusaContainer, order: OrderRecor
     status: status satisfies OrderStatus,
     statusAt: at,
     progress: await panelProgress(container, order, role),
+    delivery: planOf(order.order_progress),
     total,
     money: await panelMoney(container, order, total, role),
     cancelRequest:

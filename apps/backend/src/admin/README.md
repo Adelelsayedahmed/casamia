@@ -222,6 +222,7 @@ the street, city and governorate only. The **Casamia order** panel, under Medusa
 
 - its stage, the button to the next one and the timeline of its moves (see "Stages and the workshop's
   list");
+- the delivery day (see "Deliveries");
 - the whole delivery address: street, building, floor, apartment, city or area, governorate and
   landmark;
 - the mobile;
@@ -444,7 +445,8 @@ Each person signs in with their own email and password, and sees only what their
 
 - **Owner**: everything. There is always at least one: the last one can't be switched off or given
   another role.
-- **Sales**: orders, the payments they ask for and record, customers, the stock numbers and reviews.
+- **Sales**: orders and their delivery days, the payments they ask for and record, customers, the stock
+  numbers and reviews.
   Products and prices can only be read. Where a refund, a removed payment or cancelling a paid order
   would be, the order's panel says "the owner does this".
 - **Workshop**: the pieces to make, without the customer's name or any price (see "Stages and the
@@ -499,10 +501,33 @@ one to list them. Medusa's own list below stays as it was.
 measurements, fabric and how many. A piece from stock says "From stock, nothing to make". An order leaves
 the list when it is ready, delivered or cancelled. There is no name, address or price on it, so it can
 stay open on a tablet in the workshop. An order placed before this feature isn't on it, nor under "Late", until Sales
-or the owner starts its production.
+or the owner starts its production or sets its delivery day.
 
 If two people have the same order open and one moves it, the other is told "This order has moved since
 you opened it" and sees where it is now.
+
+## Deliveries (feature 005)
+
+**The delivery day** is a part of the "Casamia order" panel, under the stage, until the order is
+delivered or cancelled.
+
+- **Set the day** opens a form: the day (today or later), the hours if you agreed any, who delivers
+  (Casamia's team, a freight partner or a courier) and a note for the driver. With a courier, its name
+  and the link to follow the parcel can be added: the customer sees both.
+- **The customer** gets one email each time the day or the hours are new, and sees them on their order's
+  page. The note is never shown to them, and a change of the note alone sends nothing.
+- **Remove the day** takes it off. Nobody is emailed, so call the customer if they expect you.
+- A day can be agreed before the order is ready. When it becomes ready, that email has the day in it.
+
+**Deliveries**, in the menu, for the owner and Sales, shows:
+
+- **Ready, no day yet**: call these customers.
+- **Day passed**: not marked delivered on their day. Set another day, or mark them delivered.
+- **The coming days** in order, each delivery with its hours, name, mobile, address, pieces, note and the
+  cash to collect. One that isn't ready yet says its stage.
+
+**Print** beside a day gives the driver that day on paper, with everything they need. An order leaves the
+page once it is delivered or cancelled.
 
 ## The homepage (feature 005)
 

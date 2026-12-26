@@ -61,6 +61,15 @@ describe("In production, in English", () => {
     expect(words).not.toContain("Siwa cushion");
   });
 
+  it("does not promise a call when the delivery day is already set", async () => {
+    const delivery = { day: "2027-01-06", from: null, to: null, courier: null };
+    const words = wordsOf(await html(props({ order: { ...example1, delivery } })));
+    expect(words).toContain(
+      "Our workshop has started on your order 1042. We will write to you when it is ready.",
+    );
+    expect(words).not.toContain("call you");
+  });
+
   it("shows a custom size and how many when more than one", async () => {
     const custom = {
       ...sofa,

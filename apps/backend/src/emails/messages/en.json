@@ -2,7 +2,9 @@
   "common": {
     "view": "View your order",
     "foot": "Questions? Message us on WhatsApp. Casamia, furniture made in our own workshop.",
-    "whatsapp": "WhatsApp"
+    "whatsapp": "WhatsApp",
+    "am": "{clock} am",
+    "pm": "{clock} pm"
   },
   "orderPlaced": {
     "subject": "Your order {number} is placed",
@@ -44,12 +46,27 @@
     "subject": "We are making your order {number}",
     "hello": "Your pieces are being made, {name}",
     "lead": "Our workshop has started on your order {number}. We will write to you when it is ready, then call you to agree on a delivery day.",
-    "together": "Your pieces arrive together, once the last one is made."
+    "together": "Your pieces arrive together, once the last one is made.",
+    "leadPlanned": "Our workshop has started on your order {number}. We will write to you when it is ready."
   },
   "orderReady": {
     "subject": "Your order {number} is ready",
     "hello": "Your order is ready, {name}",
-    "lead": "Your order {number} is ready to leave our workshop. We will call you to agree on a delivery day."
+    "lead": "Your order {number} is ready to leave our workshop. We will call you to agree on a delivery day.",
+    "leadPlanned": "Your order {number} is ready to leave our workshop. It comes on:"
+  },
+  "deliveryDay": {
+    "subject": "Your order {number} comes on {day}",
+    "movedSubject": "Your delivery day has changed: order {number} comes on {day}",
+    "hello": "Your delivery day is set, {name}",
+    "movedHello": "Your delivery day has changed, {name}",
+    "lead": "Your order {number} comes on:",
+    "between": "Between {from} and {to}",
+    "byCourier": "A courier brings it.",
+    "courier": "{courier} brings it.",
+    "follow": "Follow your parcel",
+    "toPay": "To pay on delivery: {amount}",
+    "another": "If this day does not suit you, message us on WhatsApp and we will agree on another."
   },
   "orderDelivered": {
     "subject": "Your order {number} is delivered",
@@ -148,8 +165,6 @@
   },
   "consultation": {
     "slot": "{day}, {time}",
-    "am": "{clock} am",
-    "pm": "{clock} pm",
     "egyptTime": "{time} Egypt time",
     "receivedSubject": "We've received your consultation request",
     "receivedTitle": "Thank you, {name}",

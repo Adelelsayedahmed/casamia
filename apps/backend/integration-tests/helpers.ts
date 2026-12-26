@@ -1,8 +1,11 @@
 import type { CreateOrderDTO, MedusaContainer } from "@medusajs/framework/types";
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils";
 import { createOrderFulfillmentWorkflow, createOrderWorkflow } from "@medusajs/medusa/core-flows";
+import type { DeliveryPlan } from "../src/lib/delivery-plan";
 import { egyptDay } from "../src/lib/egypt-days";
 import type { RecordedWay } from "../src/lib/order-payments";
+import type { TimelineLine } from "../src/lib/order-timeline";
+import type { DeliveryView } from "../src/lib/order-view";
 import { runSeed } from "../src/scripts/seed";
 import type { PaymobDriver } from "./paymob";
 
@@ -624,6 +627,7 @@ export interface OrderViewAnswer {
   steps: { key: string; state: "done" | "now" | "next"; on: string | null }[];
   together: { weeks: number | null } | null;
   lines: { title: string; madeToOrder: boolean; leadTimeWeeks: number | null }[];
+  delivery: DeliveryView | null;
   cancelRequest: { status: "waiting" | "accepted" | "declined"; at: string } | null;
   total: number;
   /** Feature 004's `OrderPayment` (contracts/store-api.md). */
@@ -754,7 +758,7 @@ export interface PanelProgressAnswer {
   late: boolean;
   next: StageName | null;
   back: StageName[];
-  timeline: { from: string | null; to: string; at: string; by: string | null; told: boolean }[];
+  timeline: TimelineLine[];
 }
 
 /** The "Casamia order" panel, the parts tests check. */
@@ -764,6 +768,8 @@ export interface PanelAnswer {
   total: number;
   money: PanelMoneyAnswer;
   progress: PanelProgressAnswer;
+  /** Feature 005 phase 3, contracts/admin-api.md "Deliveries". */
+  delivery: DeliveryPlan | null;
 }
 
 export async function orderPanel(
@@ -966,6 +972,24 @@ export const toldPanel = (api: HttpClient, shop: Shop, orderId: string): Promise
     () => orderPanel(api, shop, orderId),
     ({ progress }) => progress.timeline.every(({ told }) => told),
   );
+
+/**
+ * Sets, changes or, with `day: null`, removes an order's delivery day (feature 005, FR-008), as someone
+ * who has just opened the panel, unless `body` says what they saw.
+ */
+export async function planDelivery(
+  api: HttpClient,
+  as: { headers?: Record<string, string> },
+  orderId: string,
+  body: object,
+): Promise<HttpResponse<PanelAnswer>> {
+  const seen = await api.get<PanelAnswer>(`/admin/orders/${orderId}/casamia`, as).then(
+    ({ data }) => data.delivery,
+    // Whoever can't see the panel, or an order that isn't there: the change is refused as well.
+    () => null,
+  );
+  return api.post<PanelAnswer>(`/admin/orders/${orderId}/delivery`, { seen, ...body }, as);
+}
 
 /** The workshop starts making it: from now on some of the money paid may be kept (FR-007). */
 export const startProduction = async (api: HttpClient, shop: Shop, orderId: string) =>

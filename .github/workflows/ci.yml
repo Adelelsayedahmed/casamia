@@ -532,6 +532,13 @@ jobs:
         env:
           CI: "true"
 
+      # Feature 005 (T057): sales set, change and remove an order's delivery day, and the customer's page
+      # and emails follow, in both languages; the Deliveries page on a phone, and one day on paper.
+      - name: Run the delivery day tests against the backend
+        run: pnpm --filter @casamia/storefront test:e2e --project=deliveries --no-deps
+        env:
+          CI: "true"
+
       # T144: a room added through the Admin API reaches the site; with the backend stopped the
       # site shows its saved copy, or leaves the category cards and links out. Runs last.
       - name: Run the catalogue tests against the backend

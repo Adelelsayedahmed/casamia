@@ -8,6 +8,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { egyptDay } from "../../../lib/egypt-days";
+import { longDay } from "../../lib/order-delivery";
 import CasamiaOrderWidget, { type CasamiaOrder, config } from "../casamia-order";
 import { browserShims, dismissMessages, fakeBackend } from "./jsdom";
 
@@ -115,6 +116,7 @@ const mona: CasamiaOrder = {
     back: [],
     timeline: [{ from: null, to: "placed", at: "2026-12-23T08:00:00.000Z", by: null, told: true }],
   },
+  delivery: null,
   money: paidSo(0),
   cancelRequest: null,
   coupon: null,
@@ -1346,6 +1348,7 @@ describe("the Casamia order panel", () => {
       expect(buttons()).toEqual([
         "Mark delivered",
         "Start production",
+        "Set the day",
         "Request payment",
         "Record payment",
       ]);
@@ -1359,6 +1362,7 @@ describe("the Casamia order panel", () => {
         "Cancel order",
         "Mark delivered",
         "Start production",
+        "Set the day",
         "Refund",
         "Request payment",
         "Record payment",
@@ -1383,6 +1387,7 @@ describe("the Casamia order panel", () => {
       expect(buttons()).toEqual([
         "Decline",
         "Accept and cancel",
+        "Set the day",
         "Request payment",
         "Record payment",
       ]);
@@ -1391,6 +1396,209 @@ describe("the Casamia order panel", () => {
     it("offers Cancel order while nothing is paid", async () => {
       open(asSales(mona));
       expect(await screen.findByRole("button", { name: "Cancel order" })).toBeTruthy();
+    });
+  });
+
+  // Feature 005 T056, US2, FR-008, SC-010: the day agreed with the customer, set, changed and removed.
+  describe("the delivery day", () => {
+    const DAY = `/admin/orders/${ID}/delivery`;
+    const day = (offset: number) => egyptDay(new Date(Date.now() + offset * 86_400_000));
+    const soon = day(30);
+    const soonName = longDay(soon);
+    const plan = {
+      ...{ day: soon, from: "10:00", to: "14:00", carrier: "casamia" as const },
+      ...{ note: "Third floor, no lift", courierName: null, courierLink: null },
+    };
+    const planned: CasamiaOrder = {
+      ...mona,
+      delivery: plan,
+      progress: {
+        ...mona.progress,
+        timeline: [
+          ...mona.progress.timeline,
+          {
+            ...{ from: null, to: "delivery_day", at: "2026-12-26T09:00:00.000Z" },
+            ...{ by: "Salma Adel", told: true },
+            slot: { day: soon, from: "10:00", to: "14:00" },
+          },
+          {
+            ...{ from: null, to: "delivery_day", at: "2026-12-27T09:00:00.000Z" },
+            ...{ by: "Salma Adel", told: false, slot: null },
+          },
+        ],
+      },
+    };
+    const field = (name: string | RegExp) => screen.getByLabelText<HTMLInputElement>(name);
+    const opened = async (user: ReturnType<typeof userEvent.setup>, button: string) => {
+      await user.click(await screen.findByRole("button", { name: button }));
+      return screen.findByRole("dialog");
+    };
+
+    it("is set with hours, who brings it and a note, in one form", async () => {
+      const { server, user } = open(mona, { [`POST ${DAY}`]: { status: 200, body: planned } });
+      expect(await screen.findByText("No day agreed yet")).toBeTruthy();
+      expect(screen.queryByRole("button", { name: "Remove the day" })).toBeNull();
+      const form = await opened(user, "Set the day");
+      expect(within(form).getByText("Delivery day · order 1042")).toBeTruthy();
+      expect([field("Day").min, field("Day").max]).toEqual([day(0), day(365)]);
+      expect(
+        screen.getByRole("radio", { name: "Casamia's team" }).getAttribute("aria-checked"),
+      ).toBe("true");
+      fireEvent.change(field("Day"), { target: { value: soon } });
+      // Both hours, or neither.
+      expect(field("From (optional)").required).toBe(false);
+      fireEvent.change(field("From (optional)"), { target: { value: "10:00" } });
+      expect(field("To (optional)").required).toBe(true);
+      fireEvent.change(field("To (optional)"), { target: { value: "14:00" } });
+      await user.type(field("Note for the driver (optional)"), "Third floor, no lift");
+      await user.click(within(form).getByRole("button", { name: "Save" }));
+
+      expect(await screen.findByText(`${soonName}, 10:00 to 14:00`)).toBeTruthy();
+      expect(server.changes()).toEqual([
+        {
+          ...{ method: "POST", path: DAY, search: "" },
+          body: {
+            ...{ day: soon, from: "10:00", to: "14:00", carrier: "casamia" },
+            ...{ note: "Third floor, no lift", courierName: "", courierLink: "" },
+            seen: null,
+          },
+        },
+      ]);
+      await waitFor(() => {
+        expect(screen.queryByRole("dialog")).toBeNull();
+      });
+      expect(screen.getByText("Note for the driver:", { exact: false })).toBeTruthy();
+      // The keyboard goes on from the button that opened the form.
+      expect(document.activeElement).toBe(screen.getByRole("button", { name: "Change" }));
+      expect(
+        within(screen.getByRole("list", { name: "Timeline, latest first" }))
+          .getAllByRole("listitem")
+          .map((line) => line.textContent),
+      ).toEqual([
+        "Delivery day removed27 Dec 2026, 11:00 · by Salma Adel",
+        `Delivery day: ${soonName}, 10:00 to 14:0026 Dec 2026, 11:00 · by Salma Adel · the customer was emailed`,
+        "Placed23 Dec 2026, 10:00 · the customer was emailed",
+      ]);
+    });
+
+    it("asks for the courier's name and link only with a courier, and forgets them without", async () => {
+      const courier: CasamiaOrder = {
+        ...mona,
+        delivery: {
+          ...{ ...plan, from: null, to: null, note: null, carrier: "courier" },
+          ...{ courierName: "Bosta", courierLink: "https://bosta.example/track/7" },
+        },
+      };
+      const { server, user } = open(courier, { [`POST ${DAY}`]: { status: 200, body: planned } });
+      expect(await screen.findByText(soonName)).toBeTruthy();
+      expect(screen.getByText("Bosta")).toBeTruthy();
+      expect(screen.getByRole<HTMLAnchorElement>("link", { name: "Follow the parcel" }).href).toBe(
+        "https://bosta.example/track/7",
+      );
+      const form = await opened(user, "Change");
+      expect(field("Courier's name (optional)").value).toBe("Bosta");
+      const link = field("Link to follow the parcel (optional)");
+      expect(link.value).toBe("https://bosta.example/track/7");
+      // The backend refuses the same ones (delivery-plan.unit.spec.ts).
+      for (const wrong of ["http://bosta.example", "https://me:pass@bosta.example", "https://"]) {
+        fireEvent.change(link, { target: { value: wrong } });
+        expect([wrong, link.validity.valid]).toEqual([wrong, false]);
+      }
+      for (const right of ["https://bosta.example", "https://bosta.example/me@7?a=b#c"]) {
+        fireEvent.change(link, { target: { value: right } });
+        expect([right, link.validity.valid]).toEqual([right, true]);
+      }
+      fireEvent.change(field("Courier's name (optional)"), { target: { value: "Mylerz" } });
+      fireEvent.change(link, { target: { value: "https://mylerz.example/7" } });
+      await user.click(within(form).getByRole("radio", { name: "A freight partner" }));
+      expect(screen.queryByLabelText("Courier's name (optional)")).toBeNull();
+      await user.click(within(form).getByRole("button", { name: "Save" }));
+      await waitFor(() => {
+        expect(server.changes()).toMatchObject([
+          { body: { carrier: "freight", courierName: "", courierLink: "" } },
+        ]);
+      });
+    });
+
+    it("refuses hours that end before they start, in the form itself", async () => {
+      const { server, user } = open({ ...mona, delivery: { ...plan, carrier: null, note: null } });
+      const form = await opened(user, "Change");
+      fireEvent.change(field("To (optional)"), { target: { value: "10:00" } });
+      await user.click(within(form).getByRole("button", { name: "Save" }));
+      expect((await screen.findByRole("alert")).textContent).toBe(
+        "The hours must end after they start",
+      );
+      expect(server.changes()).toEqual([]);
+      fireEvent.change(field("To (optional)"), { target: { value: "12:00" } });
+      expect(screen.queryByRole("alert")).toBeNull();
+      await user.click(within(form).getByRole("button", { name: "Save" }));
+      await waitFor(() => {
+        expect(server.changes()).toMatchObject([
+          { body: { from: "10:00", to: "12:00", carrier: "" } },
+        ]);
+      });
+    });
+
+    it("is removed after a question, and nobody is emailed", async () => {
+      const { server, user } = open(planned, { [`POST ${DAY}`]: { status: 200, body: mona } });
+      await user.click(await screen.findByRole("button", { name: "Remove the day" }));
+      const question = await confirmWindow();
+      expect(question.textContent).toContain("They aren't emailed: call them if they expect you.");
+      await user.click(within(question).getByRole("button", { name: "Remove the day" }));
+      expect(await screen.findByText("No day agreed yet")).toBeTruthy();
+      expect(server.changes()).toMatchObject([{ path: DAY, body: { day: null, seen: plan } }]);
+      // Its button went with the day.
+      expect(document.activeElement).toBe(screen.getByRole("button", { name: "Set the day" }));
+    });
+
+    it("refused as someone else changed it meanwhile, is filled in again with theirs", async () => {
+      const theirs = { ...plan, day: day(33), note: "Gate code 4411" };
+      let shown: CasamiaOrder = planned;
+      const server = fakeBackend(({ method, path }) => {
+        if (method === "GET" && path === PATH) return { status: 200, body: shown };
+        shown = { ...planned, delivery: theirs };
+        const message = "Someone else changed the delivery while you had it open";
+        return { status: 409, body: { code: "changed_meanwhile", message } };
+      });
+      globalThis.fetch = server.fetch;
+      render(
+        <QueryClientProvider client={medusaQueries}>
+          <Toaster />
+          <CasamiaOrderWidget data={{ id: ID, display_id: 1042 } as HttpTypes.AdminOrder} />
+        </QueryClientProvider>,
+      );
+      const user = userEvent.setup({ pointerEventsCheck: 0 });
+      const form = await opened(user, "Change");
+      await user.type(field("Note for the driver (optional)"), ". Ring twice");
+      await user.click(within(form).getByRole("button", { name: "Save" }));
+      expect(await screen.findByText(/^Someone else changed the delivery/)).toBeTruthy();
+      await waitFor(() => {
+        expect(field("Note for the driver (optional)").value).toBe("Gate code 4411");
+      });
+      expect(field("Day").value).toBe(day(33));
+      // Saved now, it replaces theirs, which was seen.
+      await user.click(screen.getByRole("button", { name: "Save" }));
+      await waitFor(() => {
+        expect(server.changes()).toMatchObject([
+          { body: { note: "Third floor, no lift. Ring twice", seen: plan } },
+          { body: { note: "Gate code 4411", seen: theirs } },
+        ]);
+      });
+    });
+
+    it("says when it has passed, and lets a note be added without another day", async () => {
+      const { user } = open({ ...mona, delivery: { ...plan, day: "2026-12-20" } });
+      expect(
+        await screen.findByText("Passed: Sunday 20 December 2026, 10:00 to 14:00"),
+      ).toBeTruthy();
+      await opened(user, "Change");
+      expect(field("Day").min).toBe("2026-12-20");
+    });
+
+    it("is over with the order", async () => {
+      open({ ...mona, status: "delivered", statusAt: DELIVERED, money: allCash });
+      expect(await screen.findByText("Delivered on 2 Feb 2027")).toBeTruthy();
+      expect(screen.queryByText("Delivery day")).toBeNull();
     });
   });
 

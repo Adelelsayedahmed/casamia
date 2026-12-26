@@ -11,7 +11,7 @@ The order view (003, 004; both the order page's link and the account) gains:
 steps: { key: "placed" | "in_production" | "ready" | "delivery" | "delivered" | "cancelled"
          state: "done" | "now" | "next"; on: string | null }[]     // phase 2; "quality_check" shows as in_production
 delivery: { day: string; from: string | null; to: string | null
-            courier: { name: string; link: string | null } | null } | null    // phase 3
+            courier: { name: string | null; link: string | null } | null } | null   // phase 3; until it ends
 together: { weeks: number | null } | null  // pieces from stock and made to order in one order (FR-011);
                                        // weeks null unless every piece made to order has a lead time
 returns: { offer: { until: string; faultyUntil: string
@@ -20,6 +20,9 @@ returns: { offer: { until: string; faultyUntil: string
                     tripFee: number } | null                       // null: over, or nothing left
            requests: { id, status, items, backBy, tripFee, offered, amount, answer, askedAt }[] }   // phase 6
 ```
+
+Until it is delivered, the step "delivery" with the day in `on` stands in place of "delivered" once a day
+is set.
 
 Never in it: the team's note, who moved it, quality check, the due day. Each line gains `madeToOrder`.
 

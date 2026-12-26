@@ -62,9 +62,12 @@ const orderRefundLineSchema = z.object({
   at: z.string(),
 });
 
-/** One step of an order on its way (feature 005, FR-011), with its day once it is reached. */
+/**
+ * One step of an order on its way (feature 005, FR-011), with its day once it is reached; "delivery" is
+ * the day agreed for it (YYYY-MM-DD), in place of "delivered" until it is.
+ */
 const stepSchema = z.object({
-  key: z.enum(["placed", "in_production", "ready", "delivered", "cancelled"]),
+  key: z.enum(["placed", "in_production", "ready", "delivery", "delivered", "cancelled"]),
   state: z.enum(["done", "now", "next"]),
   on: z.string().nullable(),
 });
@@ -79,6 +82,18 @@ export const orderViewSchema = z.object({
   steps: z.array(stepSchema).min(1),
   /** Null too once it is delivered or cancelled. */
   together: togetherSchema,
+  /** The day agreed for the delivery, with its hours and the courier if one brings it. */
+  delivery: z
+    .object({
+      day: z.iso.date(),
+      from: z.string().nullable(),
+      to: z.string().nullable(),
+      courier: z
+        // Its link opens from the page: never anything but a web address.
+        .object({ name: z.string().nullable(), link: z.url({ protocol: /^https$/ }).nullable() })
+        .nullable(),
+    })
+    .nullable(),
   /** The latest request to cancel: `at` is when it was answered, else when it was asked. */
   cancelRequest: z
     .object({ status: z.enum(["waiting", "accepted", "declined"]), at: z.string() })
@@ -133,6 +148,7 @@ export const orderViewSchema = z.object({
 
 export type OrderView = z.infer<typeof orderViewSchema>;
 export type OrderStep = OrderView["steps"][number];
+export type OrderDelivery = NonNullable<OrderView["delivery"]>;
 export type OrderLine = OrderView["lines"][number];
 export type OrderPaymentLine = OrderView["payment"]["payments"][number];
 export type OrderRefundLine = OrderView["payment"]["refunds"][number];

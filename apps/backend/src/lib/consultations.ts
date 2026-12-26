@@ -202,7 +202,7 @@ async function noPlaceAt(
   container: MedusaContainer,
   slot: Slot,
 ): Promise<Exclude<Answer, { consultation: ConsultationView }> | null> {
-  if (slot.day < egyptDay(new Date())) return { refused: "past_consultation_day" };
+  if (slot.day < egyptDay(new Date())) return { refused: "past_day" };
   const { atOnce, confirmed } = await placesOn(container, [slot.day]);
   if (leftAt(slot, confirmed, atOnce) > 0) return null;
   return {
