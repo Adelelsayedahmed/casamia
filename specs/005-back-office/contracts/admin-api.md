@@ -1,0 +1,117 @@
+# Contract: the back office (feature 005)
+
+Changes to `specs/003-cart-checkout/contracts/admin-api.md` and
+`specs/004-paymob-payments/contracts/admin-api.md`, which stay in force. Every route is under
+`/admin`, passes the role check first (`access.md`) and answers `{ code, message }` errors. Days are
+`YYYY-MM-DD` in Egypt time. Every change writes its `team_change` line (D38) in the same workflow.
+Changes to one order run under its lock (003). "Phase" is the plan's phase.
+
+## Team (phase 1)
+
+| Route | Body → answer | Errors |
+|---|---|---|
+| `GET /admin/team` | `{ people: { id, email, name: string \| null, role, status, invitedUntil: string \| null }[] }` | |
+| `POST /admin/team` | `{ email, role }` → the list (201). Makes the invitation and sends it | `already_there` (409), `invalid` (400) |
+| `POST /admin/team/:id` | `{ role? , status?: "active" \| "off" }` → the list | `last_owner` (409), `not_found` |
+| `POST /admin/team/:id/invite` | → the list; a new link, the old one stops working | `not_invited` (409) |
+
+`off` for an invited person ends the invitation. A person switched off is refused from their next
+request (401), whatever their session says.
+
+## Stages (phase 2)
+
+### `POST /admin/orders/:id/stage`
+
+Body: `{ from, to, confirmUnpaid?: true }`, `from` the stage the person saw. Answer: the whole panel,
+or the workshop's view for Workshop.
+
+| Code | When |
+|---|---|
+| `moved_meanwhile` (409) | The order is no longer at `from`; the answer carries the present stage |
+| `not_a_move` (409) | Not the next stage nor an earlier one; `ready` straight from `placed` with something made to order; a delivered or cancelled order |
+| `cancel_request_waiting` (409) | To `in_production` while a cancellation request waits (FR-004) |
+| `payment_waiting` (409) | To `in_production` while a requested payment is unpaid: names the amount; sent again with `confirmUnpaid`, it goes on. For Workshop: "Sales or the owner starts this one", without the amount (FR-004, FR-017) |
+
+### The panel, `GET /admin/orders/:id/casamia` (003, 004), gains
+
+```ts
+progress: { stage: "placed" | "in_production" | "quality_check" | "ready" | "delivered" | "cancelled"
+            dueDay: string | null; late: boolean
+            next: string | null; back: string[]           // where it can go now
+            timeline: { from: string | null; to: string; at: string; by: string | null; told: boolean }[] }
+delivery: { day: string | null; from: string | null; to: string | null   // phase 3
+            carrier: "casamia" | "freight" | "courier" | null
+            note: string | null; courierName: string | null; courierLink: string | null }
+returns: PanelReturn[]                                    // phase 6
+```
+
+`can` (004) gains `refund`, `removePayment`, `cancelPaid` and `settleReturn`, false for Sales; the
+panel then says "The owner does this". Each line gains `madeToOrder`.
+
+### Lists
+
+- `GET /admin/workshop`: `{ orders: { id, number, stage, dueDay, late, pieces: { photo, name, size,
+  measurements, fabric, quantity, madeToOrder }[] }[] }`, placed, in production and in quality check
+  with something made to order, earliest due day first (FR-005). `GET /admin/workshop/:orderId`: one
+  of them with its next stages. Nothing about the customer or money is in either.
+- `GET /admin/order-stages?stage=&late=&limit=&offset=`: `{ orders: { id, number, name, stage, dueDay,
+  late, total }[], count }` (FR-006).
+
+## Deliveries (phase 3)
+
+- `POST /admin/orders/:id/delivery`: `{ day, from?, to?, carrier?, note?, courierName?, courierLink? }`
+  → the panel. `day: null` removes the plan. Errors: `past_day`, `invalid` (400), `closed_order` (409).
+  The customer is emailed only when the day or the hours differ from before.
+- `GET /admin/deliveries`: `{ noDay: Stop[], overdue: Stop[], days: { day, stops: Stop[] }[] }`, `Stop` =
+  order id and number, name, mobile, governorate, address, landmark, pieces, hours, carrier, note,
+  `toCollect`. The page and the printed day (`/app/deliveries?day=…&print=1`) read it.
+
+## Consultations (phase 4)
+
+- `GET /admin/consultations?from=&to=&status=`: `{ consultations: Consultation[], atOnce, left: { day,
+  time, left }[] }`; waiting first, `late: true` once it waits over 24 hours (FR-024).
+- `POST /admin/consultations`: by hand, the drawer's fields and `status` `waiting` or `confirmed` (201).
+- `POST /admin/consultations/:id`: `{ place?, plan?, day?, time?, where?, teamNote? }`; `…/confirm` (with
+  the same fields, changed first), `…/cancel`, `…/done`. The answer carries `whatsapp`, the ready
+  message's link, once confirmed.
+- Errors: `full` (409), with the times that have a place that day; `past_day` (400); `not_waiting`,
+  `not_confirmed` (409).
+- `POST /admin/casamia-settings` (003) gains `consultationsAtOnce` (whole number from 1).
+
+## Homepage content (phase 5)
+
+- `GET /admin/site-content`: `{ parts: { part, value, version, changedBy, changedAt }[] }`, today's words
+  for a part never saved (`version: 0`).
+- `POST /admin/site-content/:part`: `{ value, version }` → that part. Errors: `changed_meanwhile` (409, with
+  the present value and who changed it), `invalid` (400, `{ missing: { path, message }[] }`, in the
+  form's words: "Slide 2: the Arabic line is missing"), `no_such_page` (400, names the link).
+- `POST /admin/site-content/photos`: one photo → `{ url, width, height }`. Errors: `not_a_photo`,
+  `too_heavy` (over 10 MB), `too_small` (names the size needed).
+
+## Returns (phase 6)
+
+```ts
+type PanelReturn = { id: string; status: "sent" | "accepted" | "declined" | "received" | "refunded"
+                     items: { lineId, name, photo, quantity, reason, condition: "good" | "damaged" | null,
+                              sellAgain: boolean | null }[]
+                     explanation: string | null; backBy: "collected" | "showroom"
+                     tripFee: number; offered: number; amount: number | null
+                     askedAt: string; askedBy: "customer" | "team"
+                     answer: string | null; receivedAt: string | null; refundDue: string | null }
+```
+
+- `GET /admin/returns?status=`: the requests, those waiting first, then those whose refund is due.
+- `POST /admin/orders/:id/returns`: started by hand: `{ items, explanation?, backBy }` (201), accepted at once.
+- `POST /admin/returns/:id/accept`; `…/decline` `{ answer }`; `…/receive`
+  `{ items: { lineId, condition, sellAgain }[] }`, which raises the stock of the pieces to sell again
+  (from stock only).
+- `POST /admin/returns/:id/settle` `{ amount, seen }` (Owner): the return lowers the order's costs and
+  the refunds are made (`money.md`); Paymob's go at once, a bank transfer waits to be recorded as sent
+  (004). Errors: `too_much`, `money_changed` (409, as 004's `seen`), `not_received` (409).
+
+## Reports (phase 7)
+
+- `GET /admin/reports?from=&to=`: `{ placed: { count, total }, cancelled: { count, total }, collected:
+  { way, amount }[], refunded, net, bestSellers: { name, photo, pieces, amount }[], stillToPay: { orders:
+  { id, number, name, amount }[], total } }` (`money.md`, Reports).
+- `GET /admin/reports/export?from=&to=`: the same figures as a CSV that opens in Excel with its Arabic.
