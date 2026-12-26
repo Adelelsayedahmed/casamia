@@ -1044,6 +1044,10 @@ Phase 7 of feature 005, reports. Adel was away: these are picks for their review
   takes about a second.
 - Every text of the page and the file is in the code, in English (`docs/content-model.md`).
 
+- **The browser tests on GitHub run in two parts side by side**, each with a shop of its own: one after
+  the other they reached their limit of 30 minutes. It is what Adel chose for the backend's tests (15 Dec
+  2026). The check that must pass is still `e2e`, and waits for both.
+
 From the fresh-eye review of phase 7:
 
 - **An order whose amounts can't be worked out never takes the report with it.** Medusa's own "Edit order"
