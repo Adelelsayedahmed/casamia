@@ -242,6 +242,13 @@ Samples: https://claude.ai/artifact/Ly6wo42MuQBn63Hs3fhMGQ (task T119). Adel pic
   only types a name and a mobile. The days show at once as two full weeks, seven to a row, so
   each column is one weekday (Adel, 13 Dec 2026, option B); the mockup's single sideways row hid
   most of them on a phone.
+- **The drawer sends the request** (feature 005, phase 4; chosen while Adel was away, 26 Dec 2026, for
+  their review): the look stays; what is new is drawn from it. Empty chips hold the days' place while
+  they load. A full time, and a day with none left, is a chip on the second background, crossed out, with
+  "Days and times crossed out are full." under them. A message about the days (none left, just taken, not
+  loaded) stands under "Choose a day" with the errors' red line beside it, and gets the focus; one about
+  sending stands above the button. Both offer "Message us on WhatsApp" when it helps, and everything
+  typed stays. The button reads "Sending…" while the request is on its way.
 - **Mobile from outside Egypt: a country code list (C)** (Adel, 12 Dec 2026): the "+20" before
   the mobile field gets a small arrow and opens the device's own list of countries, Egypt first
   and picked, then a short list, then "Other countries", which loads every other country by

@@ -24,10 +24,11 @@ const names = async () =>
   );
 
 describe("the names Casamia's pages need", () => {
-  it("are the shop's for the Owner alone, and the reviews' for Sales too", async () => {
+  it("are the shop's for the Owner alone, and the reviews' and the consultations' for Sales too", async () => {
     const needed = await names();
     expect(needed).toEqual({
       "codes-and-offers": ["casamia_shop:read"],
+      consultations: ["casamia_consultations:read"],
       "custom-size-rules": ["casamia_shop:read"],
       "delivery-fees": ["casamia_shop:read"],
       "homepage-content": ["casamia_content:read"],
@@ -42,7 +43,7 @@ describe("the names Casamia's pages need", () => {
         .filter(([, need]) => need?.every((name) => MENU[role].includes(name)))
         .map(([page]) => page);
     expect(open("owner")).toEqual(Object.keys(needed));
-    expect(open("sales")).toEqual(["reviews"]);
+    expect(open("sales")).toEqual(["consultations", "reviews"]);
     expect(open("workshop")).toEqual([]);
   });
 });

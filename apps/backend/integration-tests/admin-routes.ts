@@ -59,6 +59,11 @@ export const SALES = `
 /admin/returns GET
 /admin/reviews GET
 /admin/reviews/:id POST
+/admin/consultations GET POST
+/admin/consultations/:id POST
+/admin/consultations/:id/cancel POST
+/admin/consultations/:id/confirm POST
+/admin/consultations/:id/done POST
 /admin/sales-channels GET
 /admin/stock-locations GET`;
 

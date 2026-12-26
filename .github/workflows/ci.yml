@@ -517,6 +517,13 @@ jobs:
         env:
           CI: "true"
 
+      # Feature 005 (T072): consultations booked in the drawer in both languages, confirmed and moved on
+      # the back office's page, the emails read in Mailpit; a time that fills, and one just taken.
+      - name: Run the consultation tests against the backend
+        run: pnpm --filter @casamia/storefront test:e2e --project=consultations --no-deps
+        env:
+          CI: "true"
+
       # T144: a room added through the Admin API reaches the site; with the backend stopped the
       # site shows its saved copy, or leaves the category cards and links out. Runs last.
       - name: Run the catalogue tests against the backend

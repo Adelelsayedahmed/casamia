@@ -196,3 +196,18 @@ the payment logos, the made-to-measure banner, the designer spread and the showr
 | Homepage content page | The smallest size of each photo, and 10 MB at most | Code | In `packages/site-content/src/parts.ts` and the photo's route | 2026-12-26 |
 | Homepage | The words and photos a new shop starts with | Code | In `packages/site-content/src/start.ts`; they also show if the shop starts while the back office is down, without the sale | 2026-12-26 |
 | Homepage | The placeholder reviews | Code | Until the first review is switched on in the Reviews page (feature 002) | 2026-12-26 |
+
+Phase 4, consultations.
+
+| Section | Item | Admin or code | Notes | Decided |
+|---|---|---|---|---|
+| Consultations page | The bookings: day, time, place, address or video link, note for the team, where each stands | Admin | The Owner's and Sales' page | 2026-12-26 |
+| Casamia settings | "Consultations at the same time" | Admin | The Owner only. 1 to 20; empty: 1. How many confirmed close a time | 2026-12-26 |
+| Booking drawer | Which days and times are full | Admin | Follows from the confirmed consultations and the number above | 2026-12-26 |
+| Booking drawer | The days offered (14 from tomorrow, Fridays too) and the five times | Code | In the backend (`apps/backend/src/lib/consultation-times.ts`), no longer in the storefront | 2026-12-26 |
+| Booking drawer | Its new messages: days loading or not loaded, crossed out ones, all full, just taken, no longer offered, sending, didn't go through, too many requests, and the ready WhatsApp messages | Code | Both languages, `apps/storefront/src/messages/` | 2026-12-26 |
+| Booking drawer | The WhatsApp number it offers | Admin | The site's own number, as in the footer | 2026-12-26 |
+| Consultations page | Its texts, the names of the places and of where one stands | Code | English, as the rest of the admin | 2026-12-26 |
+| Emails | To the visitor: request received, confirmed, changed, cancelled | Code | Both languages, `apps/backend/src/emails/messages/` | 2026-12-26 |
+| Emails | To the team: "New consultation" | Code | English, to the address for orders | 2026-12-26 |
+| WhatsApp | The ready confirmation message | Code | In the visitor's language; the team can change it in WhatsApp before sending | 2026-12-26 |

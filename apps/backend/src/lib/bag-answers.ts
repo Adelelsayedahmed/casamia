@@ -267,6 +267,45 @@ export const REFUSALS = {
     message: "This photo is over 10 MB. Save a lighter copy of it and choose that",
   },
   too_small: { status: 400, code: "too_small", message: "This photo is too small for its place" },
+  // Consultations (feature 005 phase 4, contracts/store-api.md and contracts/admin-api.md
+  // "Consultations").
+  time_full: { status: 409, code: "full", message: "No place is left at this time. Pick another" },
+  not_offered: {
+    status: 400,
+    code: "not_offered",
+    message: "Consultations are not offered at this day and time",
+  },
+  too_many_bookings: {
+    status: 429,
+    code: "too_many",
+    message: "Too many bookings from here; please try again later",
+  },
+  bad_mobile: {
+    status: 400,
+    code: "mobile",
+    message: "This is not a mobile number. One from abroad starts with + and the country code",
+  },
+  past_consultation_day: {
+    status: 400,
+    code: "past_day",
+    message: "This day has passed. Pick today or a later one",
+  },
+  not_waiting: {
+    status: 409,
+    code: "not_waiting",
+    message: "This consultation is no longer waiting. Reload the page to see it as it is",
+  },
+  not_confirmed: {
+    status: 409,
+    code: "not_confirmed",
+    message: "Only a confirmed consultation can be marked as done",
+  },
+  closed_consultation: {
+    status: 409,
+    code: "closed",
+    message: "This consultation is already done or cancelled",
+  },
+  no_consultation: { status: 404, code: "not_found", message: "This consultation was not found" },
 } as const;
 
 export type Refusal = keyof typeof REFUSALS;

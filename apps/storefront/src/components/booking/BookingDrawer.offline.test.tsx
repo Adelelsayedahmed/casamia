@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, it, vi } from "vitest";
+import { bookingRoutes } from "@/test/booking";
 import { messages, renderIn } from "@/test/intl";
 import { BookButton, BookingProvider } from "./BookingProvider";
 
@@ -24,6 +25,8 @@ vi.mock("libphonenumber-js/min", () => ({
 }));
 
 it("keeps the short list and Other countries, and takes a number typed with 00 and its code, when the others cannot load", async () => {
+  // The shop itself is there: only the library is not.
+  vi.stubGlobal("fetch", bookingRoutes().fetch);
   const user = userEvent.setup();
   const m = messages.en.booking;
   renderIn(
@@ -34,6 +37,7 @@ it("keeps the short list and Other countries, and takes a number typed with 00 a
   );
   await user.click(screen.getByRole("button", { name: m.open }));
   const dialog = screen.getByRole("dialog", { name: m.title });
+  await within(dialog).findByRole("group", { name: m.time });
   const list = within(dialog).getByRole<HTMLSelectElement>("combobox", { name: m.country });
   // Nothing is asked for until the visitor picks "Other countries".
   expect(asked.times).toBe(0);
@@ -66,4 +70,5 @@ it("keeps the short list and Other countries, and takes a number typed with 00 a
   const thanks = await screen.findByRole("dialog", { name: "Thank you, Nour." });
   expect(within(thanks).getByText("+905321234567")).toBeTruthy();
   expect(asked.lengths).toBe(2);
+  vi.unstubAllGlobals();
 });

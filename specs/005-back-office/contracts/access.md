@@ -56,6 +56,9 @@ frame asks for. None holds customer data.
 | Deliveries, consultations, returns, reviews | All, except settling a return's refund | Settle a return; the number of consultations at the same time |
 | Codes, offers, looks, shop's order, size rules, delivery fees, newsletter, homepage content, reports, team, settings, uploads, Medusa's notifications and API keys | Nothing | All |
 
+Consultations, route by route (phase 4), for Sales and the Owner alike: `GET` and
+`POST /admin/consultations`, `POST /admin/consultations/:id`, `…/confirm`, `…/cancel`, `…/done`.
+
 The panel tells Sales "The owner does this" where a refund, a removal or a paid order's cancel would
 be (FR-016). It learns it from `can` in the panel's answer, not from the role's name.
 
