@@ -46,6 +46,7 @@ const order = (
   fulfillments: [],
   payment_collections: [],
   order_refunds: [],
+  return_requests: [],
   cancel_requests: [],
   reviews: [],
   payment_requests: [],

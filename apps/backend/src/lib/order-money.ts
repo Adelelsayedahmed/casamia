@@ -6,7 +6,8 @@ import { roundFraction } from "./money";
 /** A refund the team sends (D32 `order_refund`): only `sent` ones count as refunded. */
 export interface RefundRow {
   amount: number;
-  reason: "cancelled" | "overpaid" | "given_back";
+  /** `returned`: made by settling a return, which lowered what the order costs itself. */
+  reason: "cancelled" | "overpaid" | "given_back" | "returned";
   status: "to_send" | "pending" | "sent" | "failed";
 }
 
@@ -22,6 +23,8 @@ export interface OrderMoneyInput {
   removed: number[];
   /** The order's `order_refund` rows (D32), once they exist. */
   refunds: RefundRow[];
+  /** What the Owner settled for each return (feature 005, D42 `return_request.amount`). */
+  returned: number[];
 }
 
 /** What a cancelled order keeps, from its metadata (D35 `cancel_kept`); null when none was set. */
@@ -59,13 +62,17 @@ function whole(value: number, what: string): number {
 
 const sum = (amounts: number[]) => amounts.reduce((total, amount) => total + amount, 0);
 
-/** contracts/money.md "Amounts", rules 1 to 8; rule 9 holds by construction. */
+/**
+ * contracts/money.md "Amounts", rules 1 to 8; rule 9 holds by construction. A return settled lowers
+ * what the order costs (feature 005): first what is still to pay, then what is owed back.
+ */
 export function orderMoney(input: OrderMoneyInput): OrderMoney {
   const total = whole(input.total, "The order's total");
   const captures = input.captures.map((amount) => whole(amount, "A capture"));
   const removed = input.removed.map((amount) => whole(amount, "A removed payment"));
   const kept = input.kept === null ? 0 : whole(input.kept, "The amount kept");
   const refunds = input.refunds.map((row) => ({ ...row, amount: whole(row.amount, "A refund") }));
+  const returned = sum(input.returned.map((amount) => whole(amount, "A return")));
 
   const paid = sum(captures) - sum(removed);
   const sentRows = refunds.filter((row) => row.status === "sent");
@@ -74,7 +81,7 @@ export function orderMoney(input: OrderMoneyInput): OrderMoney {
     sentRows.filter((row) => row.reason === "given_back").map((row) => row.amount),
   );
   // The total can be cut after money was given back; an order never costs less than nothing.
-  const costs = input.cancelled ? kept : Math.max(total - givenBack, 0);
+  const costs = input.cancelled ? kept : Math.max(total - givenBack - returned, 0);
   const held = sum(
     refunds
       .filter((row) => row.status === "to_send" || row.status === "pending")
@@ -222,6 +229,29 @@ export function refundOnCancelling({
     left -= amount;
   }
   return { paymob, bankTransfer: left };
+}
+
+/**
+ * contracts/money.md (feature 005) "A return's amount", rule 6: what goes back once the Owner settles a
+ * return at this amount, online money first, then by bank transfer. What was owed back before is not
+ * the return's, and on an order not paid in full it first lowers what is still to pay.
+ */
+export function refundOnReturning({
+  money,
+  amount,
+  online,
+}: {
+  money: OrderMoney;
+  amount: number;
+  online: OnlinePaid[];
+}): { paymob: { id: string; amount: number }[]; bankTransfer: number } {
+  if (whole(amount, "The return's amount") > money.costs) {
+    throw new RangeError(
+      `The return (${String(amount)}) is more than the order costs (${String(money.costs)})`,
+    );
+  }
+  const net = Math.max(money.net - money.held - (money.costs - amount) - money.owedBack, 0);
+  return refundOnCancelling({ net, kept: 0, online });
 }
 
 /**

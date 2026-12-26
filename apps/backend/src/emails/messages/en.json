@@ -120,11 +120,28 @@
     "subject": "Your refund for order {number}",
     "title": "Your refund is on its way",
     "lead": "We sent {amount} back to you for your order {number}.",
+    "leadReturned": "We sent {amount} back to you for the pieces you returned from your order {number}.",
     "how": "How",
     "date": "Date",
     "amount": "Amount",
     "whenPaymob": "It usually takes 5 to 14 working days to show on your side.",
     "whenTransfer": "A bank transfer usually arrives within a few working days."
+  },
+  "returnAccepted": {
+    "subject": "Your return for order {number} is accepted",
+    "title": "Your return is accepted",
+    "collected": "We will call you to agree on a day to collect these pieces of your order {number}.",
+    "showroom": "Please bring these pieces of your order {number} to our showroom.",
+    "trip": "The trip to collect them",
+    "back": "You get back",
+    "when": "We send it within 7 days of the pieces being back with us, the way you paid."
+  },
+  "returnDeclined": {
+    "subject": "About your return for order {number}",
+    "title": "We could not accept your return",
+    "lead": "We looked at your request to return pieces of your order {number}, and we could not accept it.",
+    "why": "Our team says:",
+    "question": "For any question, message us on WhatsApp."
   },
   "refundWays": {
     "cardEnding": "To your card ending {last4}",

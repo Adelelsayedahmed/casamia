@@ -3,6 +3,7 @@
 import type { OrderView, OrderViewLine } from "../../lib/order-view";
 
 export const sofa: OrderViewLine = {
+  id: "ordli_nile",
   productId: "prod_nile",
   handle: "nile-sofa",
   title: "Nile sofa",
@@ -62,6 +63,7 @@ export const example1: OrderView = {
     kept: null,
     request: null,
   },
+  returns: { offer: null, requests: [] },
 };
 
 /** Delivered on 2 February 2027 at 00:30 in Egypt (22:30 the day before in UTC), and paid. */

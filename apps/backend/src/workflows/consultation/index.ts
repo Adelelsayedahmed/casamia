@@ -16,19 +16,13 @@ import type { MedusaContainer } from "@medusajs/framework/types";
 import { CONSULTATION_MODULE } from "../../modules/consultation";
 import type ConsultationModuleService from "../../modules/consultation/service";
 import type { Place, Plan, Status, Time } from "../../modules/consultation/values";
+import { TRIES } from "../event-tries";
 import { type Change, recordChangesStep } from "../team-change";
 
 /** A booking came from the site: the team is told, and the visitor who left an email. */
 export const CONSULTATION_BOOKED = "casamia.consultation.booked";
 /** The team confirmed, moved or cancelled one: its visitor is told. */
 export const CONSULTATION_CHANGED = "casamia.consultation.changed";
-
-/**
- * An event whose emails could not be made, as when the database is away for a moment, comes again:
- * 5 times in about 15 seconds. Medusa's event bus gives an event once unless it is asked for more. An
- * email that was made but not taken by the mail server is sent again later by jobs/resend-failed-emails.ts.
- */
-const TRIES = { attempts: 5, backoff: { type: "exponential", delay: 1_000 } };
 
 /** What a visitor is told of the team's changes. */
 export type Told = "confirmed" | "moved" | "cancelled";

@@ -66,7 +66,7 @@ said otherwise.
 | 22 | The same, brought to the showroom | 2,400 | 2,400 through Paymob | 3,900 | 0 |
 | 23 | All 4, faulty, collected | 4,800 + 1,500 = 6,300 | 6,300 through Paymob | 0 | 0 |
 | 24 | 1 cushion, changed mind, collected | max(1,200 − 1,500, 0) = 0 | Nothing | 6,300 | 0 |
-| 25 | 1 faulty and 1 changed mind, collected | 2,400, no trip | 2,400 through Paymob | 3,900 | 0 |
+| 25 | 1 faulty and 1 of another colour changed mind, collected (each line of an order has one reason in a request) | 2,400, no trip | 2,400 through Paymob | 3,900 | 0 |
 | 26 | A line of 3 pieces that cost 1,000 after a code, returned one by one to the showroom | 333, then 333, then 334 | The same | Less 1,000 in all | 0 |
 | 27 | Two 5,000 pieces, delivery free, 10,000; 3,000 paid in cash; one piece returned to the showroom | 5,000 | Nothing | 5,000 | 2,000 |
 | 28 | Example 27 with 8,000 paid in cash | 5,000 | 3,000 by bank transfer | 5,000 | 0 |

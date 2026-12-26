@@ -30,6 +30,29 @@
     "note": "Nothing is cancelled until you accept it on the order.",
     "open": "Open in the back office"
   },
+  "newReturn": {
+    "subject": "Return request for order {number}",
+    "customer": "Customer",
+    "mobile": "Mobile",
+    "pieces": "Pieces",
+    "piece": "{count} × {name}: {reason}",
+    "changedMind": "changed their mind",
+    "faulty": "faulty or damaged",
+    "wrongPiece": "not what they ordered",
+    "explanation": "They say",
+    "none": "Nothing more",
+    "how": "Comes back",
+    "collected": "We collect it",
+    "showroom": "They bring it to the showroom",
+    "offered": "They get back",
+    "note": "Nothing is refunded until you accept it on the order and the pieces are back.",
+    "open": "Open in the back office"
+  },
+  "returnToRefund": {
+    "subject": "Return to refund: order {number}",
+    "due": "Refund due by",
+    "note": "The pieces are back. The owner sends the refund from the order’s “Casamia order” panel."
+  },
   "moneyToRefund": {
     "subject": "Money to refund: order {number}",
     "title": "Money to refund: order {number}",

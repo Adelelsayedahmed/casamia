@@ -4,6 +4,7 @@ import {
   keptAllowed,
   keptOf,
   offeredAmount,
+  type OnlinePaid,
   orderMoney,
   type OrderMoney,
   type OrderMoneyInput,
@@ -11,7 +12,9 @@ import {
   refundableNow,
   refundableOnline,
   refundOnCancelling,
+  refundOnReturning,
   refundReason,
+  type RefundRow,
 } from "../order-money";
 
 // T006: specs/004-paymob-payments/contracts/money.md, every rule and all 20 examples. Money code:
@@ -19,7 +22,10 @@ import {
 // net + still to pay − owed back − held = costs, to the pound (SC-004).
 
 const order = (input: Partial<OrderMoneyInput> & { total: number }): OrderMoney =>
-  orderMoney({ cancelled: false, kept: null, captures: [], removed: [], refunds: [], ...input });
+  orderMoney({
+    ...{ cancelled: false, kept: null, captures: [], removed: [], refunds: [], returned: [] },
+    ...input,
+  });
 
 function rule9(money: OrderMoney) {
   expect(money.net + money.stillToPay - money.owedBack - money.held).toBe(money.costs);
@@ -37,7 +43,7 @@ function expectRow(money: OrderMoney, [paid, refunded, costs, stillToPay, owedBa
   rule9(money);
 }
 
-const sent = (amount: number, reason: "cancelled" | "overpaid" | "given_back") => ({
+const sent = (amount: number, reason: RefundRow["reason"]) => ({
   amount,
   reason,
   status: "sent" as const,
@@ -557,5 +563,140 @@ describe("Refunds", () => {
     expect(
       bankTransferAllowed(order({ total: 40_000, cancelled: true, kept: 0, captures: [10_000] })),
     ).toBe(10_000);
+  });
+});
+
+// Feature 005 T099: specs/005-back-office/contracts/money.md, examples 21 to 31. What is offered is
+// return-rules.unit.spec.ts's; here, what goes back once the Owner settles it, and what the order then
+// costs. Each also checks rule 9.
+describe("a return settled (feature 005)", () => {
+  type Split = ReturnType<typeof refundOnReturning>;
+  const card = (amount: number, back = 0) =>
+    ({ id: "card", amount, back, method: "card" }) as const;
+  /** The refunds a split makes, sent, on their way or failed. */
+  const made = (
+    { paymob, bankTransfer }: Split,
+    status: RefundRow["status"] = "sent",
+  ): RefundRow[] =>
+    [...paymob.map(({ amount }) => amount), bankTransfer]
+      .filter((amount) => amount > 0)
+      .map((amount) => ({ amount, reason: "returned", status }));
+  /** 4 cushions at 1,200 and 1,500 for the delivery, paid online. */
+  const cushions = { total: 6_300, captures: [6_300] };
+  const settle = (
+    input: Partial<OrderMoneyInput> & { total: number },
+    amount: number,
+    online: OnlinePaid[] = [card(6_300)],
+  ) => {
+    const split = refundOnReturning({ money: order(input), amount, online });
+    const returned = [...(input.returned ?? []), amount];
+    const after = (status?: RefundRow["status"]) =>
+      order({ ...input, returned, refunds: [...(input.refunds ?? []), ...made(split, status)] });
+    return { split, after };
+  };
+  const byCard = (amount: number) => ({ paymob: [{ id: "card", amount }], bankTransfer: 0 });
+  const NOTHING = { paymob: [], bankTransfer: 0 };
+
+  it.each([
+    ["21: 900 for two cushions, less the trip", 900, 5_400],
+    ["22: 2,400 for two, brought to the showroom", 2_400, 3_900],
+    ["23: everything, 6,300 with the delivery", 6_300, 0],
+    ["25: 2,400, one of them faulty", 2_400, 3_900],
+  ])("%s, through Paymob", (_, amount, costs) => {
+    const { split, after } = settle(cushions, amount);
+    expect(split).toEqual(byCard(amount));
+    expectRow(after(), [6_300, amount, costs, 0, 0]);
+    // While Paymob works on it, nothing is owed or asked for.
+    expectRow(after("pending"), [6_300, 0, costs, 0, 0]);
+  });
+
+  it("24: nothing for one cushion that costs less than the trip", () => {
+    const { split, after } = settle(cushions, 0);
+    expect(split).toEqual(NOTHING);
+    expectRow(after(), [6_300, 0, 6_300, 0, 0]);
+  });
+
+  it("26: 333, 333 and 334 for three pieces that cost 1,000", () => {
+    let input = {
+      ...{ total: 1_000, captures: [1_000] },
+      ...{ returned: [] as number[], refunds: [] as RefundRow[] },
+    };
+    for (const [amount, costs] of [
+      [333, 667],
+      [333, 334],
+      [334, 0],
+    ] as const) {
+      const back = 1_000 - order(input).costs;
+      const { split, after } = settle(input, amount, [card(1_000, back)]);
+      expect(split).toEqual(byCard(amount));
+      expectRow(after(), [1_000, back + amount, costs, 0, 0]);
+      input = {
+        ...input,
+        returned: [...input.returned, amount],
+        refunds: [...input.refunds, ...made(split)],
+      };
+    }
+  });
+
+  it("27: 5,000 of an order with 3,000 paid lowers what is still to pay, and sends nothing", () => {
+    const { split, after } = settle({ total: 10_000, captures: [3_000] }, 5_000, []);
+    expect(split).toEqual(NOTHING);
+    expectRow(after(), [3_000, 0, 5_000, 2_000, 0]);
+  });
+
+  it("28: with 8,000 paid in cash, 3,000 goes back by bank transfer", () => {
+    const { split, after } = settle({ total: 10_000, captures: [8_000] }, 5_000, []);
+    expect(split).toEqual({ paymob: [], bankTransfer: 3_000 });
+    expectRow(after("to_send"), [8_000, 0, 5_000, 0, 0]);
+    expectRow(after(), [8_000, 3_000, 5_000, 0, 0]);
+  });
+
+  it("29: refused by Paymob, 2,400 stays owed back", () => {
+    const { after } = settle(cushions, 2_400);
+    expectRow(after("failed"), [6_300, 0, 3_900, 0, 2_400]);
+  });
+
+  it("30: after 500 was given back, 2,400 more", () => {
+    const { split, after } = settle({ ...cushions, refunds: [sent(500, "given_back")] }, 2_400, [
+      card(6_300, 500),
+    ]);
+    expect(split).toEqual(byCard(2_400));
+    expectRow(after(), [6_300, 2_900, 3_400, 0, 0]);
+  });
+
+  it("31: everything after 500 was given back: 5,800 at most", () => {
+    const given = { ...cushions, refunds: [sent(500, "given_back")] };
+    const online = [card(6_300, 500)];
+    expect(() => refundOnReturning({ money: order(given), amount: 6_300, online })).toThrow(
+      "The return (6300) is more than the order costs (5800)",
+    );
+    const { split, after } = settle(given, 5_800, online);
+    expect(split).toEqual(byCard(5_800));
+    expectRow(after(), [6_300, 6_300, 0, 0, 0]);
+  });
+
+  it("leaves what was owed back before to its own refund", () => {
+    // Paid twice: 1,000 is owed back, and is not the return's to send.
+    const { split, after } = settle({ total: 6_300, captures: [6_300, 1_000] }, 2_400);
+    expect(split).toEqual(byCard(2_400));
+    expectRow(after(), [7_300, 2_400, 3_900, 0, 1_000]);
+  });
+
+  it("goes back to the newest payment first, a seven payment whole or not at all, then by transfer", () => {
+    const seven = { id: "seven", amount: 5_000, back: 0, method: "seven" } as const;
+    const { split } = settle({ total: 9_000, captures: [2_000, 5_000, 2_000] }, 4_500, [
+      seven,
+      { ...card(2_000), id: "older" },
+    ]);
+    expect(split).toEqual({ paymob: [{ id: "older", amount: 2_000 }], bankTransfer: 2_500 });
+  });
+
+  it("takes only a whole amount from 0", () => {
+    for (const amount of [-1, 10.5, Number.NaN]) {
+      expect(() => refundOnReturning({ money: order(cushions), amount, online: [] })).toThrow(
+        RangeError,
+      );
+    }
+    expect(() => order({ total: 10, returned: [-1] })).toThrow("A return must be a whole number");
   });
 });

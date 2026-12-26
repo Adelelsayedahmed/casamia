@@ -46,6 +46,13 @@ moduleIntegrationTestRunner<OrderRefundModuleService>({
         ).toMatchObject({ status: "sent", sent_at, sent_by: "user_omar", payment_id: null });
       });
 
+      // Feature 005 T098, data-model.md D43.
+      it("names the return it pays back, and none for any other refund", async () => {
+        const back = { ...REFUND, reason: "returned" as const, return_id: "rret_1" };
+        expect(await service.createOrderRefunds(back)).toMatchObject(back);
+        expect(await service.createOrderRefunds(REFUND)).toMatchObject({ return_id: null });
+      });
+
       it("keeps Paymob's reason, and drops it when tried again", async () => {
         const { id } = await service.createOrderRefunds(REFUND);
         const failure = "Refund declined by the bank";

@@ -19,6 +19,7 @@ import {
 } from "./order-payments";
 import { movesMade, PROGRESS_FIELDS, type ProgressRecord, toldOf } from "./order-progress";
 import { type OrderRefundLine, refundLines } from "./order-refunds";
+import { type ReturnRecord, type ReturnsView, returnsView } from "./order-returns";
 import { type OrderStep, type ShownStage, stepsOf, togetherOf, type Told } from "./order-stages";
 import {
   type OpenRequestView,
@@ -28,6 +29,8 @@ import {
 } from "./payment-requests";
 
 export interface OrderViewLine {
+  /** The order's line: what a return names (feature 005, D42). */
+  id: string;
   productId: string;
   handle: string | null;
   title: string;
@@ -90,6 +93,8 @@ export interface OrderView {
    * link works (phase 3, FR-009).
    */
   payment: OrderPayment & { refunds: OrderRefundLine[]; request: OpenRequestView | null };
+  /** What can be returned, and the returns asked for (feature 005, FR-033 to FR-040). */
+  returns: ReturnsView;
 }
 
 /** A discount Medusa keeps on a line or on the delivery, with the code that gave it. */
@@ -139,6 +144,8 @@ export interface OrderRecord extends PaidOrder {
   payment_requests: PaymentRequestRecord[];
   /** Its stage and due day (feature 005, data-model.md D37); none on an order from before. */
   order_progress?: ProgressRecord | null;
+  /** What its customer asked to return (feature 005, data-model.md D42); empty when nothing. */
+  return_requests: ReturnRecord[];
   /** The reviews written from it (data-model.md D15, link review-order); empty when none. */
   reviews: { id: string }[];
 }
@@ -198,6 +205,7 @@ const ORDER_FIELDS = [
   "cancel_requests.answered_at",
   "cancel_requests.created_at",
   ...PROGRESS_FIELDS,
+  "return_requests.*",
   "reviews.id",
 ];
 
@@ -350,6 +358,7 @@ export async function orderView(
   const { status, at } = orderStatus(order);
   const reviewed = status === "delivered" ? await reviewedProducts(container, order) : null;
   const lines = inBagOrder(order.items).map((item) => ({
+    id: item.id,
     productId: item.product_id,
     ...pieceShown(item, products.get(item.product_id)),
     quantity: item.quantity,
@@ -411,5 +420,6 @@ export async function orderView(
       refunds: refundLines(order, moneyOf(order, total)),
       request: openRequestView(container, order.payment_requests),
     },
+    returns: await returnsView(container, order),
   };
 }

@@ -4,8 +4,11 @@ import { createOrderFulfillmentWorkflow, createOrderWorkflow } from "@medusajs/m
 import type { DeliveryPlan } from "../src/lib/delivery-plan";
 import { egyptDay } from "../src/lib/egypt-days";
 import type { RecordedWay } from "../src/lib/order-payments";
+import type { PanelReturn, ReturnableLine, ReturnsView } from "../src/lib/order-returns";
 import type { TimelineLine } from "../src/lib/order-timeline";
 import type { DeliveryView } from "../src/lib/order-view";
+import type { PieceOrdered } from "../src/lib/piece-ordered";
+import type { Offer } from "../src/lib/return-rules";
 import { runSeed } from "../src/scripts/seed";
 import type { PaymobDriver } from "./paymob";
 
@@ -626,8 +629,9 @@ export interface OrderViewAnswer {
   /** Its way from placed to delivered, and pieces that arrive together (feature 005). */
   steps: { key: string; state: "done" | "now" | "next"; on: string | null }[];
   together: { weeks: number | null } | null;
-  lines: { title: string; madeToOrder: boolean; leadTimeWeeks: number | null }[];
+  lines: { id: string; title: string; madeToOrder: boolean; leadTimeWeeks: number | null }[];
   delivery: DeliveryView | null;
+  returns: ReturnsView;
   cancelRequest: { status: "waiting" | "accepted" | "declined"; at: string } | null;
   total: number;
   /** Feature 004's `OrderPayment` (contracts/store-api.md). */
@@ -708,7 +712,7 @@ export interface PanelMoneyAnswer {
   refunds: {
     id: string;
     way: "paymob" | "bank_transfer";
-    reason: "cancelled" | "overpaid" | "given_back";
+    reason: "cancelled" | "overpaid" | "given_back" | "returned";
     amount: number;
     status: "to_send" | "pending" | "sent" | "failed";
     failure: string | null;
@@ -770,6 +774,9 @@ export interface PanelAnswer {
   progress: PanelProgressAnswer;
   /** Feature 005 phase 3, contracts/admin-api.md "Deliveries". */
   delivery: DeliveryPlan | null;
+  /** Feature 005 phase 6, contracts/admin-api.md "Returns". */
+  returns: PanelReturn[];
+  returnable: (ReturnableLine & PieceOrdered)[];
 }
 
 export async function orderPanel(
@@ -990,6 +997,54 @@ export async function planDelivery(
   );
   return api.post<PanelAnswer>(`/admin/orders/${orderId}/delivery`, { seen, ...body }, as);
 }
+
+/** What is asked to be returned (feature 005, contracts/store-api.md "Orders"). */
+export interface ReturnBody {
+  items: { lineId: string; quantity: number; reason: "changed_mind" | "faulty" | "wrong_piece" }[];
+  backBy: "collected" | "showroom";
+  explanation?: string;
+}
+
+/** What would come back for it, as the order's page asks. */
+export const quoteReturn = async (
+  api: HttpClient,
+  shop: Shop,
+  { orderId, pageKey }: PlacedAnswer,
+  body: ReturnBody,
+): Promise<Offer> =>
+  (
+    await api.post<Offer>(
+      `/store/order-pages/${orderId}/${pageKey}/returns/quote`,
+      body,
+      shop.store(),
+    )
+  ).data;
+
+/** "Ask to return" on the order's page, at what it quotes unless `expectedRefund` says otherwise. */
+export async function askReturn(
+  api: HttpClient,
+  shop: Shop,
+  order: PlacedAnswer,
+  body: ReturnBody & { expectedRefund?: number },
+): Promise<HttpResponse<OrderViewAnswer>> {
+  const { expectedRefund, ...asked } = body;
+  const expected = expectedRefund ?? (await quoteReturn(api, shop, order, asked)).offered;
+  return api.post<OrderViewAnswer>(
+    `/store/order-pages/${order.orderId}/${order.pageKey}/returns`,
+    { ...asked, expectedRefund: expected },
+    shop.store(),
+  );
+}
+
+/** One of the team's buttons on a return (contracts/admin-api.md "Returns"). */
+export const changeReturn = (
+  api: HttpClient,
+  as: { headers?: Record<string, string> },
+  returnId: string,
+  action: "accept" | "decline" | "receive" | "settle",
+  body: object = {},
+): Promise<HttpResponse<PanelAnswer>> =>
+  api.post<PanelAnswer>(`/admin/return-requests/${returnId}/${action}`, body, as);
 
 /** The workshop starts making it: from now on some of the money paid may be kept (FR-007). */
 export const startProduction = async (api: HttpClient, shop: Shop, orderId: string) =>

@@ -65,7 +65,7 @@
           "scale": null,
           "default": null,
           "comment": null,
-          "enumItems": ["cancelled", "overpaid", "given_back"],
+          "enumItems": ["cancelled", "overpaid", "given_back", "returned"],
           "mappedType": "enum"
         },
         "status": {
@@ -166,6 +166,22 @@
         },
         "sent_by": {
           "name": "sent_by",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "text"
+        },
+        "return_id": {
+          "name": "return_id",
           "type": "text",
           "unsigned": false,
           "autoincrement": false,

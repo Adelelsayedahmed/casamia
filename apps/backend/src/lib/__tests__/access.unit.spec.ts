@@ -167,6 +167,7 @@ describe("the menu of each role", () => {
     expect([...MENU.sales].sort()).toEqual([
       "casamia_consultations:read",
       "casamia_deliveries:read",
+      "casamia_returns:read",
       "casamia_reviews:read",
       "casamia_workshop:read",
       "customer:read",
@@ -198,6 +199,7 @@ describe("the menu of each role", () => {
       "casamia_workshop:read",
       "casamia_deliveries:read",
       "casamia_reports:read",
+      "casamia_returns:read",
     ]);
   });
 });
