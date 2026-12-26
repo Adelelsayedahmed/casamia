@@ -538,8 +538,6 @@ jobs:
         run: pnpm --filter @casamia/storefront test:e2e --project=deliveries --no-deps
         env:
           CI: "true"
-        env:
-          CI: "true"
 
       # Feature 005 (T118): the owner's reports move by three orders placed, paid and given back, to
       # the pound; the file has the same figures; other days, and days without orders; with axe.
