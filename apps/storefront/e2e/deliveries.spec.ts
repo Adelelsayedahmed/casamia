@@ -209,7 +209,10 @@ test("the Deliveries page has what is ready, the days in order, and one of them 
     [
       planned,
       "delivery",
-      { day, from: "10:00", to: "14:00", carrier: "casamia", note: "Third floor, no lift" },
+      {
+        ...{ seen: null, day, from: "10:00", to: "14:00" },
+        ...{ carrier: "casamia", note: "Third floor, no lift" },
+      },
     ],
   ] as const) {
     const answer = await admin.api.post(`/admin/orders/${order.id}/${call}`, {
