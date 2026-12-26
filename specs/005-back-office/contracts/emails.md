@@ -25,6 +25,17 @@ saved even when its email can't be sent.
 - Moving an order back sends nothing; reaching a stage again sends nothing (its key was used).
 - "In production" goes only while the order is in production or in quality check, and "Ready" only while
   it is ready, also when it is tried again: none contradicts where the order is.
+- A consultation added by hand as confirmed sends the visitor "confirmed"; as waiting, nothing. "Moved"
+  is sent when the place, day, time or address of a confirmed one changes. Nothing is sent about a day
+  that has passed, nor when one is marked as done. One the mail server did not take is tried again for
+  24 hours, unless it is no longer true by then, its day has passed, or a newer change of the booking has
+  an email of its own.
+- In the consultations' emails to the visitor, the word WhatsApp opens a chat with the shop's number (the
+  homepage content's `contact.whatsapp`; without one it is a plain word), "book again on our site" opens the
+  shop in their language, and the time is said to be Egypt's, as in the WhatsApp message. Of the call's
+  address, only the link itself is one: a code typed after it stays a text.
+- The team's email about a booking and the visitor's are each made whatever happens to the other. If one
+  could not be made, its event comes again, 5 times in about 15 seconds; none is sent twice.
 - An invitation the mail server did not take is tried again for 24 hours, while it still waits. A new
   password's link is over after 15 minutes, so it is not: the person asks again, up to 5 times an hour
   for one address.

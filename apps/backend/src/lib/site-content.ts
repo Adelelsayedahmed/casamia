@@ -78,6 +78,10 @@ export async function siteContent(container: MedusaContainer): Promise<SavedCont
   );
 }
 
+/** The shop's WhatsApp number, digits with the country code; "" for none. */
+export const shopWhatsApp = async (container: MedusaContainer): Promise<string> =>
+  (await siteContent(container)).site.contact.whatsapp;
+
 /** The value with a page of the shop copied from the browser turned into its path. */
 const withSitePaths = (value: unknown, shop: string): unknown =>
   JSON.parse(JSON.stringify(value), (key: string, held: unknown) =>

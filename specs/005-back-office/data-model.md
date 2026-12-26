@@ -79,6 +79,11 @@ Module `consultation`, table `consultation`: `id` (prefix `cons`), `place` (`sho
 address or video link, typed by the team), `team_note`, timestamps. It is not linked to a customer's
 account: a booking is made without one.
 
+Added while it was built (phase 4), for Adel's review: `where` is up to 500 characters and `team_note`
+up to 1,000, which the database checks as it does `name` (1 to 100) and `note` (1,000); and an index on
+`day` and `status` together, so the calendar and the places left are found without reading every booking.
+A change names the version it was made on; that is `updated_at`, and no field of its own.
+
 How many at the same time: one number in `Store.metadata.consultations_at_once`, 1 or more, empty
 means 1, beside the shop's other settings (D24, D34).
 

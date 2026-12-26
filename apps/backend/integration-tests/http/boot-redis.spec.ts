@@ -3,6 +3,8 @@ import { Modules } from "@medusajs/framework/utils";
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils";
 import { Redis } from "ioredis";
 import { runSeed } from "../../src/scripts/seed";
+import { bookConsultationWorkflow, CONSULTATION_BOOKED } from "../../src/workflows/consultation";
+import { dayAhead } from "../consultations";
 import { countAll, OWNER_ENV } from "../helpers";
 
 // FR-010: with REDIS_URL the backend uses Redis for events, workflows, locks and cache.
@@ -48,6 +50,42 @@ medusaIntegrationTestRunner({
           (await redis.keys("bull:*")).map((k) => k.split(":").slice(0, 2).join(":")),
         );
         expect(queues).toContain("bull:medusa-workflows");
+      });
+
+      // Medusa's bus gives an event once, whatever becomes of it, unless the event asks for more.
+      it("gives a booked consultation again when its emails could not be made", async () => {
+        const container = getContainer();
+        await runSeed(container, OWNER_ENV);
+        const given: unknown[] = [];
+        container.resolve(Modules.EVENT_BUS).subscribe(
+          CONSULTATION_BOOKED,
+          ({ data }) => {
+            given.push(data);
+            return given.length === 1
+              ? Promise.reject(new Error("The database is away"))
+              : Promise.resolve();
+          },
+          { subscriberId: "fails-once" },
+        );
+        const { result: id } = await bookConsultationWorkflow(container).run({
+          input: {
+            place: "showroom",
+            plan: "piece",
+            day: dayAhead(2),
+            time: "15:00",
+            name: "Mona Hassan",
+            mobile: "+201012345678",
+            email: null,
+            note: null,
+            locale: "en",
+            source: "site",
+            status: "waiting",
+            where: null,
+            team_note: null,
+          },
+        });
+        while (given.length < 2) await new Promise((resolve) => setTimeout(resolve, 100));
+        expect(given).toEqual([{ id }, { id }]);
       });
     });
   },

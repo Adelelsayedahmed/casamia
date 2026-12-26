@@ -88,8 +88,8 @@ export function Button({ locale, href, label }: { locale: Locale; href: string; 
   );
 }
 
-/** The short line that ends every customer email. */
-export function Foot({ locale, text }: { locale: Locale; text: string }) {
+/** The short line that ends every customer email, with its links if it has any (linked.tsx). */
+export function Foot({ locale, text }: { locale: Locale; text: ReactNode }) {
   return (
     <p
       dir={direction(locale)}

@@ -31,7 +31,8 @@ export const cashOnDelivery = (page: Page, locale: Locale) =>
 /**
  * Serious or critical accessibility problems axe finds on the page. The page stands still while axe
  * looks (the visitor's "less motion" setting), so it measures colours as they stay, not the top
- * bar's lines half-way through a fade. It also waits until nothing is still loading: a custom
+ * bar's lines half-way through a fade. A fade that had already begun runs on to its end first: "less
+ * motion" doesn't stop it. It also waits until nothing is still loading: a custom
  * size's price is drawn lighter on purpose while the next one is on its way (Adel, 20 Dec 2026,
  * option A, docs/decisions.md).
  */
@@ -41,6 +42,14 @@ export async function seriousA11yIssues(page: Page, within = "html") {
     () => !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
   if (moving) await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.evaluate(() =>
+    Promise.allSettled(
+      document
+        .getAnimations()
+        .filter((animation) => animation instanceof CSSTransition)
+        .map((transition) => transition.finished),
+    ),
+  );
   const { violations } = await new AxeBuilder({ page }).include(within).analyze();
   if (moving) await page.emulateMedia({ reducedMotion: "no-preference" });
   return violations

@@ -321,6 +321,8 @@ export function buildMedusaConfig(env: Env) {
       { resolve: "./src/modules/site-content" },
       // Each order's stage and due day (feature 005 D37).
       { resolve: "./src/modules/order-progress" },
+      // The free consultations booked on the site or added by the team (feature 005 D40).
+      { resolve: "./src/modules/consultation" },
     ],
   } satisfies InputConfig;
 }

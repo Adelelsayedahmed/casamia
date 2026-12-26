@@ -110,26 +110,6 @@ export function dayAndMonth(iso: string, locale: Locale): string {
   return longDays[locale].format(new Date(iso));
 }
 
-// Booking a consultation (FR-033, data-model.md Consultation request): the next 14 days from
-// tomorrow, Egypt time, Fridays included (the showroom opens seven days a week), shown as two
-// full weeks, and five times (Adel, 13 Dec 2026).
-const BOOKING_DAYS = 14;
-
-export const bookingTimes = ["11:00", "13:00", "15:00", "17:00", "19:00"] as const;
-
-/** Fourteen days, so always at least two (the drawer starts on the second). */
-export type BookingDays = [string, string, ...string[]];
-
-/** The days a consultation can be booked on, as "YYYY-MM-DD", from tomorrow in Egypt. */
-export function bookingDays(now: Date): BookingDays {
-  const [year, month, date] = egyptToday(now).split("-").map(Number) as [number, number, number];
-  const days: string[] = [];
-  for (let ahead = 1; ahead <= BOOKING_DAYS; ahead++) {
-    days.push(new Date(Date.UTC(year, month - 1, date + ahead)).toISOString().slice(0, 10));
-  }
-  return days as BookingDays;
-}
-
 const dayPeriod: Record<Locale, [string, string]> = {
   en: ["am", "pm"],
   ar: ["صباحًا", "مساءً"],

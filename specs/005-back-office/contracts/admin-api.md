@@ -73,15 +73,39 @@ panel then says "The owner does this". Each line gains `madeToOrder`.
 
 ## Consultations (phase 4)
 
+```ts
+type Consultation = { id, version: string    // another one after each change
+                      place, plan, day, time, name, mobile, email: string | null, note: string | null
+                      locale: "en" | "ar"; source: "site" | "team"
+                      status: "waiting" | "confirmed" | "done" | "cancelled"
+                      where: string | null; teamNote: string | null; sentAt: string
+                      late: boolean             // waiting for over 24 hours (FR-024)
+                      whatsapp: string | null } // the ready message's link, while confirmed
+```
+
 - `GET /admin/consultations?from=&to=&status=`: `{ consultations: Consultation[], atOnce, left: { day,
-  time, left }[] }`; waiting first, `late: true` once it waits over 24 hours (FR-024).
-- `POST /admin/consultations`: by hand, the drawer's fields and `status` `waiting` or `confirmed` (201).
-- `POST /admin/consultations/:id`: `{ place?, plan?, day?, time?, where?, teamNote? }`; `…/confirm` (with
-  the same fields, changed first), `…/cancel`, `…/done`. The answer carries `whatsapp`, the ready
-  message's link, once confirmed.
-- Errors: `full` (409), with the times that have a place that day; `past_day` (400); `not_waiting`,
-  `not_confirmed` (409).
-- `POST /admin/casamia-settings` (003) gains `consultationsAtOnce` (whole number from 1).
+  time, left }[] }`. Waiting first, the longest wait at the top; then the confirmed, the soonest first;
+  then the finished, the latest first. `status` may be given more than once (`status[]=`). `left` is
+  filled when both `from` and `to` are given, 62 days apart at most.
+- `POST /admin/consultations`: by hand, the drawer's fields, `status` `waiting` or `confirmed`, and
+  `where` and `teamNote` if there are (201, `{ consultation }`). On any day from today, not only the 14
+  the site offers; never into a full time.
+- `POST /admin/consultations/:id`: `{ version, place?, plan?, day?, time?, where?, teamNote? }`, of one
+  waiting or confirmed, which stays so; `…/confirm` (with the same fields, changed first), `…/cancel` and
+  `…/done` (`{ version }`). `version` is the one it was read with. Each answers `{ consultation }` as it is
+  after.
+- Errors: `changed_meanwhile` (409, with `present`: the consultation as it is now), looked at first, when
+  someone else changed it since that version; `full` (409), with the times that have a place that day;
+  `past_day`, `mobile` and `email` (by hand), `invalid` (400); `not_waiting` (confirm), `not_confirmed`
+  (done), `closed` (changing or cancelling one that is done or cancelled) (409); `not_found` (404).
+  Whatever is refused changes nothing.
+- A text with a control character is `invalid`, but for new lines and tabs in the two notes; so is a name
+  with nothing visible in it. The site's bookings follow the same rule.
+- The visitor is emailed, when they left an email, on confirming, on cancelling, and when the place, day,
+  time or address of a confirmed one changes; never about a day that has passed.
+- `POST /admin/casamia-settings` (003) gains `consultationsAtOnce` (whole number from 1 to 20; empty: 1).
+  Each setting changed writes a `team_change` line. One left out stays as it is, and the panel sends only
+  those changed on it; saves run one at a time, so two in the same moment are both kept.
 
 ## Homepage content (phase 5)
 

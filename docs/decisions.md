@@ -911,3 +911,71 @@ From the fresh-eye review of phase 2 (26 Dec 2026):
 - **The workshop's tablet** opens the list after each sign-in, and the page of one order reads it again when
   the window is looked at. After a move the keyboard stays at the stage, which is read out.
 - **One failed write could have closed the workshop's list** for everybody. It can't any more.
+
+Phase 4 of feature 005, consultations.
+
+- **The Consultations page** opens on a list: those waiting for a call first, the longest wait at the
+  top, then the confirmed. Two more tabs show a week and a month with the places left at each time.
+  Pressing one opens it in a panel from the side, as the rest of the back office; "Add by hand" is the
+  same panel. On a phone the week's days stand under each other. It is the first of Casamia's pages in
+  the menu, as it is each day's work.
+- **Weeks start on Saturday**, and times read "3 pm".
+- **"Was it held?"** stands on a confirmed one whose day has passed, until it is marked as done or
+  cancelled. Done and cancelled ones are left out of the list until asked for (the last 30 days), and
+  cancelled ones out of the calendar.
+- **At most 20 at the same time** can be set; empty means one. Only confirmed ones count, whatever their
+  places: a showroom visit and a video call share the number.
+- **The number holds for the team too**: nothing can be confirmed or added into a full time, not even as
+  waiting. The owner raises the number first.
+- **The team can book any day from today**, not only the 14 days the site offers.
+- **A confirmed one that is changed** stays confirmed, and the visitor is emailed "Your consultation has
+  changed" only when the place, day, time or address is another. A changed plan or note sends nothing.
+- **Nothing is emailed about a day that has passed**, nor when one is marked as done, nor for one added
+  by hand as waiting.
+- **Confirming offers WhatsApp's ready message** at once, in the visitor's language, with the address or
+  the video call's link in it. The team can change the words before sending.
+- **The drawer's look stays as approved.** A full time, or a day with none left, is crossed out and can't
+  be picked. The second day at 3 pm is still picked to start with; when that is full, the next open one.
+- **A time taken while the visitor was typing**: "This time has just been taken. Please choose another;
+  everything else you typed is still here." The times are the new ones, and nothing typed is lost.
+- **A request that didn't go through** never shows the thank-you. It offers to try again, or WhatsApp with
+  the request already written.
+- **The thank-you comes only once the request is kept**, so it can take a moment longer than before; the
+  button reads "Sending…".
+- **At most 10 requests an hour from one internet address**, as for the shop's other forms. The message
+  offers WhatsApp instead.
+- **The team's email goes to the address for orders** in Casamia settings, as for orders and payments.
+- **Each change says who made it**: a consultation's steps, and now Casamia's settings too, are kept with
+  the person and the time, for the reports to come.
+- The five emails and all these texts are in the code (`docs/content-model.md`).
+
+From the fresh-eye review of phase 4 (26 Dec 2026):
+
+- **For Adel to decide**: three small additions to the approved data model of consultations (D40), made
+  while building: the address or link holds up to 500 characters and the team's note up to 1,000, and the
+  database keeps the consultations sorted by day and by where they stand, so the calendar stays quick.
+- **Two people with the same consultation open** can no longer undo each other's work. The second to save
+  sees it as it is now, with what they typed still in its place, and saves again. Before, an old panel
+  could put back an old time, take away an address a colleague had typed, and email the visitor about it.
+- **"WhatsApp" in the visitor's consultation emails opens a chat** with the shop's number, the one in
+  Homepage content, and "book again on our site" opens the shop in their language. The orders' emails still
+  have the plain word; they can get the same.
+- **Times are said to be Egypt's**: a small "Egypt time" under the times in the drawer, and beside the time
+  in the visitor's emails and the WhatsApp message.
+- **A note can be written after the day has passed**, such as "Came with two samples". It was refused.
+- **The Consultations page keeps itself up to date**, each minute while it is looked at. It showed what
+  there was when it was opened, and still called yesterday "today" the morning after.
+- **A late email is left out** when the consultation's day has passed, or when a newer change has an email
+  of its own.
+- **In a video call's link, only the link opens**: a code typed after it stays beside it as a text.
+- **Two settings saved at the same moment** are both kept, and Save in Casamia settings sends only what was
+  changed there.
+- **An email such as `mona@gmail`** is refused when one is added by hand, as a wrong mobile is.
+- **The booking drawer can't be closed while the request is on its way** (a few seconds; 15 at most), so a
+  visitor always hears whether it was kept. And "Request appointment" pressed before the times have
+  loaded now says that they are loading.
+- **A link to a consultation that is no longer waiting or confirmed** opens the page and says "This
+  consultation isn't in the list any more".
+- **The limit of 10 requests an hour from one address is not exact** when many come at the very same
+  moment: a few more can get through. It is the shop's own way of counting, for its other forms too, and is
+  left as it is.
