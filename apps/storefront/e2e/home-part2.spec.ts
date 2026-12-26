@@ -1,5 +1,7 @@
 import { fileURLToPath } from "node:url";
 import type { Page } from "@playwright/test";
+import { ownAddress } from "./account";
+import { signIn } from "./admin";
 import { type Box, contrastBehind, expect, type Locale, test, widths } from "./fixtures";
 
 // T127, FR-032 to FR-038, SC-004, SC-007, SC-012 (Adel, 11 Dec 2026): the second half of the
@@ -10,6 +12,8 @@ import { type Box, contrastBehind, expect, type Locale, test, widths } from "./f
 // approved it (snapshots at 375 and 1440 px); the days show at once as two weeks of seven (Adel,
 // 13 Dec 2026). The accessibility check with the drawer open was
 // removed (Adel, 12 Dec 2026): it failed now and then when it ran during the top bar's fade.
+// Since feature 005 (T072) the request is really sent and the days are the backend's; what happens
+// to a request after that, and the drawer with axe: consultations.spec.ts.
 const copy = {
   en: {
     book: "Book a free consultation",
@@ -55,7 +59,44 @@ const hideHeader = fileURLToPath(new URL("./hide-header.css", import.meta.url));
 /** Thursday 10 December 2026, 12:00 in Egypt: the drawer's days stay the same in every run. */
 const fixedNow = new Date("2026-12-10T10:00:00Z");
 
-/** Opens the drawer and waits until it has slid in and the page behind is dimmed. */
+/**
+ * The days offered are the backend's, by its own clock: where the picture or the names of the days
+ * matter, those of `fixedNow` are given, all of them open, so they stay the same too.
+ */
+const fixDays = (page: Page) =>
+  page.route("**/api/booking/times?*", (route) =>
+    route.fulfill({
+      json: {
+        days: Array.from({ length: 14 }, (_, n) => ({
+          day: `2026-12-${String(11 + n)}`,
+          times: ["11:00", "13:00", "15:00", "17:00", "19:00"].map((time) => ({
+            time,
+            full: false,
+          })),
+        })),
+      },
+    }),
+  );
+
+// An internet address of their own: the shop takes 10 bookings an hour from one.
+test.use({ extraHTTPHeaders: ownAddress() });
+
+/** The mobiles the tests book with: those bookings are cancelled after. */
+const MOBILES = ["+201012345678", "+905321234567"];
+test.afterAll(async ({ playwright }) => {
+  const admin = await signIn(playwright);
+  const answer = await admin.api.get("/admin/consultations?status=waiting", admin.owner);
+  const { consultations } = (await answer.json()) as {
+    consultations: { id: string; name: string; mobile: string }[];
+  };
+  for (const { id, name, mobile } of consultations) {
+    if (!name.startsWith("Nour") || !MOBILES.includes(mobile)) continue;
+    await admin.api.post(`/admin/consultations/${id}/cancel`, { ...admin.owner, data: {} });
+  }
+  await admin.api.dispose();
+});
+
+/** Opens the drawer and waits until it has slid in, with its days, and the page behind is dimmed. */
 async function openDrawer(page: Page, locale: Locale) {
   await page.getByRole("button", { name: copy[locale].book }).click();
   const dialog = page.getByRole("dialog", { name: copy[locale].title });
@@ -65,6 +106,7 @@ async function openDrawer(page: Page, locale: Locale) {
       (panel.parentElement ?? panel).getAnimations({ subtree: true }).map((a) => a.finished),
     ).then(() => true),
   );
+  await expect(dialog.locator("input[name='day']")).toHaveCount(14);
   return dialog;
 }
 
@@ -139,6 +181,7 @@ for (const width of [375, 1440]) {
     siteLocale,
   }) => {
     await page.clock.setFixedTime(fixedNow);
+    await fixDays(page);
     await page.setViewportSize({ width, height: width > 1000 ? 900 : 812 });
     await page.goto(`/${siteLocale}`);
     const dialog = await openDrawer(page, siteLocale);
@@ -307,6 +350,7 @@ test("the drawer's answers, fields and buttons are reached by keyboard, with vis
   await page.keyboard.press("Enter");
   const dialog = page.getByRole("dialog", { name: c.title });
   await expect(dialog.getByRole("button", { name: c.close })).toBeFocused();
+  await expect(dialog.locator("input[name='day']")).toHaveCount(14);
   // Close, then one radio button per question (place, plan, day, time), the name, the mobile's
   // country code list and the other three fields, and the button; then round to Close again.
   const order: string[] = [];
@@ -383,6 +427,7 @@ test.describe("with reduced motion", () => {
       siteLocale,
     }) => {
       await page.clock.setFixedTime(fixedNow);
+      await fixDays(page);
       await page.setViewportSize({ width, height: width > 1000 ? 900 : 812 });
       await page.goto(`/${siteLocale}`);
       for (const key of sections) {

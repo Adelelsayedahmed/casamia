@@ -56,12 +56,10 @@ const Rows = ({ title, list, none, today, onOpen }: RowsProps) => (
               >
                 <span className="font-medium">{slotText(one)}</span>
                 <span className="min-w-0">
-                  <span dir="auto" className="block truncate">
-                    {one.name}
+                  <span className="block truncate">
+                    <bdi>{one.name}</bdi>
                   </span>
-                  <span dir="ltr" className="text-ui-fg-subtle">
-                    {one.mobile}
-                  </span>
+                  <span className="text-ui-fg-subtle">{one.mobile}</span>
                 </span>
                 <span className="text-ui-fg-subtle">{`${PLACE[one.place]} · ${PLAN[one.plan]}`}</span>
                 <span className="md:justify-self-end">
@@ -119,7 +117,7 @@ const ConsultationsPage = () => {
   const rows = { today, onOpen: setShown };
 
   return (
-    <Container className="p-0">
+    <Container className="overflow-hidden p-0">
       <div className="flex items-start justify-between gap-x-4 px-6 py-4">
         <div>
           <Heading level="h1">Consultations</Heading>
@@ -231,6 +229,8 @@ const ConsultationsPage = () => {
 
 export const config = defineRouteConfig({
   label: "Consultations",
+  // The first of Casamia's pages in the menu: this one is each day's work.
+  rank: 1,
   permissions: ["casamia_consultations:read"],
 });
 

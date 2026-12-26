@@ -21,7 +21,7 @@ export interface Answer {
 
 export const PLACE: Record<Place, string> = {
   showroom: "At the showroom",
-  home: "At their home",
+  home: "In their home",
   video: "Video call",
 };
 export const PLAN: Record<Plan, string> = {

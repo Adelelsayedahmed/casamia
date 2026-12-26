@@ -45,12 +45,8 @@ function Week({ days, answer, today, onOpen }: Shown & { onOpen: (one: Consultat
     <ol className="grid lg:grid-cols-7 lg:grid-rows-[auto_repeat(5,minmax(88px,auto))] lg:divide-x">
       {days.map((day) => (
         <li key={day} className="border-t lg:row-span-6 lg:grid lg:grid-rows-subgrid">
-          <Heading
-            level="h3"
-            className={clx("bg-ui-bg-subtle px-3 py-2", day === today && "text-ui-fg-interactive")}
-          >
-            {shortDay(day)}
-            {day === today && <span className="txt-small"> · today</span>}
+          <Heading level="h3" className="bg-ui-bg-subtle px-3 py-2">
+            {`${shortDay(day)}${day === today ? " · today" : ""}`}
           </Heading>
           {TIMES.map((time) => {
             const booked = answer.consultations.filter(
@@ -82,10 +78,11 @@ function Week({ days, answer, today, onOpen }: Shown & { onOpen: (one: Consultat
                         COLOR[color],
                       )}
                     >
-                      <span dir="auto" className="block truncate font-medium">
-                        {one.name}
+                      <span className="block truncate font-medium">
+                        <bdi>{one.name}</bdi>
                       </span>
-                      <span className="block">{`${PLACE[one.place]} · ${words}`}</span>
+                      <span className="block">{PLACE[one.place]}</span>
+                      <span className="block">{words}</span>
                     </button>
                   );
                 })}
@@ -127,7 +124,6 @@ function Month({
             <li key={day} className="border-e border-t [&:nth-child(7n)]:border-e-0">
               <button
                 type="button"
-                aria-label={[longDay(day), count, ...(ahead ? [leftText(left)] : [])].join(", ")}
                 onClick={() => {
                   onDay(day);
                 }}
@@ -137,39 +133,49 @@ function Month({
                   day.slice(0, 7) !== month.slice(0, 7) && "bg-ui-bg-subtle",
                 )}
               >
-                <span
-                  className={clx(
-                    "txt-compact-small",
-                    day === today && "text-ui-fg-interactive font-medium",
-                  )}
-                >
-                  {Number(day.slice(8))}
+                <span className="sr-only">
+                  {[longDay(day), count, ...(ahead ? [leftText(left)] : [])].join(", ")}
                 </span>
-                {booked.length > 0 && (
-                  <span className="rounded border px-1 text-center lg:hidden">{booked.length}</span>
-                )}
-                {booked.slice(0, NAMES).map((one) => (
+                <span
+                  aria-hidden="true"
+                  className="flex w-full flex-1 flex-col items-start gap-y-1"
+                >
                   <span
-                    key={one.id}
-                    dir="auto"
                     className={clx(
-                      "hidden w-full truncate rounded border px-1 lg:block",
-                      COLOR[standing(one, today)[0]],
+                      "txt-compact-small rounded px-1",
+                      day === today && "bg-ui-contrast-bg-base text-ui-contrast-fg-primary",
                     )}
                   >
-                    {`${hour(one.time)} ${one.name}`}
+                    {Number(day.slice(8))}
                   </span>
-                ))}
-                {booked.length > NAMES && (
-                  <span className="hidden lg:block">{`+${String(booked.length - NAMES)} more`}</span>
-                )}
-                {ahead && (
-                  <span
-                    className={clx("mt-auto", left === 0 ? "font-medium" : "text-ui-fg-subtle")}
-                  >
-                    {leftText(left)}
-                  </span>
-                )}
+                  {booked.length > 0 && (
+                    <span className="rounded border px-1 text-center lg:hidden">
+                      {booked.length}
+                    </span>
+                  )}
+                  {booked.slice(0, NAMES).map((one) => (
+                    <span
+                      key={one.id}
+                      className={clx(
+                        "hidden w-full truncate rounded border px-1 lg:block",
+                        COLOR[standing(one, today)[0]],
+                      )}
+                    >
+                      {`${hour(one.time)} `}
+                      <bdi>{one.name}</bdi>
+                    </span>
+                  ))}
+                  {booked.length > NAMES && (
+                    <span className="hidden lg:block">{`+${String(booked.length - NAMES)} more`}</span>
+                  )}
+                  {ahead && (
+                    <span
+                      className={clx("mt-auto", left === 0 ? "font-medium" : "text-ui-fg-subtle")}
+                    >
+                      {leftText(left)}
+                    </span>
+                  )}
+                </span>
               </button>
             </li>
           );

@@ -51,6 +51,7 @@ export default defineConfig<SiteOptions>({
         "**/refunds.spec.ts",
         "**/staff.spec.ts",
         "**/homepage-content.spec.ts",
+        "**/consultations.spec.ts",
       ],
       use: { siteLocale: "en" },
       dependencies: ["speed-ar"],
@@ -77,6 +78,7 @@ export default defineConfig<SiteOptions>({
         "**/refunds.spec.ts",
         "**/staff.spec.ts",
         "**/homepage-content.spec.ts",
+        "**/consultations.spec.ts",
       ],
       use: { siteLocale: "ar" },
       dependencies: ["speed-ar"],
@@ -143,6 +145,9 @@ export default defineConfig<SiteOptions>({
       testMatch: "**/homepage-content.spec.ts",
       dependencies: ["en", "ar"],
     },
+    // Feature 005 (T072): consultations booked in the drawer, confirmed and moved in the admin's own
+    // page, the emails read in Mailpit; sets how many are held at the same time, and puts it back.
+    { name: "consultations", testMatch: "**/consultations.spec.ts", dependencies: ["en", "ar"] },
     // T144: adds a room through the backend's Admin API and starts storefronts of its own, then
     // stops the backend, so it runs last.
     {
@@ -167,6 +172,7 @@ export default defineConfig<SiteOptions>({
         "refunds",
         "staff",
         "homepage-content",
+        "consultations",
       ],
     },
     // The quiet error page, on a storefront of its own with an invalid setting: once per language,

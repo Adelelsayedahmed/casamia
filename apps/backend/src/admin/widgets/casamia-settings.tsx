@@ -24,7 +24,7 @@ const FIELDS: { name: keyof Settings; id: string; label: string; hint: string }[
     name: "ordersEmail",
     id: "orders-email",
     label: "Email for orders",
-    hint: "New orders, cancellation requests and requested payments are emailed here. Empty: the owner's account email",
+    hint: "New orders, cancellation requests, requested payments and consultations are emailed here. Empty: the owner's account email",
   },
   {
     name: "paymentSharePercent",

@@ -235,9 +235,10 @@ describe("the Consultations page", () => {
     window.history.replaceState(null, "", "/app/consultations");
   });
 
-  it("is in the menu as Consultations, for the Owner and Sales", () => {
+  it("is in the menu as Consultations, before Casamia's other pages, for the Owner and Sales", () => {
     expect(config).toMatchObject({
       label: "Consultations",
+      rank: 1,
       permissions: ["casamia_consultations:read"],
     });
   });
@@ -250,7 +251,7 @@ describe("the Consultations page", () => {
       expect(await screen.findByRole("heading", { name: "Waiting for a call · 2" })).toBeTruthy();
       expect(rows("Waiting for a call")).toEqual([
         "Mon 14 Dec, 3 pmمنى عادل+201000000002At the showroom · One pieceWaiting over a day",
-        "Tue 15 Dec, 11 amNour Hassan+201000000001At their home · A roomWaiting",
+        "Tue 15 Dec, 11 amNour Hassan+201000000001In their home · A roomWaiting",
       ]);
       expect(rows("Confirmed")).toEqual([
         "Sat 12 Dec, 1 pmHana Aly+201000000003Video call · A whole homeWas it held?",
@@ -288,7 +289,7 @@ describe("the Consultations page", () => {
       await screen.findByRole("region", { name: "Done and cancelled, the last 30 days" });
       expect(rows("Done and cancelled, the last 30 days")).toEqual([
         "Sun 6 Dec, 3 pmDina Ali+201000000003Video call · A whole homeDone",
-        "Wed 16 Dec, 11 amKarim Nabil+201000000001At their home · A roomCancelled",
+        "Wed 16 Dec, 11 amKarim Nabil+201000000001In their home · A roomCancelled",
       ]);
       expect(new URLSearchParams(server.calls.at(-1)?.search).get("from")).toBe("2026-11-13");
     });
@@ -356,7 +357,7 @@ describe("the Consultations page", () => {
       expect(screen.getByText("Thursday 17 December")).toBeTruthy();
       await screen.findByText("In Egypt");
       await choose(user, "Time", "5 pm · 1 left");
-      await choose(user, "Where", "At their home");
+      await choose(user, "Where", "In their home");
       await choose(user, "Planning", "A room");
       await user.type(field("Their address"), "Villa 5");
       await user.type(field("Note for the team"), "Two sofas");
@@ -614,7 +615,7 @@ describe("the Consultations page", () => {
       // A day that has passed has no places left to speak of.
       expect(days["Sat 12 Dec"]).toEqual([
         "11 am",
-        "1 pmHana AlyVideo call · Was it held?",
+        "1 pmHana AlyVideo callWas it held?",
         "3 pm",
         "5 pm",
         "7 pm",
@@ -622,7 +623,7 @@ describe("the Consultations page", () => {
       expect(days["Mon 14 Dec"]).toEqual([
         "11 am1 left",
         "1 pm1 left",
-        "3 pmFullمنى عادلAt the showroom · Waiting over a dayOmar SaidVideo call · Confirmed",
+        "3 pmFullمنى عادلAt the showroomWaiting over a dayOmar SaidVideo callConfirmed",
         "5 pm1 left",
         "7 pm1 left",
       ]);
@@ -639,7 +640,7 @@ describe("the Consultations page", () => {
       await screen.findByRole("heading", { name: "Mon 14 Dec" });
       expect(week()["Mon 14 Dec"]?.slice(1, 3)).toEqual([
         "1 pm2 left",
-        "3 pm1 leftOmar SaidVideo call · Confirmed",
+        "3 pm1 leftOmar SaidVideo callConfirmed",
       ]);
     });
 
@@ -665,9 +666,10 @@ describe("the Consultations page", () => {
       const day = (name: string) => screen.findByRole("button", { name });
       await day("Saturday 28 November, 0 consultations");
       expect(screen.getAllByRole("listitem")).toHaveLength(35);
-      expect((await day("Friday 1 January, 0 consultations, 5 left")).textContent).toBe("15 left");
+      const seen = (cell: HTMLElement) => cell.querySelector("[aria-hidden]")?.textContent;
+      expect(seen(await day("Friday 1 January, 0 consultations, 5 left"))).toBe("15 left");
       const busy = await day("Tuesday 22 December, 4 consultations, 3 left");
-      expect(busy.textContent).toBe("2243 pm Omar Said1 pm Hana Aly+2 more3 left");
+      expect(seen(busy)).toBe("2243 pm Omar Said1 pm Hana Aly+2 more3 left");
       await user.click(busy);
       expect(
         await screen.findByRole("heading", { name: "Sat 19 Dec – Fri 25 Dec 2026" }),

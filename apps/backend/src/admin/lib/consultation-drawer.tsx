@@ -229,14 +229,14 @@ const Lines = ({ lines }: { lines: [string, ReactNode][] }) => (
     {lines.map(([name, value]) => (
       <div key={name} className="grid grid-cols-[110px_minmax(0,1fr)] gap-x-3">
         <dt className="txt-small text-ui-fg-subtle">{name}</dt>
-        <dd className="txt-small break-words whitespace-pre-line" dir="auto">
-          {value}
+        <dd className="txt-small break-words whitespace-pre-line">
+          <bdi>{value}</bdi>
         </dd>
       </div>
     ))}
   </dl>
 );
-const link = "text-ui-fg-interactive hover:underline";
+const link = "underline";
 
 interface Common {
   today: string;
@@ -309,7 +309,9 @@ function One({ one, today, turn, onClose, onTried }: Common & { one: Consultatio
       }}
     >
       <Drawer.Header>
-        <Drawer.Title dir="auto">{name}</Drawer.Title>
+        <Drawer.Title>
+          <bdi>{name}</bdi>
+        </Drawer.Title>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <StatusBadge color={color}>{words}</StatusBadge>
           <Text size="small" className="text-ui-fg-subtle">
@@ -322,7 +324,7 @@ function One({ one, today, turn, onClose, onTried }: Common & { one: Consultatio
           lines={[
             [
               "Mobile",
-              <a key="mobile" href={`tel:${mobile}`} dir="ltr" className={link}>
+              <a key="mobile" href={`tel:${mobile}`} className={link}>
                 {mobile}
               </a>,
             ],
