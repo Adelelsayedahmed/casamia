@@ -128,13 +128,28 @@
     "submit": "Request appointment",
     "promise": "We call you within a day to confirm. The consultation is free, there is nothing to pay.",
     "errors": {
+      "time": "Please choose a day and a time.",
       "name": "Please enter your name.",
       "mobileEmpty": "Please enter your mobile number.",
       "mobile": "Please enter a valid mobile number.",
       "email": "Please enter a valid email address, like name@example.com."
     },
     "thanks": "Thank you, {name}.",
-    "thanksText": "Your consultation {place, select, showroom {at the showroom} home {in your home} other {by video call}} on {day} at {time} is with our designer. We will call you on <ltr>{mobile}</ltr> to confirm."
+    "thanksText": "Your consultation {place, select, showroom {at the showroom} home {in your home} other {by video call}} on {day} at {time} is with our designer. We will call you on <ltr>{mobile}</ltr> to confirm.",
+    "loading": "Loading the days and times…",
+    "timesFailed": "We couldn't load the days and times.",
+    "tryAgain": "Try again",
+    "fullName": "{name}, full",
+    "fullNote": "Days and times crossed out are full.",
+    "allFull": "Every time in the next two weeks is taken. Message us and we'll find one for you.",
+    "taken": "This time has just been taken. Please choose another; everything else you typed is still here.",
+    "notOffered": "This day can no longer be booked. Please choose another; everything else you typed is still here.",
+    "sending": "Sending…",
+    "failed": "Your request didn't go through. Everything you typed is still here, so please try again, or write to us.",
+    "tooMany": "Many requests came from your connection, so we can't take another one here for now. Write to us and we'll book it with you.",
+    "whatsApp": "Message us on WhatsApp",
+    "whatsAppText": "Hello, I'd like to book a free consultation {place, select, showroom {at the showroom} home {in my home} other {by video call}} on {day} at {time}. My name is {name}.",
+    "whatsAppAny": "Hello, I'd like to book a free consultation."
   },
   "shop": {
     "allPieces": "All pieces",

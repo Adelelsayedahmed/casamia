@@ -2,6 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Locale } from "@/i18n/locales";
+import { bookingRoutes, daysWith } from "@/test/booking";
 import { messages, renderIn } from "@/test/intl";
 import { BookButton, BookingProvider } from "./BookingProvider";
 
@@ -10,17 +11,21 @@ import { BookButton, BookingProvider } from "./BookingProvider";
 // it. A name and a valid mobile are required (an Egyptian one, or one from another country through
 // the country code list: Adel, 12 Dec 2026), an email is optional but checked, with
 // messages in the visitor's language. The thank-you repeats the first name, place, day, time and
-// mobile. Nothing is sent anywhere in feature 001.
+// mobile.
 //
-// The clock is Thursday 10 December 2026, 12:00 in Egypt: the days offered start on Friday 11
-// (Fridays included since Adel, 13 Dec 2026), and the second, Saturday 12, is picked to start
-// with. Times read with am and pm ("3 pm"), and keep their value ("15:00").
-const NOW = new Date("2026-12-10T10:00:00Z");
+// Feature 005 T071 (FR-022, FR-026, research R7): the days and times are the backend's, here those
+// of Thursday 10 December 2026: the days offered start on Friday 11 (Fridays included since Adel,
+// 13 Dec 2026), and the second, Saturday 12, is picked to start with. Times read with am and pm
+// ("3 pm"), and keep their value ("15:00"). The request is sent, and the thank-you shows only once it
+// is kept; a full time is not offered; one taken meanwhile, or a request that didn't go through, keeps
+// everything typed.
+let shop: ReturnType<typeof bookingRoutes>;
+const WHATSAPP = "201234567890";
 
-function renderBooking(locale: Locale = "en") {
+function renderBooking(locale: Locale = "en", whatsApp = WHATSAPP) {
   renderIn(
     locale,
-    <BookingProvider>
+    <BookingProvider whatsApp={whatsApp}>
       <BookButton />
       <BookButton place="home" />
     </BookingProvider>,
@@ -33,6 +38,7 @@ async function openDrawer(locale: Locale = "en", which = 0) {
   const m = renderBooking(locale);
   await user.click(nth(screen.getAllByRole("button", { name: m.open }), which));
   const dialog = screen.getByRole("dialog", { name: m.title });
+  await within(dialog).findByRole("group", { name: m.time });
   return { user, m, dialog };
 }
 
@@ -52,12 +58,11 @@ const radio = (dialog: HTMLElement, name: string) =>
 
 describe("BookingDrawer", () => {
   beforeEach(() => {
-    vi.useFakeTimers({ toFake: ["Date"] });
-    vi.setSystemTime(NOW);
+    shop = bookingRoutes();
+    vi.stubGlobal("fetch", shop.fetch);
   });
   afterEach(() => {
-    vi.useRealTimers();
-    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
   });
 
   it("opens from every Book a free consultation button, at the place the button gives", async () => {
@@ -191,12 +196,13 @@ describe("BookingDrawer", () => {
 
       await user.clear(email);
       await user.click(within(dialog).getByRole("button", { name: m.submit }));
-      expect(screen.getByRole("dialog", { name: m.thanks.replace("{name}", "Nour") })).toBeTruthy();
+      expect(
+        await screen.findByRole("dialog", { name: m.thanks.replace("{name}", "Nour") }),
+      ).toBeTruthy();
     },
   );
 
-  it("thanks the visitor with their first name, place, day, time and mobile, and sends nothing", async () => {
-    const fetchSpy = vi.spyOn(globalThis, "fetch");
+  it("sends the request, then thanks the visitor with their first name, place, day, time and mobile", async () => {
     const { user, m, dialog } = await openDrawer();
     await user.click(radio(dialog, m.places.home));
     await user.click(radio(dialog, m.plans.room));
@@ -208,14 +214,28 @@ describe("BookingDrawer", () => {
     await user.type(field(dialog, m.note), "A sofa for a long wall");
     await user.click(within(dialog).getByRole("button", { name: m.submit }));
 
-    const thanks = screen.getByRole("dialog", { name: "Thank you, Nour." });
+    const thanks = await screen.findByRole("dialog", { name: "Thank you, Nour." });
     const heading = within(thanks).getByRole("heading", { name: "Thank you, Nour." });
     expect(document.activeElement).toBe(heading);
     expect(within(thanks).getByText(/^Your consultation/).textContent).toBe(
       "Your consultation in your home on Monday 14 December at 5 pm is with our designer. We will call you on +20 10 1234 5678 to confirm.",
     );
     expect(within(thanks).getByText("+20 10 1234 5678").getAttribute("dir")).toBe("ltr");
-    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(shop.sent()).toEqual([
+      {
+        path: "/api/booking?locale=en",
+        body: {
+          place: "home",
+          plan: "room",
+          day: "2026-12-14",
+          time: "17:00",
+          name: "Nour Hassan",
+          mobile: "+201012345678",
+          email: "nour@example.com",
+          note: "A sofa for a long wall",
+        },
+      },
+    ]);
 
     // The thank-you's own Close, under the text (the top one closes too).
     await user.click(nth(within(thanks).getAllByRole("button", { name: m.close }), -1));
@@ -228,7 +248,7 @@ describe("BookingDrawer", () => {
     await user.type(field(dialog, m.name), "نور حسن");
     await user.type(field(dialog, m.mobile), "٠١٠١٢٣٤٥٦٧٨");
     await user.click(within(dialog).getByRole("button", { name: m.submit }));
-    const thanks = screen.getByRole("dialog", { name: "شكرًا، نور." });
+    const thanks = await screen.findByRole("dialog", { name: "شكرًا، نور." });
     const text = within(thanks).getByText("+20 10 1234 5678").closest("p");
     expect(text?.textContent).toBe(
       "موعد استشارتك بمكالمة فيديو يوم السبت 12 ديسمبر الساعة 3 مساءً مع أحد مصممينا. سنتصل بك على +20 10 1234 5678 للتأكيد.",
@@ -486,10 +506,340 @@ describe("BookingDrawer", () => {
     await user.type(field(dialog, m.name), "Nour");
     await user.type(field(dialog, m.mobile), "1012345678");
     await user.click(within(dialog).getByRole("button", { name: m.submit }));
+    await screen.findByRole("dialog", { name: "Thank you, Nour." });
     await user.click(nth(screen.getAllByRole("button", { name: m.close }), 0));
     await user.click(nth(screen.getAllByRole("button", { name: m.open }), 0));
     const again = screen.getByRole("dialog", { name: m.title });
     expect((field(again, m.name) as HTMLInputElement).value).toBe("");
+  });
+});
+
+describe("BookingDrawer and the shop", () => {
+  type User = ReturnType<typeof userEvent.setup>;
+  beforeEach(() => {
+    shop = bookingRoutes();
+    vi.stubGlobal("fetch", shop.fetch);
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  /** Opens the drawer without waiting for the days. */
+  async function openAtOnce(locale: Locale = "en", whatsApp?: string) {
+    const user = userEvent.setup();
+    const m = renderBooking(locale, whatsApp);
+    await user.click(nth(screen.getAllByRole("button", { name: m.open }), 0));
+    return { user, m, dialog: screen.getByRole("dialog", { name: m.title }) };
+  }
+  const fill = async (user: User, dialog: HTMLElement, locale: Locale = "en") => {
+    const m = messages[locale].booking;
+    await user.type(field(dialog, m.name), "Nour Hassan");
+    await user.type(field(dialog, m.mobile), "01012345678");
+    await user.type(field(dialog, m.email), "nour@example.com");
+    await user.type(field(dialog, m.note), "A long wall");
+  };
+  /** What the visitor typed, still there. */
+  const typed = (dialog: HTMLElement, locale: Locale = "en") => {
+    const m = messages[locale].booking;
+    return [m.name, m.mobile, m.email, m.note].map(
+      (label) => (field(dialog, label) as HTMLInputElement).value,
+    );
+  };
+  const TYPED = ["Nour Hassan", "01012345678", "nour@example.com", "A long wall"];
+  const send = (user: User, dialog: HTMLElement, locale: Locale = "en") =>
+    user.click(within(dialog).getByRole("button", { name: messages[locale].booking.submit }));
+  /** Holds the shop's answers until it is called. */
+  const hold = () => {
+    let go: () => void = () => undefined;
+    shop.answers.ready = new Promise((resolve) => {
+      go = resolve;
+    });
+    return () => {
+      go();
+      shop.answers.ready = Promise.resolve();
+    };
+  };
+  const pickedDays = (dialog: HTMLElement) =>
+    within(dialog)
+      .getAllByRole<HTMLInputElement>("radio")
+      .filter((one) => one.checked && ["day", "time"].includes(one.name))
+      .map((one) => one.value);
+  const text = (link: HTMLElement) => {
+    const url = new URL(link.getAttribute("href") as string);
+    expect(`${url.origin}${url.pathname}`).toBe(`https://wa.me/${WHATSAPP}`);
+    return url.searchParams.get("text");
+  };
+
+  describe("the days and times", () => {
+    it.each(["en", "ar"] as const)(
+      "are said to be on their way, and hold their place, until they come (%s)",
+      async (locale) => {
+        const go = hold();
+        const { user, m, dialog } = await openAtOnce(locale);
+        expect(within(dialog).getByRole("status").textContent).toBe(m.loading);
+        expect(within(dialog).queryByRole("group", { name: m.time })).toBeNull();
+        // Pressed too soon, nothing is sent: the focus goes to the days.
+        await fill(user, dialog, locale);
+        await send(user, dialog, locale);
+        expect(document.activeElement).toBe(within(dialog).getByRole("status"));
+        go();
+        await within(dialog).findByRole("group", { name: m.time });
+        expect(within(dialog).getByRole("status").textContent).toBe("");
+        expect(typed(dialog, locale)).toEqual(TYPED);
+        expect(pickedDays(dialog)).toEqual(["2026-12-12", "15:00"]);
+        expect(shop.sent()).toEqual([]);
+        expect(shop.fetch.mock.calls[0]?.[0]).toBe(`/api/booking/times?locale=${locale}`);
+      },
+    );
+
+    it.each(["en", "ar"] as const)(
+      "that did not come offer to try again and WhatsApp (%s)",
+      async (locale) => {
+        shop.answers.times = { status: 503, body: { error: "try_again" } };
+        const { user, m, dialog } = await openAtOnce(locale);
+        const alert = await within(dialog).findByRole("alert");
+        expect(alert.textContent).toBe(m.timesFailed);
+        expect(text(within(dialog).getByRole("link", { name: m.whatsApp }))).toBe(m.whatsAppAny);
+        // Nothing can be sent without a day.
+        await fill(user, dialog, locale);
+        await send(user, dialog, locale);
+        expect(document.activeElement).toBe(alert);
+        expect(shop.sent()).toEqual([]);
+
+        shop.answers.times = { status: 200, body: { days: daysWith() } };
+        await user.click(within(dialog).getByRole("button", { name: m.tryAgain }));
+        await within(dialog).findByRole("group", { name: m.time });
+        expect(shop.asked()).toBe(2);
+        expect(typed(dialog, locale)).toEqual(TYPED);
+        // The button that had the focus is gone; the next Tab goes to the days.
+        await user.tab();
+        expect((document.activeElement as HTMLInputElement).value).toBe("2026-12-12");
+        await send(user, dialog, locale);
+        expect(
+          await screen.findByRole("dialog", { name: m.thanks.replace("{name}", "Nour") }),
+        ).toBeTruthy();
+      },
+    );
+
+    it("offer no WhatsApp when the shop has no number", async () => {
+      shop.answers.times = "down";
+      const { dialog } = await openAtOnce("en", "");
+      await within(dialog).findByRole("alert");
+      expect(within(dialog).queryByRole("link")).toBeNull();
+    });
+
+    it("that come after the drawer was closed change nothing", async () => {
+      const go = hold();
+      const { user, m, dialog } = await openAtOnce();
+      await user.click(within(dialog).getByRole("button", { name: m.close }));
+      go();
+      await openDrawerAgain(user);
+      expect(shop.asked()).toBe(2);
+    });
+    const openDrawerAgain = async (user: User) => {
+      const m = messages.en.booking;
+      await user.click(nth(screen.getAllByRole("button", { name: m.open }), 0));
+      await within(screen.getByRole("dialog")).findByRole("group", { name: m.time });
+    };
+
+    it.each([
+      ["en", "Sunday 13 December, full", "3 pm, full", "Days and times crossed out are full."],
+      [
+        "ar",
+        "الأحد 13 ديسمبر، محجوز بالكامل",
+        "3 مساءً، محجوز بالكامل",
+        "الأيام والأوقات المشطوبة محجوزة بالكامل.",
+      ],
+    ] as const)(
+      "that are full can't be picked, and are said to be full (%s)",
+      async (locale, day, time, note) => {
+        shop.answers.times = {
+          status: 200,
+          body: { days: daysWith(["2026-12-13", "2026-12-14 15:00"]) },
+        };
+        const { user, dialog } = await openDrawer(locale);
+        expect(within(dialog).getByText(note)).toBeTruthy();
+        expect(radio(dialog, day).disabled).toBe(true);
+        expect(pickedDays(dialog)).toEqual(["2026-12-12", "15:00"]);
+
+        // On Monday 3 pm is full: no time is picked until the visitor picks one.
+        await user.click(nth(within(dialog).getAllByRole("radio", { name: /14/ }), 0));
+        expect(radio(dialog, time).disabled).toBe(true);
+        expect(pickedDays(dialog)).toEqual(["2026-12-14"]);
+      },
+    );
+
+    it("have no word about crossed out ones while none is full", async () => {
+      const { m, dialog } = await openDrawer();
+      expect(within(dialog).queryByText(m.fullNote)).toBeNull();
+    });
+
+    it.each(["en", "ar"] as const)(
+      "must be picked before the request is sent (%s)",
+      async (locale) => {
+        shop.answers.times = { status: 200, body: { days: daysWith(["2026-12-14 15:00"]) } };
+        const { user, m, dialog } = await openDrawer(locale);
+        await fill(user, dialog, locale);
+        await user.click(nth(within(dialog).getAllByRole("radio", { name: /14/ }), 0));
+        await send(user, dialog, locale);
+        expect(document.activeElement?.textContent).toBe(m.errors.time);
+        expect(shop.sent()).toEqual([]);
+        await user.click(nth(within(dialog).getAllByRole("radio", { name: /^5/ }), 0));
+        expect(within(dialog).queryByText(m.errors.time)).toBeNull();
+        await send(user, dialog, locale);
+        await screen.findByRole("dialog", { name: m.thanks.replace("{name}", "Nour") });
+        expect(shop.sent()[0]?.body).toMatchObject({ day: "2026-12-14", time: "17:00" });
+      },
+    );
+
+    it("start on the next one open when the second day at 3 pm is full", async () => {
+      shop.answers.times = {
+        status: 200,
+        body: { days: daysWith(["2026-12-12", "2026-12-13 15:00"]) },
+      };
+      const { dialog } = await openDrawer();
+      expect(pickedDays(dialog)).toEqual(["2026-12-13", "11:00"]);
+    });
+
+    it("say so when every one is full, with WhatsApp, and send nothing", async () => {
+      const all = daysWith().map(({ day }) => day);
+      shop.answers.times = { status: 200, body: { days: daysWith(all) } };
+      const { user, m, dialog } = await openDrawer();
+      expect(within(dialog).getByText(m.allFull)).toBeTruthy();
+      expect(pickedDays(dialog)).toEqual([]);
+      expect(text(within(dialog).getByRole("link", { name: m.whatsApp }))).toBe(m.whatsAppAny);
+      await fill(user, dialog);
+      await send(user, dialog);
+      expect(document.activeElement?.textContent).toBe(m.allFull);
+      expect(shop.sent()).toEqual([]);
+    });
+  });
+
+  describe("sending", () => {
+    it.each(["en", "ar"] as const)(
+      "says the time was just taken, shows what is open now, and keeps the rest (%s)",
+      async (locale) => {
+        const { user, m, dialog } = await openDrawer(locale);
+        await user.click(radio(dialog, m.places.home));
+        await user.click(radio(dialog, m.plans.room));
+        await fill(user, dialog, locale);
+        shop.answers.booking = {
+          status: 409,
+          body: { error: "full", days: daysWith(["2026-12-12 15:00"]) },
+        };
+        await send(user, dialog, locale);
+        await waitFor(() => {
+          expect(document.activeElement?.textContent).toBe(m.taken);
+        });
+        expect(screen.queryByRole("dialog", { name: m.title })).toBe(dialog);
+        expect(typed(dialog, locale)).toEqual(TYPED);
+        expect(radio(dialog, m.places.home).checked).toBe(true);
+        expect(radio(dialog, m.plans.room).checked).toBe(true);
+        expect(pickedDays(dialog)).toEqual(["2026-12-12"]);
+
+        shop.answers.booking = { status: 201, body: {} };
+        await user.click(nth(within(dialog).getAllByRole("radio", { name: /^7/ }), -1));
+        await send(user, dialog, locale);
+        await screen.findByRole("dialog", { name: m.thanks.replace("{name}", "Nour") });
+        expect(shop.sent().map(({ body }) => (body as { time: string }).time)).toEqual([
+          "15:00",
+          "19:00",
+        ]);
+      },
+    );
+
+    it("asks for the days again when the one picked is no longer offered", async () => {
+      const { user, m, dialog } = await openDrawer();
+      await fill(user, dialog);
+      await user.click(radio(dialog, "Friday 11 December"));
+      shop.answers.booking = { status: 400, body: { error: "not_offered" } };
+      shop.answers.times = { status: 200, body: { days: daysWith().slice(1) } };
+      await send(user, dialog);
+      await waitFor(() => {
+        expect(document.activeElement?.textContent).toBe(m.notOffered);
+      });
+      expect(
+        await within(dialog).findByRole("radio", { name: "Thursday 24 December" }),
+      ).toBeTruthy();
+      expect(within(dialog).queryByRole("radio", { name: "Friday 11 December" })).toBeNull();
+      expect(pickedDays(dialog)).toEqual([]);
+      expect(typed(dialog)).toEqual(TYPED);
+      // A time picked first is on the first day shown.
+      await user.click(radio(dialog, "11 am"));
+      expect(pickedDays(dialog)).toEqual(["2026-12-12", "11:00"]);
+    });
+
+    it.each([
+      ["en", "the shop out of reach", "down", "failed"],
+      ["ar", "the shop out of reach", "down", "failed"],
+      ["en", "the shop failing", { status: 503, body: { error: "try_again" } }, "failed"],
+      ["en", "an answer that says nothing", { status: 500, body: {} }, "failed"],
+      ["en", "a full time without the days", { status: 409, body: { error: "full" } }, "failed"],
+      ["en", "too many requests", { status: 429, body: { error: "too_many" } }, "tooMany"],
+      ["ar", "too many requests", { status: 429, body: { error: "too_many" } }, "tooMany"],
+    ] as const)(
+      "thanks nobody with %s %s, keeps everything, and offers WhatsApp",
+      async (locale, _, answer, key) => {
+        const { user, m, dialog } = await openDrawer(locale);
+        await user.click(radio(dialog, m.places.home));
+        await fill(user, dialog, locale);
+        shop.answers.booking = answer;
+        await send(user, dialog, locale);
+        const alert = await within(dialog).findByRole("alert");
+        expect(alert.textContent).toContain(m[key]);
+        expect(typed(dialog, locale)).toEqual(TYPED);
+        expect(pickedDays(dialog)).toEqual(["2026-12-12", "15:00"]);
+        // The message has the request in it already.
+        expect(text(within(alert).getByRole("link", { name: m.whatsApp }))).toBe(
+          locale === "en"
+            ? "Hello, I'd like to book a free consultation in my home on Saturday 12 December at 3 pm. My name is Nour Hassan."
+            : "مرحبًا، أريد حجز استشارة مجانية في بيتي يوم السبت 12 ديسمبر الساعة 3 مساءً. اسمي Nour Hassan.",
+        );
+
+        // Pressed again, with the focus still on the button, it goes through.
+        const button = within(dialog).getByRole("button", { name: m.submit });
+        expect(document.activeElement).toBe(button);
+        shop.answers.booking = { status: 201, body: {} };
+        await user.keyboard("{Enter}");
+        expect(
+          await screen.findByRole("dialog", { name: m.thanks.replace("{name}", "Nour") }),
+        ).toBeTruthy();
+      },
+    );
+
+    it("has no WhatsApp link to offer when the shop has no number", async () => {
+      const { user, m, dialog } = await openAtOnce("en", "");
+      await within(dialog).findByRole("group", { name: m.time });
+      await fill(user, dialog);
+      shop.answers.booking = "down";
+      await send(user, dialog);
+      const alert = await within(dialog).findByRole("alert");
+      expect(alert.textContent).toBe(m.failed);
+    });
+
+    it.each(["en", "ar"] as const)(
+      "says it is sending, and sends once however often it is pressed (%s)",
+      async (locale) => {
+        const { user, m, dialog } = await openDrawer(locale);
+        await fill(user, dialog, locale);
+        const go = hold();
+        const button = within(dialog).getByRole("button", { name: m.submit });
+        await user.dblClick(button);
+        expect(button.textContent).toBe(m.sending);
+        expect(button.getAttribute("aria-disabled")).toBe("true");
+        await user.click(button);
+        go();
+        await screen.findByRole("dialog", { name: m.thanks.replace("{name}", "Nour") });
+        expect(shop.sent()).toHaveLength(1);
+      },
+    );
+
+    it("takes no more than the shop keeps of a name, an email and a note", async () => {
+      const { m, dialog } = await openDrawer();
+      expect(
+        [m.name, m.email, m.note].map((label) => field(dialog, label).getAttribute("maxlength")),
+      ).toEqual(["100", "254", "1000"]);
+    });
   });
 });
 

@@ -48,7 +48,7 @@ export function SiteShell({
     <html lang={locale} dir={direction(locale)} className={fontClasses}>
       <body>
         <NextIntlClientProvider locale={locale} messages={messages} timeZone="Africa/Cairo">
-          <BookingProvider>
+          <BookingProvider whatsApp={site.contact.whatsapp}>
             <BagProvider>
               <a
                 href="#main"

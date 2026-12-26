@@ -1,61 +1,122 @@
 // The booking drawer's days and times (FR-033): two full weeks of day chips, seven to a row, each
 // with its weekday and date, so each column is one weekday (Adel, 13 Dec 2026, option B: the
 // mockup's single sideways row hid most days on a phone); then the five times. Each day is named
-// in full for screen readers ("Sunday 13 December").
+// in full for screen readers ("Sunday 13 December"). The days come from the backend (feature 005,
+// FR-026): empty chips hold their place until they do; a full time, and a day with none left, is
+// crossed out, can't be picked, and is said to be full.
 import { useLocale, useTranslations } from "next-intl";
-import { bookingTimes, formatDay, formatTime, formatWeekday } from "@/lib/dates";
-import { chip, Choices } from "./fields";
+import type { ReactNode } from "react";
+import { type BookingDay, isFull, openAt, type Slot } from "@/lib/booking/schema";
+import { formatDay, formatTime, formatWeekday } from "@/lib/dates";
+import { Answers, chip, Choices, question } from "./fields";
 
-interface Props {
-  days: string[];
-  day: string;
-  time: string;
-  onDay: (day: string) => void;
-  onTime: (time: string) => void;
+const DAYS = "mb-2 grid grid-cols-7 gap-2";
+const TIMES = "grid grid-cols-5 gap-2";
+const crossedOut = "group-has-disabled:text-mute group-has-disabled:line-through";
+
+const DayChip = ({ weekday, date }: { weekday: string; date: string }) => (
+  <span className={`${chip} py-3 text-center group-has-disabled:bg-paper2`}>
+    <span className="block text-[11px] tracking-[.08em] text-mute uppercase group-has-checked:text-paper/70">
+      {weekday}
+    </span>
+    <span className={`mt-[3px] block font-serif text-2xl leading-[1.1] ${crossedOut}`}>{date}</span>
+  </span>
+);
+const TimeChip = ({ time }: { time: string }) => (
+  <span
+    className={`${chip} py-2.5 text-center text-[13.5px] group-has-disabled:bg-paper2 ${crossedOut}`}
+  >
+    {time}
+  </span>
+);
+
+/** Empty chips in the place of the days and times that are on their way. */
+function Waiting() {
+  return (
+    <div aria-hidden="true" className="clear-both animate-pulse motion-reduce:animate-none">
+      <div className={DAYS}>
+        {Array.from({ length: 14 }, (_, n) => (
+          <DayChip key={n} weekday={"\u00a0"} date={"\u00a0"} />
+        ))}
+      </div>
+      <div className={TIMES}>
+        {Array.from({ length: 5 }, (_, n) => (
+          <TimeChip key={n} time={"\u00a0"} />
+        ))}
+      </div>
+    </div>
+  );
 }
 
-export function DayPicker({ days, day, time, onDay, onTime }: Props) {
+interface Props {
+  /** Null while they are asked for, "failed" when they didn't come. */
+  days: BookingDay[] | "failed" | null;
+  picked: Slot | null;
+  /** What is said about the days, under the question. */
+  note: ReactNode;
+  onPick: (slot: Slot) => void;
+}
+
+export function DayPicker({ days, picked, note, onPick }: Props) {
   const t = useTranslations("booking");
   const locale = useLocale();
+  const nameOf = (name: string, full: boolean) => (full ? t("fullName", { name }) : name);
+  const offered = Array.isArray(days) && picked !== null ? { days, picked } : null;
+  // The day picked is one of them, or none is picked any more: then the first one's times show.
+  const shown = offered?.days.find(({ day }) => day === offered.picked.day) ?? offered?.days[0];
   return (
     <>
-      <Choices
-        legend={t("day")}
-        group="day"
-        value={day}
-        onChange={onDay}
-        className="mb-2 grid grid-cols-7 gap-2"
-        choices={days.map((d) => ({
-          value: d,
-          name: `${formatWeekday(d, locale, "long")} ${formatDay(d, locale)}`,
-          label: (
-            <span className={`${chip} py-3 text-center`}>
-              <span className="block text-[11px] tracking-[.08em] text-mute uppercase group-has-checked:text-paper/70">
-                {formatWeekday(d, locale, "short")}
-              </span>
-              <span className="mt-[3px] block font-serif text-2xl leading-[1.1]">
-                {Number(d.slice(8))}
-              </span>
-            </span>
-          ),
-        }))}
-      />
-      <Choices
-        legend={t("time")}
-        hideLegend
-        group="time"
-        value={time}
-        onChange={onTime}
-        className="grid grid-cols-5 gap-2"
-        choices={bookingTimes.map((slot) => ({
-          value: slot,
-          label: (
-            <span className={`${chip} py-2.5 text-center text-[13.5px]`}>
-              {formatTime(slot, locale)}
-            </span>
-          ),
-        }))}
-      />
+      <fieldset>
+        <legend className={question}>{t("day")}</legend>
+        {note}
+        {days === null && <Waiting />}
+        {offered !== null && shown !== undefined && (
+          <Answers
+            group="day"
+            value={isFull(shown) ? null : offered.picked.day}
+            onChange={(day) => {
+              // The time stays, unless it is full on this day.
+              onPick({ day, time: openAt(offered.days, day, offered.picked.time) });
+            }}
+            className={DAYS}
+            choices={offered.days.map((one) => ({
+              value: one.day,
+              name: nameOf(
+                `${formatWeekday(one.day, locale, "long")} ${formatDay(one.day, locale)}`,
+                isFull(one),
+              ),
+              disabled: isFull(one),
+              label: (
+                <DayChip
+                  weekday={formatWeekday(one.day, locale, "short")}
+                  date={String(Number(one.day.slice(8)))}
+                />
+              ),
+            }))}
+          />
+        )}
+      </fieldset>
+      {offered !== null && shown !== undefined && (
+        <Choices
+          legend={t("time")}
+          hideLegend
+          group="time"
+          value={offered.picked.time}
+          onChange={(time) => {
+            onPick({ day: shown.day, time });
+          }}
+          className={TIMES}
+          choices={shown.times.map(({ time, full }) => ({
+            value: time,
+            name: nameOf(formatTime(time, locale), full),
+            disabled: full,
+            label: <TimeChip time={formatTime(time, locale)} />,
+          }))}
+        />
+      )}
+      {offered?.days.some(({ times }) => times.some(({ full }) => full)) && (
+        <p className="mt-2.5 text-[13px] text-mute">{t("fullNote")}</p>
+      )}
     </>
   );
 }

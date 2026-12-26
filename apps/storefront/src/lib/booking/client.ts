@@ -1,0 +1,38 @@
+// The booking's routes as the drawer calls them (feature 005, contracts/routes.md).
+import type { Locale } from "@/i18n/locales";
+import { type Booking, type BookingDay, parseDays } from "./schema";
+
+/** The days and times offered now; null when the shop could not be reached. */
+export async function bookingTimes(locale: Locale): Promise<BookingDay[] | null> {
+  try {
+    const response = await fetch(`/api/booking/times?locale=${locale}`);
+    return response.ok ? parseDays(await response.json()) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** "done", or the code of what went wrong ("try_again" when the shop could not be reached). */
+export interface Sent {
+  code: string;
+  /** For a time that has just been taken: the times as they are now. */
+  days: BookingDay[] | null;
+}
+
+export async function sendBooking(locale: Locale, booking: Booking): Promise<Sent> {
+  try {
+    const response = await fetch(`/api/booking?locale=${locale}`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(booking),
+    });
+    if (response.status === 201) return { code: "done", days: null };
+    const answer = (await response.json()) as { error?: unknown };
+    return {
+      code: typeof answer.error === "string" ? answer.error : "try_again",
+      days: parseDays(answer),
+    };
+  } catch {
+    return { code: "try_again", days: null };
+  }
+}

@@ -12,7 +12,7 @@ export const chip =
   "block border border-line transition-colors duration-400 ease-casamia group-has-checked:border-ink group-has-checked:bg-ink group-has-checked:text-paper group-has-focus-visible:outline group-has-focus-visible:outline-offset-3 group-has-focus-visible:outline-ink";
 
 /** A question above its answers (mockup `.bk-q`). The legend floats so it lays out like a block. */
-const question =
+export const question =
   "float-start mt-[30px] mb-3 w-full text-[12px] tracking-[.1em] text-mute uppercase desktop:mt-[38px] desktop:mb-3.5";
 
 export interface Choice<T extends string> {
@@ -20,53 +20,72 @@ export interface Choice<T extends string> {
   /** How the answer looks; its text is the radio button's name unless `name` is given. */
   label: ReactNode;
   name?: string;
+  /** An answer that can't be picked, such as a full day. */
+  disabled?: boolean;
 }
 
-interface ChoicesProps<T extends string> {
-  legend: string;
-  /** Keep the question for screen readers only (the times sit under the days' question). */
-  hideLegend?: boolean;
+interface AnswersProps<T extends string> {
   /** The radio buttons' shared name. */
   group: string;
   choices: Choice<T>[];
-  value: T;
+  /** The answer picked; null for none. */
+  value: T | null;
   onChange: (value: T) => void;
   /** The answers' layout, e.g. "flex flex-wrap gap-2". */
   className: string;
+}
+
+interface ChoicesProps<T extends string> extends AnswersProps<T> {
+  legend: string;
+  /** Keep the question for screen readers only (the times sit under the days' question). */
+  hideLegend?: boolean;
 }
 
 /** One question with its answers as radio buttons; the arrow keys move between them. */
 export function Choices<T extends string>({
   legend,
   hideLegend = false,
+  ...answers
+}: ChoicesProps<T>) {
+  return (
+    <fieldset>
+      <legend className={hideLegend ? "sr-only" : question}>{legend}</legend>
+      <Answers {...answers} />
+    </fieldset>
+  );
+}
+
+/** A question's answers alone, for one whose fieldset says more than its legend. */
+export function Answers<T extends string>({
   group,
   choices,
   value,
   onChange,
   className,
-}: ChoicesProps<T>) {
+}: AnswersProps<T>) {
   return (
-    <fieldset>
-      <legend className={hideLegend ? "sr-only" : question}>{legend}</legend>
-      <div className={`clear-both ${className}`}>
-        {choices.map((choice) => (
-          <label key={choice.value} className="group relative block cursor-pointer">
-            <input
-              type="radio"
-              name={group}
-              value={choice.value}
-              checked={choice.value === value}
-              aria-label={choice.name}
-              onChange={() => {
-                onChange(choice.value);
-              }}
-              className="peer sr-only"
-            />
-            {choice.label}
-          </label>
-        ))}
-      </div>
-    </fieldset>
+    <div className={`clear-both ${className}`}>
+      {choices.map((choice) => (
+        <label
+          key={choice.value}
+          className="group relative block cursor-pointer has-disabled:cursor-not-allowed"
+        >
+          <input
+            type="radio"
+            name={group}
+            value={choice.value}
+            checked={choice.value === value}
+            disabled={choice.disabled}
+            aria-label={choice.name}
+            onChange={() => {
+              onChange(choice.value);
+            }}
+            className="peer sr-only"
+          />
+          {choice.label}
+        </label>
+      ))}
+    </div>
   );
 }
 
