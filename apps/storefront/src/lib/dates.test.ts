@@ -1,7 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  bookingDays,
-  bookingTimes,
   clockTime,
   dayAndMonth,
   egyptToday,
@@ -123,64 +121,19 @@ describe("clockTime", () => {
   });
 });
 
-// T122, FR-033, data-model.md Consultation request.day and .time: the drawer offers the next 14
-// days from tomorrow (two full weeks), Egypt time, Fridays included (the showroom opens seven
-// days a week: Adel, 13 Dec 2026), and five times. Thursday 10 December 2026 is followed by Friday 11.
-describe("bookingDays", () => {
-  it("gives the 14 days from tomorrow, two full weeks, Fridays included", () => {
-    expect(bookingDays(at("2026-12-10T10:00:00Z"))).toEqual([
-      "2026-12-11",
-      "2026-12-12",
-      "2026-12-13",
-      "2026-12-14",
-      "2026-12-15",
-      "2026-12-16",
-      "2026-12-17",
-      "2026-12-18",
-      "2026-12-19",
-      "2026-12-20",
-      "2026-12-21",
-      "2026-12-22",
-      "2026-12-23",
-      "2026-12-24",
-    ]);
-  });
-
-  it("counts days in Egypt time: just after midnight in Egypt it is already the next day", () => {
-    // 00:30 on Saturday 12 December in Egypt, still Friday 11 in UTC: tomorrow is Sunday 13.
-    expect(bookingDays(at("2026-12-11T22:30:00Z"))[0]).toBe("2026-12-13");
-    // Summer time (UTC+3): 00:30 on Sunday 1 August 2027 in Egypt; tomorrow is Monday 2.
-    expect(bookingDays(at("2027-07-31T21:30:00Z"))[0]).toBe("2027-08-02");
-  });
-
-  it("runs across the end of a month and a year", () => {
-    const days = bookingDays(at("2026-12-28T10:00:00Z")); // Monday
-    expect(days.slice(0, 5)).toEqual([
-      "2026-12-29",
-      "2026-12-30",
-      "2026-12-31",
-      "2027-01-01",
-      "2027-01-02",
-    ]);
-    expect(days).toHaveLength(14);
-    expect(days.at(-1)).toBe("2027-01-11");
-  });
-});
-
-describe("bookingTimes", () => {
-  it("are 11:00, 13:00, 15:00, 17:00 and 19:00", () => {
-    expect(bookingTimes).toEqual(["11:00", "13:00", "15:00", "17:00", "19:00"]);
-  });
-
-  // Adel, 13 Dec 2026: shown with am and pm, like the showroom's hours.
+// T122, FR-033: a consultation's time as the drawer shows it, with am and pm, like the showroom's
+// hours (Adel, 13 Dec 2026). The days and times themselves are the backend's since feature 005: their
+// cases moved to apps/backend/src/lib/__tests__/consultation-times.unit.spec.ts (T066, T071).
+describe("formatTime", () => {
   it.each([
     ["en", ["11 am", "1 pm", "3 pm", "5 pm", "7 pm"]],
     ["ar", ["11 صباحًا", "1 مساءً", "3 مساءً", "5 مساءً", "7 مساءً"]],
-  ] as const)("read in %s as %j", (locale, words) => {
-    expect(bookingTimes.map((time) => formatTime(time, locale))).toEqual(words);
+  ] as const)("reads the five times in %s as %j", (locale, words) => {
+    const times = ["11:00", "13:00", "15:00", "17:00", "19:00"];
+    expect(times.map((time) => formatTime(time, locale))).toEqual(words);
   });
 
-  // Ready for other times (the admin's calendar, feature 005): minutes, midnight, noon, one digit.
+  // Ready for other times: minutes, midnight, noon, one digit.
   it.each([
     ["00:00", "12 am", "12 صباحًا"],
     ["12:00", "12 pm", "12 مساءً"],

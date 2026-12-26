@@ -4,12 +4,19 @@
 // only while open, and a new one starts on its form.
 import { useTranslations } from "next-intl";
 import { createContext, type ReactNode, useContext, useState } from "react";
-import { BookingDrawer, type Place } from "./BookingDrawer";
+import type { Place } from "@/lib/booking/schema";
+import { BookingDrawer } from "./BookingDrawer";
 import { outlinedButton } from "./fields";
 
 const OpenBooking = createContext<((place: Place) => void) | null>(null);
 
-export function BookingProvider({ children }: { children: ReactNode }) {
+interface Props {
+  /** The shop's WhatsApp number (digits) for a request that can't be sent; "" for none. */
+  whatsApp?: string;
+  children: ReactNode;
+}
+
+export function BookingProvider({ whatsApp = "", children }: Props) {
   const [place, setPlace] = useState<Place | null>(null);
   return (
     <OpenBooking.Provider value={setPlace}>
@@ -17,6 +24,7 @@ export function BookingProvider({ children }: { children: ReactNode }) {
       {place !== null && (
         <BookingDrawer
           place={place}
+          whatsApp={whatsApp}
           onClose={() => {
             setPlace(null);
           }}

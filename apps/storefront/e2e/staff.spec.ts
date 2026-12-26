@@ -16,7 +16,14 @@ const SALMA = person("Salma", run);
 const HANY = person("Hany", run);
 
 /** Pages of the dashboard: what Sales work with, what the shop is set up with, and the settings. */
-const SALES_PAGES = ["/orders", "/products", "/inventory", "/customers", "/reviews"];
+const SALES_PAGES = [
+  "/orders",
+  "/products",
+  "/inventory",
+  "/customers",
+  "/consultations",
+  "/reviews",
+];
 const SHOP_PAGES = [
   "/collections",
   "/categories",
@@ -125,6 +132,7 @@ test("each chooses a password with their invitation, once, and has only their ro
       "Products",
       "Inventory",
       "Customers",
+      "Consultations",
       "Reviews",
       "Workshop",
       "Settings",
@@ -165,6 +173,7 @@ test("the Owner has every page but Medusa's own page of users", async ({ browser
         "Promotions",
         "Price Lists",
         "Codes and offers",
+        "Consultations",
         "Custom size rules",
         "Delivery fees",
         "Homepage content",

@@ -83,5 +83,29 @@
     "untilValue": "once, for 15 minutes",
     "button": "Choose a new password",
     "ignore": "If you didn't ask for this, do nothing: your password stays as it is."
+  },
+  "newConsultation": {
+    "subject": "New consultation: {name}, {slot}",
+    "title": "New consultation request",
+    "name": "Name",
+    "mobile": "Mobile",
+    "email": "Email",
+    "noEmail": "None left",
+    "place": "Where",
+    "showroom": "At the showroom",
+    "home": "In their home",
+    "video": "By video call",
+    "plan": "Planning",
+    "planPiece": "One piece",
+    "planRoom": "A room",
+    "planHome": "A whole home",
+    "slot": "Day and time",
+    "noteRow": "Their note",
+    "noNote": "None",
+    "language": "Language",
+    "status": "Status",
+    "waiting": "Waiting",
+    "promise": "The site promises them a call within a day. Call, then confirm it or change the time.",
+    "open": "Open in the back office"
   }
 }

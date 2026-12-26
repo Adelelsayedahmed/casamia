@@ -1,8 +1,9 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { BookingProvider } from "@/components/booking/BookingProvider";
 import type { Locale } from "@/i18n/locales";
+import { bookingRoutes } from "@/test/booking";
 import { messages, renderIn } from "@/test/intl";
 import { DesignerSpread } from "./DesignerSpread";
 
@@ -50,6 +51,7 @@ describe("DesignerSpread", () => {
   });
 
   it("opens the booking drawer at the showroom from its button", async () => {
+    vi.stubGlobal("fetch", bookingRoutes().fetch); // the drawer asks for its days (feature 005)
     const user = userEvent.setup();
     renderSpread("en");
     const m = messages.en.booking;
@@ -58,5 +60,7 @@ describe("DesignerSpread", () => {
     expect(
       within(dialog).getByRole<HTMLInputElement>("radio", { name: m.places.showroom }).checked,
     ).toBe(true);
+    await within(dialog).findByRole("group", { name: m.time });
+    vi.unstubAllGlobals();
   });
 });

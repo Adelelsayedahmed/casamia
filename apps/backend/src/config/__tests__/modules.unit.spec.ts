@@ -31,6 +31,8 @@ const TEAM_CHANGE = "./src/modules/team-change";
 const SITE_CONTENT = "./src/modules/site-content";
 /** Feature 005 D37: each order's stage and due day. */
 const ORDER_PROGRESS = "./src/modules/order-progress";
+// Feature 005 D40: the free consultations.
+const CONSULTATION = "./src/modules/consultation";
 /** Medusa's notification module, with its providers (feature 003, research R9). */
 const NOTIFICATION = "@medusajs/medusa/notification";
 /** The custom modules, registered after Medusa's own. */
@@ -49,6 +51,7 @@ const CUSTOM = [
   TEAM_CHANGE,
   SITE_CONTENT,
   ORDER_PROGRESS,
+  CONSULTATION,
 ];
 /** Medusa's auth module, with the password and email-link providers (research R10). */
 const AUTH = "@medusajs/medusa/auth";

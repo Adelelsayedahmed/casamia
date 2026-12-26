@@ -39,6 +39,9 @@ export const PASSWORD_LINKS: Limit = { name: "password-links", most: 5 };
 /** Newsletter sign-ups: 10 an hour from one address (FR-038, Adel's pick A, 24 Dec 2026). */
 export const NEWSLETTER_SIGN_UPS: Limit = { name: "newsletter-sign-ups", most: 10 };
 
+/** Consultations booked on the site: 10 an hour from one address (feature 005, FR-027). */
+export const CONSULTATIONS: Limit = { name: "consultations", most: 10 };
+
 /**
  * Where a payment stands: 240 questions an hour per bag or request (feature 004,
  * contracts/store-api.md). The page back from Paymob asks every 2 seconds for up to 2 minutes, so

@@ -1,7 +1,9 @@
 // The "Casamia settings" panel on the Store page (feature 003 D24, as shown to Adel, 22 Dec 2026):
 // the address new orders, cancellation requests and requested payments are emailed to. And, for a
 // payment the team asks for (feature 004 D34, Adel's pick A, 25 Dec 2026), the share offered and
-// the days its link works. Nothing changes until Save; what the backend refuses shows its message.
+// the days its link works. And how many consultations the team can hold at the same time (feature 005
+// D40, FR-026). Nothing changes until Save, which sends only the settings changed here: one that
+// someone else set meanwhile stays theirs. What the backend refuses shows its message.
 import { defineWidgetConfig } from "@medusajs/admin-sdk";
 import { Button, Container, Heading, Input, Label, Text, toast } from "@medusajs/ui";
 import { useEffect, useState } from "react";
@@ -14,6 +16,7 @@ interface Settings {
   ordersEmail: string | null;
   paymentSharePercent: number | null;
   paymentLinkDays: number | null;
+  consultationsAtOnce: number | null;
 }
 type Fields = Record<keyof Settings, string>;
 
@@ -22,7 +25,7 @@ const FIELDS: { name: keyof Settings; id: string; label: string; hint: string }[
     name: "ordersEmail",
     id: "orders-email",
     label: "Email for orders",
-    hint: "New orders, cancellation requests and requested payments are emailed here. Empty: the owner's account email",
+    hint: "New orders, cancellation requests, requested payments and consultations are emailed here. Empty: the owner's account email",
   },
   {
     name: "paymentSharePercent",
@@ -36,12 +39,19 @@ const FIELDS: { name: keyof Settings; id: string; label: string; hint: string }[
     label: "Days a payment link works",
     hint: "1 to 30. Empty: 7",
   },
+  {
+    name: "consultationsAtOnce",
+    id: "consultations-at-once",
+    label: "Consultations at the same time",
+    hint: "How many the team can hold at one time, 1 to 20. A time closes on the site once that many are confirmed for it. Empty: 1",
+  },
 ];
 
 const typed = (settings: Settings): Fields => ({
   ordersEmail: settings.ordersEmail ?? "",
   paymentSharePercent: String(settings.paymentSharePercent ?? ""),
   paymentLinkDays: String(settings.paymentLinkDays ?? ""),
+  consultationsAtOnce: String(settings.consultationsAtOnce ?? ""),
 });
 
 /** Digits as a number and empty as none; anything else as typed, for the backend to refuse. */
@@ -51,15 +61,31 @@ function numberIn(value: string): number | string | null {
   return /^\d+$/.test(given) ? Number(given) : given;
 }
 
+/** The fields as they are typed, and as they were read or last saved. */
+interface Form {
+  fields: Fields;
+  kept: Fields;
+}
+const formOf = (settings: Settings): Form => ({ fields: typed(settings), kept: typed(settings) });
+
+/** What Save sends: the settings that were changed here. */
+const changesOf = ({ fields, kept }: Form) =>
+  Object.fromEntries(
+    FIELDS.filter(({ name }) => fields[name] !== kept[name]).map(({ name }) => [
+      name,
+      name === "ordersEmail" ? fields[name] : numberIn(fields[name]),
+    ]),
+  );
+
 const CasamiaSettingsWidget = () => {
-  const [fields, setFields] = useState<Fields | null>(null);
+  const [form, setForm] = useState<Form | null>(null);
   const [failed, setFailed] = useState(false);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     void call<Settings>(PATH).then(
       (settings) => {
-        setFields(typed(settings));
+        setForm(formOf(settings));
       },
       () => {
         setFailed(true);
@@ -67,18 +93,10 @@ const CasamiaSettingsWidget = () => {
     );
   }, []);
 
-  const save = async (given: Fields) => {
+  const save = async (given: Form) => {
     setSaving(true);
     try {
-      const saved = await call<Settings>(
-        PATH,
-        send({
-          ordersEmail: given.ordersEmail,
-          paymentSharePercent: numberIn(given.paymentSharePercent),
-          paymentLinkDays: numberIn(given.paymentLinkDays),
-        }),
-      );
-      setFields(typed(saved));
+      setForm(formOf(await call<Settings>(PATH, send(changesOf(given)))));
       toast.success("Settings saved");
     } catch (error) {
       toast.error((error as Error).message);
@@ -94,16 +112,16 @@ const CasamiaSettingsWidget = () => {
         <Button
           size="small"
           isLoading={saving}
-          disabled={fields === null}
+          disabled={form === null}
           onClick={() => {
-            if (fields !== null) void save(fields);
+            if (form !== null) void save(form);
           }}
         >
           Save
         </Button>
       </div>
       <div className="flex flex-col gap-y-5 px-6 py-4">
-        {fields === null ? (
+        {form === null ? (
           <Text size="small" className="text-ui-fg-subtle">
             {failed
               ? "The settings could not be loaded. Reload the page to try again."
@@ -120,9 +138,9 @@ const CasamiaSettingsWidget = () => {
                 type={name === "ordersEmail" ? "email" : "text"}
                 inputMode={name === "ordersEmail" ? "email" : "numeric"}
                 aria-describedby={`${id}-hint`}
-                value={fields[name]}
+                value={form.fields[name]}
                 onChange={(event) => {
-                  setFields({ ...fields, [name]: event.target.value });
+                  setForm({ ...form, fields: { ...form.fields, [name]: event.target.value } });
                 }}
               />
               <Text id={`${id}-hint`} size="xsmall" className="text-ui-fg-subtle">
