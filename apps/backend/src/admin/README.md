@@ -609,6 +609,33 @@ number cancels nothing already confirmed.
 The site offers the 14 days from tomorrow, at 11 am, 1, 3, 5 and 7 pm, Egypt time. These are in the
 code, as are the texts of the emails and of the WhatsApp message.
 
+## Reports (feature 005)
+
+How the shop is doing, on a page of its own in the menu, **Reports**, the owner's only. It opens on
+**This month**, the 1st to today; **Last month** is one press away, and **From**, **To** and **Show** give
+any other days. All days are Egypt's.
+
+- **Orders placed**: how many, and what they cost with delivery, after codes. An order counts on the day it
+  was placed, also when it was cancelled later. **Orders cancelled** are counted on the day they were
+  cancelled, so some may have been placed in an earlier month.
+- **Money collected**, by each way of paying: on the day the money came in, whenever the order was
+  placed. A payment written on an order counts on the day given there, not the day it was written; one
+  removed as a mistake doesn't count.
+- **Refunded**: on the day the money went back. A refund that waits, or that Paymob didn't make, counts
+  once it is sent. **Net collected** is the money collected less the refunds; it can be below zero.
+- **Best sellers**: the ten pieces sold most on the orders placed in these days, all sizes and fabrics
+  together, with what was paid for them after codes, without delivery. Cancelled orders are left out,
+  and so are pieces that came back, once returns are in place.
+- **Still to pay**: every cash-on-delivery order not paid in full, the oldest first, each with a link to
+  its page. This is how things stand **now**, whatever the days chosen above.
+- **Download CSV** gives the same figures as one table for Excel, Google Sheets or the accountant. Its
+  name holds the days, and its amounts are plain numbers that can be added up.
+
+Nothing is stored: the figures are worked out each time from the orders themselves, so a mistake put
+right on an order is right here too, also for a month that is over. Only money that belongs to an order
+counts: an online payment that went straight back because its order couldn't be placed is seen at Paymob
+only.
+
 ## Photos of the pieces
 
 The shop shows a product's **first** photo on one solid warm background (`docs/homepage-design.md`

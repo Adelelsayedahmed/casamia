@@ -35,6 +35,7 @@ describe("the names Casamia's pages need", () => {
       "homepage-content": ["casamia_content:read"],
       looks: ["casamia_shop:read"],
       newsletter: ["casamia_shop:read"],
+      reports: ["casamia_reports:read"],
       reviews: ["casamia_reviews:read"],
       "shop-order": ["casamia_shop:read"],
       team: ["casamia_team:read"],
