@@ -858,3 +858,40 @@ From the fresh-eye review of phase 5 (26 Dec 2026):
 - **A page typed with a last slash or its language** (`/en/sale/`) is saved as the site writes it
   (`/sale`). It led to "Coming soon" before. A link to a page made in the last 5 minutes is still
   refused, and the form says so.
+
+Phase 4 of feature 005, consultations.
+
+- **The Consultations page** opens on a list: those waiting for a call first, the longest wait at the
+  top, then the confirmed. Two more tabs show a week and a month with the places left at each time.
+  Pressing one opens it in a panel from the side, as the rest of the back office; "Add by hand" is the
+  same panel. On a phone the week's days stand under each other. It is the first of Casamia's pages in
+  the menu, as it is each day's work.
+- **Weeks start on Saturday**, and times read "3 pm".
+- **"Was it held?"** stands on a confirmed one whose day has passed, until it is marked as done or
+  cancelled. Done and cancelled ones are left out of the list until asked for (the last 30 days), and
+  cancelled ones out of the calendar.
+- **At most 20 at the same time** can be set; empty means one. Only confirmed ones count, whatever their
+  places: a showroom visit and a video call share the number.
+- **The number holds for the team too**: nothing can be confirmed or added into a full time, not even as
+  waiting. The owner raises the number first.
+- **The team can book any day from today**, not only the 14 days the site offers.
+- **A confirmed one that is changed** stays confirmed, and the visitor is emailed "Your consultation has
+  changed" only when the place, day, time or address is another. A changed plan or note sends nothing.
+- **Nothing is emailed about a day that has passed**, nor when one is marked as done, nor for one added
+  by hand as waiting.
+- **Confirming offers WhatsApp's ready message** at once, in the visitor's language, with the address or
+  the video call's link in it. The team can change the words before sending.
+- **The drawer's look stays as approved.** A full time, or a day with none left, is crossed out and can't
+  be picked. The second day at 3 pm is still picked to start with; when that is full, the next open one.
+- **A time taken while the visitor was typing**: "This time has just been taken. Please choose another;
+  everything else you typed is still here." The times are the new ones, and nothing typed is lost.
+- **A request that didn't go through** never shows the thank-you. It offers to try again, or WhatsApp with
+  the request already written.
+- **The thank-you comes only once the request is kept**, so it can take a moment longer than before; the
+  button reads "Sending…".
+- **At most 10 requests an hour from one internet address**, as for the shop's other forms. The message
+  offers WhatsApp instead.
+- **The team's email goes to the address for orders** in Casamia settings, as for orders and payments.
+- **Each change says who made it**: a consultation's steps, and now Casamia's settings too, are kept with
+  the person and the time, for the reports to come.
+- The five emails and all these texts are in the code (`docs/content-model.md`).

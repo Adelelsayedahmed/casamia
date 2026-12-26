@@ -43,7 +43,8 @@ again), `invalid` (400).
 - `POST /store/consultations`: `{ place, plan, day, time, name, mobile, email?, note?, locale }` → 201
   `{ id }`. Errors: `full` (409, with fresh `days`), `not_offered` (400: a day or time not on the list),
   `invalid` (400), `too_many` (429, 10 an hour from one address). The storefront passes the visitor's
-  address as it does for the newsletter.
+  address as it does for the newsletter, and gives this call 10 seconds, so one that is kept slowly is not
+  said to have failed. A wrong mobile or email is `invalid`: the drawer checks both first.
 
 ## Homepage content (phase 5)
 

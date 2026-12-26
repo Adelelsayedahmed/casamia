@@ -23,6 +23,10 @@ saved even when its email can't be sent.
 
 - An order that becomes ready with a day already set sends "Ready" only, with the day in it (FR-012).
 - Moving an order back sends nothing; reaching a stage again sends nothing (its key was used).
+- A consultation added by hand as confirmed sends the visitor "confirmed"; as waiting, nothing. "Moved"
+  is sent when the place, day, time or address of a confirmed one changes. Nothing is sent about a day
+  that has passed, nor when one is marked as done. One the mail server did not take is tried again for
+  24 hours, unless it is no longer true by then.
 - An invitation the mail server did not take is tried again for 24 hours, while it still waits. A new
   password's link is over after 15 minutes, so it is not: the person asks again, up to 5 times an hour
   for one address.

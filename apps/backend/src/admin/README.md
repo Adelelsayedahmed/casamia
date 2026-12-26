@@ -208,11 +208,12 @@ the fees and press Save once; the page says how many governorates have a fee.
 
 A panel on the Store page (Settings → Store).
 
-- **Email for orders**: new orders, cancellation requests and requested payments are emailed to this
-  address. Empty: the owner's account email.
+- **Email for orders**: new orders, cancellation requests, requested payments and consultations are
+  emailed to this address. Empty: the owner's account email.
 - **Share to ask for (%)**: what "Request payment" fills in, 1 to 100. Empty: 30. The team can change
   the amount on each order.
 - **Days a payment link works**: 1 to 30. Empty: 7. A link works until the end of its last day.
+- **Consultations at the same time**: 1 to 20. Empty: 1. See Consultations below.
 
 ### An order's page
 
@@ -495,6 +496,41 @@ the reviews on the Reviews page.
   prices are set on the sale's price list (see "Sales" above).
 - **Two people at once**: when someone else saved the part while it was open, the window says who. "Open
   the new version" drops what you typed; "Save mine over it" keeps yours.
+
+## Consultations (feature 005)
+
+The **Consultations** page in the menu, for the owner and Sales. A request sent from "Book a free
+consultation" on the site waits here, and is emailed to the address in Casamia settings with a button
+that opens it. The visitor is told that someone calls within a day, so one waiting longer is marked
+**Waiting over a day**.
+
+- **List**: those waiting for a call, the longest wait first; then the confirmed, the soonest first. One
+  whose day has passed asks **Was it held?**: mark it as done, or cancel it. "Show done and cancelled"
+  adds those of the last 30 days.
+- **Week** and **Month**: every time with its consultations and how many places are left. A week starts
+  on Saturday. Press a day of the month to open its week. Cancelled ones are not shown.
+
+**Press a consultation to open it.** Call the visitor, then:
+
+- change the day, time or place if you agreed another, type their address or the video call's link, and
+  press **Confirm**. It takes a place at that time. A visitor who left an email gets the confirmation
+  in their language; **Send the confirmation on WhatsApp** opens the same as a ready message.
+- **Save** keeps a change without confirming. On a confirmed one, another day, time, place or address is
+  emailed to them as a change.
+- **Cancel consultation** frees its place, and emails them.
+- **Mark as done** appears from its day on. Nothing is sent.
+- **Note for the team** is never shown to the visitor.
+
+**Add by hand** is for someone who called or wrote: any day from today, confirmed at once or waiting. A
+mobile from another country starts with + and its code.
+
+**How many at the same time**: the owner sets it in Settings → Store → Casamia settings, "Consultations at
+the same time". A time is crossed out on the site once that many are **confirmed** for it, whatever their
+places; those only waiting never close one. The team can't confirm more than that either. A lower
+number cancels nothing already confirmed.
+
+The site offers the 14 days from tomorrow, at 11 am, 1, 3, 5 and 7 pm, Egypt time. These are in the
+code, as are the texts of the emails and of the WhatsApp message.
 
 ## Photos of the pieces
 
