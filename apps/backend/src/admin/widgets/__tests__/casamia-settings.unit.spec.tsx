@@ -11,12 +11,13 @@ import { browserShims, dismissMessages, fakeBackend } from "./jsdom";
 // T045, D24: the "Casamia settings" panel on the Store page. The backend's route is played by a
 // stand-in that keeps the address, trimmed and in lower case as the backend does.
 // Feature 004 T070 (D34, Adel's pick A, 25 Dec 2026): the share a payment request offers and the
-// days its link works.
+// days its link works. Feature 005 T070 (D40, FR-026): the consultations held at the same time.
 const PATH = "/admin/casamia-settings";
 interface Saved {
   ordersEmail: string;
   paymentSharePercent: number | null;
   paymentLinkDays: number | null;
+  consultationsAtOnce: number | null;
 }
 
 function backend(start: string | null) {
@@ -24,6 +25,7 @@ function backend(start: string | null) {
     email: start,
     share: null as number | null,
     days: null as number | null,
+    atOnce: null as number | null,
   };
   const server = fakeBackend(({ method, path, body }) => {
     if (path !== PATH) return undefined;
@@ -33,6 +35,7 @@ function backend(start: string | null) {
       state.email = sent === "" ? null : sent;
       state.share = saved.paymentSharePercent;
       state.days = saved.paymentLinkDays;
+      state.atOnce = saved.consultationsAtOnce;
     }
     return {
       status: 200,
@@ -40,6 +43,7 @@ function backend(start: string | null) {
         ordersEmail: state.email,
         paymentSharePercent: state.share,
         paymentLinkDays: state.days,
+        consultationsAtOnce: state.atOnce,
       },
     };
   });
@@ -105,7 +109,7 @@ describe("the Casamia settings panel", () => {
     await user.clear(field());
     await user.click(screen.getByRole("button", { name: "Save" }));
     // An email field drops the spaces around what is typed.
-    const none = { paymentSharePercent: null, paymentLinkDays: null };
+    const none = { paymentSharePercent: null, paymentLinkDays: null, consultationsAtOnce: null };
     expect(server.changes().map((c) => c.body)).toEqual([
       { ordersEmail: "Orders@Casamia.example", ...none },
       { ordersEmail: "", ...none },
@@ -128,8 +132,30 @@ describe("the Casamia settings panel", () => {
     expect(await screen.findByText("Settings saved")).toBeTruthy();
     expect(days.value).toBe("3");
     expect(server.changes().map((c) => c.body)).toEqual([
-      { ordersEmail: "team@example.com", paymentSharePercent: null, paymentLinkDays: 3 },
+      {
+        ordersEmail: "team@example.com",
+        paymentSharePercent: null,
+        paymentLinkDays: 3,
+        consultationsAtOnce: null,
+      },
     ]);
+  });
+
+  it("shows and saves how many consultations are held at the same time", async () => {
+    const server = backend(null);
+    server.state.atOnce = 2;
+    const user = await open(server);
+    const atOnce = screen.getByLabelText<HTMLInputElement>("Consultations at the same time");
+    expect(atOnce.value).toBe("2");
+    expect(
+      screen.getByText(/1 to 20\. .* once that many are confirmed for it\. Empty: 1$/),
+    ).toBeTruthy();
+    await user.clear(atOnce);
+    await user.type(atOnce, "3");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(await screen.findByText("Settings saved")).toBeTruthy();
+    expect(atOnce.value).toBe("3");
+    expect(server.state).toMatchObject({ atOnce: 3, share: null, days: null });
   });
 
   it("sends what is not a number as typed, for the backend to refuse", async () => {

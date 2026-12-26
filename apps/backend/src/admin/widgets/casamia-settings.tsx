@@ -1,7 +1,8 @@
 // The "Casamia settings" panel on the Store page (feature 003 D24, as shown to Adel, 22 Dec 2026):
 // the address new orders, cancellation requests and requested payments are emailed to. And, for a
 // payment the team asks for (feature 004 D34, Adel's pick A, 25 Dec 2026), the share offered and
-// the days its link works. Nothing changes until Save; what the backend refuses shows its message.
+// the days its link works. And how many consultations the team can hold at the same time (feature 005
+// D40, FR-026). Nothing changes until Save; what the backend refuses shows its message.
 import { defineWidgetConfig } from "@medusajs/admin-sdk";
 import { Button, Container, Heading, Input, Label, Text, toast } from "@medusajs/ui";
 import { useEffect, useState } from "react";
@@ -14,6 +15,7 @@ interface Settings {
   ordersEmail: string | null;
   paymentSharePercent: number | null;
   paymentLinkDays: number | null;
+  consultationsAtOnce: number | null;
 }
 type Fields = Record<keyof Settings, string>;
 
@@ -36,12 +38,19 @@ const FIELDS: { name: keyof Settings; id: string; label: string; hint: string }[
     label: "Days a payment link works",
     hint: "1 to 30. Empty: 7",
   },
+  {
+    name: "consultationsAtOnce",
+    id: "consultations-at-once",
+    label: "Consultations at the same time",
+    hint: "How many the team can hold at one time, 1 to 20. A time closes on the site once that many are confirmed for it. Empty: 1",
+  },
 ];
 
 const typed = (settings: Settings): Fields => ({
   ordersEmail: settings.ordersEmail ?? "",
   paymentSharePercent: String(settings.paymentSharePercent ?? ""),
   paymentLinkDays: String(settings.paymentLinkDays ?? ""),
+  consultationsAtOnce: String(settings.consultationsAtOnce ?? ""),
 });
 
 /** Digits as a number and empty as none; anything else as typed, for the backend to refuse. */
@@ -76,6 +85,7 @@ const CasamiaSettingsWidget = () => {
           ordersEmail: given.ordersEmail,
           paymentSharePercent: numberIn(given.paymentSharePercent),
           paymentLinkDays: numberIn(given.paymentLinkDays),
+          consultationsAtOnce: numberIn(given.consultationsAtOnce),
         }),
       );
       setFields(typed(saved));

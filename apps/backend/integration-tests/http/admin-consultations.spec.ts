@@ -474,12 +474,12 @@ medusaIntegrationTestRunner({
         for (const wrong of [
           { status: "done" },
           { time: "12:00" },
-          { mobile: "0101" },
           { name: "" },
           { source: "site" },
         ]) {
           expect(await refused(add(wrong))).toEqual([400, "invalid"]);
         }
+        expect(await refused(add({ mobile: "0101" }))).toEqual([400, "mobile"]);
         expect(await kept(getContainer())).toHaveLength(1);
       });
     });

@@ -280,6 +280,11 @@ export const REFUSALS = {
     code: "too_many",
     message: "Too many bookings from here; please try again later",
   },
+  bad_mobile: {
+    status: 400,
+    code: "mobile",
+    message: "This is not a mobile number. One from abroad starts with + and the country code",
+  },
   past_consultation_day: {
     status: 400,
     code: "past_day",

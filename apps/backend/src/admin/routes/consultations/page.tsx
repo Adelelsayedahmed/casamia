@@ -1,0 +1,237 @@
+// The "Consultations" page (feature 005, FR-024 to FR-026, contracts/admin-api.md "Consultations"; a
+// pick taken while Adel was away, docs/decisions.md): the bookings from the site and those added by
+// hand, as a list (waiting first, the longest wait at the top) and as a calendar by week or month
+// with the places left at each time. Pressing one opens it at the side. The team's email about a new
+// booking opens it here too (`?open=<id>`).
+import { defineRouteConfig } from "@medusajs/admin-sdk";
+import { Button, Container, Heading, StatusBadge, Tabs, Text, toast } from "@medusajs/ui";
+import { useEffect, useRef, useState } from "react";
+import { egyptDay } from "../../../lib/egypt-days";
+import { ConsultationCalendar, type View } from "../../lib/consultation-calendar";
+import { ConsultationDrawer } from "../../lib/consultation-drawer";
+import {
+  addDays,
+  type Answer,
+  type Consultation,
+  listPath,
+  PLACE,
+  PLAN,
+  slotText,
+  standing,
+  useAnswer,
+} from "../../lib/consultations";
+
+/** The finished ones the list can show: with a day in the last month, or later. */
+const FINISHED_DAYS = 30;
+
+interface RowsProps {
+  title: string;
+  list: Consultation[];
+  /** What is said when there are none. */
+  none: string;
+  today: string;
+  onOpen: (one: Consultation) => void;
+}
+const Rows = ({ title, list, none, today, onOpen }: RowsProps) => (
+  <section aria-label={title} className="border-t">
+    <Heading level="h2" className="px-6 pt-4 pb-2">
+      {`${title} · ${String(list.length)}`}
+    </Heading>
+    {list.length === 0 ? (
+      <Text size="small" className="text-ui-fg-subtle px-6 pb-4">
+        {none}
+      </Text>
+    ) : (
+      <ul className="divide-y">
+        {list.map((one) => {
+          const [color, words] = standing(one, today);
+          return (
+            <li key={one.id}>
+              <button
+                type="button"
+                onClick={() => {
+                  onOpen(one);
+                }}
+                className="txt-small hover:bg-ui-bg-base-hover focus-visible:shadow-borders-focus grid w-full gap-x-6 gap-y-1 px-6 py-3 text-start outline-none md:grid-cols-[150px_minmax(0,1fr)_minmax(0,1fr)_170px] md:items-center"
+              >
+                <span className="font-medium">{slotText(one)}</span>
+                <span className="min-w-0">
+                  <span dir="auto" className="block truncate">
+                    {one.name}
+                  </span>
+                  <span dir="ltr" className="text-ui-fg-subtle">
+                    {one.mobile}
+                  </span>
+                </span>
+                <span className="text-ui-fg-subtle">{`${PLACE[one.place]} · ${PLAN[one.plan]}`}</span>
+                <span className="md:justify-self-end">
+                  <StatusBadge color={color}>{words}</StatusBadge>
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    )}
+  </section>
+);
+
+const wait = (what: string, answer: "failed" | null) => (
+  <Text size="small" className="text-ui-fg-subtle border-t px-6 py-4">
+    {answer === null
+      ? `Loading the ${what}…`
+      : `The ${what} could not be loaded. Reload the page to try again.`}
+  </Text>
+);
+
+const VIEWS = [
+  ["list", "List"],
+  ["week", "Week"],
+  ["month", "Month"],
+] as const;
+
+const ConsultationsPage = () => {
+  // The day it is in Egypt, whatever the clock of the computer is set to.
+  const [today] = useState(() => egyptDay(new Date()));
+  const [view, setView] = useState<View | "list">("list");
+  const [day, setDay] = useState(today);
+  const [turn, setTurn] = useState(0);
+  const [shown, setShown] = useState<Consultation | "new" | null>(null);
+  const [finishedShown, setFinishedShown] = useState(false);
+  const open = useAnswer(listPath(["waiting", "confirmed"]), turn);
+  const finished = useAnswer(
+    finishedShown ? listPath(["done", "cancelled"], addDays(today, -FINISHED_DAYS)) : null,
+    turn,
+  );
+
+  // The one the team's email leads to, once.
+  const asked = useRef(new URLSearchParams(window.location.search).get("open"));
+  useEffect(() => {
+    if (asked.current === null || open === null || open === "failed") return;
+    const found = open.consultations.find(({ id }) => id === asked.current);
+    asked.current = null;
+    if (found === undefined) toast.info("That consultation is already done or cancelled");
+    else setShown(found);
+  }, [open]);
+
+  const of = (answer: Answer, status: Consultation["status"]) =>
+    answer.consultations.filter((one) => one.status === status);
+  const rows = { today, onOpen: setShown };
+
+  return (
+    <Container className="p-0">
+      <div className="flex items-start justify-between gap-x-4 px-6 py-4">
+        <div>
+          <Heading level="h1">Consultations</Heading>
+          <Text size="small" className="text-ui-fg-subtle">
+            {open === null || open === "failed"
+              ? "Booked on the site, or added by hand."
+              : `A time closes on the site once ${String(open.atOnce)} ${open.atOnce === 1 ? "is" : "are"} confirmed for it. The Owner sets this number in Settings › Store.`}
+          </Text>
+        </div>
+        <Button
+          size="small"
+          className="shrink-0"
+          onClick={() => {
+            setShown("new");
+          }}
+        >
+          Add by hand
+        </Button>
+      </div>
+      <Tabs
+        value={view}
+        onValueChange={(value) => {
+          setView(value as View | "list");
+        }}
+      >
+        <div className="px-6 pb-4">
+          <Tabs.List>
+            {VIEWS.map(([value, name]) => (
+              <Tabs.Trigger key={value} value={value}>
+                {name}
+              </Tabs.Trigger>
+            ))}
+          </Tabs.List>
+        </div>
+        <Tabs.Content value="list">
+          {open === null || open === "failed" ? (
+            wait("consultations", open)
+          ) : (
+            <>
+              <Rows
+                {...rows}
+                title="Waiting for a call"
+                list={of(open, "waiting")}
+                none="Nobody is waiting."
+              />
+              <Rows
+                {...rows}
+                title="Confirmed"
+                list={of(open, "confirmed")}
+                none="None is confirmed."
+              />
+              {!finishedShown ? (
+                <div className="border-t px-6 py-4">
+                  <Button
+                    size="small"
+                    variant="secondary"
+                    onClick={() => {
+                      setFinishedShown(true);
+                    }}
+                  >
+                    Show done and cancelled
+                  </Button>
+                </div>
+              ) : finished === null || finished === "failed" ? (
+                wait("done and cancelled ones", finished)
+              ) : (
+                <Rows
+                  {...rows}
+                  title="Done and cancelled, the last 30 days"
+                  list={finished.consultations}
+                  none="None yet."
+                />
+              )}
+            </>
+          )}
+        </Tabs.Content>
+        {(["week", "month"] as const).map((one) => (
+          <Tabs.Content key={one} value={one} className="border-t">
+            <ConsultationCalendar
+              view={one}
+              day={day}
+              today={today}
+              turn={turn}
+              onDay={(picked, next) => {
+                setDay(picked);
+                setView(next);
+              }}
+              onOpen={setShown}
+            />
+          </Tabs.Content>
+        ))}
+      </Tabs>
+      <ConsultationDrawer
+        shown={shown}
+        today={today}
+        turn={turn}
+        onClose={() => {
+          setShown(null);
+        }}
+        onTried={(now) => {
+          // Unless it was closed meanwhile.
+          if (now !== null) setShown((before) => (before === null ? null : now));
+          setTurn((before) => before + 1);
+        }}
+      />
+    </Container>
+  );
+};
+
+export const config = defineRouteConfig({
+  label: "Consultations",
+  permissions: ["casamia_consultations:read"],
+});
+
+export default ConsultationsPage;

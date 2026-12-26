@@ -21,9 +21,13 @@ export async function GET(req: AuthenticatedMedusaRequest, res: MedusaResponse):
 /** One the team adds by hand, for someone who called or wrote (US4 scenario 7). */
 export async function POST(req: AuthenticatedMedusaRequest, res: MedusaResponse): Promise<void> {
   const body = AddConsultation.safeParse(req.body);
-  const mobile = body.success ? await toE164(body.data.mobile) : null;
-  if (!body.success || mobile === null) {
+  if (!body.success) {
     refuse(res, "invalid");
+    return;
+  }
+  const mobile = await toE164(body.data.mobile);
+  if (mobile === null) {
+    refuse(res, "bad_mobile");
     return;
   }
   const { teamNote, ...given } = body.data;
