@@ -196,6 +196,7 @@ const ReviewsPage = () => {
 
 export const config = defineRouteConfig({
   label: "Reviews",
+  rank: 4,
   permissions: ["casamia_reviews:read"],
 });
 

@@ -29,9 +29,11 @@ describe("the emails' texts", () => {
     const dir = join(__dirname, "..");
     const templates = readdirSync(dir).filter((name) => name.endsWith(".tsx"));
     expect(templates).toEqual([
+      "address.tsx",
       "cancel-declined.tsx",
       "cancel-request-received.tsx",
       "consultation.tsx",
+      "delivery-day.tsx",
       "invitation.tsx",
       "layout.tsx",
       "linked.tsx",
@@ -48,6 +50,7 @@ describe("the emails' texts", () => {
       "payment-received.tsx",
       "payment-requested.tsx",
       "pieces.tsx",
+      "planned-day.tsx",
       "refund-unexpected.tsx",
       "refund.tsx",
       "requested-payment-paid.tsx",

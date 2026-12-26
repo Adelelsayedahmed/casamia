@@ -36,6 +36,7 @@ const SALES: Rule[] = [
   "GET /admin/orders/:id/preview",
   "POST /admin/orders/:id/cancel",
   "POST /admin/orders/:id/cancel-paid",
+  "POST /admin/orders/:id/delivery",
   "POST /admin/orders/:id/mark-delivered",
   "POST /admin/orders/:id/payment-requests",
   "POST /admin/orders/:id/payments",
@@ -44,6 +45,7 @@ const SALES: Rule[] = [
   "POST /admin/cancel-requests/:id/decline",
   "GET /admin/payments",
   "GET /admin/payments/:id",
+  "GET /admin/deliveries",
   "GET /admin/order-stages",
   "GET /admin/workshop",
   "GET /admin/workshop/:id",
@@ -269,6 +271,7 @@ export const MENU: Record<Role, string[]> = {
     "casamia_team:read",
     "casamia_content:read",
     "casamia_workshop:read",
+    "casamia_deliveries:read",
   ],
   sales: [
     "order:read",
@@ -289,6 +292,7 @@ export const MENU: Record<Role, string[]> = {
     "casamia_consultations:read",
     "casamia_reviews:read",
     "casamia_workshop:read",
+    "casamia_deliveries:read",
   ],
   workshop: ["casamia_workshop:read"],
 };

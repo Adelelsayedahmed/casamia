@@ -159,9 +159,9 @@ describe("the steps on the customer's page (FR-011)", () => {
   const steps = (
     stage: ShownStage,
     moves: Moved[] = [],
-    { made = true, endedAt = null as string | null } = {},
+    { made = true, endedAt = null as string | null, deliveryDay = null as string | null } = {},
   ) =>
-    stepsOf(stage, made, { placedAt, endedAt, moves }).map(
+    stepsOf(stage, made, { placedAt, endedAt, moves, deliveryDay }).map(
       ({ key, state, on }) => `${key} ${state}${on === null ? "" : ` ${on.slice(0, 10)}`}`,
     );
   const toProduction = { from: "placed", to: "in_production", at: at(2) };
@@ -222,6 +222,24 @@ describe("the steps on the customer's page (FR-011)", () => {
     expect(steps("in_production", [toProduction, toPlaced, again])[1]).toBe(
       "in_production now 2027-01-05",
     );
+  });
+
+  it("shows the delivery day last once it is agreed, whatever the stage, until it ends", () => {
+    const deliveryDay = "2027-02-03";
+    expect(steps("placed", [], { deliveryDay })).toEqual([
+      "placed now 2026-12-26",
+      "in_production next",
+      "ready next",
+      "delivery next 2027-02-03",
+    ]);
+    expect(steps("ready", [toProduction, toCheck, toReady], { deliveryDay }).at(-1)).toBe(
+      "delivery next 2027-02-03",
+    );
+    expect(steps("delivered", [toProduction], { deliveryDay, endedAt: at(25) })).toEqual([
+      "placed done 2026-12-26",
+      "in_production done 2027-01-02",
+      "delivered now 2027-01-25",
+    ]);
   });
 
   it("ends with delivered or cancelled, after the steps it really had", () => {

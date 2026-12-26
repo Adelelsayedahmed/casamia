@@ -2,10 +2,10 @@
 // pick A): the thanks, the link to the order's page, the lines with their photos, a coupon code's
 // discount, the fee (crossed out once an offer waives it), the total and its VAT, the address, cash on delivery and its note, and what happens next. Every word
 // is in messages/en.json and ar.json.
-import { formatMobile } from "@casamia/phone";
 import type { ReactNode } from "react";
 import type { OrderPaymentLine } from "../lib/order-payments";
 import type { OrderView } from "../lib/order-view";
+import { DeliveryAddress } from "./address";
 import { customerText, listOf, type Locale, money } from "./format";
 import { Button, Foot, h2, Layout, LINE, rule, SERIF, small, TILE } from "./layout";
 import { choicesOf } from "./pieces";
@@ -63,14 +63,7 @@ export function OrderPlacedEmail({ locale, order, governorate, link }: OrderPlac
     order.payment.method === "online"
       ? order.payment.payments.find((p) => p.way === "online")
       : undefined;
-  const a = order.address;
   const comma = t("orderPlaced.comma");
-  const street = [
-    a.street,
-    t("orderPlaced.building", { value: a.building }),
-    ...(a.floor === null ? [] : [t("orderPlaced.floor", { value: a.floor })]),
-    ...(a.apartment === null ? [] : [t("orderPlaced.apartment", { value: a.apartment })]),
-  ].join(comma);
   const count = order.lines.reduce((sum, line) => sum + line.quantity, 0);
   return (
     <Layout locale={locale} title={orderPlacedSubject({ locale, order })}>
@@ -159,21 +152,7 @@ export function OrderPlacedEmail({ locale, order, governorate, link }: OrderPlac
       </p>
       <hr style={rule} />
       <h2 style={h2}>{t("orderPlaced.address")}</h2>
-      <p style={{ margin: 0 }}>
-        {order.contact.name}
-        <br />
-        <span dir="ltr">{formatMobile(order.contact.mobile)}</span>
-        <br />
-        {street}
-        <br />
-        {[a.city, governorate].join(comma)}
-        {a.landmark === null ? null : (
-          <>
-            <br />
-            {a.landmark}
-          </>
-        )}
-      </p>
+      <DeliveryAddress locale={locale} order={order} governorate={governorate} />
       <hr style={rule} />
       <h2 style={h2}>{t("orderPlaced.payment")}</h2>
       {paid === undefined ? (

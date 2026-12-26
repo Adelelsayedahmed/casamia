@@ -8,6 +8,11 @@ import type OrderProgressModuleService from "../service";
 // itself keeps these; that an order has one row is the link's (admin-stages.spec.ts).
 jest.setTimeout(60_000);
 
+const noPlan = {
+  ...{ delivery_day: null, delivery_from: null, delivery_to: null, carrier: null },
+  ...{ delivery_note: null, courier_name: null, courier_link: null },
+};
+
 moduleIntegrationTestRunner<OrderProgressModuleService>({
   moduleName: ORDER_PROGRESS_MODULE,
   resolve: "./src/modules/order-progress",
@@ -53,6 +58,54 @@ moduleIntegrationTestRunner<OrderProgressModuleService>({
           ).rejects.toThrow("OrderProgress.stage");
         }
         expect(await service.retrieveOrderProgress(id)).toMatchObject({ stage: "placed" });
+      });
+
+      // T052, US2, "Validation rules": the database itself keeps to them.
+      it("keeps a delivery day with its hours, who brings it and the driver's note", async () => {
+        const { id } = await service.createOrderProgresses({ has_made_to_order: true });
+        expect(await service.retrieveOrderProgress(id)).toMatchObject(noPlan);
+        const plan = {
+          ...{ delivery_day: "2027-01-06", delivery_from: "09:30", delivery_to: "14:00" },
+          ...{ carrier: "courier" as const, delivery_note: "Third floor, no lift" },
+          ...{ courier_name: "Bosta", courier_link: "https://bosta.example/track/7" },
+        };
+        await service.updateOrderProgresses({ id, ...plan });
+        expect(await service.retrieveOrderProgress(id)).toMatchObject(plan);
+        await service.updateOrderProgresses({ id, ...noPlan });
+        expect(await service.retrieveOrderProgress(id)).toMatchObject(noPlan);
+      });
+
+      it.each([
+        ["a day in other words", { delivery_day: "6 January" }],
+        ["one hour of two", { delivery_from: "10:00" }],
+        ["the other of two", { delivery_to: "14:00" }],
+        ["hours the wrong way round", { delivery_from: "14:00", delivery_to: "10:00" }],
+        ["an hour the clock has not", { delivery_from: "10:00", delivery_to: "24:00" }],
+        [
+          "hours without a day",
+          { delivery_day: null, delivery_from: "10:00", delivery_to: "14:00" },
+        ],
+        ["a note without a day", { delivery_day: null, delivery_note: "Third floor" }],
+        ["someone unknown", { carrier: "pigeon" as "casamia" }],
+        ["someone without a day", { delivery_day: null, carrier: "casamia" as const }],
+        ["a courier's name without a courier", { courier_name: "Bosta" }],
+        [
+          "a courier's link with a freight company",
+          { carrier: "freight" as const, courier_link: "https://x.example" },
+        ],
+        [
+          "a link that is not https",
+          { carrier: "courier" as const, courier_link: "http://x.example" },
+        ],
+        ["a note of 501 characters", { delivery_note: "n".repeat(501) }],
+        ["a courier's name of 101", { carrier: "courier" as const, courier_name: "b".repeat(101) }],
+      ])("refuses %s", async (_, wrong) => {
+        await expect(
+          service.createOrderProgresses({
+            ...{ has_made_to_order: true, delivery_day: "2027-01-06" },
+            ...wrong,
+          }),
+        ).rejects.toThrow();
       });
 
       it("lists the open ones to make", async () => {

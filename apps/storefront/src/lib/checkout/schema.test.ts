@@ -97,6 +97,26 @@ describe("checkout's answers", () => {
     );
   });
 
+  // Feature 005 US2: the courier's link opens from the page, so nothing but a web address is taken.
+  it("takes the delivery day with its hours and courier, and refuses a link that is not https", () => {
+    const delivery = {
+      ...{ day: "2027-01-06", from: "10:00", to: "14:00" },
+      courier: { name: "Bosta", link: "https://bosta.example/track/7" },
+    };
+    const planned = testOrder({ delivery });
+    expect(orderViewSchema.parse(planned)).toEqual(planned);
+    const alone = testOrder({ delivery: { ...delivery, from: null, to: null, courier: null } });
+    expect(orderViewSchema.parse(alone)).toEqual(alone);
+    for (const wrong of [
+      { ...delivery, day: "6 January" },
+      { ...delivery, courier: { name: "Bosta", link: "javascript:alert(1)" } },
+      { ...delivery, courier: { name: "Bosta", link: "http://bosta.example" } },
+      undefined,
+    ]) {
+      expect(orderViewSchema.safeParse({ ...testOrder(), delivery: wrong }).success).toBe(false);
+    }
+  });
+
   it("takes an order's status, when it changed, and its latest request to cancel", () => {
     const delivered = testOrder({
       status: "delivered",

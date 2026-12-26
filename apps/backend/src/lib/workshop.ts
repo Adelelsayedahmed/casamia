@@ -1,22 +1,22 @@
 // The orders to make, as the workshop sees them (feature 005, FR-005, FR-017): the number, the pieces
 // with their photo, size, fabric and quantity, the stage and the due day. Nothing about the customer
-// or money is in it, or even read for it.
+// or money is in it; the delivery's note and courier are read with the stage, and left out.
 import type { MedusaContainer } from "@medusajs/framework/types";
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils";
 import type { Role } from "./access";
-import type { CustomSize } from "./bag-check";
-import { pieceShown, VIEW_FIELDS, type ViewPiece } from "./bag-view";
-import { PROGRESS_FIELDS, type ProgressRecord, progressService, toldOf } from "./order-progress";
+import {
+  ordersOfRows,
+  PROGRESS_FIELDS,
+  type ProgressRecord,
+  progressService,
+  toldOf,
+} from "./order-progress";
 import { type Moves, movesOf, type Stage, STAGES, type Told } from "./order-stages";
 import { lateNow } from "./order-timeline";
 import { type EndedOrder, inBagOrder, type OrderRecord, orderStatus } from "./order-view";
+import { type PieceOrdered, pieceOrdered, readPieces } from "./piece-ordered";
 
-export interface WorkshopPiece {
-  photo: string | null;
-  name: string;
-  options: { name: string; value: string }[];
-  customSize: CustomSize | null;
-  quantity: number;
+export interface WorkshopPiece extends PieceOrdered {
   madeToOrder: boolean;
 }
 
@@ -36,7 +36,7 @@ const TO_MAKE = STAGES.filter((stage) => stage !== "ready");
 type ToMake = Pick<OrderRecord, "id" | "display_id" | "created_at" | "sales_channel_id"> &
   EndedOrder & {
     order_progress?: ProgressRecord | null;
-    items: (OrderRecord["items"][number] & { variant_title: string | null })[];
+    items: OrderRecord["items"];
   };
 
 const FIELDS = [
@@ -80,12 +80,10 @@ async function readToMake(
       ? [{ ...order, row }]
       : [];
   });
-  const { data: products } = await query.graph({
-    entity: "product",
-    fields: VIEW_FIELDS,
-    filters: { id: [...new Set(orders.flatMap((o) => o.items.map((item) => item.product_id)))] },
-  });
-  const pieces = new Map((products as ViewPiece[]).map((piece) => [piece.id, piece]));
+  const pieces = await readPieces(
+    container,
+    orders.flatMap((order) => order.items),
+  );
   return Promise.all(
     orders.map(async (order) => {
       const { stage, due_day } = order.row;
@@ -96,20 +94,10 @@ async function readToMake(
         stage,
         dueDay: due_day,
         late: lateNow(stage, due_day),
-        pieces: inBagOrder(order.items).map((item) => {
-          const piece = pieces.get(item.product_id);
-          const { title, thumbnail, options, customSize } = pieceShown(item, piece);
-          // A choice deleted since is still made as it was ordered.
-          const gone = piece?.variants.some(({ id }) => id === item.variant_id) !== true;
-          return {
-            photo: thumbnail,
-            name: title,
-            options: gone ? [{ name: "Choice", value: item.variant_title as string }] : options,
-            customSize,
-            quantity: item.quantity,
-            madeToOrder: (told.get(item.id) as Told).madeToOrder,
-          };
-        }),
+        pieces: inBagOrder(order.items).map((item) => ({
+          ...pieceOrdered(item, pieces),
+          madeToOrder: (told.get(item.id) as Told).madeToOrder,
+        })),
       };
     }),
   );
@@ -125,15 +113,9 @@ export async function workshopList(container: MedusaContainer): Promise<Workshop
     { open: true, has_made_to_order: true, stage: TO_MAKE },
     { select: ["id"], take: null },
   );
-  if (rows.length === 0) return [];
-  const { data } = await container.resolve(ContainerRegistrationKeys.QUERY).graph({
-    entity: "order_progress",
-    fields: ["order.id"],
-    filters: { id: rows.map(({ id }) => id) },
-  });
-  // A row is made a moment before it is linked to its order.
-  const ids = (data as { order?: { id: string } | null }[]).flatMap(({ order }) =>
-    order ? [order.id] : [],
+  const ids = await ordersOfRows(
+    container,
+    rows.map(({ id }) => id),
   );
   return (await readToMake(container, ids, TO_MAKE)).sort(byDueDay);
 }

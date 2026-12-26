@@ -557,7 +557,9 @@ B, B, A, A, A, A.
   stay along the same thin line; on a phone they go down the page, a dot each. The line is ink up to
   where the order stands and grey after it, and where it stands is in medium weight. An order with
   pieces of both kinds says "Your pieces arrive together, once the last one is made." under its
-  pieces; checkout says in about how many weeks.
+  pieces; checkout says in about how many weeks. Once a delivery day is agreed, the last step is
+  "Delivery, Wed 6 Jan, 10 am to 2 pm" in ink with an empty dot, and a courier stands under the steps
+  with "Follow your parcel".
 - **"Ask to cancel": a window over the page (B)**: a quiet underlined link, "Ask to cancel this
   order", under the details while the order is placed and no request waits. It opens a window over
   the dimmed page: "Ask to cancel", "Our team will look at your request and reply by email.

@@ -25,6 +25,7 @@ export function testOrder(changes: Partial<OrderView> = {}): OrderView {
       { key: "delivered", state: "next", on: null },
     ],
     together: null,
+    delivery: null,
     cancelRequest: null,
     lines: [
       {

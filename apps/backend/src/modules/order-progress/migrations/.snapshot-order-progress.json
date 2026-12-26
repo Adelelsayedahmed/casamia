@@ -100,6 +100,118 @@
           "enumItems": [],
           "mappedType": "boolean"
         },
+        "delivery_day": {
+          "name": "delivery_day",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "text"
+        },
+        "delivery_from": {
+          "name": "delivery_from",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "text"
+        },
+        "delivery_to": {
+          "name": "delivery_to",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "text"
+        },
+        "carrier": {
+          "name": "carrier",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "enumItems": ["casamia", "freight", "courier"],
+          "mappedType": "enum"
+        },
+        "delivery_note": {
+          "name": "delivery_note",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "text"
+        },
+        "courier_name": {
+          "name": "courier_name",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "text"
+        },
+        "courier_link": {
+          "name": "courier_link",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "text"
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamptz",
@@ -179,7 +291,43 @@
           "unique": true
         }
       ],
-      "checks": [],
+      "checks": [
+        {
+          "name": "order_progress_delivery_day_format",
+          "expression": "delivery_day ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'",
+          "definition": "check ((delivery_day ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'))"
+        },
+        {
+          "name": "order_progress_delivery_hours",
+          "expression": "(delivery_from IS NULL) = (delivery_to IS NULL) AND (delivery_from IS NULL OR delivery_from ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' AND delivery_to ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' AND delivery_from < delivery_to)",
+          "definition": "check (((delivery_from IS NULL) = (delivery_to IS NULL) AND (delivery_from IS NULL OR delivery_from ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' AND delivery_to ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' AND delivery_from < delivery_to)))"
+        },
+        {
+          "name": "order_progress_delivery_needs_day",
+          "expression": "delivery_day IS NOT NULL OR (delivery_from IS NULL AND carrier IS NULL AND delivery_note IS NULL AND courier_name IS NULL AND courier_link IS NULL)",
+          "definition": "check ((delivery_day IS NOT NULL OR (delivery_from IS NULL AND carrier IS NULL AND delivery_note IS NULL AND courier_name IS NULL AND courier_link IS NULL)))"
+        },
+        {
+          "name": "order_progress_courier",
+          "expression": "carrier IS NOT DISTINCT FROM 'courier' OR (courier_name IS NULL AND courier_link IS NULL)",
+          "definition": "check ((carrier IS NOT DISTINCT FROM 'courier' OR (courier_name IS NULL AND courier_link IS NULL)))"
+        },
+        {
+          "name": "order_progress_delivery_note_length",
+          "expression": "char_length(delivery_note) <= 500",
+          "definition": "check ((char_length(delivery_note) <= 500))"
+        },
+        {
+          "name": "order_progress_courier_name_length",
+          "expression": "char_length(courier_name) <= 100",
+          "definition": "check ((char_length(courier_name) <= 100))"
+        },
+        {
+          "name": "order_progress_courier_link",
+          "expression": "courier_link LIKE 'https://%' AND char_length(courier_link) <= 500",
+          "definition": "check ((courier_link LIKE 'https://%' AND char_length(courier_link) <= 500))"
+        }
+      ],
       "foreignKeys": {},
       "nativeEnums": {}
     }

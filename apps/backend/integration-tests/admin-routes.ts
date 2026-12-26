@@ -30,6 +30,7 @@ export const SALES = `
 /admin/customers/:id GET POST
 /admin/customers/:id/addresses GET
 /admin/customers/:id/addresses/:id GET POST
+/admin/deliveries GET
 /admin/draft-orders GET
 /admin/draft-orders/:id GET
 /admin/exchanges GET
@@ -44,6 +45,7 @@ export const SALES = `
 /admin/orders/:id/cancel-paid POST
 /admin/orders/:id/casamia GET
 /admin/orders/:id/changes GET
+/admin/orders/:id/delivery POST
 /admin/orders/:id/line-items GET
 /admin/orders/:id/mark-delivered POST
 /admin/orders/:id/payment-requests POST

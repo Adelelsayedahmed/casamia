@@ -1,5 +1,5 @@
 // Sends the emails about an order (contracts/emails.md, research R9): placed, in production, ready,
-// delivered, cancelled, a request to cancel it received or declined, a payment asked for, one that
+// its delivery day, delivered, cancelled, a request to cancel it received or declined, a payment asked for, one that
 // came in, and a refund sent. Each one is made from the order as it is when it is sent, in its
 // language, and given to Medusa's notification module with an idempotency key
 // `<event>:<id>`, so a repeated event sends nothing twice. A refused send is
@@ -10,7 +10,12 @@
 import { originOf } from "./addresses";
 import { formatMobile } from "@casamia/phone";
 import { render } from "@react-email/render";
-import type { ConfigModule, Logger, MedusaContainer } from "@medusajs/framework/types";
+import type {
+  ConfigModule,
+  INotificationModuleService,
+  Logger,
+  MedusaContainer,
+} from "@medusajs/framework/types";
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils";
 import type { ReactElement } from "react";
 import { CancelDeclinedEmail, cancelDeclinedSubject } from "../emails/cancel-declined";
@@ -18,6 +23,11 @@ import {
   CancelRequestReceivedEmail,
   cancelRequestReceivedSubject,
 } from "../emails/cancel-request-received";
+import {
+  DeliveryDayEmail,
+  type DeliveryDayProps,
+  deliveryDaySubject,
+} from "../emails/delivery-day";
 import { type Locale, loadTexts } from "../emails/format";
 import {
   MoneyToRefundEmail,
@@ -41,17 +51,21 @@ import {
 } from "../emails/requested-payment-paid";
 import { SignInLinkEmail, signInLinkSubject } from "../emails/sign-in-link";
 import { WelcomeEmail, welcomeSubject } from "../emails/welcome";
-import { GOVERNORATES, type Governorate, provinceCode } from "../scripts/seed-data/governorates";
+import { type Governorate, governorateOf } from "../scripts/seed-data/governorates";
 import { orderCodes } from "./casamia-panel";
+import { DAY_SET, type Slot, slotOf } from "./delivery-plan";
+import { egyptDay } from "./egypt-days";
 import { keyHash, pageKeyFor } from "./order-key";
 import { ordersEmailOf, readStore } from "./orders-email";
 import { NEWSLETTER_EVENT, unsubscribeUrl, type WelcomeEvent } from "./newsletter";
 import { linkUrl, SIGN_IN_LINK_EVENT as SIGN_IN_LINK_EVENT_NAME } from "./sign-in-links";
 import { OWED_BACK, readOrderMoney } from "../workflows/pay-online/confirm";
 import { ORDER_MOVED } from "../workflows/move-order";
+import { DELIVERY_PLANNED, type DeliveryPlanned } from "../workflows/plan-delivery";
 import { PAYMENT_RECEIVED } from "../workflows/record-payment";
 import { REFUND_SENT, REFUND_UNEXPECTED } from "../workflows/refund";
 import { PAYMENT_REQUEST_CREATED } from "../workflows/request-payment";
+import { teamChanges } from "../workflows/team-change";
 import {
   type OrderRefundRecord,
   orderPayment,
@@ -60,6 +74,7 @@ import {
 } from "./order-payments";
 import type { OrderMoney } from "./order-money";
 import type { ShownStage, Stage } from "./order-stages";
+import { changesOf } from "./order-progress";
 import { openFailures } from "./order-refunds";
 import { type PaymentRequestRecord, requestService, statusNow } from "./payment-requests";
 import { requestedProps } from "./requested-props";
@@ -74,6 +89,7 @@ import { staffService } from "./staff";
 import {
   type CancelRequestRecord,
   type OrderRecord,
+  orderStatus,
   orderTotals,
   orderView,
   readOrder,
@@ -86,6 +102,7 @@ export const ORDER_TEMPLATES = [
   "new-order",
   "order-in-production",
   "order-ready",
+  "delivery-day",
   "order-delivered",
   "order-cancelled",
   "cancel-request-received",
@@ -119,6 +136,8 @@ export interface EmailSubject {
   paymentId?: string;
   /** The refund, for "Refund" and "Check a refund". */
   refundId?: string;
+  /** The history's line, for "Delivery day". */
+  changeId?: string;
 }
 
 /** Why an order has more money than it costs, for "Money to refund". */
@@ -131,7 +150,7 @@ function owedBackWhy(order: OrderRecord, money: OrderMoney & { paidOnline: numbe
 /** An email about an order, made now: its subject, HTML and text. */
 export async function orderEmail(
   container: MedusaContainer,
-  { template, orderId, requestId, paymentId, refundId }: EmailSubject,
+  { template, orderId, requestId, paymentId, refundId, changeId }: EmailSubject,
 ): Promise<{ subject: string; html: string; text: string }> {
   await loadTexts();
   // Orders are never deleted, so the order an email is about is there.
@@ -142,9 +161,8 @@ export async function orderEmail(
   const pageLink = `${originOf(http.storeCors)}/${locale}/orders/${order.id}/${pageKeyFor(order.id, http.cookieSecret)}`;
   const adminLink = `${originOf(http.adminCors)}/app/orders/${order.id}`;
   // Placing checks the governorate, so it is one of the 27.
-  const governorate = GOVERNORATES.find(
-    (g) => provinceCode(g.isoCode) === order.shipping_address.province,
-  ) as Governorate;
+  const governorate = governorateOf(order.shipping_address.province as string) as Governorate;
+  const governorateHere = locale === "ar" ? governorate.nameAr : governorate.name;
   // A request's email is sent for a request of this order.
   const request = () =>
     order.cancel_requests.find((r) => r.id === requestId) as CancelRequestRecord;
@@ -293,6 +311,19 @@ export async function orderEmail(
         const props = { locale, order: await view(), link: pageLink };
         return { subject: orderReadySubject(props), element: OrderReadyEmail(props) };
       }
+      case "delivery-day": {
+        // Sent only while the order still has that day (`isNews`).
+        const { from } = await teamChanges(container).retrieveTeamChange(changeId as string);
+        const props = {
+          locale,
+          order: (await view()) as DeliveryDayProps["order"],
+          governorate: governorateHere,
+          // One they never heard of has not changed to them.
+          moved: from !== null && (await dayTold(container, orderId)) !== null,
+          link: pageLink,
+        };
+        return { subject: deliveryDaySubject(props), element: DeliveryDayEmail(props) };
+      }
       case "order-delivered": {
         const props = { locale, order: await view(), link: pageLink };
         return { subject: orderDeliveredSubject(props), element: OrderDeliveredEmail(props) };
@@ -311,7 +342,7 @@ export async function orderEmail(
         const props = {
           locale,
           order: await view(),
-          governorate: locale === "ar" ? governorate.nameAr : governorate.name,
+          governorate: governorateHere,
           link: pageLink,
         };
         return { subject: orderPlacedSubject(props), element: OrderPlacedEmail(props) };
@@ -375,6 +406,7 @@ export async function sendOrderEmail(
         ...(email.requestId === undefined ? {} : { request_id: email.requestId }),
         ...(email.paymentId === undefined ? {} : { payment_id: email.paymentId }),
         ...(email.refundId === undefined ? {} : { refund_id: email.refundId }),
+        ...(email.changeId === undefined ? {} : { change_id: email.changeId }),
       },
       idempotency_key: email.key,
       ...(content === undefined ? {} : { content }),
@@ -451,6 +483,60 @@ export async function sendOrderMoved(
     orderId: id,
     event: ORDER_MOVED,
     key: `${template}:${id}`,
+  });
+}
+
+/** The day and hours the customer was last told of, as the history keeps them; null for none. */
+async function dayTold(container: MedusaContainer, orderId: string): Promise<string | null> {
+  const went = await container.resolve(Modules.NOTIFICATION).listNotifications(
+    // Medusa's filter type leaves out `status`, which its notification model holds and filters on.
+    { resource_id: orderId, template: "delivery-day", status: "success" } as Parameters<
+      INotificationModuleService["listNotifications"]
+    >[0],
+    { select: ["data"], take: null },
+  );
+  const told = new Set(went.map(({ data }) => (data as { change_id: string }).change_id));
+  const days = await changesOf(container, orderId, [DAY_SET]);
+  return days.findLast(({ id }) => told.has(id))?.to ?? null;
+}
+
+/**
+ * Whether the customer is to hear of the day this line of the history set: it is the last word on it,
+ * for today or later, on an open order, and not what they were told already.
+ */
+async function isNews(
+  container: MedusaContainer,
+  order: OrderRecord,
+  changeId: string,
+): Promise<boolean> {
+  const last = (await changesOf(container, order.id, [DAY_SET])).at(-1);
+  if (last?.id !== changeId || last.to === null) return false;
+  const { day } = slotOf(last.to) as Slot;
+  return (
+    orderStatus(order).status === "placed" &&
+    day >= egyptDay(new Date()) &&
+    last.to !== (await dayTold(container, order.id))
+  );
+}
+
+/**
+ * "Delivery day" to the customer, once for each day or hours the team sets (feature 005, FR-012);
+ * not one already changed again, removed, passed, or on an order that ended: a later email says what
+ * is so.
+ */
+export async function sendDeliveryDay(
+  container: MedusaContainer,
+  { id, change_id: changeId }: DeliveryPlanned,
+): Promise<void> {
+  const order = (await readOrder(container, id)) as OrderRecord;
+  if (!(await isNews(container, order, changeId))) return;
+  await sendOrderEmail(container, {
+    to: order.email,
+    template: "delivery-day",
+    orderId: id,
+    changeId,
+    event: DELIVERY_PLANNED,
+    key: `delivery-day:${changeId}`,
   });
 }
 
@@ -663,6 +749,7 @@ export async function resendFailedEmails(
       request_id?: string;
       payment_id?: string;
       refund_id?: string;
+      change_id?: string;
     };
     // A link that stopped working since is not sent.
     if (notification.template === "payment-requested") {
@@ -675,6 +762,11 @@ export async function resendFailedEmails(
       const order = (await readOrder(container, data.order_id)) as OrderRecord;
       if (!stages.includes(stageOf(order))) continue;
     }
+    // Nor a delivery day that changed or passed since.
+    if (data.change_id !== undefined) {
+      const order = (await readOrder(container, data.order_id)) as OrderRecord;
+      if (!(await isNews(container, order, data.change_id))) continue;
+    }
     const done = await sendOrderEmail(container, {
       to: notification.to,
       template: notification.template as OrderTemplate,
@@ -682,6 +774,7 @@ export async function resendFailedEmails(
       ...(data.request_id === undefined ? {} : { requestId: data.request_id }),
       ...(data.payment_id === undefined ? {} : { paymentId: data.payment_id }),
       ...(data.refund_id === undefined ? {} : { refundId: data.refund_id }),
+      ...(data.change_id === undefined ? {} : { changeId: data.change_id }),
       event: notification.trigger_type as string,
       key,
     });

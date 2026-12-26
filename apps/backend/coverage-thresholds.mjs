@@ -104,4 +104,6 @@ export const coverageThreshold = {
   "./src/api/checks/staff.ts": { lines: 100, branches: 100, functions: 100, statements: 100 },
   // An order's stages: its moves, what each person sees of them, the due day and when it is late.
   "./src/lib/order-stages.ts": { lines: 100, branches: 100, functions: 100, statements: 100 },
+  // The deliveries, with the cash the driver collects.
+  "./src/lib/deliveries.ts": { lines: 100, branches: 100, functions: 100, statements: 100 },
 };

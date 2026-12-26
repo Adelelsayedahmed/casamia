@@ -95,6 +95,8 @@ medusaIntegrationTestRunner({
           ...{ stage: "placed", dueDay: null, late: false, next: "in_production", back: [] },
           timeline: [{ from: null, to: "placed", at: expect.any(String), by: null, told: true }],
         },
+        // Feature 005 phase 3: no day agreed yet.
+        delivery: null,
         money: {
           method: "cash_on_delivery",
           payments: [],

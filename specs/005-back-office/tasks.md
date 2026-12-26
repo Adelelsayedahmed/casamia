@@ -199,25 +199,25 @@ customer's page and the emails.
 
 ### Gates
 
-- [ ] T051 [US2] ⏸ Adel: samples of the panel's delivery part, the Deliveries page (computer and phone), the printed day, the order page's delivery with a courier, and the Delivery day email; then admin-or-code for each new text
+- [X] T051 [US2] ⏸ Adel: samples of the panel's delivery part, the Deliveries page (computer and phone), the printed day, the order page's delivery with a courier, and the Delivery day email; then admin-or-code for each new text (away: chosen for them and written in `docs/decisions.md`, 26 Dec 2026, for their review)
 
 ### Tests for User Story 2 ⚠️ write first
 
-- [ ] T052 [P] [US2] Unit test `apps/backend/src/lib/__tests__/delivery-plan.unit.spec.ts` and module test `apps/backend/src/modules/order-progress/__tests__/service.spec.ts` (extend): data-model.md D37 `order_progress.delivery_day`, `order_progress.delivery_from`, `order_progress.delivery_to`, `order_progress.carrier`, `order_progress.delivery_note`, `order_progress.courier_name`, `order_progress.courier_link` with each rule of "Validation rules"; whether a change is one to tell the customer
-- [ ] T053 [P] [US2] Integration test `apps/backend/integration-tests/http/admin-delivery-day.spec.ts`: `POST /admin/orders/:id/delivery` per contracts/admin-api.md: set, change, remove; `past_day`, `invalid`, `closed_order`; its `team_change` lines; refused to Workshop
-- [ ] T054 [P] [US2] Integration test `apps/backend/integration-tests/http/admin-deliveries.spec.ts`: `GET /admin/deliveries`: ready with no day, days passed, coming days in order, each stop's fields and `toCollect` from `order-money.ts`; a delivered or cancelled order gone at once
-- [ ] T055 [P] [US2] Integration test `apps/backend/integration-tests/http/store-order-page.spec.ts` (extend): `delivery` with the courier, never the note; `apps/backend/src/emails/__tests__/delivery-day.unit.spec.tsx` and `apps/backend/integration-tests/http/emails-delivery-day.spec.ts`: one for a new day, one for changed hours, none for the note or a removal; "Ready" with a day already set sends one email that says both
-- [ ] T056 [P] [US2] Page and panel tests: `apps/backend/src/admin/routes/__tests__/deliveries.unit.spec.tsx` (the three parts, one day's sheet and its print) and `apps/backend/src/admin/widgets/__tests__/casamia-order.unit.spec.tsx` (extend: the delivery part); `apps/storefront/src/components/order/OrderSteps.test.tsx` (extend: the day, hours and courier)
-- [ ] T057 [P] [US2] Playwright `apps/storefront/e2e/deliveries.spec.ts` (its own project): quickstart Phase 3 in English and Arabic; the Deliveries page at 390 px; the sheet as the printer gets it; axe
+- [X] T052 [P] [US2] Unit test `apps/backend/src/lib/__tests__/delivery-plan.unit.spec.ts` and module test `apps/backend/src/modules/order-progress/__tests__/service.spec.ts` (extend): data-model.md D37 `order_progress.delivery_day`, `order_progress.delivery_from`, `order_progress.delivery_to`, `order_progress.carrier`, `order_progress.delivery_note`, `order_progress.courier_name`, `order_progress.courier_link` with each rule of "Validation rules"; whether a change is one to tell the customer
+- [X] T053 [P] [US2] Integration test `apps/backend/integration-tests/http/admin-delivery-day.spec.ts`: `POST /admin/orders/:id/delivery` per contracts/admin-api.md: set, change, remove; `past_day`, `invalid`, `closed_order`; its `team_change` lines; refused to Workshop
+- [X] T054 [P] [US2] Integration test `apps/backend/integration-tests/http/admin-deliveries.spec.ts`: `GET /admin/deliveries`: ready with no day, days passed, coming days in order, each stop's fields and `toCollect` from `order-money.ts`; a delivered or cancelled order gone at once
+- [X] T055 [P] [US2] Integration test `apps/backend/integration-tests/http/store-order-page.spec.ts` (extend): `delivery` with the courier, never the note; `apps/backend/src/emails/__tests__/delivery-day.unit.spec.tsx` and `apps/backend/integration-tests/http/emails-delivery-day.spec.ts`: one for a new day, one for changed hours, none for the note or a removal; "Ready" with a day already set sends one email that says both
+- [X] T056 [P] [US2] Page and panel tests: `apps/backend/src/admin/routes/__tests__/deliveries.unit.spec.tsx` (the three parts, one day's sheet and its print) and `apps/backend/src/admin/widgets/__tests__/casamia-order.unit.spec.tsx` (extend: the delivery part); `apps/storefront/src/components/order/OrderSteps.test.tsx` (extend: the day, hours and courier)
+- [X] T057 [P] [US2] Playwright `apps/storefront/e2e/deliveries.spec.ts` (its own project): quickstart Phase 3 in English and Arabic; the Deliveries page at 390 px; the sheet as the printer gets it; axe
 
 ### Implementation for User Story 2
 
-- [ ] T058 [US2] Add data-model.md D37 `order_progress.delivery_day`, `order_progress.delivery_from`, `order_progress.delivery_to`, `order_progress.carrier`, `order_progress.delivery_note`, `order_progress.courier_name`, `order_progress.courier_link` to `apps/backend/src/modules/order-progress/models/order-progress.ts`, generate the migration, and add `apps/backend/src/lib/delivery-plan.ts`
-- [ ] T059 [US2] Add the workflow `apps/backend/src/workflows/plan-delivery/index.ts` and the routes `apps/backend/src/api/admin/orders/[id]/delivery/route.ts` and `apps/backend/src/api/admin/deliveries/route.ts` with validators; `delivery` in `apps/backend/src/lib/casamia-panel.ts` and `order-view.ts`
-- [ ] T060 [US2] Add the email `apps/backend/src/emails/delivery-day.tsx`, its subscriber `apps/backend/src/subscribers/delivery-planned.ts`, and the day in `order-ready.tsx`; texts
-- [ ] T061 [US2] Implement per the pick `apps/backend/src/admin/lib/order-delivery.tsx` on the panel and `apps/backend/src/admin/routes/deliveries/page.tsx` with its printed day; the order page's delivery in `apps/storefront/src/components/order/OrderSteps.tsx`; texts
-- [ ] T062 [US2] Add the `deliveries` Playwright project and its CI step; the owner's guide "Deliveries"
-- [ ] T063 [US2] Run quickstart Phase 3 by hand and note the result in the PR
+- [X] T058 [US2] Add data-model.md D37 `order_progress.delivery_day`, `order_progress.delivery_from`, `order_progress.delivery_to`, `order_progress.carrier`, `order_progress.delivery_note`, `order_progress.courier_name`, `order_progress.courier_link` to `apps/backend/src/modules/order-progress/models/order-progress.ts`, generate the migration, and add `apps/backend/src/lib/delivery-plan.ts`
+- [X] T059 [US2] Add the workflow `apps/backend/src/workflows/plan-delivery/index.ts` and the routes `apps/backend/src/api/admin/orders/[id]/delivery/route.ts` and `apps/backend/src/api/admin/deliveries/route.ts` with validators; `delivery` in `apps/backend/src/lib/casamia-panel.ts` and `order-view.ts`
+- [X] T060 [US2] Add the email `apps/backend/src/emails/delivery-day.tsx`, its subscriber `apps/backend/src/subscribers/delivery-planned.ts`, and the day in `order-ready.tsx`; texts
+- [X] T061 [US2] Implement per the pick `apps/backend/src/admin/lib/order-delivery.tsx` on the panel and `apps/backend/src/admin/routes/deliveries/page.tsx` with its printed day; the order page's delivery in `apps/storefront/src/components/order/OrderSteps.tsx`; texts
+- [X] T062 [US2] Add the `deliveries` Playwright project and its CI step; the owner's guide "Deliveries"
+- [X] T063 [US2] Run quickstart Phase 3 by hand and note the result in the PR
 
 **Checkpoint**: PR 3 complete. A day is agreed once, remembered, printed and known to the customer.
 

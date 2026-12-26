@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils";
 import { egyptDay } from "../../src/lib/egypt-days";
 import {
+  addCode,
   addPriced,
   addStocked,
   deliver,
@@ -14,6 +15,7 @@ import {
   type PlacedAnswer,
   placeLines,
   placePaidOnline,
+  placeWithCode,
   recordPayment,
   refusedWith,
   sendWithMedusa,
@@ -102,6 +104,22 @@ medusaIntegrationTestRunner({
       await setFees(api, shop, { "eg-alx": null });
       await setFees(api, shop, { "eg-alx": 1_800 });
       expect((await markDelivered(placed.orderId)).data).toMatchObject({ status: "delivered" });
+    });
+
+    // Medusa keeps the code's discount again with each change of an order, and a delivery makes two.
+    it("leaves what an order with a code costs as it was, for the team and the customer", async () => {
+      await addCode(api, shop, "SHOWROOM10");
+      const order = await placeWithCode(api, shop, ready.variantId, "SHOWROOM10");
+      const before = await orderPanel(api, shop, order.orderId);
+      const page = await orderPage(api, shop, order);
+      expect(before.money.stillToPay).toBe(before.total);
+      const { data } = await markDelivered(order.orderId);
+      expect(data).toMatchObject({
+        total: before.total,
+        coupon: { code: "SHOWROOM10" },
+        money: { paid: before.total, costs: before.total, stillToPay: 0, owedBack: 0 },
+      });
+      expect(await orderPage(api, shop, order)).toMatchObject({ total: page.total });
     });
 
     it("takes the delivered pieces out of the Workshop's stock", async () => {

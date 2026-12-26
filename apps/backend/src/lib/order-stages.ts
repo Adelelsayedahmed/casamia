@@ -100,14 +100,15 @@ export interface Moved {
 }
 
 export interface OrderStep {
-  key: "placed" | "in_production" | "ready" | "delivered" | "cancelled";
+  key: "placed" | "in_production" | "ready" | "delivery" | "delivered" | "cancelled";
   state: "done" | "now" | "next";
   on: string | null;
 }
 
 /**
  * The steps on the customer's page (FR-011): quality check shows as In production, a step nothing is
- * made for is left out, and an order delivered or cancelled shows the steps it really had.
+ * made for is left out, an order with a delivery day shows it last, and one delivered or cancelled shows
+ * the steps it really had.
  */
 export function stepsOf(
   stage: ShownStage,
@@ -116,7 +117,14 @@ export function stepsOf(
     placedAt,
     endedAt,
     moves,
-  }: { placedAt: string; endedAt: string | null; moves: readonly Moved[] },
+    deliveryDay,
+  }: {
+    placedAt: string;
+    endedAt: string | null;
+    moves: readonly Moved[];
+    /** The day it is to be delivered, once agreed. */
+    deliveryDay: string | null;
+  },
 ): OrderStep[] {
   const wentTo = (key: string) =>
     moves.findLast(({ from, to }) => to === key && isForward(from, to))?.at ?? null;
@@ -138,6 +146,7 @@ export function stepsOf(
       if (at > now) return { key, state: "next", on: null };
       return { key, state: at === now ? "now" : "done", on: on(key) };
     }),
-    { key: "delivered", state: "next", on: null },
+    // Its day, in place of "Delivered", until it is.
+    { key: deliveryDay === null ? "delivered" : "delivery", state: "next", on: deliveryDay },
   ];
 }

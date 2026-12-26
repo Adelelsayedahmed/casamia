@@ -886,7 +886,7 @@ Phase 2 of feature 005, stages.
   emailed. If the mail server was down and the order was delivered or cancelled meanwhile, the late email
   is not sent.
 - **Orders placed before this feature** show as Placed. They join the workshop's list once Sales or the
-  owner starts their production, as nobody wrote down what was made to order then.
+  owner starts their production or sets their delivery day, as nobody wrote down what was made to order then.
 - **An unpaid payment** stops only the start of production. Sales and the owner may start anyway; the
   Workshop reads "Sales or the owner starts this one", without the amount.
 - Every text of this phase is in the code (`docs/content-model.md`).
@@ -979,3 +979,44 @@ From the fresh-eye review of phase 4 (26 Dec 2026):
 - **The limit of 10 requests an hour from one address is not exact** when many come at the very same
   moment: a few more can get through. It is the shop's own way of counting, for its other forms too, and is
   left as it is.
+
+Phase 3 of feature 005, deliveries.
+
+- **The delivery day is its own part of the order's panel**, under the stage, with one form that slides in
+  from the side as the others do. "Casamia's team" is picked to start with.
+- **Hours are free to type**, both or neither. The form says so when they end before they start.
+- **A day can be agreed before the order is ready**, and the Deliveries page then says the order's stage.
+- **Removing a day emails nobody.** The question says so, and to call the customer if they expect you.
+- **The menu has a fixed order.** Medusa listed our pages in the order the disk gave their files, which
+  differs from one computer to the next. Now each day's work comes first (Consultations, Deliveries,
+  Reviews, Workshop), then the Owner's pages, each group by name.
+- **After the day has passed** the note can still be changed ("nobody was home"); new hours need a new day.
+- **The Deliveries page**: what is ready with no day first, then what was missed, in red, then the days in
+  order. Each delivery is one row with where, what and the cash; the day is set on the order itself.
+- **"Print" is one press** beside each day: black on white, without photos, each order kept whole on one
+  page. The driver's note and the cash to collect are on it; the prices of the pieces are not.
+- **On the customer's page** the last step becomes "Delivery, Wed 6 Jan, 10 am to 2 pm". The courier and
+  "Follow your parcel" stand under the steps.
+- **The email "Your order 1045 comes on Wednesday 6 January"** has the day large, the address and what is to
+  pay in cash. When it changes, the email says "Your delivery day has changed". A day changed twice in a
+  moment sends only the last.
+- **The timeline** on the order shows each day set or removed, and by whom. A change of the note or of who
+  delivers is kept too, for the record, but doesn't fill the timeline.
+- Every text of this phase is in the code (`docs/content-model.md`).
+
+From the fresh-eye review of phase 3 (26 Dec 2026), the choices in it:
+
+- **An old form never undoes what someone else saved.** Two people with one order open: the second is told
+  "Someone else changed the delivery while you had it open", and the form shows the delivery as it is now.
+- **A day that has passed is no day to the customer.** Their page and "Your order is ready" then say that the
+  team will call to agree on a day; no late email names it. The team still sees it, in red.
+- **The customer is told each day once**: not again when a day was moved and moved back before the email
+  went, and "has changed" only when they were told another day before.
+- **While the customer asks to cancel**, a new day or new hours wait for the answer. The Deliveries page and
+  the paper say "The customer asked to cancel: answer that first".
+- **"Print" reads the day again first**, so the paper has what is still to pay now. It also says when an order
+  is not ready yet.
+- **A day at most a year ahead**, so that a mistyped year is noticed.
+- **An older bug, from feature 003, found on the way:** once an order with a coupon code was delivered, its
+  page and the panel counted the code again, up to three times. A paid order of 62,700 with a 10% code then
+  showed 13,600 "owed back". The code now counts once, also on orders delivered before.

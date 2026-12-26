@@ -8,6 +8,8 @@ import type { CustomSize } from "./bag-check";
 import { bagTotal, lineTotal, pieces, vatShown } from "./bag-money";
 import { type KeptLine, pieceShown, VIEW_FIELDS, type ViewPiece } from "./bag-view";
 import { addressView, type AddressView, type SavedAddress } from "./checkout-details";
+import { planOf, type Slot } from "./delivery-plan";
+import { egyptDay } from "./egypt-days";
 import {
   moneyOf,
   type OrderPayment,
@@ -55,6 +57,11 @@ export interface CancelRequestView {
   at: string;
 }
 
+/** When the order comes, and with which courier if one brings it. */
+export interface DeliveryView extends Slot {
+  courier: { name: string | null; link: string | null } | null;
+}
+
 export interface OrderView {
   number: number;
   placedAt: string;
@@ -66,6 +73,8 @@ export interface OrderView {
   steps: OrderStep[];
   /** Pieces from stock and made to order in one order arrive together (FR-011); until it ends. */
   together: { weeks: number | null } | null;
+  /** The day the team agreed with them, until it ends (FR-011); never the driver's note. */
+  delivery: DeliveryView | null;
   cancelRequest: CancelRequestView | null;
   lines: OrderViewLine[];
   contact: { name: string; mobile: string; email: string };
@@ -96,6 +105,7 @@ interface OrderItem extends KeptLine {
   id: string;
   product_id: string;
   variant_id: string;
+  variant_title: string | null;
   quantity: number;
   unit_price: number;
   created_at: string;
@@ -161,6 +171,7 @@ const ORDER_FIELDS = [
   "items.variant_id",
   "items.product_handle",
   "items.product_title",
+  "items.variant_title",
   "items.thumbnail",
   "items.quantity",
   "items.unit_price",
@@ -169,10 +180,13 @@ const ORDER_FIELDS = [
   "items.adjustments.code",
   "items.adjustments.amount",
   "items.adjustments.promotion_id",
+  "items.adjustments.version",
   "shipping_methods.amount",
   "shipping_methods.adjustments.code",
   "shipping_methods.adjustments.amount",
   "shipping_methods.adjustments.promotion_id",
+  "shipping_methods.adjustments.version",
+  "version",
   "canceled_at",
   "fulfillments.delivered_at",
   "fulfillments.canceled_at",
@@ -187,6 +201,28 @@ const ORDER_FIELDS = [
   "reviews.id",
 ];
 
+interface Versioned {
+  version: number;
+  items: { adjustments: { version: number }[] }[];
+  shipping_methods: { adjustments: { version: number }[] }[];
+}
+
+/**
+ * Medusa keeps an order's discounts again with each change of it (a delivery, an edit), and its query
+ * answers every copy: only those of the order as it is now count.
+ */
+function ofThisVersion<T extends Versioned>(order: T): T {
+  const now = <L extends { adjustments: { version: number }[] }>(line: L): L => ({
+    ...line,
+    adjustments: line.adjustments.filter(({ version }) => version === order.version),
+  });
+  return {
+    ...order,
+    items: order.items.map(now),
+    shipping_methods: order.shipping_methods.map(now),
+  };
+}
+
 /** The orders these filters find, their amounts as plain numbers. */
 export async function readOrders(
   container: MedusaContainer,
@@ -196,7 +232,8 @@ export async function readOrders(
     .resolve(ContainerRegistrationKeys.QUERY)
     .graph({ entity: "order", fields: ORDER_FIELDS, filters });
   // Medusa's amounts are big numbers; as JSON they are numbers.
-  return JSON.parse(JSON.stringify(data)) as OrderRecord[];
+  const orders = JSON.parse(JSON.stringify(data)) as (OrderRecord & Versioned)[];
+  return orders.map(ofThisVersion);
 }
 
 /** The order with this id; null when there is none. */
@@ -276,6 +313,14 @@ export async function reviewedProducts(
   return new Set((data as { product: { id: string } }[]).map((review) => review.product.id));
 }
 
+/** The day agreed with the customer; none once it has passed: the team calls to agree on another. */
+function deliveryView({ order_progress }: OrderRecord): DeliveryView | null {
+  const plan = planOf(order_progress);
+  if (plan === null || plan.day < egyptDay(new Date())) return null;
+  const { day, from, to, courierName: name, courierLink: link } = plan;
+  return { day, from, to, courier: name === null && link === null ? null : { name, link } };
+}
+
 /** The order's page, its pieces in the asked language. */
 export async function orderView(
   container: MedusaContainer,
@@ -313,6 +358,7 @@ export async function orderView(
   const { subtotal, coupon, deliveryFee, deliveryWaived, total } = orderTotals(order);
   const address = order.shipping_address;
   const request = latestRequest(order);
+  const delivery = status === "placed" ? deliveryView(order) : null;
   return {
     number: order.display_id,
     placedAt: new Date(order.created_at).toISOString(),
@@ -327,9 +373,11 @@ export async function orderView(
         placedAt: new Date(order.created_at).toISOString(),
         endedAt: at,
         moves: await movesMade(container, order.id),
+        deliveryDay: delivery?.day ?? null,
       },
     ),
     together: status === "placed" ? togetherOf(pieceTold) : null,
+    delivery,
     cancelRequest:
       request === null
         ? null

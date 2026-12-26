@@ -247,6 +247,7 @@ const ShopOrderPage = () => {
 
 export const config = defineRouteConfig({
   label: "Shop order",
+  rank: 18,
   permissions: ["casamia_shop:read"],
 });
 

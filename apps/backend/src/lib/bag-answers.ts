@@ -245,6 +245,17 @@ export const REFUSALS = {
     code: "payment_waiting",
     message: "A payment you asked for is not paid yet",
   },
+  // Delivery days (feature 005 phase 3, contracts/admin-api.md "Deliveries").
+  closed_order: {
+    status: 409,
+    code: "closed_order",
+    message: "This order is already delivered or cancelled",
+  },
+  past_day: {
+    status: 400,
+    code: "past_day",
+    message: "This day has passed. Pick today or a later one",
+  },
   no_person: { status: 404, code: "not_found", message: "This person was not found" },
   // Signing in (research R3).
   sign_in_paused: {
@@ -268,6 +279,12 @@ export const REFUSALS = {
   no_part: { status: 404, code: "not_found", message: "The homepage has no such part" },
   content_missing: { status: 400, code: "invalid", message: "Something is missing or wrong" },
   no_such_page: { status: 400, code: "no_such_page", message: "A link doesn't open on the site" },
+  delivery_changed: {
+    status: 409,
+    code: "changed_meanwhile",
+    message:
+      "Someone else changed the delivery while you had it open. Here it is as it is now: change it again if you still need to",
+  },
   changed_meanwhile: {
     status: 409,
     code: "changed_meanwhile",
@@ -301,11 +318,6 @@ export const REFUSALS = {
     status: 400,
     code: "mobile",
     message: "This is not a mobile number. One from abroad starts with + and the country code",
-  },
-  past_consultation_day: {
-    status: 400,
-    code: "past_day",
-    message: "This day has passed. Pick today or a later one",
   },
   not_waiting: {
     status: 409,

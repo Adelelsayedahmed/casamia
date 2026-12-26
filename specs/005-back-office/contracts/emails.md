@@ -22,6 +22,9 @@ saved even when its email can't be sent.
 | Refund (004, changed) | A return's refund is sent | 004's | Customer | As 004, "for the pieces you returned" | 6 |
 
 - An order that becomes ready with a day already set sends "Ready" only, with the day in it (FR-012).
+- "Delivery day" goes only for the last day and hours set, while the order is open and the day has not
+  passed, also when it is tried again: a day changed twice in a moment sends the last one. One the customer
+  was already told is not sent again, and it says "changed" only when they were told another before.
 - Moving an order back sends nothing; reaching a stage again sends nothing (its key was used).
 - "In production" goes only while the order is in production or in quality check, and "Ready" only while
   it is ready, also when it is tried again: none contradicts where the order is.

@@ -247,7 +247,7 @@ const ConsultationsPage = () => {
 
 export const config = defineRouteConfig({
   label: "Consultations",
-  // The first of Casamia's pages in the menu: this one is each day's work.
+  // The first of Casamia's pages in the menu (menu.unit.spec.ts): this one is each day's work.
   rank: 1,
   permissions: ["casamia_consultations:read"],
 });

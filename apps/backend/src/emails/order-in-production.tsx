@@ -27,7 +27,11 @@ export function OrderInProductionEmail({ locale, order, link }: OrderInProductio
       <h1 style={{ font: `300 38px/1.1 ${SERIF}`, margin: 0 }}>
         {t("orderInProduction.hello", { name: firstName(order.contact.name) })}
       </h1>
-      <p>{t("orderInProduction.lead", { number: order.number })}</p>
+      <p>
+        {t(order.delivery === null ? "orderInProduction.lead" : "orderInProduction.leadPlanned", {
+          number: order.number,
+        })}
+      </p>
       {order.together !== null && <p>{t("orderInProduction.together")}</p>}
       <hr style={rule} />
       <Pieces locale={locale} lines={made} />
