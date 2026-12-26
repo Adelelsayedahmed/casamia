@@ -6,6 +6,7 @@ import {
   Modules,
 } from "@medusajs/framework/utils";
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils";
+import { egyptDay } from "../../src/lib/egypt-days";
 import {
   addCode,
   addLine,
@@ -31,6 +32,11 @@ import {
   setFees,
   type Shop,
   insideOneWindow,
+  addMade,
+  progressOf,
+  setLeadTime,
+  setStock,
+  whileRefused,
 } from "../helpers";
 
 // T037: POST /store/carts/:id/place (contracts/store-api.md "Checkout", research R7, R8,
@@ -261,6 +267,67 @@ medusaIntegrationTestRunner({
             reserved_quantity: 1,
           },
         ]);
+      });
+
+      it("keeps what the shopper was told of each piece, whatever changes later (D39, FR-003)", async () => {
+        await setLeadTime(api, shop, sofa.productId, 6);
+        const ready = await addStocked(api, shop, "Aswan armchair", { stock: 2, backorder: true });
+        await setLeadTime(api, shop, ready.productId, 9);
+        const bench = await addMade(api, shop, "Siwa bench", 21_000, null);
+        const cartId = await openBag(api, shop);
+        for (const { variantId } of [ready, sofa, bench]) {
+          await addLine(api, shop, cartId, variantId);
+        }
+        await fillDetails(api, shop, cartId);
+        const { total } = await checkBag(api, shop, cartId);
+        const { orderId } = await placed(cartId, total);
+
+        const now = await progressOf(getContainer(), orderId);
+        const due = new Date(Date.parse(`${egyptDay(new Date())}T00:00:00Z`) + 42 * 86_400_000);
+        expect(now).toMatchObject({
+          row: {
+            stage: "placed",
+            has_made_to_order: true,
+            due_day: due.toISOString().slice(0, 10),
+          },
+          told: {
+            "Nile sofa": [true, 6],
+            "Aswan armchair": [false, null],
+            // A product with no lead time says none.
+            "Siwa bench": [true, null],
+          },
+        });
+        // The sofa comes into stock, the armchair goes out of it, and both lead times change.
+        await setStock(api, shop, sofa.productId, sofa.variantId, 5);
+        await setStock(api, shop, ready.productId, ready.variantId, 1);
+        await setLeadTime(api, shop, sofa.productId, 2);
+        await api.post(
+          `/admin/products/${ready.productId}/detail`,
+          { sold_as: "from_stock" },
+          shop.admin,
+        );
+        expect(await progressOf(getContainer(), orderId)).toEqual(now);
+      });
+
+      it("has no due day and nothing to make with every piece from stock", async () => {
+        const ready = await addPriced(api, shop, "Aswan armchair", 12_000);
+        const { cartId, bag } = await readyBag(api, shop, ready.variantId);
+        const { orderId } = await placed(cartId, bag.total);
+        expect(await progressOf(getContainer(), orderId)).toMatchObject({
+          row: { stage: "placed", has_made_to_order: false, due_day: null },
+          told: { "Aswan armchair": [false, null] },
+        });
+      });
+
+      it("makes no order when its row can't be written, and one once it can", async () => {
+        const { cartId } = await readyBag(api, shop, sofa.variantId);
+        await whileRefused(getContainer(), { table: "order_progress", on: "INSERT" }, async () => {
+          await expect(placed(cartId, 69_500)).rejects.toThrow("500");
+        });
+        expect(await orderCount()).toBe(0);
+        const { orderId } = await placed(cartId, 69_500);
+        expect((await progressOf(getContainer(), orderId)).row).toMatchObject({ stage: "placed" });
+        expect(await orderCount()).toBe(1);
       });
 
       it("empties the bag: the same bag is not found by the bag check any more", async () => {

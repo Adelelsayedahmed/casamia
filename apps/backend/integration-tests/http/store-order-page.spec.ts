@@ -26,6 +26,13 @@ import {
   type Shop,
   single,
   statusOf,
+  addMade,
+  deliver,
+  moveOrder,
+  OWNER_ENV,
+  setLeadTime,
+  startProduction,
+  type StageName,
 } from "../helpers";
 import { usePaymob } from "../paymob";
 
@@ -64,6 +71,14 @@ medusaIntegrationTestRunner({
         locale: "ar",
         status: "placed",
         statusAt: null,
+        // Feature 005 (contracts/store-api.md): its way to the customer.
+        steps: [
+          { key: "placed", state: "now", on: expect.any(String) },
+          { key: "in_production", state: "next", on: null },
+          { key: "ready", state: "next", on: null },
+          { key: "delivered", state: "next", on: null },
+        ],
+        together: null,
         cancelRequest: null,
         lines: [
           {
@@ -76,6 +91,7 @@ medusaIntegrationTestRunner({
             quantity: 1,
             unitPrice: 68_000,
             lineTotal: 68_000,
+            madeToOrder: true,
             leadTimeWeeks: 6,
             review: null,
           },
@@ -110,6 +126,86 @@ medusaIntegrationTestRunner({
       });
     });
 
+    // T034 (feature 005, US1, FR-011).
+    describe("the order's way to the customer", () => {
+      const today = new Date().toISOString().slice(0, 10);
+      const steps = async (order: PlacedAnswer) =>
+        (await orderPage(api, shop, order)).steps.map(
+          ({ key, state, on }) => `${key} ${state}${on === null ? "" : ` ${on.slice(0, 10)}`}`,
+        );
+      const move = (order: PlacedAnswer, from: StageName, to: StageName) =>
+        moveOrder(api, shop.admin, order.orderId, [from, to]);
+
+      it("follows the stages, with quality check shown as in production", async () => {
+        await move(placed, "placed", "in_production");
+        const making = [
+          `placed done ${today}`,
+          `in_production now ${today}`,
+          "ready next",
+          "delivered next",
+        ];
+        expect(await steps(placed)).toEqual(making);
+        await move(placed, "in_production", "quality_check");
+        expect(await steps(placed)).toEqual(making);
+        await move(placed, "quality_check", "ready");
+        expect(await steps(placed)).toEqual([
+          `placed done ${today}`,
+          `in_production done ${today}`,
+          `ready now ${today}`,
+          "delivered next",
+        ]);
+        await move(placed, "ready", "in_production");
+        expect(await steps(placed)).toEqual(making);
+        await deliver(api, shop, placed.orderId);
+        expect(await orderPage(api, shop, placed)).toMatchObject({ status: "delivered" });
+        expect(await steps(placed)).toEqual([
+          `placed done ${today}`,
+          `in_production done ${today}`,
+          `ready done ${today}`,
+          `delivered now ${today}`,
+        ]);
+      });
+
+      it("ends at cancelled", async () => {
+        await cancelPaid(api, shop, placed.orderId);
+        expect(await steps(placed)).toEqual([`placed done ${today}`, `cancelled now ${today}`]);
+      });
+
+      it("has no production with everything from stock", async () => {
+        const order = await placeLines(api, shop, [
+          await addPriced(api, shop, "Aswan armchair", 12_000),
+        ]);
+        expect(await steps(order)).toEqual([`placed now ${today}`, "ready next", "delivered next"]);
+      });
+
+      it("says pieces of both kinds arrive together, until the order ends", async () => {
+        const chair = await addPriced(api, shop, "Aswan armchair", 12_000);
+        const bench = await addMade(api, shop, "Siwa bench", 21_000, 4);
+        const order = await placeLines(api, shop, [chair, bench]);
+        // As they ordered it, whatever changes later.
+        await setLeadTime(api, shop, bench.productId, 9);
+        expect((await orderPage(api, shop, order)).together).toEqual({ weeks: 4 });
+        await cancelPaid(api, shop, order.orderId);
+        expect((await orderPage(api, shop, order)).together).toBeNull();
+      });
+
+      it("never says who moved it, that it went back, or the day it is due", async () => {
+        await move(placed, "placed", "in_production");
+        await move(placed, "in_production", "placed");
+        const text = JSON.stringify((await page(placed.orderId, placed.pageKey)).data);
+        const { progress } = await orderPanel(api, shop, placed.orderId);
+        for (const told of [OWNER_ENV.ADMIN_EMAIL, progress.dueDay as string, "late", "stage"]) {
+          expect({ told, found: text.includes(told) }).toEqual({ told, found: false });
+        }
+        expect(await steps(placed)).toEqual([
+          `placed now ${today}`,
+          "in_production next",
+          "ready next",
+          "delivered next",
+        ]);
+      });
+    });
+
     // T020 (feature 004, US5): an order paid online shows its payment, its way and the card's last
     // four digits, and nothing left to pay (money from contracts/money.md).
     it("shows an order paid online with its payment", async () => {
@@ -141,6 +237,7 @@ medusaIntegrationTestRunner({
     it("shows a cancelled order's refunds and what is kept", async () => {
       const sofa = await addStocked(api, shop, "Aswan sofa", { stock: 0, backorder: true });
       const order = await placePaidOnline(api, shop, paymob, [{ variantId: sofa.variantId }]);
+      await startProduction(api, shop, order.orderId);
       await paymob.settings({ refunds: "refuse", refuseMessage: "Card expired" });
       await cancelPaid(api, shop, order.orderId, { kept: 20_850 });
       const refund = {

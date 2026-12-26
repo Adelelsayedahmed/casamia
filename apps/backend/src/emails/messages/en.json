@@ -38,6 +38,17 @@
     "prepared": "Our team prepares your order for delivery.",
     "call": "Our team may call you about your order and its delivery."
   },
+  "orderInProduction": {
+    "subject": "We are making your order {number}",
+    "hello": "Your pieces are being made, {name}",
+    "lead": "Our workshop has started on your order {number}. We will write to you when it is ready, then call you to agree on a delivery day.",
+    "together": "Your pieces arrive together, once the last one is made."
+  },
+  "orderReady": {
+    "subject": "Your order {number} is ready",
+    "hello": "Your order is ready, {name}",
+    "lead": "Your order {number} is ready to leave our workshop. We will call you to agree on a delivery day."
+  },
   "orderDelivered": {
     "subject": "Your order {number} is delivered",
     "hello": "Enjoy your new pieces, {name}",

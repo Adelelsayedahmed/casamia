@@ -11,6 +11,7 @@ import { bagTotal, lineTotal, pieces, vatShown } from "./bag-money";
 import { addressView, type AddressView, type DetailField, wrongDetails } from "./checkout-details";
 import { holdOf, stillOpen } from "./payment-hold";
 import { paymobNow } from "./paymob-now";
+import { togetherOf } from "./order-stages";
 import { type ProductRecord, toSizedProduct } from "./sized-products";
 import { sizeOptions } from "../modules/custom-size/standard-sizes";
 import type { LineCheck } from "../workflows/bag-check";
@@ -38,6 +39,8 @@ export interface BagView {
   id: string;
   lines: BagViewLine[];
   count: number;
+  /** Pieces from stock and made to order in one order arrive together (feature 005, FR-011). */
+  together: { weeks: number | null } | null;
   pieces: number;
   /** The shopper's one code the bag carries: a coupon's, or a free-delivery offer's. */
   code: string | null;
@@ -236,6 +239,7 @@ export function bagView(
     id: cart.id,
     lines,
     count: lines.reduce((sum, line) => sum + line.quantity, 0),
+    together: togetherOf(Object.values(checks).filter((line) => line.unavailable === null)),
     pieces: subtotal,
     code: codes.code,
     coupon: codes.coupon,

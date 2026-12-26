@@ -13,7 +13,7 @@ import {
 import { completeCartWorkflow } from "@medusajs/medusa/core-flows";
 import { moneyOf, paymentsOf, readOrderPayments } from "../../lib/order-payments";
 import { attemptOf, isPaid, type PaidAttempt } from "../../modules/paymob/attempt";
-import { markOrderStep, stockRecordsStep } from "../place-order";
+import { markOrderStep, startProgressStep, stockRecordsStep } from "../place-order";
 import { PAYMOB } from "../seed/ensure-region";
 import { cancelAttempt, endHold, type HoldCart, readHoldCart } from "./hold";
 
@@ -81,6 +81,9 @@ export const placePaidWorkflow = createWorkflow("place-paid-order", (input: Plac
       locale: input.locale,
     })),
   ).config({ name: "mark-paid-order" });
+  startProgressStep(transform({ order }, ({ order }) => ({ order_id: order.id }))).config({
+    name: "start-paid-order-progress",
+  });
   return new WorkflowResponse(placed);
 });
 

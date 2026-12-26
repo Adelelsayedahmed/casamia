@@ -1,4 +1,4 @@
-// Sends the emails about an order (contracts/emails.md, research R9): placed, delivered, cancelled,
+// Sends the emails about an order (contracts/emails.md, research R9): placed, in production, ready, delivered, cancelled,
 // a request to cancel it received or declined, a payment asked for, one that came in, and a refund
 // sent. Each one is made from the order as it is when it is sent, in its language, and given to Medusa's notification module with an idempotency key
 // `<event>:<id>`, so a repeated event sends nothing twice. A refused send is
@@ -27,7 +27,9 @@ import { NewCancelRequestEmail, newCancelRequestSubject } from "../emails/new-ca
 import { NewOrderEmail, newOrderSubject } from "../emails/new-order";
 import { OrderCancelledEmail, orderCancelledSubject } from "../emails/order-cancelled";
 import { OrderDeliveredEmail, orderDeliveredSubject } from "../emails/order-delivered";
+import { OrderInProductionEmail, orderInProductionSubject } from "../emails/order-in-production";
 import { OrderPlacedEmail, orderPlacedSubject } from "../emails/order-placed";
+import { OrderReadyEmail, orderReadySubject } from "../emails/order-ready";
 import { PaymentReceivedEmail, paymentReceivedSubject } from "../emails/payment-received";
 import { PaymentRequestedEmail, paymentRequestedSubject } from "../emails/payment-requested";
 import { RefundEmail, refundSubject } from "../emails/refund";
@@ -45,6 +47,7 @@ import { ordersEmailOf, readStore } from "./orders-email";
 import { NEWSLETTER_EVENT, unsubscribeUrl, type WelcomeEvent } from "./newsletter";
 import { linkUrl, SIGN_IN_LINK_EVENT as SIGN_IN_LINK_EVENT_NAME } from "./sign-in-links";
 import { OWED_BACK, readOrderMoney } from "../workflows/pay-online/confirm";
+import { ORDER_MOVED } from "../workflows/move-order";
 import { PAYMENT_RECEIVED } from "../workflows/record-payment";
 import { REFUND_SENT, REFUND_UNEXPECTED } from "../workflows/refund";
 import { PAYMENT_REQUEST_CREATED } from "../workflows/request-payment";
@@ -55,6 +58,7 @@ import {
   paymentsOf,
 } from "./order-payments";
 import type { OrderMoney } from "./order-money";
+import type { Stage } from "./order-stages";
 import { openFailures } from "./order-refunds";
 import { type PaymentRequestRecord, requestService, statusNow } from "./payment-requests";
 import { requestedProps } from "./requested-props";
@@ -73,6 +77,8 @@ import {
 export const ORDER_TEMPLATES = [
   "order-placed",
   "new-order",
+  "order-in-production",
+  "order-ready",
   "order-delivered",
   "order-cancelled",
   "cancel-request-received",
@@ -269,6 +275,17 @@ export async function orderEmail(
         };
         return { subject: refundSubject(props), element: RefundEmail(props) };
       }
+      case "order-in-production": {
+        const props = { locale, order: await view(), link: pageLink };
+        return {
+          subject: orderInProductionSubject(props),
+          element: OrderInProductionEmail(props),
+        };
+      }
+      case "order-ready": {
+        const props = { locale, order: await view(), link: pageLink };
+        return { subject: orderReadySubject(props), element: OrderReadyEmail(props) };
+      }
       case "order-delivered": {
         const props = { locale, order: await view(), link: pageLink };
         return { subject: orderDeliveredSubject(props), element: OrderDeliveredEmail(props) };
@@ -398,6 +415,29 @@ async function orderOf(
   // Both are linked to their order when they are made.
   const [{ order }] = data as unknown as [{ order: { id: string } }];
   return (await readOrder(container, order.id)) as OrderRecord;
+}
+
+/** The email about each stage the customer hears of (feature 005, FR-012). */
+const STAGE_EMAILS = { in_production: "order-in-production", ready: "order-ready" } as const;
+
+/**
+ * "In production" or "Ready" to the customer, the first time their order gets there: its key is the
+ * order's, so reaching the stage again sends nothing. Quality check has none.
+ */
+export async function sendOrderMoved(
+  container: MedusaContainer,
+  { id, stage }: { id: string; stage: Stage },
+): Promise<void> {
+  if (stage !== "in_production" && stage !== "ready") return;
+  const order = (await readOrder(container, id)) as OrderRecord;
+  const template = STAGE_EMAILS[stage];
+  await sendOrderEmail(container, {
+    to: order.email,
+    template,
+    orderId: id,
+    event: ORDER_MOVED,
+    key: `${template}:${id}`,
+  });
 }
 
 /** "Order delivered" to the customer, once per delivery (`delivery.created`, FR-027). */

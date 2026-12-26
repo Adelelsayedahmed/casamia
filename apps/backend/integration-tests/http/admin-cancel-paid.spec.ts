@@ -3,8 +3,8 @@ import { medusaIntegrationTestRunner } from "@medusajs/test-utils";
 import { ORDER_REFUND_MODULE } from "../../src/modules/order-refund";
 import type OrderRefundModuleService from "../../src/modules/order-refund/service";
 import {
+  addMade,
   addPriced,
-  addStocked,
   askToCancel,
   cancelPaid,
   defined,
@@ -12,6 +12,7 @@ import {
   type HttpClient,
   makeRefund,
   medusaRefunds,
+  moveOrder,
   openShop,
   orderPage,
   orderPanel,
@@ -26,8 +27,10 @@ import {
   requestPayment,
   retryRefund,
   setFees,
+  setStock,
   type Shop,
   single,
+  startProduction,
   statusOf,
   stockOf,
   waitingRequest,
@@ -75,21 +78,18 @@ medusaIntegrationTestRunner({
 
     /** Example 1: Mona's 69,500, paid online by card. */
     const online = async () =>
-      placePaidOnline(
-        api,
-        shop,
-        paymob,
-        [{ variantId: (await addPriced(api, shop, "Nile sofa", 68_000)).variantId }],
-        { email: customer },
-      );
+      placePaidOnline(api, shop, paymob, [await addMade(api, shop, "Nile sofa", 68_000)], {
+        email: customer,
+      });
     /** An order of `price` + 1,500, cash on delivery. */
     const cash = async (price: number) =>
-      placeLines(
-        api,
-        shop,
-        [{ variantId: (await addPriced(api, shop, "Sahel sofa", price)).variantId }],
-        { email: customer },
-      );
+      placeLines(api, shop, [await addMade(api, shop, "Sahel sofa", price)], { email: customer });
+    /** The workshop started making it: only now may any of its money be kept (feature 005, FR-007). */
+    const started = async <T extends PlacedAnswer>(placing: Promise<T>): Promise<T> => {
+      const order = await placing;
+      await startProduction(api, shop, order.orderId);
+      return order;
+    };
 
     beforeEach(async () => {
       await fetch(`${paymob.url}/__test/reset`, { method: "POST" });
@@ -103,7 +103,7 @@ medusaIntegrationTestRunner({
 
     describe("what is kept and what goes back", () => {
       it("nothing kept: all of it goes back to the card (example 10)", async () => {
-        const order = await online();
+        const order = await started(online());
         expect((await panel(order)).money).toMatchObject({
           cancel: { most: 20_850, net: 69_500 },
           can: { cancel: true },
@@ -156,7 +156,7 @@ medusaIntegrationTestRunner({
       });
 
       it("30% kept at most, the rest back (example 11)", async () => {
-        const order = await online();
+        const order = await started(online());
         expect(
           await refusedWith(cancelPaid(api, shop, order.orderId, { kept: 20_851 })),
         ).toMatchObject({ status: 409, data: { code: "too_much_kept" } });
@@ -202,7 +202,7 @@ medusaIntegrationTestRunner({
       });
 
       it("a part paid first can be kept whole, up to 30% of the order (example 14)", async () => {
-        const order = await cash(83_658);
+        const order = await started(cash(83_658));
         await paymob.pay(api, await attempt(await ask(order, 25_547)));
         expect((await panel(order)).money.cancel).toMatchObject({ most: 25_547, net: 25_547 });
         const { data } = await cancelPaid(api, shop, order.orderId, { kept: 25_547 });
@@ -212,7 +212,7 @@ medusaIntegrationTestRunner({
       });
 
       it("online money goes back first, then the rest by bank transfer (example 18)", async () => {
-        const order = await cash(68_000);
+        const order = await started(cash(68_000));
         await recordPayment(api, shop, order.orderId, { amount: 30_000 });
         await paymob.pay(api, await attempt(await ask(order, 39_500)));
         const { data } = await cancelPaid(api, shop, order.orderId, { kept: 10_000 });
@@ -229,7 +229,7 @@ medusaIntegrationTestRunner({
       });
 
       it("counts what already went back, sent or on its way", async () => {
-        const order = await online();
+        const order = await started(online());
         const { paymentId } = single((await panel(order)).money.payments);
         const give = (amount: number) =>
           makeRefund(api, shop, order.orderId, { way: "paymob", amount, paymentId });
@@ -265,9 +265,53 @@ medusaIntegrationTestRunner({
       });
     });
 
+    // Feature 005 (Adel, docs/decisions.md Orders 11), contracts/money.md examples 32 to 34.
+    describe("before production, nothing is kept (FR-007)", () => {
+      /** Refused with even one pound kept, and all of it goes back. */
+      const allBack = async (order: PlacedAnswer) => {
+        expect((await panel(order)).money.cancel).toEqual({ most: 0, net: 69_500 });
+        expect(await refusedWith(cancelPaid(api, shop, order.orderId, { kept: 1 }))).toMatchObject({
+          status: 409,
+          data: { code: "too_much_kept" },
+        });
+        const { data } = await cancelPaid(api, shop, order.orderId, { kept: 0 });
+        expect(data.money).toMatchObject({ kept: 0, refunded: 69_500, owedBack: 0 });
+      };
+
+      it("an order nobody started making (example 32)", async () => {
+        await allBack(await online());
+      });
+
+      it("an order all from stock, which has nothing to make (example 34)", async () => {
+        const chairs = await addPriced(api, shop, "Aswan armchair", 68_000);
+        const order = await placePaidOnline(api, shop, paymob, [chairs]);
+        await moveOrder(api, shop.admin, order.orderId, ["placed", "ready"]);
+        await allBack(order);
+      });
+
+      it("up to 30% once it was in production, also when it was moved back since (example 33)", async () => {
+        const order = await started(online());
+        await moveOrder(api, shop.admin, order.orderId, ["in_production", "placed"]);
+        expect((await panel(order)).money.cancel).toEqual({ most: 20_850, net: 69_500 });
+        const { data } = await cancelPaid(api, shop, order.orderId, { kept: 20_850 });
+        expect(data.money).toMatchObject({ kept: 20_850, refunded: 48_650, owedBack: 0 });
+      });
+
+      it("the same when a cancellation request is accepted", async () => {
+        const order = await online();
+        await askToCancel(api, shop, order);
+        const { id } = defined(await waitingRequest(api, shop, order.orderId), "the request");
+        expect(await refusedWith(accept(id, { kept: 1 }))).toMatchObject({
+          status: 409,
+          data: { code: "too_much_kept" },
+        });
+        expect((await accept(id)).data.money).toMatchObject({ kept: 0, refunded: 69_500 });
+      });
+    });
+
     describe("Accept and cancel", () => {
       it("keeps what the team says, accepts the request and ends the payment link", async () => {
-        const order = await cash(83_658);
+        const order = await started(cash(83_658));
         await paymob.pay(api, await attempt(await ask(order, 25_547)));
         const path = await ask(order, 5_000);
         await askToCancel(api, shop, order, { reason: "Moving abroad" });
@@ -359,7 +403,7 @@ medusaIntegrationTestRunner({
       });
 
       it("or goes back by bank transfer instead, with the 30% still kept", async () => {
-        const order = await online();
+        const order = await started(online());
         await paymob.settings({ refunds: "refuse" });
         const { data } = await cancelPaid(api, shop, order.orderId, { kept: 20_850 });
         expect(data.money).toMatchObject({
@@ -416,15 +460,14 @@ medusaIntegrationTestRunner({
         ["the customer's request", { table: "cancel_request", on: "UPDATE" }],
       ] as const)("%s: all of it is undone, and no money moves", async (_, refused) => {
         // Another order cancelled before, with what it keeps and its refund.
-        const other = await cash(68_000);
+        const other = await started(cash(68_000));
         await recordPayment(api, shop, other.orderId, { amount: 10_000 });
         const others = (await cancelPaid(api, shop, other.orderId, { kept: 2_000 })).data;
         expect(others.money).toMatchObject({ kept: 2_000, refunds: [{ amount: 8_000 }] });
-        const { variantId } = await addStocked(api, shop, "Aswan armchair", {
-          stock: 2,
-          backorder: false,
-        });
-        const order = await placePaidOnline(api, shop, paymob, [{ variantId }]);
+        const { productId, variantId } = await addMade(api, shop, "Aswan armchair", 68_000);
+        const order = await started(placePaidOnline(api, shop, paymob, [{ variantId }]));
+        // Two came in since: the order holds one of them.
+        await setStock(api, shop, productId, variantId, 2);
         await askToCancel(api, shop, order);
         const before = await panel(order);
         await whileRefused(getContainer(), refused, async () => {

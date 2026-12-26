@@ -1,10 +1,10 @@
 // An order as its private page shows it (contracts/store-api.md `OrderView`, FR-025): the lines as
 // they were ordered, in the asked language, with the frozen prices, the contact and address, the
-// fee, the total and its VAT, the payment, where it is (placed, delivered or cancelled, FR-026) and
-// the latest request to cancel it. Amounts are whole pounds.
+// fee, the total and its VAT, the payment, where it is (placed, delivered or cancelled, FR-026) with
+// its steps (feature 005, FR-011), and the latest request to cancel it. Amounts are whole pounds.
 import type { MedusaContainer } from "@medusajs/framework/types";
-import { ContainerRegistrationKeys, getVariantAvailability } from "@medusajs/framework/utils";
-import { type CustomSize, madeToOrder } from "./bag-check";
+import { ContainerRegistrationKeys } from "@medusajs/framework/utils";
+import type { CustomSize } from "./bag-check";
 import { bagTotal, lineTotal, pieces, vatShown } from "./bag-money";
 import { type KeptLine, pieceShown, VIEW_FIELDS, type ViewPiece } from "./bag-view";
 import { addressView, type AddressView, type SavedAddress } from "./checkout-details";
@@ -15,7 +15,9 @@ import {
   PAYMENT_FIELDS,
   type PaidOrder,
 } from "./order-payments";
+import { movesMade, PROGRESS_FIELDS, type ProgressRecord, toldOf } from "./order-progress";
 import { type OrderRefundLine, refundLines } from "./order-refunds";
+import { type OrderStep, type ShownStage, stepsOf, togetherOf, type Told } from "./order-stages";
 import {
   type OpenRequestView,
   openRequestView,
@@ -33,6 +35,8 @@ export interface OrderViewLine {
   quantity: number;
   unitPrice: number;
   lineTotal: number;
+  /** Sold as made to order, as the customer was told (feature 005, data-model.md D39). */
+  madeToOrder: boolean;
   /** Made to order: the product's lead time, for "what happens next"; null when it was ready. */
   leadTimeWeeks: number | null;
   /**
@@ -58,6 +62,10 @@ export interface OrderView {
   status: OrderStatus;
   /** When it was delivered or cancelled; null while placed. */
   statusAt: string | null;
+  /** Where it stands on its way (feature 005, FR-011); quality check shows as in production. */
+  steps: OrderStep[];
+  /** Pieces from stock and made to order in one order arrive together (FR-011); until it ends. */
+  together: { weeks: number | null } | null;
   cancelRequest: CancelRequestView | null;
   lines: OrderViewLine[];
   contact: { name: string; mobile: string; email: string };
@@ -119,15 +127,11 @@ export interface OrderRecord extends PaidOrder {
   cancel_requests: CancelRequestRecord[];
   /** The payments the team asked for on it (feature 004, data-model.md D31); empty when none. */
   payment_requests: PaymentRequestRecord[];
+  /** Its stage and due day (feature 005, data-model.md D37); none on an order from before. */
+  order_progress?: ProgressRecord | null;
   /** The reviews written from it (data-model.md D15, link review-order); empty when none. */
   reviews: { id: string }[];
 }
-
-/** What the lead time needs of a piece: its tracking and lead time. */
-type LeadPiece = Omit<ViewPiece, "variants"> & {
-  product_detail?: { lead_time_weeks: number | null } | null;
-  variants: (ViewPiece["variants"][number] & { manage_inventory: boolean })[];
-};
 
 /**
  * An order's lines in the order their pieces went into the bag (Adel's pick A, 23 Dec 2026,
@@ -179,6 +183,7 @@ const ORDER_FIELDS = [
   "cancel_requests.status",
   "cancel_requests.answered_at",
   "cancel_requests.created_at",
+  ...PROGRESS_FIELDS,
   "reviews.id",
 ];
 
@@ -202,49 +207,11 @@ export async function readOrder(
   return (await readOrders(container, { id: orderId }))[0] ?? null;
 }
 
-/**
- * The lead time of each line the workshop makes (FR-017): a custom size, a choice whose stock is not
- * tracked, or one whose stock did not cover it. Read right after the order is placed (the
- * confirmation and its email), when today's stock is the stock less this order.
- */
-async function leadTimes(
-  container: MedusaContainer,
-  order: OrderRecord,
-  products: Map<string, LeadPiece>,
-): Promise<Map<string, number | null>> {
-  const tracked = order.items.filter(
-    (item) =>
-      products.get(item.product_id)?.variants.find((v) => v.id === item.variant_id)
-        ?.manage_inventory === true,
-  );
-  const available =
-    tracked.length === 0
-      ? {}
-      : await getVariantAvailability(container.resolve(ContainerRegistrationKeys.QUERY), {
-          variant_ids: tracked.map((item) => item.variant_id),
-          sales_channel_id: order.sales_channel_id,
-        });
-  return new Map(
-    order.items.map((item) => {
-      const now = available[item.variant_id]?.availability;
-      const made = madeToOrder(
-        {
-          id: item.id,
-          variantId: item.variant_id,
-          quantity: item.quantity,
-          unitPrice: item.unit_price,
-          metadata: item.metadata,
-        },
-        { tracked: now !== undefined, backorder: true, available: (now ?? 0) + item.quantity },
-      );
-      const weeks = products.get(item.product_id)?.product_detail?.lead_time_weeks ?? null;
-      return [item.id, made ? weeks : null];
-    }),
-  );
-}
+/** What tells whether an order was delivered or cancelled. */
+export type EndedOrder = Pick<OrderRecord, "status" | "canceled_at" | "fulfillments">;
 
 /** Where the order is, and since when: cancelled by Medusa's cancel, delivered by "Mark delivered". */
-export function orderStatus(order: OrderRecord): { status: OrderStatus; at: string | null } {
+export function orderStatus(order: EndedOrder): { status: OrderStatus; at: string | null } {
   if (order.status === "canceled") {
     return { status: "cancelled", at: new Date(order.canceled_at as string).toISOString() };
   }
@@ -254,6 +221,12 @@ export function orderStatus(order: OrderRecord): { status: OrderStatus; at: stri
   return delivery === undefined
     ? { status: "placed", at: null }
     : { status: "delivered", at: new Date(delivery.delivered_at as string).toISOString() };
+}
+
+/** The stage as the team sees it: Medusa's own once delivered or cancelled. */
+export function stageOf(order: OrderRecord): ShownStage {
+  const { status } = orderStatus(order);
+  return status === "placed" ? (order.order_progress?.stage ?? "placed") : status;
 }
 
 /** The order's latest request to cancel, or null. */
@@ -313,13 +286,14 @@ export async function orderView(
   const { data } = await container.resolve(ContainerRegistrationKeys.QUERY).graph(
     {
       entity: "product",
-      fields: [...VIEW_FIELDS, "product_detail.lead_time_weeks", "variants.manage_inventory"],
+      fields: VIEW_FIELDS,
       filters: { id: ids },
     },
     { locale },
   );
-  const products = new Map((data as LeadPiece[]).map((p) => [p.id, p]));
-  const weeks = await leadTimes(container, order, products);
+  const products = new Map((data as ViewPiece[]).map((p) => [p.id, p]));
+  const told = await toldOf(container, order);
+  const pieceTold = [...told.values()];
   const { status, at } = orderStatus(order);
   const reviewed = status === "delivered" ? await reviewedProducts(container, order) : null;
   const lines = inBagOrder(order.items).map((item) => ({
@@ -328,7 +302,7 @@ export async function orderView(
     quantity: item.quantity,
     unitPrice: item.unit_price,
     lineTotal: lineTotal(item.unit_price, item.quantity),
-    leadTimeWeeks: weeks.get(item.id) as number | null,
+    ...(told.get(item.id) as Told),
     review:
       reviewed === null || !products.has(item.product_id)
         ? null
@@ -345,6 +319,16 @@ export async function orderView(
     locale: order.metadata?.locale === "ar" ? "ar" : "en",
     status,
     statusAt: at,
+    steps: stepsOf(
+      stageOf(order),
+      pieceTold.some(({ madeToOrder }) => madeToOrder),
+      {
+        placedAt: new Date(order.created_at).toISOString(),
+        endedAt: at,
+        moves: await movesMade(container, order.id),
+      },
+    ),
+    together: status === "placed" ? togetherOf(pieceTold) : null,
     cancelRequest:
       request === null
         ? null
