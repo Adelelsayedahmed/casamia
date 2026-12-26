@@ -1,6 +1,7 @@
-// Sends the emails about an order (contracts/emails.md, research R9): placed, in production, ready, delivered, cancelled,
-// a request to cancel it received or declined, a payment asked for, one that came in, and a refund
-// sent. Each one is made from the order as it is when it is sent, in its language, and given to Medusa's notification module with an idempotency key
+// Sends the emails about an order (contracts/emails.md, research R9): placed, in production, ready,
+// delivered, cancelled, a request to cancel it received or declined, a payment asked for, one that
+// came in, and a refund sent. Each one is made from the order as it is when it is sent, in its
+// language, and given to Medusa's notification module with an idempotency key
 // `<event>:<id>`, so a repeated event sends nothing twice. A refused send is
 // marked `failure` and sent again by the retry job (jobs/resend-failed-emails.ts, FR-028); it is
 // logged here and never stops the order. One that cannot be made now (the database answering
@@ -68,6 +69,7 @@ import { staffService } from "./staff";
 import {
   type CancelRequestRecord,
   type OrderRecord,
+  orderStatus,
   orderTotals,
   orderView,
   readOrder,
@@ -648,6 +650,11 @@ export async function resendFailedEmails(
     if (notification.template === "payment-requested") {
       const asked = await requestService(container).listPaymentRequests({ id: data.request_id });
       if (!asked.some((request) => statusNow(request) === "waiting")) continue;
+    }
+    // Neither is "In production" or "Ready", once the order was delivered or cancelled.
+    if (Object.values<string>(STAGE_EMAILS).includes(notification.template)) {
+      const order = (await readOrder(container, data.order_id)) as OrderRecord;
+      if (orderStatus(order).status !== "placed") continue;
     }
     const done = await sendOrderEmail(container, {
       to: notification.to,

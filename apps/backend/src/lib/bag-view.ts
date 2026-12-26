@@ -32,6 +32,9 @@ export interface BagViewLine {
   lineTotal: number;
   priceChanged: { from: number } | null;
   unavailable: Unavailable | null;
+  /** Made for this order, not taken from stock (feature 005). */
+  madeToOrder: boolean;
+  /** Made to order: the product's lead time, when it has one. */
   leadTimeWeeks: number | null;
 }
 
@@ -197,6 +200,7 @@ function lineView(item: ItemRecord, piece: ViewPiece | undefined, check: LineChe
     lineTotal: lineTotal(item.unit_price, item.quantity),
     priceChanged: from === null ? null : { from },
     unavailable: check.unavailable,
+    madeToOrder: check.madeToOrder,
     leadTimeWeeks: check.leadTimeWeeks,
   };
 }

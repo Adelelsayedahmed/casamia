@@ -60,6 +60,18 @@ describe("who may do what", () => {
     }
   });
 
+  it("opens the workshop's list, its orders and the stages it moves to everyone", () => {
+    for (const line of [
+      "GET /admin/workshop",
+      "GET /admin/workshop/order_01J",
+      "POST /admin/orders/order_01J/stage",
+    ]) {
+      expect(all(line)).toEqual([null, null, null]);
+    }
+    // The orders' own list has customers in it.
+    expect(all("GET /admin/order-stages")).toEqual(SALES_TOO);
+  });
+
   it("never takes a word for a record's id", () => {
     for (const line of [
       "POST /admin/orders/export",
@@ -151,9 +163,10 @@ describe("the menu of each role", () => {
     }
   });
 
-  it("is what contracts/access.md lists for Sales, and nothing of Medusa's for the Workshop", () => {
+  it("is what contracts/access.md lists for Sales, and only its own page for the Workshop", () => {
     expect([...MENU.sales].sort()).toEqual([
       "casamia_reviews:read",
+      "casamia_workshop:read",
       "customer:read",
       "customer:update",
       "customer_address:read",
@@ -170,7 +183,7 @@ describe("the menu of each role", () => {
       "product_variant:read",
       "refund:read",
     ]);
-    expect(MENU.workshop).toEqual([]);
+    expect(MENU.workshop).toEqual(["casamia_workshop:read"]);
   });
 
   it("gives the Owner every page of Casamia's", () => {
@@ -179,6 +192,7 @@ describe("the menu of each role", () => {
       "casamia_shop:read",
       "casamia_team:read",
       "casamia_content:read",
+      "casamia_workshop:read",
     ]);
   });
 });

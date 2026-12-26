@@ -88,6 +88,11 @@ medusaIntegrationTestRunner({
         status: "placed",
         statusAt: null,
         total: 153_158,
+        // Feature 005: to make, with no lead time, so no due day; Placed by the customer.
+        progress: {
+          ...{ stage: "placed", dueDay: null, late: false, next: "in_production", back: [] },
+          timeline: [{ from: null, to: "placed", at: expect.any(String), by: null, told: true }],
+        },
         money: {
           method: "cash_on_delivery",
           payments: [],

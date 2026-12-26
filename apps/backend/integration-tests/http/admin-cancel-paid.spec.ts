@@ -269,7 +269,7 @@ medusaIntegrationTestRunner({
     describe("before production, nothing is kept (FR-007)", () => {
       /** Refused with even one pound kept, and all of it goes back. */
       const allBack = async (order: PlacedAnswer) => {
-        expect((await panel(order)).money.cancel).toEqual({ most: 0, net: 69_500 });
+        expect((await panel(order)).money.cancel).toMatchObject({ most: 0, net: 69_500 });
         expect(await refusedWith(cancelPaid(api, shop, order.orderId, { kept: 1 }))).toMatchObject({
           status: 409,
           data: { code: "too_much_kept" },
@@ -292,7 +292,7 @@ medusaIntegrationTestRunner({
       it("up to 30% once it was in production, also when it was moved back since (example 33)", async () => {
         const order = await started(online());
         await moveOrder(api, shop.admin, order.orderId, ["in_production", "placed"]);
-        expect((await panel(order)).money.cancel).toEqual({ most: 20_850, net: 69_500 });
+        expect((await panel(order)).money.cancel).toMatchObject({ most: 20_850, net: 69_500 });
         const { data } = await cancelPaid(api, shop, order.orderId, { kept: 20_850 });
         expect(data.money).toMatchObject({ kept: 20_850, refunded: 48_650, owedBack: 0 });
       });

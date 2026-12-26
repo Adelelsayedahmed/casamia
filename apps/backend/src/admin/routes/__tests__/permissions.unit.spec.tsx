@@ -24,7 +24,7 @@ const names = async () =>
   );
 
 describe("the names Casamia's pages need", () => {
-  it("are the shop's for the Owner alone, and the reviews' for Sales too", async () => {
+  it("are the shop's for the Owner alone, the reviews' for Sales too, and the workshop's for all", async () => {
     const needed = await names();
     expect(needed).toEqual({
       "codes-and-offers": ["casamia_shop:read"],
@@ -36,13 +36,14 @@ describe("the names Casamia's pages need", () => {
       reviews: ["casamia_reviews:read"],
       "shop-order": ["casamia_shop:read"],
       team: ["casamia_team:read"],
+      workshop: ["casamia_workshop:read"],
     });
     const open = (role: keyof typeof MENU) =>
       Object.entries(needed)
         .filter(([, need]) => need?.every((name) => MENU[role].includes(name)))
         .map(([page]) => page);
     expect(open("owner")).toEqual(Object.keys(needed));
-    expect(open("sales")).toEqual(["reviews"]);
-    expect(open("workshop")).toEqual([]);
+    expect(open("sales")).toEqual(["reviews", "workshop"]);
+    expect(open("workshop")).toEqual(["workshop"]);
   });
 });

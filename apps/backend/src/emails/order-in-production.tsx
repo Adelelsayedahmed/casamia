@@ -21,6 +21,7 @@ export const orderInProductionSubject = ({
 
 export function OrderInProductionEmail({ locale, order, link }: OrderInProductionProps) {
   const t = customerText(locale);
+  const made = order.lines.filter(({ madeToOrder }) => madeToOrder);
   return (
     <Layout locale={locale} title={orderInProductionSubject({ locale, order })}>
       <h1 style={{ font: `300 38px/1.1 ${SERIF}`, margin: 0 }}>
@@ -29,7 +30,7 @@ export function OrderInProductionEmail({ locale, order, link }: OrderInProductio
       <p>{t("orderInProduction.lead", { number: order.number })}</p>
       {order.together !== null && <p>{t("orderInProduction.together")}</p>}
       <hr style={rule} />
-      <Pieces locale={locale} lines={order.lines.filter((line) => line.madeToOrder)} />
+      <Pieces locale={locale} lines={made} />
       <Button locale={locale} href={link} label={t("common.view")} />
       <Foot locale={locale} text={t("common.foot")} />
     </Layout>

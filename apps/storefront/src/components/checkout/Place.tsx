@@ -8,6 +8,7 @@ import { OrderSummary, type SummaryLine } from "./OrderSummary";
 
 interface Props {
   lines: SummaryLine[];
+  together: string | null;
   pieces: number;
   coupon: { code: string; discount: number } | null;
   deliveryFee: number | null;

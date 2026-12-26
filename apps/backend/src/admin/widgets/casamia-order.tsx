@@ -12,7 +12,8 @@
 // payments sends the link on WhatsApp, copies it, records it as paid or asks for another amount
 // (T083, Adel's picks A, 25 Dec 2026). Refunds list under the payments with where each stands, and
 // "Refund" and "Cancel order" slide in too (T106, lib/order-refunds.tsx). Where only the Owner may
-// do something, others read "the owner does this" in its place (feature 005, FR-016).
+// do something, others read "the owner does this" in its place (feature 005, FR-016). Its stage, the
+// button to the next one and the timeline come first (feature 005, lib/order-stage.tsx).
 import { defineWidgetConfig } from "@medusajs/admin-sdk";
 import type { DetailWidgetProps, HttpTypes } from "@medusajs/framework/types";
 import {
@@ -49,6 +50,7 @@ import {
   wayName,
 } from "../lib/casamia-order";
 import { CancelForm, canRefund, RefundForm, RefundLine, seen } from "../lib/order-refunds";
+import { type Movable, StagePart, useMove } from "../lib/order-stage";
 import { egyptDay } from "../../lib/egypt-days";
 import { sizeText } from "../../lib/size-text";
 
@@ -403,6 +405,7 @@ const CasamiaOrderWidget = ({ data }: DetailWidgetProps<HttpTypes.AdminOrder>) =
     open: false,
   });
   const confirm = usePrompt();
+  const { sure, move } = useMove<CasamiaOrder>();
   const queryClient = useQueryClient();
 
   // Loaded again whenever Medusa's own buttons change the order (a fulfillment), and when the backend
@@ -437,14 +440,20 @@ const CasamiaOrderWidget = ({ data }: DetailWidgetProps<HttpTypes.AdminOrder>) =
     );
   }
 
-  /** Does it, shows the answer and refreshes Medusa's own order page; whether it was done. */
-  const change = async (path: string, init: RequestInit): Promise<boolean> => {
+  /**
+   * Does it, shows the answer and refreshes Medusa's own order page; whether it was done. Null when
+   * whoever was asked thought better of it.
+   */
+  const doing = async (what: () => Promise<CasamiaOrder | null>): Promise<boolean> => {
     let done = false;
     setBusy(true);
     try {
-      setOrder(await call<CasamiaOrder>(path, init));
-      for (const queryKey of MEDUSA_KEYS) void queryClient.invalidateQueries({ queryKey });
-      done = true;
+      const answer = await what();
+      if (answer !== null) {
+        setOrder(answer);
+        for (const queryKey of MEDUSA_KEYS) void queryClient.invalidateQueries({ queryKey });
+        done = true;
+      }
     } catch (error) {
       toast.error((error as Error).message);
       setRefusals((count) => count + 1);
@@ -452,6 +461,7 @@ const CasamiaOrderWidget = ({ data }: DetailWidgetProps<HttpTypes.AdminOrder>) =
     setBusy(false);
     return done;
   };
+  const change = (path: string, init: RequestInit) => doing(() => call<CasamiaOrder>(path, init));
   /** Asks first; then does it. */
   const act = async (
     question: {
@@ -482,6 +492,13 @@ const CasamiaOrderWidget = ({ data }: DetailWidgetProps<HttpTypes.AdminOrder>) =
     if (await change(path, send(body))) closeForm();
   };
   const request = order.cancelRequest;
+  const { progress } = order;
+  const starting = progress.next === "in_production";
+  const movable: Movable = {
+    ...{ id: data.id, number, stage: progress.stage, back: progress.back },
+    // The customer's request to cancel, above it, is answered first (FR-004).
+    next: starting && request !== null ? null : progress.next,
+  };
   // With money paid on it, cancelling sends money back.
   const ownerCancels = money.cancel !== null && !money.can.cancelPaid;
   /** Cancels at `path`: asking what is kept with money paid on it, and only to confirm without. */
@@ -578,7 +595,8 @@ const CasamiaOrderWidget = ({ data }: DetailWidgetProps<HttpTypes.AdminOrder>) =
           {order.status === "placed" && request === null && (
             <Button
               size="small"
-              variant="primary"
+              // The main button is the next thing to do: until it is ready, that is its next stage.
+              variant={progress.stage === "ready" ? "primary" : "secondary"}
               disabled={busy}
               onClick={() =>
                 void act(
@@ -645,6 +663,13 @@ const CasamiaOrderWidget = ({ data }: DetailWidgetProps<HttpTypes.AdminOrder>) =
           </div>
         </div>
       )}
+      <StagePart
+        progress={{ ...progress, next: movable.next }}
+        busy={busy}
+        onMove={(to) =>
+          void sure(movable, to).then((yes) => (yes ? doing(() => move(movable, to)) : false))
+        }
+      />
       <div className="flex flex-col gap-y-3 px-6 py-4">
         <div className="flex items-center justify-between gap-3">
           <Heading level="h3">Payments</Heading>
@@ -712,7 +737,7 @@ const CasamiaOrderWidget = ({ data }: DetailWidgetProps<HttpTypes.AdminOrder>) =
               : "Cash on delivery: nothing paid yet"}
           </Text>
         ) : (
-          <ul className="flex flex-col gap-y-3">
+          <ul aria-label="Payments" className="flex flex-col gap-y-3">
             {money.payments.map((payment) => (
               <PaymentLine
                 key={payment.id}

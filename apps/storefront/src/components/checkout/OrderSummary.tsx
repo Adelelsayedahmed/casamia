@@ -2,18 +2,27 @@
 // piece with its photo, its choice or custom size, when it will be ready and its amount, then the
 // pieces, a coupon's discount, the delivery fee (crossed out, then Free, once an offer waives it),
 // the total and the VAT it includes, all the backend's (contracts/pricing.md). At checkout the code
-// field opens it (US5, Adel's picks B and A, 23 Dec 2026). Checkout puts "Place order" under it; the order page shows it beside the
-// order's details. Small text is ink: grey on paper2 is below 4.5:1 (Tokens).
+// field opens it (US5, Adel's picks B and A, 23 Dec 2026). Checkout puts "Place order" under it; the
+// order page shows it beside the order's details. Under the pieces it says that they arrive together
+// when some are ready and some are made (feature 005, FR-011). Small text is ink: grey on paper2 is
+// below 4.5:1 (Tokens).
 import { useLocale, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
-import { choiceText } from "@/components/bag/lineText";
+import { choiceText, readyText } from "@/components/bag/lineText";
 import { PieceTile } from "@/components/catalogue/PieceTile";
 import type { BagLine } from "@/lib/bag/schema";
 import { formatPrice } from "@/lib/format/price";
 
 export interface SummaryLine extends Pick<
   BagLine,
-  "title" | "thumbnail" | "options" | "customSize" | "quantity" | "lineTotal" | "leadTimeWeeks"
+  | "title"
+  | "thumbnail"
+  | "options"
+  | "customSize"
+  | "quantity"
+  | "lineTotal"
+  | "madeToOrder"
+  | "leadTimeWeeks"
 > {
   key: string;
   /** Its price before it changed, when checkout was told it had (FR-014). */
@@ -24,6 +33,8 @@ export interface SummaryLine extends Pick<
 
 interface Props {
   lines: SummaryLine[];
+  /** That its pieces arrive together; null when there is nothing to say. */
+  together: string | null;
   pieces: number;
   coupon: { code: string; discount: number } | null;
   /** The fee once a governorate with one is picked; null shows a dash. */
@@ -58,6 +69,7 @@ function Row({
 
 export function OrderSummary({
   lines,
+  together,
   pieces,
   coupon,
   deliveryFee,
@@ -94,11 +106,7 @@ export function OrderSummary({
                 {line.quantity > 1 && (
                   <p className="mt-0.5">{t("quantity", { count: line.quantity })}</p>
                 )}
-                <p className="mt-0.5">
-                  {line.leadTimeWeeks === null
-                    ? bag("ready")
-                    : bag("made", { weeks: line.leadTimeWeeks })}
-                </p>
+                <p className="mt-0.5">{readyText(line, bag)}</p>
                 {line.was !== undefined && (
                   <p className="mt-0.5 font-medium">
                     {t("priceWas", { price: formatPrice(line.was, locale) })}
@@ -111,6 +119,9 @@ export function OrderSummary({
           );
         })}
       </ul>
+      {together !== null && (
+        <p className="mb-[18px] border-b border-line pb-[18px] text-[14.5px]">{together}</p>
+      )}
       <dl>
         <Row label={bag("subtotal", { count })}>{formatPrice(pieces, locale)}</Row>
         {coupon !== null && (

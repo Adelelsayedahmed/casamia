@@ -6,9 +6,9 @@ import { formatMobile } from "@casamia/phone";
 import type { ReactNode } from "react";
 import type { OrderPaymentLine } from "../lib/order-payments";
 import type { OrderView } from "../lib/order-view";
-import { sizeText } from "../lib/size-text";
 import { customerText, listOf, type Locale, money } from "./format";
 import { Button, Foot, h2, Layout, LINE, rule, SERIF, small, TILE } from "./layout";
+import { choicesOf } from "./pieces";
 import { onlineWayText } from "./way-text";
 
 export interface OrderPlacedProps {
@@ -105,14 +105,7 @@ export function OrderPlacedEmail({ locale, order, governorate, link }: OrderPlac
                 <div style={{ font: `400 19px/1.2 ${SERIF}` }}>{line.title}</div>
                 <div style={small}>
                   {[
-                    ...line.options.map((option) => option.value),
-                    ...(line.customSize === null
-                      ? []
-                      : [
-                          t("orderPlaced.customSize", {
-                            size: sizeText(line.customSize),
-                          }),
-                        ]),
+                    ...choicesOf(locale, line),
                     t("orderPlaced.quantity", { count: line.quantity }),
                   ].join(comma)}
                 </div>

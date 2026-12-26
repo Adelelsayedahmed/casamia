@@ -48,6 +48,7 @@ interface BagViewLine {
   lineTotal: number;
   priceChanged: { from: number } | null;
   unavailable: "sold_out" | "hidden" | "size_not_allowed" | null;
+  madeToOrder: boolean;
   leadTimeWeeks: number | null;
 }
 interface BagView {
@@ -143,6 +144,8 @@ medusaIntegrationTestRunner({
         lineTotal: 136_000,
         priceChanged: null,
         unavailable: null,
+        // Not kept in stock.
+        madeToOrder: true,
         leadTimeWeeks: null,
       });
       // A custom size shows its measurements instead of the standard size it was priced from.
@@ -326,9 +329,11 @@ medusaIntegrationTestRunner({
         await add({ variant_id: ready.variantId, quantity: 2 });
         await add({ variant_id: variant });
         const bag = await check();
-        expect(bag.lines.map((line) => [line.title, line.leadTimeWeeks]).sort()).toEqual([
-          ["Nile sofa", null],
-          ["Ready chair", null],
+        expect(
+          bag.lines.map((line) => [line.title, line.madeToOrder, line.leadTimeWeeks]).sort(),
+        ).toEqual([
+          ["Nile sofa", true, null],
+          ["Ready chair", false, null],
         ]);
         // A third chair is more than the stock: the line is made to order.
         await add({ variant_id: ready.variantId });

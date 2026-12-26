@@ -49,6 +49,7 @@ export function OrderView({
   back,
 }: Props) {
   const t = useTranslations("order");
+  const checkout = useTranslations("checkout");
   const locale = useLocale();
   const mobile = ltr(formatMobile(order.contact.mobile));
   const made = order.lines.filter((line) => line.leadTimeWeeks !== null);
@@ -160,6 +161,8 @@ export function OrderView({
                     />
                   ),
               }))}
+              // Without the weeks: they were counted from the day it was placed.
+              together={order.together === null ? null : checkout("together")}
               pieces={order.pieces}
               coupon={order.coupon}
               deliveryFee={order.deliveryFee}
