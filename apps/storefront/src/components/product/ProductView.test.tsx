@@ -80,6 +80,7 @@ describe("what a product page shows", () => {
       ["Dimensions", "220.5 × 95 × 80 cm"],
       ["Making", "Ready to ship"],
       ["Delivery", "Delivered and installed by our team"],
+      ["Returns", "Within 14 days, unused"],
     ]);
     const about = screen.getByRole("heading", { level: 2, name: "About this piece" });
     expect(about.nextElementSibling?.textContent).toBe("A deep sofa for long evenings.");
@@ -94,6 +95,7 @@ describe("what a product page shows", () => {
       ["الأبعاد", "260 × 95 × 80 سم"],
       ["التصنيع", "يُصنع حسب الطلب خلال 6 أسابيع"],
       ["التوصيل", "يوصّلها فريقنا ويركّبها"],
+      ["الإرجاع", "مصنوعة لك: تُرجع فقط إذا كان بها عيب"],
     ]);
   });
 
@@ -132,7 +134,25 @@ describe("what a product page shows", () => {
     expect(screen.queryByRole("heading", { level: 2 })).toBeNull();
     expect(screen.queryByText("Solid beech frame")).toBeNull();
     expect(screen.queryByRole("link", { name: "Order fabric samples" })).toBeNull();
-    expect(rows()).toEqual([["Delivery", "Delivered and installed by our team"]]);
+    expect(rows()).toEqual([
+      ["Delivery", "Delivered and installed by our team"],
+      ["Returns", "Made for you: only if something is wrong with it"],
+    ]);
+  });
+
+  // T104 (feature 005, FR-035).
+  it("says nothing of returns for a choice that is sold out", () => {
+    const sofa = sofaPiece("en");
+    open("", {
+      product: {
+        ...sofa,
+        variants: sofa.variants.map((one) => ({ ...one, readyToShip: false, soldOut: true })),
+      },
+    });
+    expect(rows()).toEqual([
+      ["Dimensions", "220.5 × 95 × 80 cm"],
+      ["Delivery", "Delivered and installed by our team"],
+    ]);
   });
 
   it.each([

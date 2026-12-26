@@ -1,6 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { testBag } from "@/test/bag";
-import { askToCancel, paymentState, placeOrder, releasePayment, saveDetails } from "./client";
+import {
+  askReturn,
+  askToCancel,
+  paymentState,
+  placeOrder,
+  quoteReturn,
+  releasePayment,
+  saveDetails,
+} from "./client";
 import { EMPTY_DETAILS } from "./details";
 
 // T046, contracts/routes.md: checkout's routes as the page calls them.
@@ -110,5 +118,40 @@ describe("checkout's calls", () => {
     expect(await askToCancel("/api/orders/o/k/cancel-request", "en", "")).toBe("try_again");
     fetchMock.mockImplementation(() => Promise.reject(new TypeError("offline")));
     expect(await askToCancel("/api/orders/o/k/cancel-request", "en", "")).toBe("try_again");
+  });
+
+  // T104 (feature 005, FR-036).
+  it("asks to return: sent, the new amount, no longer possible, or try again", async () => {
+    const at = "/api/orders/o/k/returns";
+    const picked = {
+      items: [{ lineId: "ordli_1", quantity: 1, reason: "faulty" as const }],
+      backBy: "collected" as const,
+    };
+    const amounts = { pieces: 1_200, tripFee: 0, delivery: 0, offered: 1_200 };
+    fetchMock.mockImplementation(() => reply(200, amounts));
+    expect(await quoteReturn(at, "ar", picked)).toEqual(amounts);
+    const body = { ...picked, explanation: "A torn seam", expectedRefund: 1_200 };
+    fetchMock.mockImplementation(() => reply(201, {}));
+    expect(await askReturn(at, "ar", body)).toBe("done");
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+      `${at}/quote?locale=ar`,
+      `${at}?locale=ar`,
+    ]);
+    expect(JSON.parse(fetchMock.mock.calls[0]?.[1]?.body as string)).toEqual(picked);
+    expect(JSON.parse(fetchMock.mock.calls[1]?.[1]?.body as string)).toEqual(body);
+    fetchMock.mockImplementation(() => reply(409, { error: "refund_changed", quote: amounts }));
+    expect(await askReturn(at, "en", body)).toEqual(amounts);
+    for (const [status, error] of [
+      [409, "not_returnable"],
+      [404, "no_order"],
+      [401, "signed_out"],
+    ] as const) {
+      fetchMock.mockImplementation(() => reply(status, { error }));
+      expect(await askReturn(at, "en", body)).toBe("gone");
+    }
+    fetchMock.mockImplementation(() => reply(400, { error: "invalid" }));
+    expect(await askReturn(at, "en", body)).toBe("try_again");
+    fetchMock.mockImplementation(() => Promise.reject(new TypeError("offline")));
+    expect(await askReturn(at, "en", body)).toBe("try_again");
   });
 });

@@ -1,4 +1,5 @@
 import { z } from "@medusajs/framework/zod";
+import { CONTROL_IN_NOTE, VISIBLE } from "../../../lib/typed-text";
 import { CONDITIONS, MOST, STATUSES } from "../../../modules/return-request/values";
 import { POUNDS } from "../coupon-codes/validators";
 import { Seen } from "../orders/[id]/refunds/validators";
@@ -13,7 +14,15 @@ export const ListReturns = z
   .strict();
 
 /** Declined with a reason, which the customer reads. */
-export const DeclineReturn = z.object({ answer: z.string().trim().min(1).max(MOST) }).strict();
+export const DeclineReturn = z
+  .object({
+    answer: z
+      .string()
+      .trim()
+      .max(MOST)
+      .refine((text) => VISIBLE.test(text) && !CONTROL_IN_NOTE.test(text)),
+  })
+  .strict();
 
 /** Every piece of it, with its condition and whether it can be sold again. */
 export const ReceiveReturn = z

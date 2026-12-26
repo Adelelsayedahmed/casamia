@@ -289,11 +289,13 @@ medusaIntegrationTestRunner({
         refund: false,
         removePayment: false,
         cancelPaid: false,
+        settleReturn: false,
       });
       expect(await can(paid, shop)).toMatchObject({
         refund: true,
         removePayment: true,
         cancelPaid: true,
+        settleReturn: true,
       });
       await recordPayment(api, salesShop, paid.orderId, { amount: 10_000 });
       for (const body of [{}, { kept: 0 }, { kept: 10_000 }]) {

@@ -106,6 +106,16 @@ export const coverageThreshold = {
   "./src/lib/order-stages.ts": { lines: 100, branches: 100, functions: 100, statements: 100 },
   // The deliveries, with the cash the driver collects.
   "./src/lib/deliveries.ts": { lines: 100, branches: 100, functions: 100, statements: 100 },
+  // Returns: what can come back and until when, what is offered for it, and each step up to the refund.
+  "./src/lib/return-rules.ts": { lines: 100, branches: 100, functions: 100, statements: 100 },
+  "./src/lib/order-returns.ts": { lines: 100, branches: 100, functions: 100, statements: 100 },
+  "./src/lib/returns.ts": { lines: 100, branches: 100, functions: 100, statements: 100 },
+  "./src/workflows/return-request/": {
+    lines: 100,
+    branches: 100,
+    functions: 100,
+    statements: 100,
+  },
   // The owner's reports: which orders a period's figures count, and the figures.
   "./src/lib/reports.ts": { lines: 100, branches: 100, functions: 100, statements: 100 },
   "./src/lib/report-orders.ts": { lines: 100, branches: 100, functions: 100, statements: 100 },

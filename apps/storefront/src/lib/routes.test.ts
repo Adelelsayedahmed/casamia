@@ -5,7 +5,8 @@ import { localHref, paths } from "./routes.ts";
 // branded "coming soon" page, so no link is dead. Feature 002 builds the shop, category,
 // collection, sale, product, search and looks pages; `/c/` is retired (FR-040). Feature 003 builds
 // the bag in its phase 1, the checkout in phase 2, the account in phase 5. Feature 004 builds the
-// page Paymob sends the shopper back to, and the page of a payment the team asked for.
+// page Paymob sends the shopper back to, and the page of a payment the team asked for. Feature 005
+// builds "Ask to return".
 describe("localHref", () => {
   it.each(["en", "ar"] as const)("links built pages to themselves in %s", (locale) => {
     expect(localHref(paths.home, locale)).toBe(`/${locale}`);
@@ -33,6 +34,12 @@ describe("localHref", () => {
     );
     expect(localHref(paths.order("order_01", "k3y"), locale)).toBe(
       `/${locale}/orders/order_01/k3y`,
+    );
+    expect(localHref(paths.orderReturn("order_01", "k3y"), locale)).toBe(
+      `/${locale}/orders/order_01/k3y/return`,
+    );
+    expect(localHref(paths.accountReturn("order_01"), locale)).toBe(
+      `/${locale}/account/orders/order_01/return`,
     );
     expect(localHref(paths.pay("preq_01", "k3y"), locale)).toBe(`/${locale}/pay/preq_01/k3y`);
   });
@@ -63,6 +70,10 @@ describe("localHref", () => {
     "/account/orders/",
     "/account/orders/a/b",
     "/orders/order_01",
+    "/orders/order_01/k3y/returns",
+    "/orders/order_01/k3y/x/return",
+    "/account/orders/a/b/return",
+    "/pay/preq_01/k3y/return",
     "/pay/preq_01/",
     "/pay/preq_01/k3y/x",
     "/c/living",

@@ -569,6 +569,15 @@ jobs:
         env:
           CI: "true"
 
+      # Feature 005 (T105): what can be returned said before ordering; a customer asks to return pieces
+      # on the order's page, sales decline one and take the other back, and the owner refunds it; the
+      # customer's page and emails follow, in both languages, with axe.
+      - name: Run the return tests against the backend
+        if: matrix.part == 'orders'
+        run: pnpm --filter @casamia/storefront test:e2e --project=returns --no-deps
+        env:
+          CI: "true"
+
       # Feature 005 (T118): the owner's reports move by three orders placed, paid and given back, to
       # the pound; the file has the same figures; other days, and days without orders; with axe.
       - name: Run the report tests against the backend

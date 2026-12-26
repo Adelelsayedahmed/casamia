@@ -223,6 +223,7 @@ medusaIntegrationTestRunner({
         ["another reason", { items: [{ lineId: "x", quantity: 1, reason: "bored" }] }],
         ["another way back", { backBy: "post" }],
         ["an explanation of 1,001 characters", { explanation: "e".repeat(1_001) }],
+        ["an explanation the database can't keep", { explanation: "A leg is loose\u0000" }],
         ["something else", { refund: 900 }],
       ])("refuses %s", async (_, wrong) => {
         const order = await cushions();

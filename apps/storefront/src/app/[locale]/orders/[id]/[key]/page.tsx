@@ -8,12 +8,13 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { useTranslations } from "next-intl";
+import { OrderUnavailable } from "@/components/order/OrderUnavailable";
 import { OrderView } from "@/components/order/OrderView";
 import { contentSource } from "@/content/source";
 import { pageLocale } from "@/i18n/segment";
 import { readFees, readOrderPage } from "@/lib/checkout/backend";
 import { oneText } from "@/lib/account/paths";
+import { paths } from "@/lib/routes";
 import { privatePage } from "@/lib/seo";
 
 interface Props {
@@ -27,15 +28,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return { title: t("title"), ...privatePage() };
 }
 
-function Unavailable() {
-  const t = useTranslations("order");
-  return (
-    <p className="mx-auto max-w-content px-gutter-mobile pt-16 pb-[120px] text-center text-base desktop:px-gutter desktop:pt-[120px]">
-      {t("unavailable")}
-    </p>
-  );
-}
-
 export default async function OrderPage({ params, searchParams }: Props) {
   const { locale: segment, id, key } = await params;
   const asked = await searchParams;
@@ -46,7 +38,7 @@ export default async function OrderPage({ params, searchParams }: Props) {
     contentSource.getSiteContent(),
   ]);
   if (order === "not_found") notFound();
-  if (order === null) return <Unavailable />;
+  if (order === null) return <OrderUnavailable />;
   const fee = fees?.find((row) => row.code === order.address.governorate);
   const governorate =
     fee === undefined ? order.address.governorate : locale === "ar" ? fee.nameAr : fee.nameEn;
@@ -58,6 +50,7 @@ export default async function OrderPage({ params, searchParams }: Props) {
       whatsApp={contact.whatsapp}
       askPath={`/api/orders/${encodeURIComponent(id)}/${encodeURIComponent(key)}/cancel-request`}
       reviewPath={`/api/orders/${encodeURIComponent(id)}/${encodeURIComponent(key)}/reviews`}
+      returnPath={paths.orderReturn(id, key)}
       reviewing={oneText(asked.review, 100)}
     />
   );

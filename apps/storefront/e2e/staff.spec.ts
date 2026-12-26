@@ -23,6 +23,7 @@ const SALES_PAGES = [
   "/customers",
   "/consultations",
   "/deliveries",
+  "/returns",
   "/reviews",
 ];
 const SHOP_PAGES = [
@@ -136,6 +137,7 @@ test("each chooses a password with their invitation, once, and has only their ro
       "Customers",
       "Consultations",
       "Deliveries",
+      "Returns",
       "Reviews",
       "Workshop",
       "Settings",
@@ -184,6 +186,7 @@ test("the Owner has every page but Medusa's own page of users", async ({ browser
         "Looks",
         "Newsletter",
         "Reports",
+        "Returns",
         "Reviews",
         "Shop order",
         "Team",

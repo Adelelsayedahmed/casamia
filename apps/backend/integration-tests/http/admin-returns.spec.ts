@@ -375,7 +375,7 @@ medusaIntegrationTestRunner({
         const asked = await pieces(order, [[4, "faulty"]]);
         await askReturn(api, shop, order, asked);
         const { id } = await last(order);
-        for (const answer of ["", "  ", "e".repeat(1_001)]) {
+        for (const answer of ["", "  ", "\u200b", "Late\u0000", "e".repeat(1_001)]) {
           expect(
             await refusedWith(changeReturn(api, shop.admin, id, "decline", { answer })),
           ).toMatchObject({ status: 400, data: { code: "invalid" } });

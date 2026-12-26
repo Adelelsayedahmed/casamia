@@ -4,7 +4,7 @@
 // what happens next. Then the order: its number, its status line and note, the delivery address,
 // contact and payment, "Ask to cancel" while it can be asked, and beside them the pieces with
 // their amounts; once delivered, each piece's "Write a review" ("Newsletter and reviews", question
-// 5 A).
+// 5 A), and the returns asked for (feature 005, FR-037).
 import { useLocale, useTranslations } from "next-intl";
 import { OrderSummary } from "@/components/checkout/OrderSummary";
 import { Link } from "@/components/ui/Link";
@@ -14,6 +14,7 @@ import { formatMobile } from "@casamia/phone";
 import { AskedPayment } from "./AskedPayment";
 import { AskToCancel } from "./AskToCancel";
 import { OrderPayment } from "./OrderPayment";
+import { OrderReturns } from "./OrderReturns";
 import { OrderStatus } from "./OrderStatus";
 import { ReviewForm } from "./ReviewForm";
 
@@ -29,6 +30,8 @@ interface Props {
   askPath: string;
   /** The storefront's route for this order's reviews. */
   reviewPath: string;
+  /** Its "Ask to return" page. */
+  returnPath: string;
   /** The piece whose review window opens with the page (`?review=`, from the email). */
   reviewing?: string | undefined;
   /** In the account: the way back to its orders. */
@@ -45,6 +48,7 @@ export function OrderView({
   whatsApp,
   askPath,
   reviewPath,
+  returnPath,
   reviewing,
   back,
 }: Props) {
@@ -122,7 +126,7 @@ export function OrderView({
             <Heading className="font-serif text-[34px] leading-[1.1] font-light desktop:text-[40px]">
               {t("number", { number: order.number })}
             </Heading>
-            <OrderStatus order={order} whatsApp={whatsApp} />
+            <OrderStatus order={order} whatsApp={whatsApp} returnPath={returnPath} />
             {order.payment.request !== null && <AskedPayment request={order.payment.request} />}
             <div className="mt-[26px] grid gap-x-10 gap-y-[26px] desktop:grid-cols-2">
               <div className={block}>
@@ -144,6 +148,9 @@ export function OrderView({
                 titleClassName={blockTitle}
               />
             </div>
+            {order.returns.requests.length > 0 && (
+              <OrderReturns requests={order.returns.requests} lines={order.lines} />
+            )}
             {order.status === "placed" && order.cancelRequest?.status !== "waiting" && (
               <AskToCancel path={askPath} />
             )}

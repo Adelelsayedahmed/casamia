@@ -988,7 +988,7 @@ Phase 3 of feature 005, deliveries.
 - **Removing a day emails nobody.** The question says so, and to call the customer if they expect you.
 - **The menu has a fixed order.** Medusa listed our pages in the order the disk gave their files, which
   differs from one computer to the next. Now each day's work comes first (Consultations, Deliveries,
-  Reviews, Workshop), then the Owner's pages, each group by name.
+  Returns, Reviews, Workshop), then the Owner's pages, each group by name.
 - **After the day has passed** the note can still be changed ("nobody was home"); new hours need a new day.
 - **The Deliveries page**: what is ready with no day first, then what was missed, in red, then the days in
   order. Each delivery is one row with where, what and the cash; the day is set on the order itself.
@@ -1020,6 +1020,41 @@ From the fresh-eye review of phase 3 (26 Dec 2026), the choices in it:
   page and the panel counted the code again, up to three times. A paid order of 62,700 with a 10% code then
   showed 13,600 "owed back". The code now counts once, also on orders delivered before.
 
+Phase 6 of feature 005, returns.
+
+- **"Ask to return" is a page of its own**, opened from the order's page: tick the pieces, how many and why,
+  then how they come back, with what the customer gets back beside it on a computer and under it on a
+  phone. It is worked out again with every change, and nothing can be sent before it is seen. If a fee
+  changed meanwhile, the page shows the new amount and asks to send again.
+- **Three reasons**: "I changed my mind", "It is faulty or damaged", "It is not what I ordered". One reason
+  for each piece. A piece made to order shows only the last two, and says why. The customer can write more,
+  but doesn't have to.
+- **The trip back** costs the governorate's delivery fee of that day. It is free when something is wrong
+  with a piece in the request, or when the customer brings the pieces to the showroom. When the trip costs
+  as much as the pieces, the page says that nothing would come back and to bring them instead.
+- **Product pages have a "Returns" row** under Delivery, and checkout says it under each piece. The bag
+  doesn't: it would be a third time.
+- **The order's page** says until which day pieces can be returned, and lists each return with where it
+  stands: "Waiting for our answer", "Accepted", "The pieces are with us", "Done" or "Not accepted" with the
+  team's reason. "Message us on WhatsApp" stays for anything else.
+- **On the order's panel** each return has only the one or two buttons of where it stands. Declining needs a
+  reason, which the customer reads as written; the form says in which language to write it.
+- **After a no**, the customer can ask again for the same pieces while their days last.
+- **"The pieces are back"** asks for each piece whether it is good or damaged, and whether to sell it again.
+  "Sell again" is on for a good piece from stock and goes straight into the stock. A piece made for a
+  customer is never put back.
+- **The refund starts from what the customer was told**, and the Owner may change it, down to nothing and up
+  to what the order costs. The form says first what goes back and how.
+- **The Returns page** has the open ones in three lists by what is to be done next: "Waiting for your
+  answer", "Pieces are back" with the day each refund is due, in red once it has passed, and "On their way
+  back". Those closed and those declined are a tab away.
+- **"Start a return"** is for a customer who called. It is accepted at once, and works after the 14 or 30 days
+  too, as the team may be kinder than the rule. A piece made to order still needs something wrong with it.
+- **Emails**: to the customer when a return is accepted or declined, and the refund's own; to the team when
+  one is asked for, and when its pieces are back and a refund is due. The customer is not emailed that the
+  pieces arrived: their page says so, and the refund's email follows within days.
+- Every text of this phase is in the code (`docs/content-model.md`).
+
 Phase 7 of feature 005, reports. Adel was away: these are picks for their review.
 
 - **One page, "Reports", in the owner's menu.** Four figures on top (orders placed, orders cancelled, net
@@ -1045,7 +1080,7 @@ Phase 7 of feature 005, reports. Adel was away: these are picks for their review
 - Every text of the page and the file is in the code, in English (`docs/content-model.md`).
 
 - **The browser tests on GitHub run in two parts side by side**, each with a shop of its own: one after
-  the other they reached their limit of 30 minutes. It is what Adel chose for the backend's tests (15 Dec
+  the other they reached their limit of 30 minutes. It is what Adel chose for the backend's tests (23 Dec
   2026). The check that must pass is still `e2e`, and waits for both.
 
 From the fresh-eye review of phase 7:

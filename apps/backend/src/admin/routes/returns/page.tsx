@@ -189,6 +189,7 @@ const ReturnsPage = () => {
 
 export const config = defineRouteConfig({
   label: "Returns",
+  rank: 3,
   permissions: ["casamia_returns:read"],
 });
 

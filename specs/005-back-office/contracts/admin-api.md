@@ -44,6 +44,7 @@ delivery: { day: string; from: string | null; to: string | null           // pha
             carrier: "casamia" | "freight" | "courier" | null
             note: string | null; courierName: string | null; courierLink: string | null } | null
 returns: PanelReturn[]                                    // phase 6
+returnable: { lineId, name, photo, quantityLeft, reasons, madeToOrder }[]  // phase 6: what "Start a return" offers
 ```
 
 `can` (004) gains `refund`, `removePayment`, `cancelPaid` and `settleReturn`, false for Sales; the
@@ -135,22 +136,30 @@ type Consultation = { id, version: string    // another one after each change
 
 ```ts
 type PanelReturn = { id: string; status: "sent" | "accepted" | "declined" | "received" | "refunded"
-                     items: { lineId, name, photo, quantity, reason, condition: "good" | "damaged" | null,
-                              sellAgain: boolean | null }[]
+                     items: { lineId, name, photo, quantity, reason, madeToOrder: boolean,
+                              condition: "good" | "damaged" | null, sellAgain: boolean | null }[]
                      explanation: string | null; backBy: "collected" | "showroom"
                      tripFee: number; offered: number; amount: number | null
                      askedAt: string; askedBy: "customer" | "team"
                      answer: string | null; receivedAt: string | null; refundDue: string | null }
 ```
 
-- `GET /admin/returns?status=`: the requests, those waiting first, then those whose refund is due.
-- `POST /admin/orders/:id/returns`: started by hand: `{ items, explanation?, backBy }` (201), accepted at once.
-- `POST /admin/returns/:id/accept`; `…/decline` `{ answer }`; `…/receive`
-  `{ items: { lineId, condition, sellAgain }[] }`, which raises the stock of the pieces to sell again
-  (from stock only).
-- `POST /admin/returns/:id/settle` `{ amount, seen }` (Owner): the return lowers the order's costs and
-  the refunds are made (`money.md`); Paymob's go at once, a bank transfer waits to be recorded as sent
-  (004). Errors: `too_much`, `money_changed` (409, as 004's `seen`), `not_received` (409).
+The requests are at `/admin/return-requests`: Medusa's own `GET /admin/returns` stays as it is, since its
+order page reads it. Each change answers the panel, checked again under the order's lock.
+
+- `GET /admin/return-requests?status=&limit=&offset=`: `{ returns, count }`. Without a status, those not
+  over: waiting for an answer first, then those whose refund is due, then those on their way back.
+- `POST /admin/orders/:id/returns`: started by hand: `{ items, explanation?, backBy }` (201), accepted at
+  once. The team can start one any day after the delivery; a piece made to order still only when
+  something is wrong with it. `…/returns/quote`: what would come back, as the store's.
+- `POST /admin/return-requests/:id/accept`; `…/decline` `{ answer }`, a reason with something to read in
+  it; `…/receive` `{ items: { lineId, condition, sellAgain }[] }`, every piece of it once, which raises the
+  stock of the pieces to sell again (from stock only).
+- `POST /admin/return-requests/:id/settle` `{ amount, seen }` (Owner): the return lowers the order's costs
+  and the refunds are made (`money.md`); Paymob's go at once, a bank transfer waits to be recorded as sent
+  (004).
+- Errors: `not_returnable` (409), `not_found` (404), `answered`, `not_accepted`, `not_received`,
+  `money_moved` (as 004's `seen`) and `too_much` (409 each).
 
 ## Reports (phase 7)
 

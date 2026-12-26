@@ -103,7 +103,7 @@ describe("AskToCancel", () => {
       const { unmount } = renderIn(
         "en",
         <>
-          <OrderStatus order={testOrder()} whatsApp="" />
+          <OrderStatus order={testOrder()} whatsApp="" returnPath="/return" />
           <AskToCancel path={PATH} />
         </>,
         "/en",

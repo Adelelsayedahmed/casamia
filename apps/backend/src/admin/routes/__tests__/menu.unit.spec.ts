@@ -29,7 +29,7 @@ describe("the back office's menu", () => {
 
   it("starts with each day's work, then the Owner's pages", () => {
     expect([...pages].sort((a, b) => a.rank - b.rank).map(({ label }) => label)).toEqual([
-      ...["Consultations", "Deliveries", "Reviews", "Workshop"],
+      ...["Consultations", "Deliveries", "Returns", "Reviews", "Workshop"],
       ...["Codes and offers", "Custom size rules", "Delivery fees", "Homepage content", "Looks"],
       ...["Newsletter", "Reports", "Shop order", "Team"],
     ]);

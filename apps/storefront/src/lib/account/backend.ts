@@ -21,7 +21,8 @@ export type Refused = { refused: string; status: number };
 /** What reading an account's part gives: it, "signed_out" for a token that no longer works. */
 export type Read<T> = T | "signed_out" | null;
 
-const bearer = (token: string) => ({ authorization: `Bearer ${token}` });
+/** The account's token, as the backend reads it. */
+export const bearer = (token: string) => ({ authorization: `Bearer ${token}` });
 const tokenSchema = { parse: (answer: unknown) => (answer as { token?: unknown } | null)?.token };
 
 /** A refusal from the reply, or null when the backend answered yes. */
@@ -149,6 +150,10 @@ export async function askToCancelAccountOrder(
   const order = orderViewSchema.safeParse(reply?.answer).data;
   return order === undefined ? TRY_AGAIN : { order };
 }
+
+/** The returns of one of the account's orders at the backend (feature 005). */
+export const accountReturnsPath = (id: string) =>
+  `/store/customers/me/orders/${encodeURIComponent(id)}/returns`;
 
 /** Writes a review of a piece of one of the account's delivered orders (FR-041). */
 export async function writeAccountOrderReview(

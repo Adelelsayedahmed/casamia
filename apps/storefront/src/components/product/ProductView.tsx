@@ -2,10 +2,10 @@
 // The product page's body (Adel, 17 Dec 2026, layout B; FR-034 to FR-036): the photos, and beside
 // them on computers (under them on phones) the details: the category path, the name, the material
 // line, the price, the pickers, "Order fabric samples", "Add to bag", then Dimensions, Making and
-// Delivery, and last the description and care. The page address alone keeps the choice, as `v`: a
-// pick changes it at once, and a shared link or a step back opens the same choice. On a product
-// with a size rule (US4) the address also keeps a custom size, as `l`, `w` and `h`, written once a
-// slider rests; its price comes from the backend.
+// Delivery, whether it can be returned (feature 005, FR-035), and last the description and care. The
+// page address alone keeps the choice, as `v`: a pick changes it at once, and a shared link or a step
+// back opens the same choice. On a product with a size rule (US4) the address also keeps a custom
+// size, as `l`, `w` and `h`, written once a slider rests; its price comes from the backend.
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useState } from "react";
@@ -233,6 +233,11 @@ export function ProductView({ product, fabrics, path, swatches, whatsApp }: Prop
           <Row label={t("delivery")}>
             <Delivery deliveryClass={product.deliveryClass} />
           </Row>
+          {!current.soldOut && (
+            <Row label={t("returns")}>
+              {custom === null && current.readyToShip ? t("returnWithin") : t("returnIfWrong")}
+            </Row>
+          )}
         </dl>
         {[
           [t("about"), product.description],

@@ -402,7 +402,15 @@ export function CheckoutScreen({
         </form>
         <aside className="desktop:sticky desktop:top-[150px]">
           <Place
-            lines={bag.lines.map((line) => ({ ...line, key: line.id, was: was[line.id] }))}
+            lines={bag.lines.map((line) => ({
+              ...line,
+              key: line.id,
+              was: was[line.id],
+              // Whether it can be returned, before it is ordered (feature 005, FR-035).
+              after: (
+                <p className="mt-0.5">{t(line.madeToOrder ? "returnIfWrong" : "returnWithin")}</p>
+              ),
+            }))}
             together={together}
             pieces={bag.pieces}
             coupon={bag.coupon}

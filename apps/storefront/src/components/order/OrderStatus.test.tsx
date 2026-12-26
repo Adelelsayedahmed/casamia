@@ -3,15 +3,16 @@ import { describe, expect, it } from "vitest";
 import type { Locale } from "@/i18n/locales";
 import type { OrderView } from "@/lib/checkout/schema";
 import { renderIn } from "@/test/intl";
-import { testOrder } from "@/test/order";
+import { deliveredOrder, testOrder } from "@/test/order";
 import { OrderStatus } from "./OrderStatus";
 
 // T076, FR-024; docs/homepage-design.md "Following an order", question 1 B (Adel, 22 Dec 2026):
 // its steps, with their days in Egypt (OrderSteps.test.tsx), and a note under them when there is
 // something to say.
 const WHATSAPP = "201120324907";
+const RETURN = "/orders/order_01/k3y/return";
 const show = (order: OrderView, locale: Locale = "en", whatsApp = WHATSAPP) =>
-  renderIn(locale, <OrderStatus order={order} whatsApp={whatsApp} />);
+  renderIn(locale, <OrderStatus order={order} whatsApp={whatsApp} returnPath={RETURN} />);
 const steps = (name = "Order status") =>
   within(screen.getByRole("list", { name }))
     .getAllByRole("listitem")
@@ -63,13 +64,40 @@ describe("OrderStatus", () => {
     );
   });
 
-  it("marks a delivered order on its day in Egypt, and points to WhatsApp for returns", () => {
+  it("marks a delivered order on its day in Egypt, and points to WhatsApp once returns are over", () => {
     show(testOrder({ ...delivered, cancelRequest: declined }));
     expect(steps()).toEqual(["Placed 22 Dec", "Delivered 2 Feb"]);
     expect(current()).toBe("Delivered 2 Feb");
     expect(note()).toBe("For a return, or anything about your pieces, message us on WhatsApp.");
     expect(screen.getByRole("link", { name: "message us on WhatsApp" }).getAttribute("href")).toBe(
       `https://wa.me/${WHATSAPP}`,
+    );
+  });
+
+  // T104 (feature 005, FR-034): until when, and the way to ask.
+  it("says until when a delivered order's pieces can be returned, with the way to ask", () => {
+    show(deliveredOrder());
+    expect(note()).toBe(
+      "You can return pieces you haven't used until 20 January, and a piece with something wrong until 5 February. Ask to returnFor anything else about your pieces, message us on WhatsApp.",
+    );
+    expect(screen.getByRole("link", { name: "Ask to return" }).getAttribute("href")).toBe(
+      `/en${RETURN}`,
+    );
+    expect(screen.getByRole("link", { name: "message us on WhatsApp" })).toBeTruthy();
+  });
+
+  it("says only the day for something wrong, when no piece can go back unused", () => {
+    const { returns } = deliveredOrder();
+    const offer = returns.offer as NonNullable<typeof returns.offer>;
+    const wrongOnly = { ...offer, lines: offer.lines.slice(1) };
+    const view = show(deliveredOrder({ returns: { offer: wrongOnly, requests: [] } }));
+    expect(note()).toContain(
+      "If something is wrong with a piece, you can return it until 5 February. Ask to return",
+    );
+    view.unmount();
+    show(deliveredOrder({ returns: { offer: wrongOnly, requests: [] } }), "ar");
+    expect(note()).toBe(
+      "إذا وجدت عيبًا في قطعة، يمكنك إرجاعها حتى 5 فبراير. طلب إرجاعلأي شيء آخر يخص قطعك، راسلنا على واتساب.",
     );
   });
 

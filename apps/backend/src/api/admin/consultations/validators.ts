@@ -1,7 +1,8 @@
 import { z } from "@medusajs/framework/zod";
 import { isDay } from "../../../lib/egypt-days";
 import { MOST, PLACES, PLANS, STATUSES, TIMES } from "../../../modules/consultation/values";
-import { CONTROL_IN_NOTE, DRAWER, mayBeEmpty } from "../../store/consultations/validators";
+import { CONTROL_IN_NOTE, mayBeEmpty } from "../../../lib/typed-text";
+import { DRAWER } from "../../store/consultations/validators";
 
 const day = z.string().refine(isDay);
 const DAY_MS = 24 * 3_600_000;

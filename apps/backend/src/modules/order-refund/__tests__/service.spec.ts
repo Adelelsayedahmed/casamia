@@ -97,6 +97,11 @@ moduleIntegrationTestRunner<OrderRefundModuleService>({
 
       it("rolls the table back and migrates it again (medusa db:rollback, db:migrate)", async () => {
         const migrator = MikroOrmWrapper.getOrm().migrator;
+        // Feature 005's columns first, then the table itself.
+        await migrator.down();
+        await expect(service.listOrderRefunds({ return_id: "rret_1" })).rejects.toThrow(
+          /column .*return_id.* does not exist/,
+        );
         await migrator.down();
         await expect(service.listOrderRefunds()).rejects.toThrow(
           'relation "order_refund" does not exist',
