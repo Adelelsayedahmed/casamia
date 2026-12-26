@@ -185,6 +185,11 @@ Looks are picked by Adel from samples in each phase; nothing here settles a look
   so that a report and an order never disagree. Measured with 1,000 orders in the phase (SC-009: under
   3 seconds). If that is too slow, the same figures come from one read-only SQL query; that is decided
   on the measurement.
+- **Measured in phase 7**: Medusa's query takes about 2 ms an order, 2 s for 1,000 before anything is
+  added up, and can't look for a payment by its day. So one read-only SQL query chooses the orders and
+  reads what a report needs of them (`report-orders.ts`), and the code of the order's own page adds it up
+  (`reports.ts`): the query works out no figure. A month of 2,000 orders in a shop of 28,000 takes about
+  1 s, a year of 9,500 about 3 s. Postgres's JIT is off for this query: it added 5 to 8 s.
 - The file is CSV with a byte-order mark, which Excel needs to show Arabic, like the newsletter's.
 - **Alternatives**: an analytics tool (visits and funnels come in 006, not money); a nightly summary
   table (wrong until the night, and one more thing to keep right).

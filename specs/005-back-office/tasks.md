@@ -345,20 +345,20 @@ money still adds up.
 
 ### Gates
 
-- [ ] T115 [US7] ⏸ Adel: samples of the Reports page (this month, last month, a period, an empty one; phone); then admin-or-code for each new text
+- [X] T115 [US7] ⏸ Adel: samples of the Reports page (this month, last month, a period, an empty one; phone); then admin-or-code for each new text (away: chosen for them and written in `docs/decisions.md`, 26 Dec 2026, for their review)
 
 ### Tests for User Story 7 ⚠️ write first
 
-- [ ] T116 [P] [US7] Unit test `apps/backend/src/lib/__tests__/reports.unit.spec.ts`: contracts/money.md "Reports", each line: days at Egypt's midnight and across the change of clocks, a payment on another day than its order, removed payments, refunds sent, cancelled orders and settled returns out of the best sellers, ten at most, still to pay
-- [ ] T117 [P] [US7] Integration test `apps/backend/integration-tests/http/admin-reports.spec.ts`: a known set of orders paid each way: every figure to the pound (SC-009); the file's figures the same, readable Arabic, a name starting with `=` not run by the spreadsheet; the Owner's only; `apps/backend/integration-tests/http/admin-reports-speed.spec.ts`: a month of 1,000 orders under 3 seconds
-- [ ] T118 [P] [US7] Page test `apps/backend/src/admin/routes/__tests__/reports.unit.spec.tsx`, and Playwright `apps/storefront/e2e/reports.spec.ts` (its own project): quickstart Phase 7 steps 1 and 2; axe
+- [X] T116 [P] [US7] Unit test `apps/backend/src/lib/__tests__/reports.unit.spec.ts`: contracts/money.md "Reports", each line: days at Egypt's midnight and across the change of clocks, a payment on another day than its order, removed payments, refunds sent, cancelled orders and settled returns out of the best sellers, ten at most, still to pay
+- [X] T117 [P] [US7] Integration test `apps/backend/integration-tests/http/admin-reports.spec.ts`: a known set of orders paid each way: every figure to the pound (SC-009); the file's figures the same, readable Arabic, a name starting with `=` not run by the spreadsheet; the Owner's only; `apps/backend/integration-tests/http/admin-reports-speed.spec.ts`: a month of 1,000 orders under 3 seconds
+- [X] T118 [P] [US7] Page test `apps/backend/src/admin/routes/__tests__/reports.unit.spec.tsx`, and Playwright `apps/storefront/e2e/reports.spec.ts` (its own project): quickstart Phase 7 steps 1 and 2; axe
 
 ### Implementation for User Story 7
 
-- [ ] T119 [US7] Add `apps/backend/src/lib/reports.ts` and the routes `apps/backend/src/api/admin/reports/route.ts` and `export/route.ts` with validators (research R11)
-- [ ] T120 [US7] Implement per the pick `apps/backend/src/admin/routes/reports/page.tsx`
-- [ ] T121 [US7] Add the `reports` Playwright project and its CI step; the 100% limit of `reports.ts`; the owner's guide "Reports"
-- [ ] T122 [US7] Run quickstart Phase 7 by hand and note the result in the PR
+- [X] T119 [US7] Add `apps/backend/src/lib/reports.ts` and the routes `apps/backend/src/api/admin/reports/route.ts` and `export/route.ts` with validators (research R11)
+- [X] T120 [US7] Implement per the pick `apps/backend/src/admin/routes/reports/page.tsx`
+- [X] T121 [US7] Add the `reports` Playwright project and its CI step; the 100% limit of `reports.ts`; the owner's guide "Reports"
+- [X] T122 [US7] Run quickstart Phase 7 by hand and note the result in the PR
 
 **Checkpoint**: PR 7 complete. The month's figures are one page and one file.
 

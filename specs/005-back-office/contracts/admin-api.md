@@ -155,6 +155,12 @@ type PanelReturn = { id: string; status: "sent" | "accepted" | "declined" | "rec
 ## Reports (phase 7)
 
 - `GET /admin/reports?from=&to=`: `{ placed: { count, total }, cancelled: { count, total }, collected:
-  { way, amount }[], refunded, net, bestSellers: { name, photo, pieces, amount }[], stillToPay: { orders:
-  { id, number, name, amount }[], total } }` (`money.md`, Reports).
-- `GET /admin/reports/export?from=&to=`: the same figures as a CSV that opens in Excel with its Arabic.
+  { way, amount }[], refunded, net, bestSellers: { productId, name, photo, pieces, amount }[], stillToPay:
+  { orders: { id, number, name, amount }[], total } }` (`money.md`, Reports). `collected` always has the
+  five ways, 0 included. `productId` is null for a piece written by hand on an order; `name` and `photo`
+  are the product's of today, or the order's when the product was deleted.
+- `GET /admin/reports/export?from=&to=`: the same figures as a CSV that opens in Excel with its Arabic:
+  `casamia-report-<from>-to-<to>.csv`, one table with the columns `Part,Name,Order,How many,Amount (EGP)`,
+  amounts as plain numbers, and a name that a spreadsheet would run as a formula written as text.
+- Both need the two days, YYYY-MM-DD, real days of this century with `from` not after `to`, and nothing
+  else; anything else is `400 invalid`.

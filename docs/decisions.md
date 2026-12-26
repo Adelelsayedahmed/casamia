@@ -1020,3 +1020,27 @@ From the fresh-eye review of phase 3 (26 Dec 2026), the choices in it:
 - **An older bug, from feature 003, found on the way:** once an order with a coupon code was delivered, its
   page and the panel counted the code again, up to three times. A paid order of 62,700 with a 10% code then
   showed 13,600 "owed back". The code now counts once, also on orders delivered before.
+
+Phase 7 of feature 005, reports. Adel was away: these are picks for their review.
+
+- **One page, "Reports", in the owner's menu.** Four figures on top (orders placed, orders cancelled, net
+  collected, still to pay now), then three plain tables: the money by way of paying, the ten best
+  sellers, and the orders still to pay. No charts: the amounts are what the accountant needs, and
+  they read well on a phone.
+- **The days**: the page opens on "This month", which is the 1st up to today. "Last month" is one press
+  away, and any two days can be typed. Days typed the wrong way round are put right instead of refused.
+- **A cancelled order still counts as placed** on the day it was placed, and as cancelled on the day it was
+  cancelled (as in the approved money rules).
+- **All five ways of paying are always listed**, also at EGP 0, so a missing one is never a question.
+  Online is one line: cards, wallets and instalments together.
+- **Best sellers go by the number of pieces**, then by amount. All sizes and fabrics of a piece count
+  together. The amount is what was paid for the pieces after codes, without delivery. The name and
+  photo are those the piece has today.
+- **"Still to pay" is about cash on delivery only**, as it stands now, the oldest order first. The first
+  20 show, then "Show all". Each number opens the order.
+- **The file is one table** with fixed columns (part, name, order, how many, amount), its days in its name
+  and the day it was made inside. Amounts are plain numbers, so a spreadsheet can add them.
+- **How the figures are worked out**: one read of the database finds the orders, then the same money code as
+  each order's own page adds them up. So the report and an order never disagree. A month of 1,000 orders
+  takes about a second.
+- Every text of the page and the file is in the code, in English (`docs/content-model.md`).
