@@ -30,6 +30,7 @@ describe("the names Casamia's pages need", () => {
       "codes-and-offers": ["casamia_shop:read"],
       "custom-size-rules": ["casamia_shop:read"],
       "delivery-fees": ["casamia_shop:read"],
+      "homepage-content": ["casamia_content:read"],
       looks: ["casamia_shop:read"],
       newsletter: ["casamia_shop:read"],
       reviews: ["casamia_reviews:read"],
