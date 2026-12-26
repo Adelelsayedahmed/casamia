@@ -216,6 +216,10 @@ const LooksPage = () => {
   );
 };
 
-export const config = defineRouteConfig({ label: "Looks", permissions: ["casamia_shop:read"] });
+export const config = defineRouteConfig({
+  label: "Looks",
+  rank: 15,
+  permissions: ["casamia_shop:read"],
+});
 
 export default LooksPage;

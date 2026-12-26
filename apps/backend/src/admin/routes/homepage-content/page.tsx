@@ -127,6 +127,7 @@ const HomepageContentPage = () => {
 
 export const config = defineRouteConfig({
   label: "Homepage content",
+  rank: 14,
   permissions: ["casamia_content:read"],
 });
 

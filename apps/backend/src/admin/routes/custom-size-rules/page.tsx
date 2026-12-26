@@ -368,6 +368,7 @@ const CustomSizeRulesPage = () => {
 
 export const config = defineRouteConfig({
   label: "Custom size rules",
+  rank: 12,
   permissions: ["casamia_shop:read"],
 });
 

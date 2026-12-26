@@ -143,6 +143,7 @@ const NewsletterPage = () => {
 
 export const config = defineRouteConfig({
   label: "Newsletter",
+  rank: 16,
   permissions: ["casamia_shop:read"],
 });
 

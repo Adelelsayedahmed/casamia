@@ -144,6 +144,7 @@ const DeliveryFeesPage = () => {
 
 export const config = defineRouteConfig({
   label: "Delivery fees",
+  rank: 13,
   permissions: ["casamia_shop:read"],
 });
 

@@ -987,6 +987,9 @@ Phase 3 of feature 005, deliveries.
 - **Hours are free to type**, both or neither. The form says so when they end before they start.
 - **A day can be agreed before the order is ready**, and the Deliveries page then says the order's stage.
 - **Removing a day emails nobody.** The question says so, and to call the customer if they expect you.
+- **The menu has a fixed order.** Medusa listed our pages in the order the disk gave their files, which
+  differs from one computer to the next. Now each day's work comes first (Consultations, Deliveries,
+  Reviews, Workshop), then the Owner's pages, each group by name.
 - **After the day has passed** the note can still be changed ("nobody was home"); new hours need a new day.
 - **The Deliveries page**: what is ready with no day first, then what was missed, in red, then the days in
   order. Each delivery is one row with where, what and the cash; the day is set on the order itself.

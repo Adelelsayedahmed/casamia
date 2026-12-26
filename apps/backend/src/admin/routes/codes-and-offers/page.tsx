@@ -742,6 +742,7 @@ const CodesAndOffersPage = () => {
 
 export const config = defineRouteConfig({
   label: "Codes and offers",
+  rank: 11,
   permissions: ["casamia_shop:read"],
 });
 

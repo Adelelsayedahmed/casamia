@@ -72,6 +72,7 @@ const WorkshopPage = () => {
 
 export const config = defineRouteConfig({
   label: "Workshop",
+  rank: 5,
   permissions: ["casamia_workshop:read"],
 });
 

@@ -339,6 +339,10 @@ const TeamPage = () => {
   );
 };
 
-export const config = defineRouteConfig({ label: "Team", permissions: ["casamia_team:read"] });
+export const config = defineRouteConfig({
+  label: "Team",
+  rank: 19,
+  permissions: ["casamia_team:read"],
+});
 
 export default TeamPage;

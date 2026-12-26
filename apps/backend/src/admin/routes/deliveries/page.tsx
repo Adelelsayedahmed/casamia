@@ -199,6 +199,7 @@ const DeliveriesPage = () => {
 
 export const config = defineRouteConfig({
   label: "Deliveries",
+  rank: 2,
   permissions: ["casamia_deliveries:read"],
 });
 
