@@ -538,6 +538,16 @@ jobs:
         run: pnpm --filter @casamia/storefront test:e2e --project=deliveries --no-deps
         env:
           CI: "true"
+        env:
+          CI: "true"
+
+      # Feature 005 (T118): the owner's reports move by three orders placed, paid and given back, to
+      # the pound; the file has the same figures; other days, and days without orders; with axe.
+      - name: Run the report tests against the backend
+        run: pnpm --filter @casamia/storefront test:e2e --project=reports --no-deps
+        env:
+          CI: "true"
+          PAYMOB_STAND_IN_URL: http://localhost:8030
 
       # T144: a room added through the Admin API reaches the site; with the backend stopped the
       # site shows its saved copy, or leaves the category cards and links out. Runs last.

@@ -54,6 +54,7 @@ export default defineConfig<SiteOptions>({
         "**/stages.spec.ts",
         "**/consultations.spec.ts",
         "**/deliveries.spec.ts",
+        "**/reports.spec.ts",
       ],
       use: { siteLocale: "en" },
       dependencies: ["speed-ar"],
@@ -83,6 +84,7 @@ export default defineConfig<SiteOptions>({
         "**/stages.spec.ts",
         "**/consultations.spec.ts",
         "**/deliveries.spec.ts",
+        "**/reports.spec.ts",
       ],
       use: { siteLocale: "ar" },
       dependencies: ["speed-ar"],
@@ -158,6 +160,9 @@ export default defineConfig<SiteOptions>({
     // Feature 005 (T057): sales set delivery days in the admin's own pages, and the customer follows;
     // sets Alexandria's fee, so after the stages.
     { name: "deliveries", testMatch: "**/deliveries.spec.ts", dependencies: ["stages"] },
+    // Feature 005 (T118): how much the owner's figures move with three orders of its own. No other
+    // test may place an order or pay meanwhile, so after every one that does.
+    { name: "reports", testMatch: "**/reports.spec.ts", dependencies: ["stages"] },
     // T144: adds a room through the backend's Admin API and starts storefronts of its own, then
     // stops the backend, so it runs last.
     {
@@ -185,6 +190,7 @@ export default defineConfig<SiteOptions>({
         "stages",
         "consultations",
         "deliveries",
+        "reports",
       ],
     },
     // The quiet error page, on a storefront of its own with an invalid setting: once per language,

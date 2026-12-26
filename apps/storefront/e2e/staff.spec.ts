@@ -39,6 +39,7 @@ const SHOP_PAGES = [
   "/homepage-content",
   "/looks",
   "/newsletter",
+  "/reports",
   "/shop-order",
 ];
 const OWNER_PAGES = [
@@ -182,6 +183,7 @@ test("the Owner has every page but Medusa's own page of users", async ({ browser
         "Homepage content",
         "Looks",
         "Newsletter",
+        "Reports",
         "Reviews",
         "Shop order",
         "Team",
