@@ -10,6 +10,9 @@ import type { Consultation } from "../../lib/consultations";
 import { browserShims, dismissMessages, fakeBackend } from "../../widgets/__tests__/jsdom";
 import ConsultationsPage, { config } from "../consultations/page";
 
+// Whole forms are typed here, letter by letter: a computer busy with other work needs longer.
+jest.setTimeout(20_000);
+
 // Feature 005 T070, US4, contracts/admin-api.md "Consultations", FR-024 to FR-026: the
 // "Consultations" page: the list, waiting first; one opened, changed, confirmed, moved, cancelled and
 // marked as done; one added by hand; the week with the places left at each time, and the month. The
