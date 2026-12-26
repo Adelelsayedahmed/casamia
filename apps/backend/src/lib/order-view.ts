@@ -279,11 +279,19 @@ export function latestRequest(order: OrderRecord): CancelRequestRecord | null {
 export const waitingRequest = (order: OrderRecord): CancelRequestRecord | null =>
   order.cancel_requests.find((r) => r.status === "waiting") ?? null;
 
+/** What an order's total is worked out from. */
+export interface PricedOrder {
+  items: (Pick<OrderItem, "unit_price" | "quantity"> & {
+    adjustments: Pick<Adjustment, "code" | "amount">[];
+  })[];
+  shipping_methods: { amount: number; adjustments: Pick<Adjustment, "code" | "amount">[] }[];
+}
+
 /**
  * The order's pieces, code, fee and total, from its frozen prices and the discounts Medusa kept: the
  * coupon's on its lines (whole pounds, research R12) and a free-delivery offer's on its delivery.
  */
-export function orderTotals(order: OrderRecord) {
+export function orderTotals(order: PricedOrder) {
   const subtotal = pieces(order.items.map((item) => lineTotal(item.unit_price, item.quantity)));
   const adjustments = order.items.flatMap((item) => item.adjustments);
   const discount = pieces(adjustments.map((adjustment) => Number(adjustment.amount)));

@@ -197,6 +197,7 @@ describe("the menu of each role", () => {
       "casamia_content:read",
       "casamia_workshop:read",
       "casamia_deliveries:read",
+      "casamia_reports:read",
     ]);
   });
 });
