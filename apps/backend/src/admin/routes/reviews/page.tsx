@@ -194,6 +194,9 @@ const ReviewsPage = () => {
   );
 };
 
-export const config = defineRouteConfig({ label: "Reviews" });
+export const config = defineRouteConfig({
+  label: "Reviews",
+  permissions: ["casamia_reviews:read"],
+});
 
 export default ReviewsPage;

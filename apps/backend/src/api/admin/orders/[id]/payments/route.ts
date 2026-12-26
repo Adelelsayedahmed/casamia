@@ -4,6 +4,7 @@ import { casamiaPanel } from "../../../../../lib/casamia-panel";
 import { underOrderLock } from "../../../../../lib/order-lock";
 import { moneyOf } from "../../../../../lib/order-payments";
 import { type OrderRecord, orderTotals, readOrder } from "../../../../../lib/order-view";
+import { askedBy } from "../../../../../lib/staff";
 import { openRequest, type PaymentRequestRecord } from "../../../../../lib/payment-requests";
 import { recordPaymentWorkflow } from "../../../../../workflows/record-payment";
 import { RecordPayment } from "./validators";
@@ -46,7 +47,11 @@ export async function POST(req: AuthenticatedMedusaRequest, res: MedusaResponse)
         ...(requestId === undefined ? {} : { request_id: requestId }),
       },
     });
-    return casamiaPanel(req.scope, (await readOrder(req.scope, orderId)) as OrderRecord);
+    return casamiaPanel(
+      req.scope,
+      (await readOrder(req.scope, orderId)) as OrderRecord,
+      askedBy(req).role,
+    );
   });
   if (typeof answer === "string") {
     refuse(res, answer);

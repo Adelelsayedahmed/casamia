@@ -24,6 +24,9 @@ const NEWSLETTER = "./src/modules/newsletter";
 // Feature 004 D31: the payments the team asks for.
 const PAYMENT_REQUEST = "./src/modules/payment-request";
 const ORDER_REFUND = "./src/modules/order-refund";
+// Feature 005 D36, D38: the people of the back office, and who did what.
+const STAFF = "./src/modules/staff";
+const TEAM_CHANGE = "./src/modules/team-change";
 /** Medusa's notification module, with its providers (feature 003, research R9). */
 const NOTIFICATION = "@medusajs/medusa/notification";
 /** The custom modules, registered after Medusa's own. */
@@ -38,13 +41,17 @@ const CUSTOM = [
   NEWSLETTER,
   PAYMENT_REQUEST,
   ORDER_REFUND,
+  STAFF,
+  TEAM_CHANGE,
 ];
 /** Medusa's auth module, with the password and email-link providers (research R10). */
 const AUTH = "@medusajs/medusa/auth";
+/** Medusa's user module, with the invitations' 7 days (feature 005, research R3). */
+const USER = "@medusajs/medusa/user";
 /** Medusa's payment module, with the Paymob provider (feature 004, research R1). */
 const PAYMENT = "@medusajs/medusa/payment";
 /** The modules every configuration has: notifications, sign-in, payments, then the custom ones. */
-const ALWAYS = [NOTIFICATION, AUTH, PAYMENT, ...CUSTOM];
+const ALWAYS = [NOTIFICATION, AUTH, USER, PAYMENT, ...CUSTOM];
 
 // Cloudflare R2 through Medusa's S3 file provider (D2, contracts/environment.md).
 const s3: Env = {
@@ -82,6 +89,14 @@ describe("buildMedusaConfig", () => {
         { resolve: "@medusajs/medusa/auth-emailpass", id: "emailpass" },
         { resolve: "./src/modules/email-link-auth", id: "email-link" },
       ],
+    });
+  });
+
+  it("keeps an invitation to the back office for 7 days (feature 005, FR-020)", () => {
+    const { modules } = buildMedusaConfig(required);
+    expect(modules.find((m) => m.resolve === USER)?.options).toEqual({
+      jwt_secret: "jwt-secret",
+      valid_duration: 604_800,
     });
   });
 

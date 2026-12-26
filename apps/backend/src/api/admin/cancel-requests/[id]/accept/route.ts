@@ -2,6 +2,7 @@ import type { AuthenticatedMedusaRequest, MedusaResponse } from "@medusajs/frame
 import { answerRequest } from "../../../../../lib/answer-request";
 import { refuse } from "../../../../../lib/bag-answers";
 import { CancelBody, cancelPlaced } from "../../../../../lib/cancel-order";
+import { askedBy } from "../../../../../lib/staff";
 
 /**
  * "Accept and cancel" (research R15, FR-023): the order is cancelled, its stock given back, and the
@@ -15,6 +16,10 @@ export async function POST(req: AuthenticatedMedusaRequest, res: MedusaResponse)
     return;
   }
   await answerRequest(req, res, (order) =>
-    cancelPlaced(req.scope, order, { kept: body.data.kept, by: req.auth_context.actor_id }),
+    cancelPlaced(req.scope, order, {
+      kept: body.data.kept,
+      by: req.auth_context.actor_id,
+      role: askedBy(req).role,
+    }),
   );
 }

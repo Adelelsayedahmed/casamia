@@ -105,7 +105,15 @@ medusaIntegrationTestRunner({
           refunds: [],
           refundable: { online: [], bankTransfer: 0 },
           cancel: null,
-          can: { record: true, request: true, cancel: true },
+          // The Owner asks (feature 005, FR-016).
+          can: {
+            record: true,
+            request: true,
+            cancel: true,
+            refund: true,
+            removePayment: true,
+            cancelPaid: true,
+          },
         },
         cancelRequest: null,
         coupon: null,

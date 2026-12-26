@@ -434,6 +434,35 @@ The order is cancelled, its stock comes back, and the customer is emailed what t
 kept and what comes back. A bank transfer then waits for you as **To send**. If Paymob does not make
 its refund, the order stays cancelled and the refund shows as **Failed**, to try again.
 
+## The team (feature 005)
+
+Each person signs in with their own email and password, and sees only what their role needs
+(`specs/005-back-office/contracts/access.md`). The **Team** page in the menu is the owner's.
+
+- **Owner**: everything. There is always at least one: the last one can't be switched off or given
+  another role.
+- **Sales**: orders, the payments they ask for and record, customers, the stock numbers and reviews.
+  Products and prices can only be read. Where a refund, a removed payment or cancelling a paid order
+  would be, the order's panel says "the owner does this".
+- **Workshop**: the pieces to make, without the customer's name or any price. Its list comes with the
+  stages (phase 2); until then a Workshop account opens its own profile only.
+
+**Add a person** asks for their email and role, and emails them an invitation. Its link works once,
+for 7 days; they choose their own password and sign in with that email. The list shows who has not
+accepted yet: **Send the invitation again** in the row's ⋯ menu sends a new link and ends the old one.
+
+**Change role** and **Switch off** count from the person's next click, even if they are signed in. What
+they did stays on the orders. **Switch on** brings the account back as it was.
+
+- **Forgotten password**: "Reset" on the sign-in page. The link works once, for 15 minutes, and a new
+  password signs the person out everywhere else. The page says the same for an address without an
+  account. Up to 5 an hour for one address.
+- **Five wrong passwords in a row** pause signing in with that address for 15 minutes. A new password
+  opens it at once.
+- The first person to sign in after this feature arrives becomes Owner; every later account is added
+  on the Team page. Medusa's own Users page, its invitations and its "Fulfill" button on an order are
+  closed: people are added here, and an order is delivered with **Mark delivered**.
+
 ## Photos of the pieces
 
 The shop shows a product's **first** photo on one solid warm background (`docs/homepage-design.md`

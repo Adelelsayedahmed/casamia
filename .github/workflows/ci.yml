@@ -502,6 +502,13 @@ jobs:
           CI: "true"
           PAYMOB_STAND_IN_URL: http://localhost:8030
 
+      # Feature 005 (T015): people added to the team with a role, their invitations and new passwords
+      # read in Mailpit; each role's menu and every page's address, typed by hand.
+      - name: Run the staff account tests against the backend
+        run: pnpm --filter @casamia/storefront test:e2e --project=staff --no-deps
+        env:
+          CI: "true"
+
       # T144: a room added through the Admin API reaches the site; with the backend stopped the
       # site shows its saved copy, or leaves the category cards and links out. Runs last.
       - name: Run the catalogue tests against the backend

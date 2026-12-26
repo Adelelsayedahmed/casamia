@@ -1,12 +1,14 @@
 // Cancelling an order, by "Accept and cancel" or the panel's "Cancel order" (feature 004 phase 4,
 // contracts/admin-api.md "Cancelling a paid order", FR-017): with money paid on it, the team says
-// what Casamia keeps and the rest goes back; with nothing paid, it is 003's cancel, Medusa's own.
+// what Casamia keeps and the rest goes back, which only the Owner does (feature 005, FR-016); with
+// nothing paid, it is 003's cancel, Medusa's own.
 import type { MedusaContainer } from "@medusajs/framework/types";
 import { cancelOrderWorkflow } from "@medusajs/medusa/core-flows";
 import { z } from "@medusajs/framework/zod";
 import { POUNDS } from "../api/admin/coupon-codes/validators";
 import { cancelPaidOrderWorkflow } from "../workflows/cancel-paid-order";
 import type { AddedRefund } from "../workflows/refund";
+import type { Role } from "./access";
 import type { Refusal } from "./bag-answers";
 import { keptAllowed } from "./order-money";
 import { moneyOf } from "./order-payments";
@@ -23,15 +25,19 @@ export const CancelBody = z.object({ kept: POUNDS.min(0).optional() }).strict();
 export async function cancelPlaced(
   container: MedusaContainer,
   order: OrderRecord,
-  { kept, by }: { kept: number | undefined; by: string },
+  { kept, by, role }: { kept: number | undefined; by: string; role: Role },
 ): Promise<Refusal | { refunds: AddedRefund[] }> {
   const { total } = orderTotals(order);
   const money = moneyOf(order, total);
   if (money.net === 0) {
     if (kept !== undefined) return "invalid";
-    await cancelOrderWorkflow(container).run({ input: { order_id: order.id, canceled_by: by } });
+    await cancelOrderWorkflow(container).run({
+      input: { order_id: order.id, canceled_by: by },
+    });
     return { refunds: [] };
   }
+  // The customer may have paid since the panel was opened, so it is asked here, under the lock.
+  if (role !== "owner") return "not_your_role";
   const keeps = kept ?? 0;
   if (keeps > keptAllowed({ total, money })) return "too_much_kept";
   const { paymob, bankTransfer } = splitOnCancelling(order, money, keeps);

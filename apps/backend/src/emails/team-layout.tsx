@@ -14,7 +14,7 @@ export function TeamLayout({
   title: string;
   heading: string;
   rows: [string, ReactNode][];
-  /** The order in the back office. */
+  /** Where it is in the back office. */
   link: string;
   label: string;
   children?: ReactNode;

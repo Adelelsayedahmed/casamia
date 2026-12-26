@@ -7,7 +7,7 @@ import { Toaster } from "@medusajs/ui";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import CustomSizeRuleWidget, { config } from "../product-size-rule";
-import { browserShims, dismissMessages, fakeBackend } from "./jsdom";
+import { browserShims, dismissMessages, fakeBackend, InMedusa } from "./jsdom";
 
 // T081, FR-014: the "Custom size rule" panel on a product's page. The backend's routes are played
 // by a stand-in that keeps the rule picked.
@@ -69,10 +69,10 @@ async function open(server: ReturnType<typeof backend>) {
   globalThis.fetch = server.fetch;
   const user = userEvent.setup();
   render(
-    <>
+    <InMedusa>
       <Toaster />
       <CustomSizeRuleWidget data={nile} />
-    </>,
+    </InMedusa>,
   );
   await screen.findByText("Custom size rule");
   return user;
@@ -97,8 +97,8 @@ describe("the Custom size rule panel", () => {
 
   it("says it is loading, then shows None for a product without a rule", async () => {
     globalThis.fetch = backend(null).fetch;
-    render(<CustomSizeRuleWidget data={nile} />);
-    expect(screen.getByText("Loading the custom size rule…")).toBeTruthy();
+    render(<CustomSizeRuleWidget data={nile} />, { wrapper: InMedusa });
+    expect(await screen.findByText("Loading the custom size rule…")).toBeTruthy();
     await screen.findByText("Custom size rule");
     expect(rule().textContent).toBe("None");
     expect(screen.getByText("Customers can buy only the standard sizes.")).toBeTruthy();
@@ -108,7 +108,7 @@ describe("the Custom size rule panel", () => {
     const server = backend(null);
     server.failing.push(`GET /admin/products/${ID}`);
     globalThis.fetch = server.fetch;
-    render(<CustomSizeRuleWidget data={nile} />);
+    render(<CustomSizeRuleWidget data={nile} />, { wrapper: InMedusa });
     await screen.findByText(
       "The custom size rule could not be loaded. Reload the page to try again.",
     );

@@ -1,6 +1,6 @@
 import type { CreateOrderDTO, MedusaContainer } from "@medusajs/framework/types";
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils";
-import { createOrderWorkflow } from "@medusajs/medusa/core-flows";
+import { createOrderFulfillmentWorkflow, createOrderWorkflow } from "@medusajs/medusa/core-flows";
 import { egyptDay } from "../src/lib/egypt-days";
 import type { RecordedWay } from "../src/lib/order-payments";
 import { runSeed } from "../src/scripts/seed";
@@ -752,6 +752,29 @@ export async function orderPanel(
   orderId: string,
 ): Promise<PanelAnswer> {
   return (await api.get<PanelAnswer>(`/admin/orders/${orderId}/casamia`, shop.admin)).data;
+}
+
+/**
+ * An order whose every piece was sent with Medusa's own "Fulfill items" before that button was
+ * closed (feature 005), by the workflow behind it. Answers the fulfillment's id.
+ */
+export async function sendWithMedusa(
+  container: MedusaContainer,
+  api: HttpClient,
+  shop: Shop,
+  orderId: string,
+): Promise<string> {
+  const { data } = await api.get<{ order: { items: { id: string; quantity: number }[] } }>(
+    `/admin/orders/${orderId}?fields=items.id,items.quantity`,
+    shop.admin,
+  );
+  const { result } = await createOrderFulfillmentWorkflow(container).run({
+    input: {
+      order_id: orderId,
+      items: data.order.items.map(({ id, quantity }) => ({ id, quantity })),
+    },
+  });
+  return result.id;
 }
 
 /** "Record payment" on the panel: cash at the showroom, today, unless `body` says otherwise. */

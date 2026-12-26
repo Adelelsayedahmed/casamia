@@ -98,4 +98,8 @@ export const coverageThreshold = {
     functions: 100,
     statements: 100,
   },
+  // Feature 005: who may do what in the back office, and the check on every request that holds
+  // each role to it.
+  "./src/lib/access.ts": { lines: 100, branches: 100, functions: 100, statements: 100 },
+  "./src/api/checks/staff.ts": { lines: 100, branches: 100, functions: 100, statements: 100 },
 };

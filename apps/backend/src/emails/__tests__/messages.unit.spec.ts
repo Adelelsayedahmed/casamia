@@ -31,10 +31,12 @@ describe("the emails' texts", () => {
     expect(templates).toEqual([
       "cancel-declined.tsx",
       "cancel-request-received.tsx",
+      "invitation.tsx",
       "layout.tsx",
       "money-to-refund.tsx",
       "new-cancel-request.tsx",
       "new-order.tsx",
+      "new-password.tsx",
       "order-cancelled.tsx",
       "order-delivered.tsx",
       "order-placed.tsx",

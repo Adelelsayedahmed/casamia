@@ -14,6 +14,7 @@ import {
   RULES_PATH,
   sidesOf,
 } from "../lib/custom-size-rules";
+import { IfMay } from "../lib/if-may";
 import { call, send } from "../lib/request";
 
 /** The select list needs a value for "None". */
@@ -33,7 +34,7 @@ const explain = (rule: CustomSizeRule | undefined) =>
         ...PRICE_METHODS.filter((m) => m.value === rule.price_method).map((m) => m.note),
       ].join(" ");
 
-const CustomSizeRuleWidget = ({ data }: DetailWidgetProps<HttpTypes.AdminProduct>) => {
+const CustomSizeRulePanel = ({ data }: DetailWidgetProps<HttpTypes.AdminProduct>) => {
   const read =
     `/admin/products/${data.id}?fields=id,custom_size_rule.id,` +
     "variants.title,variants.length,variants.width,variants.height";
@@ -148,6 +149,12 @@ const CustomSizeRuleWidget = ({ data }: DetailWidgetProps<HttpTypes.AdminProduct
     </Container>
   );
 };
+
+const CustomSizeRuleWidget = (props: DetailWidgetProps<HttpTypes.AdminProduct>) => (
+  <IfMay what="product:update">
+    <CustomSizeRulePanel {...props} />
+  </IfMay>
+);
 
 export const config = defineWidgetConfig({ zone: "product.details.side.after" });
 

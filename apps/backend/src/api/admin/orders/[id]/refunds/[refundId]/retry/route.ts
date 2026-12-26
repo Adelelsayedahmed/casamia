@@ -5,6 +5,7 @@ import { underOrderLock } from "../../../../../../../lib/order-lock";
 import { moneyOf } from "../../../../../../../lib/order-payments";
 import { movedSince, openFailures } from "../../../../../../../lib/order-refunds";
 import { type OrderRecord, orderTotals, readOrder } from "../../../../../../../lib/order-view";
+import { askedBy } from "../../../../../../../lib/staff";
 import { refundService, sendRefunds } from "../../../../../../../workflows/refund";
 import { RetryRefund } from "../../validators";
 
@@ -44,5 +45,11 @@ export async function POST(req: AuthenticatedMedusaRequest, res: MedusaResponse)
     return;
   }
   await sendRefunds(req.scope, orderId, again);
-  res.json(await casamiaPanel(req.scope, (await readOrder(req.scope, orderId)) as OrderRecord));
+  res.json(
+    await casamiaPanel(
+      req.scope,
+      (await readOrder(req.scope, orderId)) as OrderRecord,
+      askedBy(req).role,
+    ),
+  );
 }

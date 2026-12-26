@@ -141,6 +141,9 @@ const NewsletterPage = () => {
   );
 };
 
-export const config = defineRouteConfig({ label: "Newsletter" });
+export const config = defineRouteConfig({
+  label: "Newsletter",
+  permissions: ["casamia_shop:read"],
+});
 
 export default NewsletterPage;

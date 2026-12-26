@@ -13,6 +13,7 @@ import {
   type PlacedAnswer,
   placeLines,
   refusedWith,
+  sendWithMedusa,
   setFees,
   type Shop,
   statusOf,
@@ -133,22 +134,9 @@ medusaIntegrationTestRunner({
     });
 
     it("answers no request on an order Medusa's own buttons delivered, and hides it", async () => {
-      const { data } = await api.get<{ order: { items: { id: string; quantity: number }[] } }>(
-        `/admin/orders/${placed.orderId}?fields=items.id,items.quantity`,
-        shop.admin,
-      );
+      const sent = await sendWithMedusa(getContainer(), api, shop, placed.orderId);
       await api.post(
-        `/admin/orders/${placed.orderId}/fulfillments`,
-        { items: data.order.items.map((item) => ({ id: item.id, quantity: item.quantity })) },
-        shop.admin,
-      );
-      const { data: fulfilled } = await api.get<{ order: { fulfillments: { id: string }[] } }>(
-        `/admin/orders/${placed.orderId}?fields=fulfillments.id`,
-        shop.admin,
-      );
-      const [delivery] = fulfilled.order.fulfillments as [{ id: string }];
-      await api.post(
-        `/admin/orders/${placed.orderId}/fulfillments/${delivery.id}/mark-as-delivered`,
+        `/admin/orders/${placed.orderId}/fulfillments/${sent}/mark-as-delivered`,
         {},
         shop.admin,
       );

@@ -116,7 +116,15 @@ export interface CasamiaOrder {
     owedBack: number;
     /** What a cancelled order keeps. */
     kept: number | null;
-    can: { record: boolean; request: boolean; cancel: boolean };
+    can: {
+      record: boolean;
+      request: boolean;
+      cancel: boolean;
+      /** The Owner's alone (feature 005, FR-016). */
+      refund: boolean;
+      removePayment: boolean;
+      cancelPaid: boolean;
+    };
   };
   /** The request to cancel that waits for the team's answer. */
   cancelRequest: { id: string; reason: string | null; at: string } | null;
@@ -162,6 +170,14 @@ export function wayName({ way, online }: Payment): string {
   if (online !== null) return `Paid online, ${onlineName(online)}`;
   return RECORDED_NAMES[way as RecordedWay];
 }
+
+/** In place of a button only the Owner has. */
+export const OwnerDoes = ({ what }: { what: string }) => (
+  <Text
+    size="xsmall"
+    className="text-ui-fg-subtle self-center"
+  >{`${what}: the owner does this`}</Text>
+);
 
 export const Total = ({
   label,

@@ -5,8 +5,7 @@
 import type { APIRequestContext, Browser, Page } from "@playwright/test";
 import { expect, type Locale } from "./fixtures";
 import { oneEmailAbout, textOf } from "./mailpit";
-
-export const BASE_URL = "http://localhost:3200";
+import { BASE_URL } from "./site";
 
 /** The header that gives a browser an internet address of its own. */
 export const ownAddress = () => ({

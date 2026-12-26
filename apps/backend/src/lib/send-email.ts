@@ -58,6 +58,9 @@ import type { OrderMoney } from "./order-money";
 import { openFailures } from "./order-refunds";
 import { type PaymentRequestRecord, requestService, statusNow } from "./payment-requests";
 import { requestedProps } from "./requested-props";
+import { sendOnce } from "./send-once";
+import { INVITATION, sendInvitation } from "./send-staff-email";
+import { staffService } from "./staff";
 import {
   type CancelRequestRecord,
   type OrderRecord,
@@ -303,6 +306,12 @@ export async function orderEmail(
 export async function teamAddress(container: MedusaContainer): Promise<string> {
   const set = ordersEmailOf((await readStore(container)).metadata);
   if (set !== null) return set;
+  // The first Owner still on the team; before anyone signed in to this shop, its first account.
+  const [first] = await staffService(container).listStaffMembers(
+    { role: "owner", status: "active" },
+    { order: { created_at: "ASC" }, take: 1 },
+  );
+  if (first !== undefined) return first.email;
   const [owner] = await container
     .resolve(Modules.USER)
     .listUsers({}, { order: { created_at: "ASC" }, take: 1 });
@@ -561,8 +570,9 @@ export async function sendCancelDeclined(
 const DAY_MS = 24 * 3_600_000;
 
 /**
- * Sends again the emails about orders that failed in the last 24 hours (FR-028), each with its own
- * key, so one sent meanwhile is not sent twice. Older failures are left. Answers how many went.
+ * Sends again the emails about orders, and the team's invitations, that failed in the last 24 hours
+ * (FR-028), each with its own key, so one sent meanwhile is not sent twice. Older failures are left.
+ * Answers how many went.
  */
 export async function resendFailedEmails(
   container: MedusaContainer,
@@ -573,7 +583,7 @@ export async function resendFailedEmails(
   const filters = {
     status: "failure",
     channel: "email",
-    template: [...ORDER_TEMPLATES],
+    template: [...ORDER_TEMPLATES, INVITATION],
     created_at: { $gte: new Date(now - DAY_MS).toISOString() },
   } as Parameters<typeof notifications.listNotifications>[0];
   const failed = await notifications.listNotifications(filters, {
@@ -582,6 +592,12 @@ export async function resendFailedEmails(
   });
   let sent = 0;
   for (const notification of failed) {
+    const { idempotency_key: key } = notification as unknown as { idempotency_key: string };
+    if (notification.template === INVITATION) {
+      const { invite_id } = notification.data as { invite_id: string };
+      if (await sendInvitation(container, invite_id, key)) sent += 1;
+      continue;
+    }
     const data = notification.data as {
       order_id: string;
       request_id?: string;
@@ -601,7 +617,7 @@ export async function resendFailedEmails(
       ...(data.payment_id === undefined ? {} : { paymentId: data.payment_id }),
       ...(data.refund_id === undefined ? {} : { refundId: data.refund_id }),
       event: notification.trigger_type as string,
-      key: (notification as unknown as { idempotency_key: string }).idempotency_key,
+      key,
     });
     if (done) sent += 1;
   }
@@ -631,28 +647,14 @@ export async function sendSignInLink(
     locale: link.locale,
     link: linkUrl(originOf(httpOf(container).storeCors), link),
   };
-  const element = SignInLinkEmail(props);
-  try {
-    await container.resolve(Modules.NOTIFICATION).createNotifications({
-      to: link.email,
-      channel: "email",
-      template: "sign-in-link",
-      trigger_type: SIGN_IN_LINK_EVENT_NAME,
-      data: {},
-      idempotency_key: `${SIGN_IN_LINK_EVENT_NAME}:${keyHash(link.key)}`,
-      content: {
-        subject: signInLinkSubject(props),
-        html: await render(element),
-        text: await render(element, { plainText: true }),
-      },
-    });
-    return true;
-  } catch (error) {
-    container
-      .resolve<Logger>(ContainerRegistrationKeys.LOGGER)
-      .warn(`[emails] sign-in-link not sent: ${(error as Error).message}`);
-    return false;
-  }
+  return sendOnce(container, {
+    to: link.email,
+    template: "sign-in-link",
+    event: SIGN_IN_LINK_EVENT_NAME,
+    key: `${SIGN_IN_LINK_EVENT_NAME}:${keyHash(link.key)}`,
+    subject: signInLinkSubject(props),
+    element: SignInLinkEmail(props),
+  });
 }
 
 /**
@@ -673,26 +675,12 @@ export async function sendWelcome(
     shop: `${site}/${welcome.locale}`,
     unsubscribe: unsubscribeUrl(site, welcome),
   };
-  const element = WelcomeEmail(props);
-  try {
-    await container.resolve(Modules.NOTIFICATION).createNotifications({
-      to: welcome.email,
-      channel: "email",
-      template: "welcome",
-      trigger_type: NEWSLETTER_EVENT,
-      data: {},
-      idempotency_key: `${NEWSLETTER_EVENT}:${keyHash(welcome.key)}`,
-      content: {
-        subject: welcomeSubject(props),
-        html: await render(element),
-        text: await render(element, { plainText: true }),
-      },
-    });
-    return true;
-  } catch (error) {
-    container
-      .resolve<Logger>(ContainerRegistrationKeys.LOGGER)
-      .warn(`[emails] welcome not sent: ${(error as Error).message}`);
-    return false;
-  }
+  return sendOnce(container, {
+    to: welcome.email,
+    template: "welcome",
+    event: NEWSLETTER_EVENT,
+    key: `${NEWSLETTER_EVENT}:${keyHash(welcome.key)}`,
+    subject: welcomeSubject(props),
+    element: WelcomeEmail(props),
+  });
 }

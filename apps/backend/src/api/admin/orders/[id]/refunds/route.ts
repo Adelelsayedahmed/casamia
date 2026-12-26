@@ -6,6 +6,7 @@ import { bankTransferAllowed, refundableNow, refundReason } from "../../../../..
 import { moneyOf } from "../../../../../lib/order-payments";
 import { movedSince, onlinePaid } from "../../../../../lib/order-refunds";
 import { type OrderRecord, orderTotals, readOrder } from "../../../../../lib/order-view";
+import { askedBy } from "../../../../../lib/staff";
 import { addRefunds, sendRefunds } from "../../../../../workflows/refund";
 import { MakeRefund } from "./validators";
 
@@ -56,5 +57,11 @@ export async function POST(req: AuthenticatedMedusaRequest, res: MedusaResponse)
   await sendRefunds(req.scope, orderId, added);
   res
     .status(201)
-    .json(await casamiaPanel(req.scope, (await readOrder(req.scope, orderId)) as OrderRecord));
+    .json(
+      await casamiaPanel(
+        req.scope,
+        (await readOrder(req.scope, orderId)) as OrderRecord,
+        askedBy(req).role,
+      ),
+    );
 }

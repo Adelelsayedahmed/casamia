@@ -11,6 +11,7 @@ import {
   readOrder,
   waitingRequest,
 } from "../../../../../lib/order-view";
+import { askedBy } from "../../../../../lib/staff";
 import { markDeliveredWorkflow } from "../../../../../workflows/mark-delivered";
 import { MarkDelivered } from "./validators";
 
@@ -57,7 +58,11 @@ export async function POST(req: AuthenticatedMedusaRequest, res: MedusaResponse)
         collected,
       },
     });
-    return casamiaPanel(req.scope, (await readOrder(req.scope, orderId)) as OrderRecord);
+    return casamiaPanel(
+      req.scope,
+      (await readOrder(req.scope, orderId)) as OrderRecord,
+      askedBy(req).role,
+    );
   });
   if (typeof panel === "string") {
     refuse(res, panel);

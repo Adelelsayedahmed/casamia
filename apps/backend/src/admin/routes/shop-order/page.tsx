@@ -245,6 +245,9 @@ const ShopOrderPage = () => {
   );
 };
 
-export const config = defineRouteConfig({ label: "Shop order" });
+export const config = defineRouteConfig({
+  label: "Shop order",
+  permissions: ["casamia_shop:read"],
+});
 
 export default ShopOrderPage;

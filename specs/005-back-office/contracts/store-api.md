@@ -1,0 +1,56 @@
+# Contract: the backend's store routes (feature 005)
+
+Changes to `specs/003-cart-checkout/contracts/store-api.md` and 004's, which stay in force: the same
+callers (the storefront's server only), timeout, `{ code, message }` errors and zod checks.
+
+## Orders
+
+The order view (003, 004; both the order page's link and the account) gains:
+
+```ts
+steps: { key: "placed" | "in_production" | "ready" | "delivery" | "delivered" | "cancelled"
+         state: "done" | "now" | "next"; on: string | null }[]     // phase 2; "quality_check" shows as in_production
+delivery: { day: string; from: string | null; to: string | null
+            courier: { name: string; link: string | null } | null } | null    // phase 3
+together: { weeks: number } | null     // pieces from stock and made to order in one order (FR-011)
+returns: { offer: { until: string; faultyUntil: string
+                    lines: { lineId: string; quantityLeft: number
+                             reasons: ("changed_mind" | "faulty" | "wrong_piece")[] }[]
+                    tripFee: number } | null                       // null: over, or nothing left
+           requests: { id, status, items, backBy, tripFee, offered, amount, answer, askedAt }[] }   // phase 6
+```
+
+Never in it: the team's note, who moved it, quality check, the due day. Each line gains `madeToOrder`.
+
+`BagView` (003) gains `together: { weeks: number } | null`, by the same rule, and each line
+`returnable: "14_days" | "if_faulty"` (phases 2 and 6). Placing an order writes D39's fields and
+the order's progress row.
+
+### `POST /store/order-pages/:id/:key/returns`, `POST /store/customers/me/orders/:id/returns` (phase 6)
+
+Body: `{ items: { lineId, quantity, reason }[], explanation?, backBy, expectedRefund }`. Answer: the
+order view (201). Errors: `not_returnable` (409: over, not delivered, already asked for, or made to
+order with a change of mind), `refund_changed` (409, with the new amount: the page shows it and asks
+again), `invalid` (400).
+
+`…/returns/quote` (`POST`, the same body without `expectedRefund`): `{ pieces, tripFee, delivery, offered
+}`, what the page shows before sending. The page never works it out itself (constitution I).
+
+## Consultations (phase 4)
+
+- `GET /store/consultations/times`: `{ days: { day, times: { time, full }[] }[] }`, the next 14 days from
+  tomorrow. It says only whether a time is full, never how many are booked.
+- `POST /store/consultations`: `{ place, plan, day, time, name, mobile, email?, note?, locale }` → 201
+  `{ id }`. Errors: `full` (409, with fresh `days`), `not_offered` (400: a day or time not on the list),
+  `invalid` (400), `too_many` (429, 10 an hour from one address). The storefront passes the visitor's
+  address as it does for the newsletter.
+
+## Homepage content (phase 5)
+
+- `GET /store/site-content`: `{ site: SiteContent, home: HomeContent }`, the storefront's own shapes, a part never
+  saved with its starting words. No versions or names of people. The homepage's reviews stay 002's.
+
+## Product pages (phase 6)
+
+`returnable` on the product's page comes from what the catalogue already carries (`sold_as` and the
+stock), by the rule the bag uses, so no route changes.

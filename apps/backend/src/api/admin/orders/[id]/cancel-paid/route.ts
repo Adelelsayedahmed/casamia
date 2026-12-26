@@ -4,6 +4,7 @@ import { CancelBody, cancelPlaced } from "../../../../../lib/cancel-order";
 import { casamiaPanel } from "../../../../../lib/casamia-panel";
 import { underOrderLock } from "../../../../../lib/order-lock";
 import { type OrderRecord, orderStatus, readOrder } from "../../../../../lib/order-view";
+import { askedBy } from "../../../../../lib/staff";
 import { sendRefunds } from "../../../../../workflows/refund";
 
 /**
@@ -28,6 +29,7 @@ export async function POST(req: AuthenticatedMedusaRequest, res: MedusaResponse)
     return cancelPlaced(req.scope, order, {
       kept: body.data.kept,
       by: req.auth_context.actor_id,
+      role: askedBy(req).role,
     });
   });
   if (typeof cancelled === "string") {
@@ -35,5 +37,11 @@ export async function POST(req: AuthenticatedMedusaRequest, res: MedusaResponse)
     return;
   }
   await sendRefunds(req.scope, orderId, cancelled.refunds);
-  res.json(await casamiaPanel(req.scope, (await readOrder(req.scope, orderId)) as OrderRecord));
+  res.json(
+    await casamiaPanel(
+      req.scope,
+      (await readOrder(req.scope, orderId)) as OrderRecord,
+      askedBy(req).role,
+    ),
+  );
 }

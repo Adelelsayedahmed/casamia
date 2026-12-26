@@ -1,10 +1,10 @@
 import { defineConfig, devices } from "@playwright/test";
 import type { SiteOptions } from "./e2e/fixtures";
+import { BASE_URL } from "./e2e/site";
 
 // End-to-end tests against the built site (research R5): `next build`, then `next start`.
 // Each spec runs once per language (the en and ar projects) at the four widths of SC-002.
-const port = 3200;
-const baseURL = `http://localhost:${String(port)}`;
+const { port } = new URL(BASE_URL);
 
 export default defineConfig<SiteOptions>({
   testDir: "./e2e",
@@ -17,7 +17,7 @@ export default defineConfig<SiteOptions>({
   forbidOnly: !!process.env.CI,
   retries: 0,
   reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
-  use: { baseURL, ...devices["Desktop Chrome"], trace: "retain-on-failure" },
+  use: { baseURL: BASE_URL, ...devices["Desktop Chrome"], trace: "retain-on-failure" },
   projects: [
     // The speed test (SC-003) runs first and on its own, one language after the other, as CI
     // runs it: tests running beside it slow the server and the computer, which a visitor's phone
@@ -49,6 +49,7 @@ export default defineConfig<SiteOptions>({
         "**/order-payments.spec.ts",
         "**/pay-request.spec.ts",
         "**/refunds.spec.ts",
+        "**/staff.spec.ts",
       ],
       use: { siteLocale: "en" },
       dependencies: ["speed-ar"],
@@ -73,6 +74,7 @@ export default defineConfig<SiteOptions>({
         "**/order-payments.spec.ts",
         "**/pay-request.spec.ts",
         "**/refunds.spec.ts",
+        "**/staff.spec.ts",
       ],
       use: { siteLocale: "ar" },
       dependencies: ["speed-ar"],
@@ -128,6 +130,9 @@ export default defineConfig<SiteOptions>({
     // Paymob stand-in, which refuses a refund for a moment; sets Alexandria's fee, so after the
     // requested payments.
     { name: "refunds", testMatch: "**/refunds.spec.ts", dependencies: ["pay-request"] },
+    // Feature 005 (T015): people added to the team with a role, in the admin's own pages, their
+    // invitations and new passwords read in Mailpit; touches nothing the others use.
+    { name: "staff", testMatch: "**/staff.spec.ts", dependencies: ["en", "ar"] },
     // T144: adds a room through the backend's Admin API and starts storefronts of its own, then
     // stops the backend, so it runs last.
     {
@@ -150,6 +155,7 @@ export default defineConfig<SiteOptions>({
         "order-payments",
         "pay-request",
         "refunds",
+        "staff",
       ],
     },
     // The quiet error page, on a storefront of its own with an invalid setting: once per language,
@@ -168,10 +174,10 @@ export default defineConfig<SiteOptions>({
     },
   ],
   webServer: {
-    command: `pnpm exec next start --port ${String(port)}`,
-    url: `${baseURL}/en`,
+    command: `pnpm exec next start --port ${port}`,
+    url: `${BASE_URL}/en`,
     reuseExistingServer: !process.env.CI,
     timeout: 60_000,
-    env: { SITE_URL: baseURL, SITE_INDEXABLE: "false" },
+    env: { SITE_URL: BASE_URL, SITE_INDEXABLE: "false" },
   },
 });

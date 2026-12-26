@@ -246,6 +246,19 @@ any payment, and a 30% deposit paid online or after a review call.
    rest is refunded. The team may keep less or nothing, never more. Final wording: Adel's lawyer.
    Refunds go back the way the money came (Paymob to the same card or wallet; cash by bank
    transfer). Returns after delivery (14 days) are the returns policy.
+12. Returns (feature 005; Adel, 26 Dec 2026, option B,
+   https://claude.ai/artifact/3PcwuybsPP1dVDs685U99k): within 14 days of delivery a customer may send
+   back a piece sold from stock without a reason. A piece made to order, in a standard or a custom
+   size, comes back only when it is faulty, damaged or not what was ordered (30 days). The product
+   page and checkout say so before the customer orders. Every return is a request the team reviews.
+   Egypt's Consumer Protection Law (181 of 2018) exempts pieces made to the customer's own
+   specifications but is not clear on standard sizes made to order: Adel's lawyer must agree before
+   launch, with the returns policy (feature 006); if not, only custom sizes keep the exception.
+   The trip back (Adel, 26 Dec 2026, option A, https://claude.ai/artifact/T6RQ1Zr5EFg74ATjS5yVno): when
+   the customer changed their mind, they pay for collecting the piece, the same as delivery to their
+   governorate, taken off the refund and shown before they ask; bringing it to the showroom is free,
+   and the first delivery's fee is not given back. When a piece is faulty, damaged or not what was
+   ordered, Casamia pays for everything.
 
 ## Products
 
@@ -376,7 +389,10 @@ any payment, and a 30% deposit paid online or after a review call.
   scanners that open links unsubscribe no one. Signing up again later sends a new welcome. The back
   office's "Newsletter" page lists every address as Subscribed or Unsubscribed, with "Download
   CSV" of the subscribed ones.
-- Free design consultation booking (showroom, home or video), handled in the admin.
+- Free design consultation booking (showroom, home or video), handled in the admin. Several can be
+  held at the same time, up to a number the owner sets in the admin; a time closes when that many are
+  confirmed (feature 005; Adel, 26 Dec 2026, option B,
+  https://claude.ai/artifact/7n3wRZSLa93oZ3gWuJ3iX8).
 - The booking drawer's mobile takes numbers from outside Egypt (Adel, 12 Dec 2026): the "+20"
   before the field is a country code list, Egypt first and picked, then Saudi Arabia, the UAE,
   Kuwait, Qatar, Bahrain, Oman, Jordan, Lebanon, the UK, the USA, Canada, Germany, France and
@@ -404,6 +420,10 @@ any payment, and a 30% deposit paid online or after a review call.
   "Each governorate has a fee"). The amounts are typed in the back office (Medusa's delivery
   prices), needed by checkout in feature 003. When delivery is free is decided later (Adel,
   15 Dec 2026).
+- One order, one delivery (feature 005; Adel, 26 Dec 2026, option A,
+  https://claude.ai/artifact/M4GXs4ybdjCLN7HNV1rTAa): a piece that is ready waits for the made-to-order
+  pieces of the same order, and everything arrives together; checkout says so. A customer in a hurry
+  places two orders.
 - Free-delivery offers (Adel, 20 Dec 2026, with the feature 003 data model): the owner can offer
   free delivery when the order exceeds a set amount, or under other conditions he sets in the back
   office. An offer's conditions, each optional (option B,
@@ -434,6 +454,24 @@ any payment, and a 30% deposit paid online or after a review call.
   https://claude.ai/artifact/5fewVhwYmHpZL1G7L2aUNW): a code takes its money off every piece in
   the bag at the price the bag shows, sale prices included, so a sale piece may get both
   discounts (15% sale, then a 10% code: about 23.5% off). One code per order; never on delivery.
+- Staff roles and money (feature 005; Adel, 26 Dec 2026, option A,
+  https://claude.ai/artifact/DmHcHmup2ccw5HqEqZxDkA): only the owner sends a refund, cancels an order
+  with money paid or removes a recorded payment. Sales asks for and records payments, cancels orders
+  with nothing paid, and accepts and receives returns. The workshop does none of it, and sees no
+  customer details or prices.
+- Staff roles and the catalogue (feature 005; Adel, 26 Dec 2026, option A,
+  https://claude.ai/artifact/Xxp4Z5XJGXCGzs3WZvri98): sales changes the stock numbers only; products,
+  photos, prices and sales are changed by the owner alone.
+- Signing in to the back office (feature 005; Adel, 26 Dec 2026, option C,
+  https://claude.ai/artifact/Wie1EDq4TkBXsJHbcy8i8n): a password only, for every role, with no code from
+  the phone. After 5 wrong passwords in a row, signing in to that account pauses for 15 minutes.
+  The link for a new password works once and for 15 minutes (Adel, 26 Dec 2026, with the data model).
+- Back office data model (feature 005) approved (Adel, 26 Dec 2026,
+  https://claude.ai/artifact/5RwFadymLWxXwFgey89nup): the recommended option in each: a
+  list of people with their roles that only the owner changes, a progress record beside each order, a
+  line for every change with who made it, the homepage's content saved part by part, our own return
+  requests; what the customer was told about each piece stays on the order. Details in
+  `specs/005-back-office/data-model.md` (D36–D43).
 - Categories (groups and rooms) and collections are added, edited, reordered and hidden from the
   admin (Adel, 5 Dec 2026). The storefront MUST NOT hard-code them: homepage sections, navigation,
   footer and category pages show whatever the admin defines, in its order, with photo and
@@ -727,3 +765,50 @@ Phase 5 of feature 004, polish. Nothing the customer sees changes.
   Paymob, and goes by its answer. It never ran with real keys.
 - The check after every deploy also sends a payment notice Paymob did not sign, and expects it to be
   refused. It is safe on staging and the live shop: it changes nothing.
+
+Adel, 26 Dec 2026, for feature 005: the same again while they are away, with independent phases built
+side by side where that helps. Staging is not touched.
+
+Phase 1 of feature 005, staff accounts and roles.
+
+- **The Team page** is a list with one row for each person (name, email, role, and "Active", "Invited,
+  until 2 Jan 2027", "Invitation ended" or "Switched off"), a ⋯ menu on each row, and "Add a person" in
+  a panel from the side, as the rest of the back office. Each role is chosen with a line under it that
+  says what it may do.
+- **"X: the owner does this"** stands where Sales would have "Refund", "Remove" or "Cancel order" with
+  money paid, so they know whom to ask. Everything else a role may not open is left out of its menu;
+  its address answers "Access Denied" in Medusa's words.
+- **Sales reads products, prices and draft orders** and changes none. On Medusa's order page they can
+  correct the email and the addresses; on the stock page, only how many there are.
+- **Medusa's own "Fulfill" button is closed**, for the owner too: an order is delivered once, with
+  "Mark delivered". An order sent with that button earlier can still be finished or taken back by the
+  owner. Medusa's own returns, exchanges and claims are closed (Casamia's returns come in phase 6), and
+  so is its Users page.
+- **An invited person can't change the address** they were invited with: it is the one they sign in with.
+- **A switched-off person** reads the same words as for a wrong password, so nobody learns which
+  addresses have an account. "Reset" does the same.
+- **A new password ends every other session** of that person, on every device.
+- At most 5 emails for a new password an hour for one address. An invitation whose email could not be
+  sent is tried again for a day.
+- **The team's emails** ("Money to refund", "New order" and the others), when no address is set in
+  Casamia settings, go to the oldest Owner who can sign in, never to someone switched off.
+- **A new page or address of Medusa's is refused to Sales and Workshop until it is put on the list**,
+  and a test reads every address of the running shop and fails when one is missing from it. An update
+  of Medusa can't open anything by itself.
+- The two emails and all these texts are in the code, in English (`docs/content-model.md`).
+
+From the fresh-eye review of phase 1 (26 Dec 2026):
+
+- **For Adel to decide**: five wrong passwords pause an address for 15 minutes (FR-020), so someone who
+  knows the owner's email can keep them out by typing wrong ones again and again. A new password by
+  email always opens it. Kept as the spec says; the pause could count by address and by the network the
+  tries come from together, which keeps a stranger from shutting the owner out but lets one with many
+  networks try more often.
+- **Only someone invited can choose a password** for the back office. Medusa took one from anybody for
+  any address, so a stranger could have taken an address first, or learned who has an account.
+- **The team signs in at one address only.** Medusa answered the same sign-in at others, without the
+  pause; they are closed.
+- **The servers no longer log every request.** Medusa wrote each one's whole address, and an
+  invitation's or a new password's link would have been in it. Errors and events are logged as before.
+- **A person switched off before they made their account** is invited again when switched on; one whose
+  account exists gets it back.

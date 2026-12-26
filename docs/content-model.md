@@ -37,6 +37,7 @@ are admin-editable; section order and layout stay in code.
 | Designer spread | "Book a free consultation" button | Code | In `messages/*.json` | 2026-12-11 |
 | Booking drawer | All its words, the three place photos, the days (14, two weeks of seven, Fridays included: Adel, 13 Dec 2026) and times (shown as am/pm) | Code | The admin calendar comes with consultation bookings (feature 005) | 2026-12-11 |
 | Booking drawer | The countries in the mobile's country code list and their order | Code | The short list is in `src/lib/phone.ts`; "Other countries" (`messages/*.json`) loads every other country on demand, by name, with codes from `libphonenumber-js`; the names are the browser's, in English and Arabic | 2026-12-12 |
+| Booking drawer | How many consultations can be held at the same time (a time closes when that many are confirmed) | Admin | One number, set by the owner, starting at 1 (feature 005; Adel, option B) | 2026-12-26 |
 | Showroom | Title ("The showroom") | Code | Like the other section headings | 2026-12-11 |
 | Showroom | Line, photo | Admin | EN/AR | 2026-12-11 |
 | Showroom | Address, opening hours | Admin | EN/AR, with the WhatsApp number in the site's content; replaces the four `SHOWROOM_*` server settings of the plan. Empty leaves it out | 2026-12-11 |
@@ -165,3 +166,19 @@ Phase 4, refunds and cancelling a paid order. No samples: decided while Adel was
 | Casamia order panel | "Refund" and its form, the refunds' list ("On its way", "Sent", "To send", "Failed"), "Try again", "Record as sent", "Cancel order" and "Accept and cancel" with what Casamia keeps | Code | English, as the rest of the admin. The refunds themselves are made in the admin | 2026-12-25 |
 | Order page | "Refund · {way}", "Sent", "On its way", "Refunded", "Kept by Casamia" | Code | In `messages/*.json`, `order`. Paymob's reason for a failed refund is never shown | 2026-12-25 |
 | Emails | "Refund" (customer), "Order cancelled"'s money ("You paid", "Kept by Casamia", "Comes back to you" and how long it takes), "Money to refund"'s line for a refund that failed, and "Check a refund" (team) | Code | In `apps/backend/src/emails/messages/*.json` | 2026-12-25 |
+
+## Feature 005: the back office
+
+Answers for staff accounts, stages, deliveries, consultations, the homepage's content, returns and
+reports (`specs/005-back-office/`), added as each phase builds them. Where Adel has not picked from
+samples, the choice was made while they were away, for their review (`docs/decisions.md`, "Decided
+while Adel was away").
+
+Phase 1, staff accounts.
+
+| Section | Item | Admin or code | Notes | Decided |
+|---|---|---|---|---|
+| Team page | The people, their roles and whether they can sign in | Admin | The Owner's page only | 2026-12-26 |
+| Team page | Its texts, the three roles' names and what each may do | Code | English, as the rest of the admin. A role's rights are one list in the code, tested address by address | 2026-12-26 |
+| Casamia order panel | "Refund: the owner does this", "Remove: the owner does this", "Cancel order: the owner does this" | Code | What Sales sees in place of the button | 2026-12-26 |
+| Emails | "You're invited to Casamia's back office" and "Choose a new password" | Code | In `apps/backend/src/emails/messages/team.json`, in English | 2026-12-26 |

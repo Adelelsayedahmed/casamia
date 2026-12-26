@@ -200,6 +200,52 @@ export const REFUSALS = {
     code: "use_casamia_panel",
     message: "Use the Casamia order panel",
   },
+  // The team's accounts (feature 005, contracts/access.md, contracts/admin-api.md "Team"). The
+  // dashboard shows its sign-in page on a 401, and the message of any other answer.
+  signed_out: { status: 401, code: "signed_out", message: "Sign in to the back office" },
+  not_your_role: {
+    status: 403,
+    code: "not_your_role",
+    message: "Your account can't do this. Ask the owner.",
+  },
+  use_team_page: {
+    status: 403,
+    code: "use_team_page",
+    message: "People are added and changed on the Team page",
+  },
+  already_there: {
+    status: 409,
+    code: "already_there",
+    message: "This email is already on the team",
+  },
+  last_owner: {
+    status: 409,
+    code: "last_owner",
+    message: "The team always has an owner. Make someone else an owner first",
+  },
+  not_invited: {
+    status: 409,
+    code: "not_invited",
+    message: "This person isn't waiting for an invitation",
+  },
+  no_person: { status: 404, code: "not_found", message: "This person was not found" },
+  // Signing in (research R3).
+  sign_in_paused: {
+    status: 429,
+    code: "paused",
+    message:
+      "Too many wrong passwords. Try again in 15 minutes, or choose a new password with “Reset”",
+  },
+  no_invitation: {
+    status: 400,
+    code: "no_invitation",
+    message: "No invitation is waiting for this email. Ask the owner for one",
+  },
+  invited_email: {
+    status: 400,
+    code: "email",
+    message: "Accept the invitation with the email it was sent to",
+  },
 } as const;
 
 export type Refusal = keyof typeof REFUSALS;
