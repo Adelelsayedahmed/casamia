@@ -227,11 +227,14 @@ export interface PanelReturn extends Omit<ReturnView, "items"> {
   refundDue: string | null;
 }
 
+/** A line the team can start a return for, with its piece. */
+export type Returnable = ReturnableLine & PieceOrdered;
+
 /** The order's returns for the team, and what a customer who calls can still return. */
 export async function panelReturns(
   container: MedusaContainer,
   order: OrderRecord,
-): Promise<{ returns: PanelReturn[]; returnable: (ReturnableLine & PieceOrdered)[] }> {
+): Promise<{ returns: PanelReturn[]; returnable: Returnable[] }> {
   const lines = await returnableLines(container, order, "team");
   if (order.return_requests.length === 0 && lines.length === 0) {
     return { returns: [], returnable: [] };

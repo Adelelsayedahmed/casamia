@@ -3,7 +3,7 @@
 // colour, the due day, the button to the next stage with "Move back" beside it, and the timeline.
 // Shared by the "Casamia order" panel, the Workshop's pages and the list above Medusa's orders.
 import { Button, DropdownMenu, Heading, StatusBadge, Text, usePrompt } from "@medusajs/ui";
-import { useEffect, useRef } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 import { DAY_SET } from "../../lib/delivery-plan";
 import { isForward, type ShownStage, type Stage } from "../../lib/order-stages";
 import type { TimelineLine } from "../../lib/order-timeline";
@@ -43,23 +43,30 @@ export const StageBadge = ({ stage }: { stage: ShownStage }) => (
 );
 
 /**
- * The stage of the order on the page, read out when it changes. The button that moved it may be gone by
- * then: the keyboard goes on from here, not from the top of the page.
+ * Where something stands, read out when it changes. The button that changed it may be gone by then: the
+ * keyboard goes on from here, not from the top of the page.
  */
-export const StageNow = ({ stage }: { stage: ShownStage }) => {
+export const Now = ({ value, children }: { value: string; children: ReactNode }) => {
   const place = useRef<HTMLDivElement>(null);
-  const before = useRef(stage);
+  const before = useRef(value);
   useEffect(() => {
-    if (before.current === stage) return;
-    before.current = stage;
+    if (before.current === value) return;
+    before.current = value;
     if (document.activeElement === document.body) place.current?.focus();
-  }, [stage]);
+  }, [value]);
   return (
     <div ref={place} tabIndex={-1} aria-live="polite" className="outline-none">
-      <StageBadge stage={stage} />
+      {children}
     </div>
   );
 };
+
+/** The stage of the order on the page. */
+export const StageNow = ({ stage }: { stage: ShownStage }) => (
+  <Now value={stage}>
+    <StageBadge stage={stage} />
+  </Now>
+);
 
 /** "Due 2 Feb 2027", in red with "late" once it has passed; nothing without a due day. */
 export const DueDay = ({ dueDay, late }: { dueDay: string | null; late: boolean }) =>

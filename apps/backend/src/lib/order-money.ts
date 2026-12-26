@@ -241,7 +241,7 @@ export function refundOnReturning({
   amount,
   online,
 }: {
-  money: OrderMoney;
+  money: Pick<OrderMoney, "costs" | "net" | "held" | "owedBack">;
   amount: number;
   online: OnlinePaid[];
 }): { paymob: { id: string; amount: number }[]; bankTransfer: number } {

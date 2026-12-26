@@ -35,17 +35,17 @@ export const linesBack = (order: OrderView, items: ReturnView["items"]): OrderVi
   }));
 
 const cell = { padding: "4px 0" };
+const Row = ({ label, value }: Record<"label" | "value", string>) => (
+  <tr>
+    <td style={cell}>{label}</td>
+    <td style={{ ...cell, textAlign: "end" }}>{value}</td>
+  </tr>
+);
 
 export function ReturnRequestEmail(props: ReturnRequestProps) {
   const { locale, order, request, link } = props;
   const t = customerText(locale);
   const group = declined(request) ? "returnDeclined" : "returnAccepted";
-  const rows: [string, string][] = [
-    ...(request.tripFee === 0
-      ? []
-      : [[t("returnAccepted.trip"), `− ${money(request.tripFee, locale)}`] as [string, string]]),
-    [t("returnAccepted.back"), money(request.offered, locale)],
-  ];
   return (
     <Layout locale={locale} title={returnRequestSubject(props)}>
       <h1 style={{ font: `300 34px/1.15 ${SERIF}`, margin: 0 }}>{t(`${group}.title`)}</h1>
@@ -70,12 +70,13 @@ export function ReturnRequestEmail(props: ReturnRequestProps) {
             style={{ fontSize: "14.5px" }}
           >
             <tbody>
-              {rows.map(([label, value]) => (
-                <tr key={label}>
-                  <td style={cell}>{label}</td>
-                  <td style={{ ...cell, textAlign: "end" }}>{value}</td>
-                </tr>
-              ))}
+              {request.tripFee > 0 && (
+                <Row
+                  label={t("returnAccepted.trip")}
+                  value={`− ${money(request.tripFee, locale)}`}
+                />
+              )}
+              <Row label={t("returnAccepted.back")} value={money(request.offered, locale)} />
             </tbody>
           </table>
           {request.offered > 0 && <p style={small}>{t("returnAccepted.when")}</p>}

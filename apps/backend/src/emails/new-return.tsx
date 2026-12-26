@@ -1,6 +1,7 @@
 // A return, to the team in English (feature 005, contracts/emails.md, FR-037, FR-040): one a customer
 // asks for, with its pieces, reasons and what they were told they get back; and one whose pieces are
 // back, with the day its refund is due. Every word is in messages/team.json.
+import type { ReactNode } from "react";
 import type { Reason } from "../modules/return-request/values";
 import type { PanelReturn } from "../lib/order-returns";
 import { dayMonthYear, money, teamText as t } from "./format";
@@ -31,24 +32,25 @@ const REASON_TEXTS: Record<Reason, string> = {
 
 export function NewReturnEmail(props: NewReturnProps) {
   const { number, name, mobile, request, link } = props;
+  const pieces = <Items items={request.items} />;
+  const said = <bdi>{request.explanation ?? t("newReturn.none")}</bdi>;
+  const offered = <strong>{money(request.offered, "en")}</strong>;
+  const rows: [string, ReactNode][] = [
+    [t("newReturn.customer"), name],
+    [t("newReturn.mobile"), mobile],
+    [t("newReturn.pieces"), pieces],
+    [t("newReturn.explanation"), said],
+    [t("newReturn.how"), t(`newReturn.${request.backBy}`)],
+    [t("newReturn.offered"), offered],
+  ];
+  if (request.refundDue !== null) {
+    rows.push([t("returnToRefund.due"), dayMonthYear(request.refundDue, "en")]);
+  }
   return (
     <TeamLayout
       title={newReturnSubject(props)}
       heading={newReturnSubject({ number, request })}
-      rows={[
-        [t("newReturn.customer"), name],
-        [t("newReturn.mobile"), mobile],
-        [t("newReturn.pieces"), <Items key="pieces" items={request.items} />],
-        [
-          t("newReturn.explanation"),
-          <bdi key="said">{request.explanation ?? t("newReturn.none")}</bdi>,
-        ],
-        [t("newReturn.how"), t(`newReturn.${request.backBy}`)],
-        [t("newReturn.offered"), <strong key="offered">{money(request.offered, "en")}</strong>],
-        ...(request.refundDue === null
-          ? []
-          : [[t("returnToRefund.due"), dayMonthYear(request.refundDue, "en")] as [string, string]]),
-      ]}
+      rows={rows}
       link={link}
       label={t("newReturn.open")}
     >

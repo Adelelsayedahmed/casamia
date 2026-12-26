@@ -14,7 +14,7 @@
 // "Refund" and "Cancel order" slide in too (T106, lib/order-refunds.tsx). Where only the Owner may
 // do something, others read "the owner does this" in its place (feature 005, FR-016). Its stage, the
 // button to the next one and the timeline come first (feature 005, lib/order-stage.tsx), then the
-// day it is delivered (lib/order-delivery.tsx).
+// day it is delivered (lib/order-delivery.tsx), and its returns (lib/order-returns.tsx).
 import { defineWidgetConfig } from "@medusajs/admin-sdk";
 import type { DetailWidgetProps, HttpTypes } from "@medusajs/framework/types";
 import {
@@ -52,8 +52,18 @@ import {
 } from "../lib/casamia-order";
 import { CancelForm, canRefund, RefundForm, RefundLine, seen } from "../lib/order-refunds";
 import { DeliveryForm, DeliveryPart } from "../lib/order-delivery";
+import {
+  DeclineForm,
+  ReceiveForm,
+  type ReturnAction,
+  ReturnsPart,
+  SettleForm,
+  settledOf,
+  StartReturnForm,
+} from "../lib/order-returns";
 import { type Movable, StagePart, useMove } from "../lib/order-stage";
 import { egyptDay } from "../../lib/egypt-days";
+import type { PanelReturn } from "../../lib/order-returns";
 import { sizeText } from "../../lib/size-text";
 
 export type { CasamiaOrder } from "../lib/casamia-order";
@@ -383,7 +393,8 @@ function delivery(order: CasamiaOrder): string {
 
 /**
  * The form in the drawer, with what it was opened on: a payment asked for (`offer`) or recorded,
- * perhaps the waiting request; a refund; or the cancel of a paid order, at the path that does it.
+ * perhaps the waiting request; a refund; the cancel of a paid order, at the path that does it; or a
+ * return, started or taken on.
  */
 type Form =
   | {
@@ -394,7 +405,14 @@ type Form =
   | { kind: "record"; asked: PaymentRequest | null }
   | { kind: "delivery" }
   | { kind: "refund"; money: CasamiaOrder["money"] }
-  | { kind: "cancel"; terms: CancelTerms; path: string; asked: boolean };
+  | { kind: "cancel"; terms: CancelTerms; path: string; asked: boolean }
+  | { kind: "start-return" }
+  | { kind: "decline-return" | "receive-return"; request: PanelReturn }
+  | { kind: "settle-return"; request: PanelReturn; money: CasamiaOrder["money"] };
+
+/** Where one of the team's buttons on a return is answered. */
+const returnPath = ({ id }: PanelReturn, action: ReturnAction) =>
+  `/admin/return-requests/${id}/${action}`;
 
 const CasamiaOrderWidget = ({ data }: DetailWidgetProps<HttpTypes.AdminOrder>) => {
   const [order, setOrder] = useState<CasamiaOrder | null>(null);
@@ -408,6 +426,8 @@ const CasamiaOrderWidget = ({ data }: DetailWidgetProps<HttpTypes.AdminOrder>) =
     open: false,
   });
   const opener = useRef<HTMLElement>(null);
+  /** What the opener is in, for the keyboard when the opener is gone once it is done. */
+  const around = useRef<HTMLElement>(null);
   const confirm = usePrompt();
   const { sure, move } = useMove<CasamiaOrder>();
   const queryClient = useQueryClient();
@@ -487,6 +507,7 @@ const CasamiaOrderWidget = ({ data }: DetailWidgetProps<HttpTypes.AdminOrder>) =
   const asked = money.request?.status === "waiting" ? money.request : null;
   const openForm = (shown: Form) => {
     opener.current = document.activeElement as HTMLElement;
+    around.current = opener.current.closest<HTMLElement>("[tabindex='-1']");
     setForm({ shown, open: true });
   };
   const closeForm = () => {
@@ -521,6 +542,30 @@ const CasamiaOrderWidget = ({ data }: DetailWidgetProps<HttpTypes.AdminOrder>) =
       },
       path,
     );
+  };
+  const actOnReturn = (request: PanelReturn, action: ReturnAction) => {
+    switch (action) {
+      case "accept":
+        void act(
+          {
+            title: `Accept the return on order ${number}?`,
+            description: `The customer is emailed that they get ${egp(request.offered)} back, and how the pieces come back. Nothing is refunded until the pieces are here.`,
+            confirmText: "Accept the return",
+            variant: "confirmation",
+          },
+          returnPath(request, action),
+        );
+        return;
+      case "decline":
+        openForm({ kind: "decline-return", request });
+        return;
+      case "receive":
+        openForm({ kind: "receive-return", request });
+        return;
+      case "settle":
+        openForm({ kind: "settle-return", request, money });
+        return;
+    }
   };
   const drawer = (shown: Form) => {
     const on = `/admin/orders/${data.id}`;
@@ -575,6 +620,46 @@ const CasamiaOrderWidget = ({ data }: DetailWidgetProps<HttpTypes.AdminOrder>) =
             asked={shown.asked}
             busy={busy}
             onCancel={(body) => void submit(shown.path, body)}
+          />
+        );
+      case "start-return":
+        return (
+          <StartReturnForm
+            // Filled in again when what can be returned changed meanwhile (the start is then refused).
+            key={JSON.stringify(order.returnable)}
+            id={data.id}
+            number={number}
+            lines={order.returnable}
+            busy={busy}
+            onStart={(body) => void submit(`${on}/returns`, body)}
+          />
+        );
+      case "decline-return":
+        return (
+          <DeclineForm
+            number={number}
+            locale={order.locale}
+            busy={busy}
+            onDecline={(body) => void submit(returnPath(shown.request, "decline"), body)}
+          />
+        );
+      case "receive-return":
+        return (
+          <ReceiveForm
+            number={number}
+            request={shown.request}
+            busy={busy}
+            onReceive={(body) => void submit(returnPath(shown.request, "receive"), body)}
+          />
+        );
+      case "settle-return":
+        return (
+          <SettleForm
+            number={number}
+            request={shown.request}
+            money={shown.money}
+            busy={busy}
+            onSettle={(body) => void submit(returnPath(shown.request, "settle"), body)}
           />
         );
     }
@@ -707,6 +792,14 @@ const CasamiaOrderWidget = ({ data }: DetailWidgetProps<HttpTypes.AdminOrder>) =
           }
         />
       )}
+      <ReturnsPart
+        order={order}
+        busy={busy}
+        onStart={() => {
+          openForm({ kind: "start-return" });
+        }}
+        onAct={actOnReturn}
+      />
       <div className="flex flex-col gap-y-3 px-6 py-4">
         <div className="flex items-center justify-between gap-3">
           <Heading level="h3">Payments</Heading>
@@ -834,6 +927,9 @@ const CasamiaOrderWidget = ({ data }: DetailWidgetProps<HttpTypes.AdminOrder>) =
         )}
         <div className="flex flex-col gap-y-1 border-t pt-3">
           <Total label="Order total" amount={order.total} />
+          {settledOf(order.returns) > 0 && (
+            <Total label="Less returns" amount={settledOf(order.returns)} />
+          )}
           <Total label="Paid" amount={money.paid} />
           {money.refunded > 0 && <Total label="Refunded" amount={money.refunded} />}
           {money.kept !== null && money.kept > 0 && (
@@ -849,7 +945,7 @@ const CasamiaOrderWidget = ({ data }: DetailWidgetProps<HttpTypes.AdminOrder>) =
           // Back to the button that opened it, for the keyboard: Medusa's drawer knows only its own.
           onCloseAutoFocus={(event) => {
             event.preventDefault();
-            opener.current?.focus();
+            (opener.current?.isConnected === true ? opener : around).current?.focus();
           }}
         >
           {form.shown !== null && drawer(form.shown)}

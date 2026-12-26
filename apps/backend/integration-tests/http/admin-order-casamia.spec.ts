@@ -89,6 +89,9 @@ medusaIntegrationTestRunner({
         ],
         status: "placed",
         statusAt: null,
+        // Feature 005 phase 6: nothing to return before it is delivered.
+        returns: [],
+        returnable: [],
         total: 153_158,
         // Feature 005: to make, with no lead time, so no due day; Placed by the customer.
         progress: {
@@ -107,6 +110,7 @@ medusaIntegrationTestRunner({
           refunded: 0,
           goneBack: 0,
           costs: 153_158,
+          online: [],
           stillToPay: 153_158,
           owedBack: 0,
           kept: null,
@@ -122,6 +126,7 @@ medusaIntegrationTestRunner({
             refund: true,
             removePayment: true,
             cancelPaid: true,
+            settleReturn: true,
           },
         },
         cancelRequest: null,

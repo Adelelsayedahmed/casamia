@@ -82,8 +82,12 @@ medusaIntegrationTestRunner({
         together: null,
         delivery: null,
         cancelRequest: null,
+        // Nothing to return before it is delivered.
+        returns: { offer: null, requests: [] },
         lines: [
           {
+            // What a return names (feature 005 phase 6).
+            id: expect.stringMatching(/^ordli_/),
             productId,
             handle: "nile-sofa",
             title: "Nile sofa",

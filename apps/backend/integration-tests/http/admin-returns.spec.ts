@@ -458,9 +458,10 @@ medusaIntegrationTestRunner({
         const sofa = await addMade(api, shop, "Nile sofa", 68_000);
         const order = await placeLines(api, shop, [cushion, sofa]);
         await deliver(api, shop, order.orderId);
-        const [small, made] = (await panel(order.orderId)).returnable.map(
-          ({ lineId }) => lineId,
-        ) as [string, string];
+        const { returnable } = await panel(order.orderId);
+        const lineOf = (piece: string) =>
+          (returnable.find(({ name }) => name === piece) as { lineId: string }).lineId;
+        const [small, made] = [lineOf("Siwa cushion"), lineOf("Nile sofa")];
         const id = await started(order, {
           items: [small, made].map((lineId) => ({ lineId, quantity: 1, reason: "faulty" })),
           backBy: "collected",
@@ -484,9 +485,10 @@ medusaIntegrationTestRunner({
         const { data } = await changeReturn(api, shop.admin, id, "receive", {
           items: [good(small, true), good(made)],
         });
+        // As they were asked for.
         expect(single(data.returns).items).toMatchObject([
-          { madeToOrder: false, sellAgain: true },
-          { madeToOrder: true, sellAgain: false },
+          { name: "Siwa cushion", madeToOrder: false, sellAgain: true },
+          { name: "Nile sofa", madeToOrder: true, sellAgain: false },
         ]);
       });
     });

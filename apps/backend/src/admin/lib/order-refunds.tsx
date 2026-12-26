@@ -3,7 +3,7 @@
 // refund then shows where it stands; "Cancel order" and "Accept and cancel" ask what Casamia keeps
 // and say what goes back and how before anything moves.
 import { Badge, Button, Drawer, Label, RadioGroup, Text } from "@medusajs/ui";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { refundOnCancelling } from "../../lib/order-money";
 import {
   AmountInput,
@@ -236,18 +236,42 @@ export const RefundForm = ({
   );
 };
 
-/** What goes back for this much kept, a line for each way; null while the amount is not one. */
+/** What goes back, a line for each way. */
+export const backLines = (
+  { paymob, bankTransfer }: ReturnType<typeof refundOnCancelling>,
+  payments: Payment[],
+): string[] => [
+  ...paymob.map((back) => `${egp(back.amount)} through Paymob, to ${goesTo(payments, back.id)}`),
+  ...(bankTransfer === 0
+    ? []
+    : [`${egp(bankTransfer)} by bank transfer, which you send and then record as sent`]),
+];
+
+/** What goes back for this much kept; null while the amount is not one. */
 function goesBack(terms: CancelTerms, payments: Payment[], amount: string): string[] | null {
   const kept = Number(amount);
   if (amount === "" || !Number.isInteger(kept) || kept < 0 || kept > terms.most) return null;
-  const { paymob, bankTransfer } = refundOnCancelling({ ...terms, kept });
-  return [
-    ...paymob.map((back) => `${egp(back.amount)} through Paymob, to ${goesTo(payments, back.id)}`),
-    ...(bankTransfer === 0
-      ? []
-      : [`${egp(bankTransfer)} by bank transfer, which you send and then record as sent`]),
-  ];
+  return backLines(refundOnCancelling({ ...terms, kept }), payments);
 }
+
+/** What goes back to the customer, said again to a screen reader as the amount changes. */
+export const GoesBack = ({ lines, children }: { lines: string[] | null; children?: ReactNode }) => (
+  <div aria-live="polite" className="flex flex-col gap-y-1">
+    {lines !== null && (
+      <>
+        <Text size="small" weight="plus">
+          {lines.length === 0 ? "Nothing goes back to the customer" : "Goes back to the customer"}
+        </Text>
+        {lines.map((line) => (
+          <Text key={line} size="small">
+            {line}
+          </Text>
+        ))}
+        {children}
+      </>
+    )}
+  </div>
+);
 
 /** Cancelling with money paid on the order: what Casamia keeps, and what goes back and how. */
 export const CancelForm = ({
@@ -267,7 +291,6 @@ export const CancelForm = ({
   onCancel: (body: { kept: number }) => void;
 }) => {
   const [kept, setKept] = useState("0");
-  const back = goesBack(terms, payments, kept);
   return (
     <form
       className="flex flex-1 flex-col overflow-hidden"
@@ -300,23 +323,7 @@ export const CancelForm = ({
             />
           </Field>
         )}
-        {/* Said again to a screen reader as the amount changes. */}
-        <div aria-live="polite" className="flex flex-col gap-y-1">
-          {back !== null && (
-            <>
-              <Text size="small" weight="plus">
-                {back.length === 0
-                  ? "Nothing goes back to the customer"
-                  : "Goes back to the customer"}
-              </Text>
-              {back.map((line) => (
-                <Text key={line} size="small">
-                  {line}
-                </Text>
-              ))}
-            </>
-          )}
-        </div>
+        <GoesBack lines={goesBack(terms, payments, kept)} />
         <Text size="small" className="text-ui-fg-subtle">
           The order is cancelled, its stock comes back, and the customer is emailed what was kept
           and what comes back. This can't be undone.
