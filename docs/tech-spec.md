@@ -68,16 +68,17 @@ Fabric swatches are a separate small product (free or paid) so a customer can or
 
 ## Payments with Paymob
 
-We build one Medusa payment provider for Paymob and use it for every payment, so payments at checkout and payments asked for on cash-on-delivery orders land in the same order record.
+As built in feature 004 (`specs/004-paymob-payments/`; `contracts/paymob.md` has every call). One Medusa payment provider for Paymob (`pp_paymob_paymob`) takes every online payment, at checkout and on orders the team asks a payment for, so all of them land on the same order record.
 
-- **Create a payment:** the backend calls Paymob's [Intention API](https://developers.paymob.com/paymob-docs/developers/intention-apis/overview) with the amount, the order id and the allowed methods, and gets a checkout link.
-- **Request payment:** on a cash-on-delivery order the admin presses "Request payment" (30% by default; the amount can be changed for the order). The backend creates an intention for that amount and sends the link on WhatsApp and by email. This replaces hand-made [payment links](https://developers.paymob.com/paymob-docs/integration-paths/no-code/payment-links) from the Paymob dashboard, so every payment is tied to its order automatically.
-- **Confirmation:** Paymob's webhook (HMAC-verified) marks the payment captured and moves the order to the next status. The customer's return page only shows a message; it never confirms payment by itself.
-- **Methods:** cards (Visa, Mastercard, Meeza), Apple Pay, mobile wallets, and installments with valU, souhoola and seven (Adel, 15 Dec 2026; `decisions.md`, Payments display).
-- **Refunds:** started from the "Casamia order" panel in the admin: online money through Paymob's
-  refund API, money paid by hand by bank transfer, recorded once sent. Medusa's own refund and its
-  cancel of a paid order are closed (feature 004, phase 4).
-- **Showroom payments:** the admin records a cash or card-machine payment manually on the order.
+- **Paying at checkout:** "Place order and pay" holds the bag, its pieces and its code for up to 30 minutes, asks Paymob's [Intention API](https://developers.paymob.com/paymob-docs/developers/intention-apis/overview) for a payment of the exact total, and sends the shopper to Paymob's own page (Unified Checkout). The order is placed only once Paymob confirms. A declined or closed page places nothing and keeps the bag.
+- **Confirmation:** Paymob's signed notice to `/hooks/paymob` (HMAC-verified), or its answer to the backend's own authenticated question (Adel, 24 Dec 2026): the page back from Paymob asks after 20 seconds, and a job asks every 5 minutes, so a lost notice loses nothing. The customer's return page never confirms a payment. The amount, currency and order must match, and each transaction counts once.
+- **Money that can't be used** (the bag changed, or its piece sold out meanwhile) goes back by itself. A second payment on an order is recorded on it, and the team is told to refund it.
+- **Request payment:** on an order with money still to pay the admin presses "Request payment" (30% by default; the amount can be changed). The customer gets a private link by email, and the team can send it on WhatsApp; the link opens the shop's pay page, then Paymob's. This replaces hand-made [payment links](https://developers.paymob.com/paymob-docs/integration-paths/no-code/payment-links) from the Paymob dashboard.
+- **Payments by hand:** cash or card machine at the showroom, cash on delivery and bank transfers are recorded on the "Casamia order" panel, each with its day and who recorded it.
+- **Refunds and cancelling:** started from the "Casamia order" panel: online money through Paymob's refund API, matched by Paymob's own number; money paid by hand by bank transfer, recorded once sent. Cancelling a paid order can keep up to 30%. Medusa's own capture, refund and cancel of a paid order are closed.
+- **Methods:** cards (Visa, Mastercard, Meeza), Apple Pay, mobile wallets, and installments with valU, souhoola and seven (Adel, 15 Dec 2026; `decisions.md`, Payments display). The ones with an integration id in the server's settings are offered.
+- **Settings:** `PAYMOB_*` in the server's `deploy/.env`, typed by Adel (`deploy/README.md`, "Paying online"). Without the secret key, checkout offers cash on delivery only.
+- **Trying it:** a stand-in for Paymob (`tools/paymob-stand-in`) runs on a developer's computer, in CI and in the deploy tests; Paymob's own test mode runs on staging.
 
 No card data touches our servers, so PCI scope stays with Paymob.
 

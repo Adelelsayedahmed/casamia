@@ -48,6 +48,19 @@ export async function seriousA11yIssues(page: Page, within = "html") {
     .map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`);
 }
 
+/** The page passes axe and nothing runs off its side at every width; it is left at 1440 px. */
+export async function fits(page: Page, what: string) {
+  for (const width of widths) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(await seriousA11yIssues(page), `${what} at ${String(width)} px`).toEqual([]);
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow, `${what} at ${String(width)} px`).toBeLessThanOrEqual(0);
+  }
+  await page.setViewportSize({ width: 1440, height: 900 });
+}
+
 /** A place on the page: x, y, width and height. */
 export type Box = [number, number, number, number];
 

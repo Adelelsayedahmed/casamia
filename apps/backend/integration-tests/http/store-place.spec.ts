@@ -30,6 +30,7 @@ import {
   ruleIds,
   setFees,
   type Shop,
+  insideOneWindow,
 } from "../helpers";
 
 // T037: POST /store/carts/:id/place (contracts/store-api.md "Checkout", research R7, R8,
@@ -394,6 +395,7 @@ medusaIntegrationTestRunner({
       });
 
       it("the 11th order from one address in an hour: 429 too_many", async () => {
+        await insideOneWindow();
         const from = { "x-forwarded-for": "203.0.113.7" };
         for (let n = 0; n < 10; n++) {
           const { cartId } = await readyBag(api, shop, sofa.variantId);

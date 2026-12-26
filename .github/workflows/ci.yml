@@ -97,18 +97,19 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-  # The backend's tests in four parts, side by side: Jest divides the test files between them
+  # The backend's tests in six parts, side by side: Jest divides the test files between them
   # (--shard). A part checks no coverage limit, since it runs only some of the tests; it keeps its
-  # coverage for the `ci` job, which joins the four. Before the split, one run took 42 minutes
-  # (after feature 003's phase 3); a part takes about a quarter of that.
+  # coverage for the `ci` job, which joins them. All the tests take about an hour (feature 004), the
+  # longest of six parts about 15 minutes on a slow machine; the longest of four reached 24. For
+  # another part, add its number to the matrix.
   backend:
-    name: backend (${{ matrix.part }}/4)
+    name: backend (${{ matrix.part }}/${{ strategy.job-total }})
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3, 4]
+        part: [1, 2, 3, 4, 5, 6]
     # The integration tests need Postgres, Redis and Mailpit (same versions and logins as
     # docker-compose.dev.yml; apps/backend/.env.test points the tests at them).
     services:
@@ -170,13 +171,13 @@ jobs:
       - name: Build the phone package
         run: pnpm --filter @casamia/phone build
 
-      - name: Test part ${{ matrix.part }} of 4 with coverage
+      - name: Test part ${{ matrix.part }} of ${{ strategy.job-total }} with coverage
         working-directory: apps/backend
         env:
           NODE_OPTIONS: --experimental-vm-modules
         run: >-
           pnpm exec jest --coverage --runInBand --forceExit
-          --shard=${{ matrix.part }}/4
+          --shard=${{ matrix.part }}/${{ strategy.job-total }}
           --coverageThreshold='{}'
           --coverageReporters=json --coverageReporters=text-summary
 
@@ -189,7 +190,7 @@ jobs:
           retention-days: 14
 
   # The check that must pass to merge: every part above passed, and the backend's coverage, its
-  # four parts joined, meets apps/backend/coverage-thresholds.mjs (scripts/backend-coverage.mjs).
+  # parts joined, meets apps/backend/coverage-thresholds.mjs (scripts/backend-coverage.mjs).
   # It runs even when a part failed, so that a failure fails it rather than skipping it.
   ci:
     name: ci

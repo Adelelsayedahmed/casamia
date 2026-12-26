@@ -10,7 +10,7 @@ import {
   setting,
   signIn,
 } from "./admin";
-import { expect, type Locale, seriousA11yIssues, test, widths } from "./fixtures";
+import { expect, fits, type Locale, test } from "./fixtures";
 import { emailsAbout, oneEmailAbout, textOf } from "./mailpit";
 import { placeSofa } from "./orders";
 
@@ -86,17 +86,6 @@ async function paymentLines(page: Page, locale: Locale) {
     .filter((line) => line !== "");
 }
 
-async function fits(page: Page, what: string) {
-  for (const width of widths) {
-    await page.setViewportSize({ width, height: 900 });
-    expect(await seriousA11yIssues(page), `${what} at ${String(width)} px`).toEqual([]);
-    const overflow = await page.evaluate(
-      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-    );
-    expect(overflow, `${what} at ${String(width)} px`).toBeLessThanOrEqual(0);
-  }
-}
-
 for (const locale of ["en", "ar"] as const) {
   test(`records, removes and collects payments, and the order's page follows (${locale})`, async ({
     browser,
@@ -151,16 +140,19 @@ for (const locale of ["en", "ar"] as const) {
     ]);
     // One "Payment received" for each payment recorded, none for the cash collected.
     await expect
-      .poll(async () => (await emailsAbout(request, t.received(order.number))).length, {
-        timeout: 60_000,
-      })
+      .poll(
+        async () => (await emailsAbout(request, t.received(order.number), order.email)).length,
+        {
+          timeout: 60_000,
+        },
+      )
       .toBe(2);
     const mail = await oneEmailAbout(request, t.delivered(order.number), {
       since: started,
       to: order.email,
     });
     expect(plain(await textOf(request, mail))).toContain(t.inFull);
-    expect(await emailsAbout(request, t.received(order.number))).toHaveLength(2);
+    expect(await emailsAbout(request, t.received(order.number), order.email)).toHaveLength(2);
     await customer.close();
   });
 }

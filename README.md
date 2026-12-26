@@ -35,14 +35,17 @@ The skills live in `.claude/skills/`; scripts and templates in `.specify/`.
 
 ### Layout
 
-| Folder                   | What it is                                              |
-| ------------------------ | ------------------------------------------------------- |
-| `apps/backend`           | Medusa backend and admin (see `apps/backend/README.md`) |
-| `apps/storefront`        | Next.js storefront (placeholder until phase 3)          |
-| `packages/design-tokens` | colours, type, spacing (filled in phase 3)              |
-| `packages/eslint-config` | the shared ESLint rules                                 |
-| `packages/tsconfig`      | the shared strict TypeScript settings                   |
-| `scripts/`               | repository checks and their tests                       |
+| Folder                   | What it is                                               |
+| ------------------------ | -------------------------------------------------------- |
+| `apps/backend`           | Medusa backend and admin (see `apps/backend/README.md`)  |
+| `apps/storefront`        | Next.js storefront, English and Arabic                   |
+| `packages/design-tokens` | colours, type, spacing                                   |
+| `packages/phone`         | mobile number checks, shared by the shop and the backend |
+| `packages/eslint-config` | the shared ESLint rules                                  |
+| `packages/tsconfig`      | the shared strict TypeScript settings                    |
+| `tools/paymob-stand-in`  | a stand-in for Paymob, for development and the tests     |
+| `deploy/`                | the server's stack and its guide (`deploy/README.md`)    |
+| `scripts/`               | repository checks and their tests                        |
 
 ### Commands (run from the root)
 

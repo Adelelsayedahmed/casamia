@@ -2,7 +2,14 @@ import { beforeEach, expect, it, jest } from "@jest/globals";
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils";
 import { NEWSLETTER_MODULE } from "../../src/modules/newsletter";
 import type NewsletterModuleService from "../../src/modules/newsletter/service";
-import { type HttpClient, openShop, refusedWith, type Shop, single } from "../helpers";
+import {
+  type HttpClient,
+  openShop,
+  refusedWith,
+  type Shop,
+  single,
+  insideOneWindow,
+} from "../helpers";
 import { type Email, emailsTo, freshAddress, waitForEmails } from "../mailpit";
 
 // T129, US8, contracts/store-api.md "Newsletter", data-model.md D23, FR-038, FR-039: the footer's
@@ -167,6 +174,7 @@ medusaIntegrationTestRunner({
     });
 
     it("refuses the 11th sign-up from one address in an hour, and sends nothing for it", async () => {
+      await insideOneWindow();
       for (let i = 0; i < 10; i += 1) {
         expect(
           (await signUp({ email: freshAddress(`many${String(i)}`), locale: "en" })).status,

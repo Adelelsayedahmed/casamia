@@ -22,6 +22,7 @@ import {
   setFees,
   type Shop,
   statusOf,
+  insideOneWindow,
 } from "../helpers";
 
 // T089: the shopper's code (contracts/store-api.md "coupon", contracts/pricing.md examples 3, 5,
@@ -463,6 +464,7 @@ medusaIntegrationTestRunner({
 
     describe("tries", () => {
       it("a bag gets 10 tries in 10 minutes; the 11th is refused, even a good code", async () => {
+        await insideOneWindow();
         const { variantId } = await addPriced(api, shop, "Oak table", 30_000);
         const cartId = await bagWith(variantId);
         for (let i = 0; i < 10; i += 1) {
@@ -476,6 +478,7 @@ medusaIntegrationTestRunner({
       });
 
       it("one address gets 50 tries in 10 minutes, whatever the bag", async () => {
+        await insideOneWindow();
         const { variantId } = await addPriced(api, shop, "Oak table", 30_000);
         for (let bag = 0; bag < 5; bag += 1) {
           const cartId = await bagWith(variantId);

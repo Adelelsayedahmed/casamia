@@ -81,8 +81,14 @@ Amounts below are `contracts/money.md`'s examples.
    to pay; the request `paid`; Mailpit: "Payment received" (customer) and "Requested payment paid"
    (team).
 4. A new request on another order; record it as paid at the showroom: its link says it was paid.
-5. A request whose `expires_at` is moved to the past (`medusa exec` with the script in the tasks):
-   after the job, the link says it ended; "Request payment" again sends a new one.
+5. Move a waiting request's end into the past: its link and the panel say at once that it ended (the
+   job closes it within 15 minutes); "Request payment" again sends a new one:
+
+   ```bash
+   docker compose -f docker-compose.dev.yml exec postgres psql -U casamia -c \
+     "UPDATE payment_request SET expires_at = now() - interval '1 minute' WHERE status = 'waiting'"
+   ```
+
 6. "Casamia settings": share 25%, link days 3: the next request offers 25% and works 3 days.
 
 ## Phase 4: refunds and cancelling paid orders

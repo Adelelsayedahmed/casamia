@@ -1133,6 +1133,16 @@ export async function moveHoldEnd(
   });
 }
 
+/**
+ * For a test that counts up to a limit: the limits count by the clock's own hours, or ten minutes
+ * (src/lib/limits.ts), so a count begun just before one ends would start again half way. With less
+ * than a minute left, waits for the next (ten minutes also begin with every hour).
+ */
+export async function insideOneWindow(): Promise<void> {
+  const left = 600_000 - (Date.now() % 600_000);
+  if (left < 60_000) await new Promise((resolve) => setTimeout(resolve, left + 100));
+}
+
 /** While `act` runs, the database refuses to write the rows of `table` that `rows` says (SQL). */
 export async function whileRefused(
   container: MedusaContainer,

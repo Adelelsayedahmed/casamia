@@ -25,6 +25,7 @@ import {
   single,
   waitingRequest,
   whileRefused,
+  insideOneWindow,
 } from "../helpers";
 import { type Email, emailsTo, freshAddress, waitForEmail } from "../mailpit";
 import { usePaymob } from "../paymob";
@@ -321,6 +322,7 @@ medusaIntegrationTestRunner({
       });
 
       it("10 an hour per request", async () => {
+        await insideOneWindow();
         for (let i = 0; i < 10; i++) await pay();
         expect(await refusedWith(pay())).toMatchObject({
           status: 429,
@@ -329,6 +331,7 @@ medusaIntegrationTestRunner({
       });
 
       it("asked where it stands 240 times an hour per request", async () => {
+        await insideOneWindow();
         for (let i = 0; i < 240; i++) await state();
         expect(await refusedWith(api.get(`${payPath(link)}/payment`, shop.store()))).toMatchObject({
           status: 429,

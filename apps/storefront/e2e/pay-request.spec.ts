@@ -1,8 +1,8 @@
 import { type APIRequestContext, type Page } from "@playwright/test";
 import { shopper } from "./account";
 import { type Admin, type Fee, feesOf, nileSofa, openPanel, setFees, signIn } from "./admin";
-import { expect, type Locale, seriousA11yIssues, test, widths } from "./fixtures";
-import { type Email, emailsAbout, emailsTo, htmlOf, oneEmailAbout, textOf } from "./mailpit";
+import { expect, fits, type Locale, test } from "./fixtures";
+import { type Email, emailsTo, htmlOf, oneEmailAbout, textOf } from "./mailpit";
 import { placeSofa } from "./orders";
 import { standInUrl } from "./paymob";
 
@@ -73,18 +73,6 @@ const plain = (text: string) =>
     .replace(/[\u200e\u200f\u2066-\u2069]/g, "")
     .replace(/\s+/g, " ")
     .trim();
-
-async function fits(page: Page, what: string) {
-  for (const width of widths) {
-    await page.setViewportSize({ width, height: 900 });
-    expect(await seriousA11yIssues(page), `${what} at ${String(width)} px`).toEqual([]);
-    const overflow = await page.evaluate(
-      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-    );
-    expect(overflow, `${what} at ${String(width)} px`).toBeLessThanOrEqual(0);
-  }
-  await page.setViewportSize({ width: 1440, height: 900 });
-}
 
 /** Sends the open form's request, for `amount` when given. */
 async function send(team: Page, amount?: string) {
@@ -213,7 +201,8 @@ for (const locale of ["en", "ar"] as const satisfies Locale[]) {
     await expect(team.getByText(/^Cash at the showroom · /)).toBeVisible();
     await page.goto(last.pay);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(t.thanks);
-    expect(await emailsAbout(request, told)).toHaveLength(1);
+    // Still the only one: the showroom's payment is not told.
+    expect((await oneEmailAbout(request, told, { since: started })).ID).toBe(toTeam.ID);
     await office.close();
     await customer.close();
   });

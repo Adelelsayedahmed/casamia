@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 import { coverageThreshold } from "../apps/backend/coverage-thresholds.mjs";
 import { BACKEND, checkCoverage, joinParts, readParts, run } from "./backend-coverage.mjs";
 
-// CI runs the backend's tests in four parts and joins their coverage (ci.yml, "ci"): the joined
+// CI runs the backend's tests in parts and joins their coverage (ci.yml, "ci"): the joined
 // coverage is checked against the same limits Jest checks on a whole run.
 const ROOT = "/repo/apps/backend";
 const at = (line: number) => ({ start: { line, column: 0 }, end: { line, column: 20 } });

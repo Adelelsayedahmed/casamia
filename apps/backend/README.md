@@ -7,9 +7,11 @@ Medusa 2.23.2: the commerce backend, the Store API and the admin dashboard.
 From the repository root:
 
 ```bash
-docker compose -f docker-compose.dev.yml up -d   # Postgres 16 + Redis 7
+docker compose -f docker-compose.dev.yml up -d   # Postgres 16, Redis 7, Mailpit (a test mailbox)
+                                                 # and a stand-in for Paymob
 cp apps/backend/.env.example apps/backend/.env   # then fill in JWT_SECRET, COOKIE_SECRET,
-                                                 # ADMIN_EMAIL and ADMIN_PASSWORD
+                                                 # ADMIN_EMAIL and ADMIN_PASSWORD; for emails and
+                                                 # paying online, the values its comments give
 pnpm --filter @casamia/backend exec medusa db:migrate
 pnpm --filter @casamia/backend seed              # prints MEDUSA_PUBLISHABLE_KEY
 pnpm --filter @casamia/backend dev               # http://localhost:9000/app

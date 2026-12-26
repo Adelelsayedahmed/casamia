@@ -23,6 +23,7 @@ import {
   statusOf,
   usesOf,
 } from "../helpers";
+import { handleTransaction } from "../../src/workflows/pay-online/handle";
 import { type Prepared, type Transaction, usePaymob } from "../paymob";
 
 // T018 (feature 004): Paymob's notice coming in at `/hooks/paymob` (contracts/paymob.md "The notice
@@ -255,6 +256,93 @@ medusaIntegrationTestRunner({
       );
     });
 
+    // Paymob signs its fields joined with nothing between them, and never the shop's reference; the
+    // customer's browser carries the signature of their own payment back from Paymob.
+    describe("a customer's own payment, sent again changed where its signature does not show it", () => {
+      /** The notice with the last digits of its id moved to the front of its way's, as signed. */
+      const digitsMoved = (sent: Prepared): Prepared => {
+        const { id, integration_id } = sent.transaction;
+        const digits = String(id);
+        // A number never starts with 0, so the moved part must not.
+        const at = digits.search(/[1-9]0*$/);
+        const obj = {
+          ...sent.notice.obj,
+          id: Number(digits.slice(0, at)),
+          integration_id: Number(`${digits.slice(at)}${String(integration_id)}`),
+        };
+        return { ...sent, transaction: obj, notice: { ...sent.notice, obj } };
+      };
+      const otherReference = (sent: Prepared): Prepared => {
+        const { obj } = sent.notice;
+        const order = { ...obj.order, merchant_order_id: "payses_nothing" };
+        return { ...sent, notice: { ...sent.notice, obj: { ...obj, order } } };
+      };
+
+      it("another transaction id: not from Paymob's records, so counted once", async () => {
+        const { cartId, paymobUrl } = await held();
+        const sent = await paymob.pay(api, paymobUrl);
+        const forged = digitsMoved(sent);
+        expect(forged.transaction.id).not.toBe(sent.transaction.id);
+        expect(await statusOf(paymob.send(api, forged))).toBe(200);
+        const [order] = await ordersOf(getContainer(), cartId);
+        expect(captured(order as PlacedOrder)).toBe(69_500);
+        expect(await attemptsOf(getContainer(), cartId)).toHaveLength(1);
+        expect(warnings.filter((w) => w.startsWith("paymob_"))).toEqual([
+          `paymob_mismatch transaction ${String(forged.transaction.id)}`,
+        ]);
+      });
+
+      it("another reference: Paymob says whose it is, and nothing goes back", async () => {
+        const { cartId, paymobUrl } = await held();
+        const sent = await paymob.pay(api, paymobUrl);
+        expect(await statusOf(paymob.send(api, otherReference(sent)))).toBe(200);
+        expect(await paymob.refunds()).toEqual([]);
+        const [order] = await ordersOf(getContainer(), cartId);
+        expect(captured(order as PlacedOrder)).toBe(69_500);
+      });
+
+      it("before Paymob's own notice: the order is placed, from Paymob's answer", async () => {
+        const { cartId, paymobUrl } = await held();
+        const sent = await paymob.notice(paymobUrl, "paid");
+        expect(await statusOf(paymob.send(api, otherReference(sent)))).toBe(200);
+        expect(await ordersOf(getContainer(), cartId)).toHaveLength(1);
+        expect(await paymob.refunds()).toEqual([]);
+      });
+
+      it("while Paymob can't be asked: nothing, and logged", async () => {
+        const errors: string[] = [];
+        const logger = getContainer().resolve(ContainerRegistrationKeys.LOGGER);
+        jest.spyOn(logger, "error").mockImplementation((message: unknown) => {
+          errors.push(String(message));
+        });
+        const { cartId, paymobUrl } = await held();
+        const sent = await paymob.notice(paymobUrl, "paid");
+        await paymob.settings({ outage: true });
+        expect(await statusOf(paymob.send(api, otherReference(sent)))).toBe(200);
+        await paymob.settings({ outage: false });
+        expect(errors).toEqual([
+          expect.stringMatching(
+            new RegExp(`^paymob_notice_failed transaction ${String(sent.transaction.id)}: `),
+          ),
+        ]);
+        expect(await ordersOf(getContainer(), cartId)).toEqual([]);
+        expect(await paymob.refunds()).toEqual([]);
+      });
+    });
+
+    it("a paid notice for a way to pay switched off meanwhile: Paymob is asked, and the order is placed", async () => {
+      const { cartId, paymobUrl } = await held();
+      const ways = process.env.PAYMOB_INTEGRATION_IDS;
+      process.env.PAYMOB_INTEGRATION_IDS = "card:1001";
+      try {
+        await paymob.payWith(api, paymobUrl, 1003);
+      } finally {
+        process.env.PAYMOB_INTEGRATION_IDS = ways;
+      }
+      const [order] = await ordersOf(getContainer(), cartId);
+      expect(captured(order as PlacedOrder)).toBe(69_500);
+    });
+
     describe("a notice that places nothing", () => {
       it("declined: the hold ends, no order, no email, the code unused (FR-005)", async () => {
         // Medusa counts a code's uses only when it has a limit.
@@ -417,6 +505,24 @@ medusaIntegrationTestRunner({
         expect(await ordersOf(getContainer(), cartId)).toEqual([]);
         expect(await paymob.refunds()).toEqual([]);
         expect(warnings.filter((w) => w.includes("paymob_mismatch"))).toHaveLength(1);
+      });
+
+      it("paid on a changed bag, in another currency at Paymob too: nothing refunded", async () => {
+        const { cartId, paymobUrl } = await changedAfterLettingGo();
+        const sent = await paymob.notice(paymobUrl, "paid", "currency");
+        await paymob.settings({ inquiryTamper: "currency" });
+        expect(await statusOf(paymob.send(api, sent))).toBe(200);
+        expect(await ordersOf(getContainer(), cartId)).toEqual([]);
+        expect(await paymob.refunds()).toEqual([]);
+        expect(warnings.filter((w) => w.includes("paymob_mismatch"))).toHaveLength(1);
+      });
+
+      it("a transaction in Paymob's answer that can't be read: nothing", async () => {
+        const { paymobUrl } = await changedAfterLettingGo();
+        const { transaction } = await paymob.notice(paymobUrl, "paid");
+        const unreadable = { ...transaction, order: null };
+        expect(await handleTransaction(getContainer(), unreadable)).toBe("ignored");
+        expect(await paymob.refunds()).toEqual([]);
       });
 
       it("declined after letting go: the bag stays as it is", async () => {
