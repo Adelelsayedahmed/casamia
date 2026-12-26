@@ -101,12 +101,13 @@ async function openDrawer(page: Page, locale: Locale) {
   await page.getByRole("button", { name: copy[locale].book }).click();
   const dialog = page.getByRole("dialog", { name: copy[locale].title });
   await expect(dialog).toBeVisible();
+  // The days first: the chips that hold their place pulse without end, until they are taken away.
+  await expect(dialog.locator("input[name='day']")).toHaveCount(14);
   await dialog.evaluate((panel) =>
     Promise.all(
       (panel.parentElement ?? panel).getAnimations({ subtree: true }).map((a) => a.finished),
     ).then(() => true),
   );
-  await expect(dialog.locator("input[name='day']")).toHaveCount(14);
   return dialog;
 }
 

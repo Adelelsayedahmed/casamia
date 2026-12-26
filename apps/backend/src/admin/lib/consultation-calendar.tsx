@@ -116,7 +116,9 @@ function Month({
       </div>
       <ol className="grid grid-cols-7">
         {days.map((day) => {
-          const booked = answer.consultations.filter((one) => one.day === day);
+          const booked = answer.consultations
+            .filter((one) => one.day === day)
+            .sort((a, b) => a.time.localeCompare(b.time));
           const left = sum(answer.left.filter((one) => one.day === day).map((one) => one.left));
           const ahead = day >= today;
           const count = `${String(booked.length)} ${booked.length === 1 ? "consultation" : "consultations"}`;

@@ -385,7 +385,7 @@ describe("the Consultations page", () => {
       // The list behind is as it is now, and its own place reads as held.
       expect(await times(user)).toMatchObject({
         off: [],
-        offered: expect.arrayContaining(["5 pm · held"]),
+        offered: expect.arrayContaining(["5 pm · theirs"]),
       });
       await press(user, dialog, "Close");
       expect(rows("Confirmed")).toHaveLength(3);
@@ -669,7 +669,7 @@ describe("the Consultations page", () => {
       const seen = (cell: HTMLElement) => cell.querySelector("[aria-hidden]")?.textContent;
       expect(seen(await day("Friday 1 January, 0 consultations, 5 left"))).toBe("15 left");
       const busy = await day("Tuesday 22 December, 4 consultations, 3 left");
-      expect(seen(busy)).toBe("2243 pm Omar Said1 pm Hana Aly+2 more3 left");
+      expect(seen(busy)).toBe("22411 am Nour Hassan1 pm Hana Aly+2 more3 left");
       await user.click(busy);
       expect(
         await screen.findByRole("heading", { name: "Sat 19 Dec – Fri 25 Dec 2026" }),

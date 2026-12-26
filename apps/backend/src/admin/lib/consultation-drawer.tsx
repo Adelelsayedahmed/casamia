@@ -141,7 +141,7 @@ function FieldsForm({ fields, onChange, today, turn, own }: FieldsFormProps) {
   const times = TIMES.map((time) => {
     const left = known.find((one) => one.time === time)?.left;
     if (own?.day === day && own.time === time)
-      return { value: time, label: `${hour(time)} · held` };
+      return { value: time, label: `${hour(time)} · theirs` };
     if (left === undefined) return { value: time, label: hour(time) };
     return left === 0
       ? { value: time, label: `${hour(time)} · full`, disabled: true }
@@ -355,7 +355,7 @@ function One({ one, today, turn, onClose, onTried }: Common & { one: Consultatio
           ]}
         />
         {one.whatsapp !== null && (
-          <Button size="small" variant="secondary" asChild>
+          <Button size="small" variant="secondary" className="shrink-0" asChild>
             <a href={one.whatsapp} target="_blank" rel="noopener noreferrer">
               Send the confirmation on WhatsApp
             </a>

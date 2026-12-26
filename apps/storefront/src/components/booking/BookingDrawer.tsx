@@ -15,15 +15,8 @@ import { createPortal } from "react-dom";
 import { useFocusTrap } from "@/components/ui/useFocusTrap";
 import { useStillPage } from "@/components/ui/useStillPage";
 import { bookingTimes, sendBooking } from "@/lib/booking/client";
-import {
-  type Booking,
-  type BookingDay,
-  isFull,
-  openAt,
-  type Place,
-  type Slot,
-  startWith,
-} from "@/lib/booking/schema";
+import type { Booking, BookingDay, Place } from "@/lib/booking/schema";
+import { isFull, openAt, type Slot, startWith } from "@/lib/booking/slots";
 import { formatDay, formatTime, formatWeekday } from "@/lib/dates";
 import { isEmail } from "@/lib/email";
 import { whatsAppHref } from "@/lib/whatsapp";
@@ -276,7 +269,7 @@ export function BookingDrawer({ place: startPlace, whatsApp, onClose }: Props) {
         {slotNews()}
       </p>
       {(days === "failed" || allFull) && (
-        <p className="mb-2 flex flex-wrap gap-x-6 gap-y-2">
+        <p className="mb-4 flex flex-wrap gap-x-6 gap-y-2">
           {days === "failed" && (
             <button
               type="button"

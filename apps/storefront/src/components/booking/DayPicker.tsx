@@ -6,7 +6,8 @@
 // crossed out, can't be picked, and is said to be full.
 import { useLocale, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
-import { type BookingDay, isFull, openAt, type Slot } from "@/lib/booking/schema";
+import type { BookingDay } from "@/lib/booking/schema";
+import { isFull, openAt, type Slot } from "@/lib/booking/slots";
 import { formatDay, formatTime, formatWeekday } from "@/lib/dates";
 import { Answers, chip, Choices, question } from "./fields";
 
@@ -64,6 +65,7 @@ export function DayPicker({ days, picked, note, onPick }: Props) {
   const offered = Array.isArray(days) && picked !== null ? { days, picked } : null;
   // The day picked is one of them, or none is picked any more: then the first one's times show.
   const shown = offered?.days.find(({ day }) => day === offered.picked.day) ?? offered?.days[0];
+  const someFull = offered?.days.some(isFull) || shown?.times.some(({ full }) => full);
   return (
     <>
       <fieldset>
@@ -114,9 +116,7 @@ export function DayPicker({ days, picked, note, onPick }: Props) {
           }))}
         />
       )}
-      {offered?.days.some(({ times }) => times.some(({ full }) => full)) && (
-        <p className="mt-2.5 text-[13px] text-mute">{t("fullNote")}</p>
-      )}
+      {someFull && <p className="mt-2.5 text-[13px] text-mute">{t("fullNote")}</p>}
     </>
   );
 }

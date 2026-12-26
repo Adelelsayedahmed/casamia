@@ -669,9 +669,12 @@ describe("BookingDrawer and the shop", () => {
       },
     );
 
-    it("have no word about crossed out ones while none is full", async () => {
-      const { m, dialog } = await openDrawer();
+    it("have a word about crossed out ones only while one is in sight", async () => {
+      shop.answers.times = { status: 200, body: { days: daysWith(["2026-12-14 17:00"]) } };
+      const { user, m, dialog } = await openDrawer();
       expect(within(dialog).queryByText(m.fullNote)).toBeNull();
+      await user.click(radio(dialog, "Monday 14 December"));
+      expect(within(dialog).getByText(m.fullNote)).toBeTruthy();
     });
 
     it.each(["en", "ar"] as const)(

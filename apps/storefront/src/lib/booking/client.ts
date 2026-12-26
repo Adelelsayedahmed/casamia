@@ -1,12 +1,13 @@
-// The booking's routes as the drawer calls them (feature 005, contracts/routes.md).
+// The booking's routes as the drawer calls them (feature 005, contracts/routes.md). The storefront's own
+// server answers, having checked what the backend said (schema.ts).
 import type { Locale } from "@/i18n/locales";
-import { type Booking, type BookingDay, parseDays } from "./schema";
+import type { Booking, BookingDay } from "./schema";
 
 /** The days and times offered now; null when the shop could not be reached. */
 export async function bookingTimes(locale: Locale): Promise<BookingDay[] | null> {
   try {
     const response = await fetch(`/api/booking/times?locale=${locale}`);
-    return response.ok ? parseDays(await response.json()) : null;
+    return response.ok ? ((await response.json()) as { days: BookingDay[] }).days : null;
   } catch {
     return null;
   }
@@ -27,11 +28,8 @@ export async function sendBooking(locale: Locale, booking: Booking): Promise<Sen
       body: JSON.stringify(booking),
     });
     if (response.status === 201) return { code: "done", days: null };
-    const answer = (await response.json()) as { error?: unknown };
-    return {
-      code: typeof answer.error === "string" ? answer.error : "try_again",
-      days: parseDays(answer),
-    };
+    const { error, days } = (await response.json()) as { error: string; days?: BookingDay[] };
+    return { code: error, days: days ?? null };
   } catch {
     return { code: "try_again", days: null };
   }
