@@ -1,16 +1,47 @@
 // The Returns page (feature 005, FR-037, FR-040, contracts/admin-api.md "Returns"): the returns that are
 // not over, those waiting for the team's answer first, then those whose refund is due, the soonest
-// first, then those whose pieces are on their way; or the ones of one status, the newest first.
+// first, then those settled whose money is not sent yet, then those whose pieces are on their way; or
+// the ones of one status, the newest first. One is closed ("refunded") once its money is sent.
 import type { MedusaContainer } from "@medusajs/framework/types";
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils";
 import type { ReturnStatus } from "../modules/return-request/values";
+import { refundService } from "../workflows/refund";
 import { returnService } from "../workflows/return-request";
-import { dueOf, type ReturnRecord } from "./order-returns";
+import { dueOf, onItsWay, type ReturnRecord } from "./order-returns";
 import { type OrderRecord, readOrders } from "./order-view";
 import { type PieceOrdered, pieceOrdered, readPieces } from "./piece-ordered";
 
-/** Waiting for the team, in the page's order. */
-const OPEN: ReturnStatus[] = ["sent", "received", "accepted"];
+/** Waiting for the team, in the page's order; one settled only until its money is sent. */
+const OPEN: ReturnStatus[] = ["sent", "received", "refunded", "accepted"];
+
+/** The orders of these returns: each is linked to its own when it is made. */
+async function ordersOf(
+  container: MedusaContainer,
+  ids: string[],
+): Promise<(id: string) => OrderRecord> {
+  const { data } = await container.resolve(ContainerRegistrationKeys.QUERY).graph({
+    entity: "return_request",
+    fields: ["id", "order.id"],
+    filters: { id: ids },
+  });
+  const linked = data as unknown as { id: string; order: { id: string } }[];
+  const orderIds = new Map(linked.map(({ id, order }) => [id, order.id]));
+  const orders = await readOrders(container, { id: [...new Set(orderIds.values())] });
+  return (returnId) => orders.find(({ id }) => id === orderIds.get(returnId)) as OrderRecord;
+}
+
+/** The returns settled whose money is not all sent: a transfer to make, or Paymob's part refused. */
+async function notSentYet(container: MedusaContainer): Promise<string[]> {
+  const refunds = await refundService(container).listOrderRefunds(
+    { return_id: { $ne: null }, status: { $ne: "sent" } },
+    { take: null, select: ["id", "return_id"] },
+  );
+  const ids = [...new Set(refunds.map(({ return_id }) => return_id as string))];
+  if (ids.length === 0) return [];
+  const orderOf = await ordersOf(container, ids);
+  // One Paymob refused may have been made good since, by a transfer.
+  return ids.filter((id) => onItsWay(orderOf(id), id) > 0);
+}
 
 export interface ListedReturn {
   id: string;
@@ -19,7 +50,7 @@ export interface ListedReturn {
   pieces: (PieceOrdered & Pick<ReturnRecord["items"][number], "reason">)[];
   askedAt: string;
   offered: number;
-  /** The day its refund is due, once its pieces are back; null before, or with nothing to refund. */
+  /** The day its refund is due, from when its pieces are back until it is sent; else null. */
   refundDue: string | null;
 }
 
@@ -34,8 +65,12 @@ export async function returnsList(
   { status, limit, offset }: Asked,
 ): Promise<{ returns: ListedReturn[]; count: number }> {
   const service = returnService(container);
+  const notSent = await notSentYet(container);
   // Those not over are few, and read whole: their order is the page's own.
-  const filters = { status: status === undefined ? OPEN : [status] };
+  const filters =
+    status === undefined
+      ? { $or: [{ status: OPEN.filter((one) => one !== "refunded") }, { id: notSent }] }
+      : { status, id: { $nin: notSent } };
   const [rows, count] = await service.listAndCountReturnRequests(
     filters,
     status === undefined
@@ -56,21 +91,16 @@ export async function returnsList(
           .slice(offset, offset + limit)
       : waiting;
   if (page.length === 0) return { returns: [], count };
-  const { data } = await container.resolve(ContainerRegistrationKeys.QUERY).graph({
-    entity: "return_request",
-    fields: ["id", "order.id"],
-    filters: { id: page.map(({ id }) => id) },
-  });
-  // Each is linked to its order when it is made.
-  const linked = data as unknown as { id: string; order: { id: string } }[];
-  const orderIds = new Map(linked.map(({ id, order }) => [id, order.id]));
-  const orders = await readOrders(container, { id: [...new Set(orderIds.values())] });
+  const orderOf = await ordersOf(
+    container,
+    page.map(({ id }) => id),
+  );
   const pieces = await readPieces(
     container,
-    orders.flatMap((order) => order.items),
+    page.flatMap(({ id }) => orderOf(id).items),
   );
   const returns = page.map((request): ListedReturn => {
-    const order = orders.find(({ id }) => id === orderIds.get(request.id)) as OrderRecord;
+    const order = orderOf(request.id);
     return {
       id: request.id,
       status: request.status,
@@ -85,7 +115,7 @@ export async function returnsList(
       }),
       askedAt: new Date(request.created_at).toISOString(),
       offered: request.offered,
-      refundDue: dueOf(request),
+      refundDue: dueOf(request, onItsWay(order, request.id)),
     };
   });
   return { returns, count };

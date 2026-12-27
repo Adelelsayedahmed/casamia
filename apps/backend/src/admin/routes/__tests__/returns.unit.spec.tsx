@@ -38,6 +38,7 @@ const named = (number: number, change: Partial<ListedReturn>): ListedReturn => (
 const late = named(1040, { status: "received", refundDue: daysAfter(TODAY, -1) });
 const due = named(1041, { status: "received", refundDue: TODAY });
 const nothingDue = named(1043, { status: "received", offered: 0 });
+const toSend = named(1045, { status: "refunded", refundDue: TODAY });
 const coming = named(1044, { status: "accepted" });
 
 type Answer = { status: number; body: unknown };
@@ -75,16 +76,18 @@ describe("the Returns page", () => {
   });
 
   it("has the open ones by what is to be done, each with its pieces, why and what they were told", async () => {
-    open({ [OPEN]: listed(sent, late, due, nothingDue, coming) });
+    open({ [OPEN]: listed(sent, late, due, nothingDue, toSend, coming) });
     expect(screen.getByText("Loading the returns…")).toBeTruthy();
     expect(await screen.findByRole("heading", { name: "Waiting for your answer" })).toBeTruthy();
     expect(screen.getAllByRole("heading", { level: 2 }).map((one) => one.textContent)).toEqual([
       "Waiting for your answer",
       "Pieces are back",
+      "Refund not sent yet",
       "On their way back",
     ]);
     expect(orders("Waiting for your answer")).toEqual(["Order 1042"]);
     expect(orders("Pieces are back")).toEqual(["Order 1040", "Order 1041", "Order 1043"]);
+    expect(orders("Refund not sent yet")).toEqual(["Order 1045"]);
     expect(orders("On their way back")).toEqual(["Order 1044"]);
     const first = screen.getByRole("list", { name: "Waiting for your answer" });
     expect(first.textContent).toBe(

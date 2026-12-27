@@ -8,6 +8,7 @@ const request = (id: string, created_at: string): ReturnRecord => ({
   ...{
     trip_fee: 0,
     offered: 0,
+    delivery: 0,
     asked_by: "customer",
     answer: null,
     received_at: null,

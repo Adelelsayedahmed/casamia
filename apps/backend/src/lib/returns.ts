@@ -19,9 +19,16 @@ import { refundOnReturning } from "./order-money";
 import { moneyOf } from "./order-payments";
 import { toldOf } from "./order-progress";
 import { movedSince, onlinePaid } from "./order-refunds";
-import { type Asked, type AskedBy, quoteFor, type ReturnRecord } from "./order-returns";
+import {
+  type Asked,
+  type AskedBy,
+  deliveryPaidOn,
+  quoteFor,
+  type ReturnRecord,
+} from "./order-returns";
 import type { Told } from "./order-stages";
 import { type OrderRecord, orderTotals, orderView, readOrder } from "./order-view";
+import { deliveryIn } from "./return-rules";
 
 type Request = Pick<MedusaRequest, "scope" | "locale">;
 interface Body extends Asked {
@@ -41,7 +48,7 @@ export async function quoteReturn(
     refuse(res, "not_returnable");
     return;
   }
-  res.json(quote);
+  res.json(quote.offer);
 }
 
 /** Writes the request on the order, for its customer (`by` null) or the team. */
@@ -53,24 +60,26 @@ async function writeReturn(
 ): Promise<[Refusal, object?] | null> {
   return underOrderLock(container, orderId, async (): Promise<[Refusal, object?] | null> => {
     const order = (await readOrder(container, orderId)) as OrderRecord;
-    const quote = await quoteFor(
+    const priced = await quoteFor(
       container,
       order,
       { items, backBy },
       by === null ? "customer" : "team",
     );
-    if (quote === null) return ["not_returnable"];
+    if (priced === null) return ["not_returnable"];
+    const { offer: quote } = priced;
     // A fee, or another return, changed it since the page showed it: never less than they were told.
     if (expected !== undefined && quote.offered !== expected) return ["refund_changed", { quote }];
     await askReturnWorkflow(container).run({
       input: {
         ...{ order_id: orderId, by },
         request: {
-          items: items.map((item) => ({ ...item, condition: null, sellAgain: null })),
+          items: priced.items.map((item) => ({ ...item, condition: null, sellAgain: null })),
           explanation,
           back_by: backBy,
           trip_fee: quote.tripFee,
           offered: quote.offered,
+          delivery: quote.delivery,
         },
       },
     });
@@ -131,7 +140,10 @@ const outcomeOf = (made: { orderId: string; done: Refusal | null } | null): Outc
   return made.done === null ? { orderId: made.orderId } : { refused: made.done };
 };
 
-/** Accepts it (`answer` null), or declines it with the team's reason. */
+/**
+ * Accepts it (`answer` null), or declines it with the team's reason; one accepted can be declined
+ * until its pieces are back, as when they never come.
+ */
 export const answerReturn = async (
   container: MedusaContainer,
   id: string,
@@ -140,8 +152,11 @@ export const answerReturn = async (
 ): Promise<Outcome> =>
   outcomeOf(
     await changing(container, id, async (order, request): Promise<Refusal | null> => {
-      if (request.status !== "sent") return "return_answered";
-      await answerReturnWorkflow(container).run({ input: { id, order_id: order.id, answer, by } });
+      const { status: from } = request;
+      if (from !== "sent" && (from !== "accepted" || answer === null)) return "return_answered";
+      await answerReturnWorkflow(container).run({
+        input: { ...{ id, order_id: order.id }, ...{ from, answer, by } },
+      });
       return null;
     }),
   );
@@ -186,8 +201,8 @@ async function stockOf(
       ({ required_quantity, inventory }) =>
         // The shop keeps its stock in one place, the Workshop.
         inventory.location_levels.slice(0, 1).map(({ location_id }) => ({
-          inventoryItemId: inventory.id,
-          locationId: location_id,
+          inventory_item_id: inventory.id,
+          location_id,
           adjustment: quantity * required_quantity,
         })),
     ),
@@ -226,15 +241,23 @@ export const receiveReturn = async (
     }),
   );
 
+/** The order's money as the Owner saw it. */
+interface SeenMoney {
+  goneBack: number;
+  owedBack: number;
+  stillToPay: number;
+}
+
 /**
  * The Owner settles it at `amount` (contracts/money.md "A return's amount", rules 5 and 6): the order
  * costs that much less, and what was then paid too much goes back the way it came, online money first.
  * Only while the money is as they saw it. The refunds through Paymob are sent once the lock is free.
+ * How much of it is the first delivery's fee is kept, so that no other return gives it back again.
  */
 export async function settleReturn(
   container: MedusaContainer,
   id: string,
-  { amount, seen }: { amount: number; seen: { goneBack: number; owedBack: number } },
+  { amount, seen }: { amount: number; seen: SeenMoney },
   by: string,
 ): Promise<Outcome> {
   const made = await changing(
@@ -243,7 +266,8 @@ export async function settleReturn(
     async (order, request): Promise<Refusal | AddedRefund[]> => {
       if (request.status !== "received") return "return_not_received";
       const money = moneyOf(order, orderTotals(order).total);
-      if (movedSince(money, seen)) return "money_moved";
+      // A payment written down since would change how it goes back, and how much.
+      if (movedSince(money, seen) || money.stillToPay !== seen.stillToPay) return "money_moved";
       if (amount > money.costs) return "return_too_much";
       const { paymob, bankTransfer } = refundOnReturning({
         money,
@@ -257,6 +281,11 @@ export async function settleReturn(
       const { result } = await settleReturnWorkflow(container).run({
         input: {
           ...{ id, order_id: order.id, amount, by },
+          delivery: deliveryIn(amount, {
+            request,
+            others: order.return_requests.filter((one) => one !== request),
+            deliveryPaid: deliveryPaidOn(order),
+          }),
           refunds: back.map((refund) => ({
             ...{ ...refund, reason: "returned" as const },
             ...{ return_id: id, created_by: by },

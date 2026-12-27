@@ -263,11 +263,14 @@ export const AmountInput = ({
 export const FormButtons = ({
   submit,
   busy,
+  ready = true,
   back = "Cancel",
   danger = false,
 }: {
   submit: string;
   busy: boolean;
+  /** False while what the button would do is still being worked out. */
+  ready?: boolean;
   /** The button that closes the drawer and changes nothing. */
   back?: string;
   danger?: boolean;
@@ -278,7 +281,13 @@ export const FormButtons = ({
         {back}
       </Button>
     </Drawer.Close>
-    <Button size="small" type="submit" variant={danger ? "danger" : "primary"} isLoading={busy}>
+    <Button
+      size="small"
+      type="submit"
+      variant={danger ? "danger" : "primary"}
+      disabled={!ready}
+      isLoading={busy}
+    >
       {submit}
     </Button>
   </Drawer.Footer>

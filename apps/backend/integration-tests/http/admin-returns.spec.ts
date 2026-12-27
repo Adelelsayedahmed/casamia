@@ -30,9 +30,10 @@ import {
   placePaidOnline,
   recordPayment,
   refusedWith,
+  requestPayment,
   retryRefund,
   type ReturnBody,
-  seenOn,
+  seenToSettle,
   setFees,
   type Shop,
   single,
@@ -104,7 +105,9 @@ medusaIntegrationTestRunner({
       });
     }
     const settle = async (order: PlacedAnswer, id: string, amount: number, as = shop.admin) =>
-      changeReturn(api, as, id, "settle", { amount, seen: await seenOn(api, shop, order.orderId) });
+      changeReturn(api, as, id, "settle", {
+        ...{ amount, seen: await seenToSettle(api, shop, order.orderId) },
+      });
     /** Started, received and settled at `amount`, or at what it offered. */
     async function returned(order: PlacedAnswer, body: ReturnBody, amount?: number) {
       const id = await started(order, body);
@@ -113,6 +116,29 @@ medusaIntegrationTestRunner({
       const { data } = await settle(order, id, amount ?? offered);
       return { offered, panel: data };
     }
+
+    /**
+     * Two lamps at 5,000, `paid` of it by hand: delivered, and the cash the driver was said to
+     * collect turned out not to be there.
+     */
+    async function lampsOwed(paid: number) {
+      await setFees(api, shop, { "eg-alx": 0 });
+      const lamp = await addPriced(api, shop, "Desert lamp", 5_000);
+      const order = await placeLines(api, shop, [{ variantId: lamp.variantId, quantity: 2 }]);
+      await recordPayment(api, shop, order.orderId, { amount: paid });
+      const { data } = await deliver(api, shop, order.orderId);
+      const collected = data.money.payments.find((one) => one.amount === 10_000 - paid);
+      await api.delete(
+        `/admin/orders/${order.orderId}/payments/${String(collected?.id)}`,
+        shop.admin,
+      );
+      return order;
+    }
+    const sentByHand = async (order: PlacedAnswer) => {
+      const { refunds } = (await panel(order.orderId)).money;
+      const { id } = refunds.at(-1) as { id: string };
+      await api.post(`/admin/orders/${order.orderId}/refunds/${id}/sent`, {}, shop.admin);
+    };
 
     beforeEach(async () => {
       await fetch(`${paymob.url}/__test/reset`, { method: "POST" });
@@ -224,17 +250,7 @@ medusaIntegrationTestRunner({
         ["27: with 3,000 paid, only what is still to pay goes down", 3_000, [], 2_000],
         ["28: with 8,000 paid, the 3,000 above it goes back", 8_000, [3_000], 0],
       ])("%s", async (_, paid, sent, stillToPay) => {
-        await setFees(api, shop, { "eg-alx": 0 });
-        const lamp = await addPriced(api, shop, "Desert lamp", 5_000);
-        const order = await placeLines(api, shop, [{ variantId: lamp.variantId, quantity: 2 }]);
-        await recordPayment(api, shop, order.orderId, { amount: paid });
-        // Delivered, and the cash the driver was said to collect turned out not to be there.
-        const { data } = await deliver(api, shop, order.orderId);
-        const collected = data.money.payments.find((one) => one.amount === 10_000 - paid);
-        await api.delete(
-          `/admin/orders/${order.orderId}/payments/${String(collected?.id)}`,
-          shop.admin,
-        );
+        const order = await lampsOwed(paid);
         const done = await returned(order, await pieces(order, [[1, "changed_mind"]], "showroom"));
         expect(done).toMatchObject({
           offered: 5_000,
@@ -320,6 +336,42 @@ medusaIntegrationTestRunner({
         expect(kept.money).toMatchObject({ refunded: 1_000, costs: 5_300, owedBack: 0 });
         expect(await paymob.refunds()).toHaveLength(1);
       });
+
+      it("35: the first delivery goes back once, with the return that makes the order whole", async () => {
+        const order = await cushions();
+        const two = await pieces(order, [[2, "faulty"]]);
+        const [first, second] = [await started(order, two), await started(order, two)];
+        // Told with the second, which makes four; then the first is declined and asked for again.
+        expect((await panel(order.orderId)).returns).toMatchObject([
+          { offered: 2_400, comesTo: null },
+          { offered: 3_900, comesTo: null },
+        ]);
+        await changeReturn(api, shop.admin, first, "decline", { answer: "They never came" });
+        const again = await started(order, two);
+        expect((await last(order)).offered).toBe(2_400);
+        await back(order, second);
+        const one = async (id: string) =>
+          (await panel(order.orderId)).returns.find((request) => request.id === id);
+        // The other two are not back: this one comes to what was paid for its own.
+        expect(await one(second)).toMatchObject({ offered: 3_900, comesTo: 2_400 });
+        await settle(order, second, 2_400);
+        expect(await one(second)).toMatchObject({ amount: 2_400, comesTo: null });
+        await back(order, again);
+        expect(await one(again)).toMatchObject({ offered: 2_400, comesTo: 3_900 });
+        const { data } = await settle(order, again, 3_900);
+        expect(data.money).toMatchObject({ refunded: 6_300, costs: 0, owedBack: 0 });
+      });
+
+      it("ends a payment asked for that is more than what is left to pay", async () => {
+        const order = await lampsOwed(3_000);
+        await requestPayment(api, shop, order.orderId, 7_000);
+        expect((await panel(order.orderId)).money.request).toMatchObject({ status: "waiting" });
+        await returned(order, await pieces(order, [[1, "changed_mind"]], "showroom"));
+        expect((await panel(order.orderId)).money).toMatchObject({
+          stillToPay: 2_000,
+          request: { status: "ended" },
+        });
+      });
     });
 
     describe("from the customer's request to the refund", () => {
@@ -389,6 +441,42 @@ medusaIntegrationTestRunner({
         expect(await statusOf(askReturn(api, shop, order, asked))).toBe(201);
       });
 
+      it("accepted, can still be declined while its pieces are not back", async () => {
+        const order = await cushions();
+        const id = await started(order, await pieces(order, [[2, "faulty"]]));
+        const answer = "The pieces never came";
+        const decline = () => changeReturn(api, shop.admin, id, "decline", { answer });
+        const { data } = await decline();
+        expect(data.returns).toMatchObject([{ status: "declined", answer }]);
+        expect(data.returnable).toMatchObject([{ quantityLeft: 4 }]);
+        expect(await refusedWith(decline())).toMatchObject({ data: { code: "answered" } });
+        const other = await started(order, await pieces(order, [[1, "faulty"]]));
+        await back(order, other);
+        expect(
+          await refusedWith(changeReturn(api, shop.admin, other, "decline", { answer })),
+        ).toMatchObject({ status: 409, data: { code: "answered" } });
+      });
+
+      it("offers only what was delivered, whatever was added to the order since", async () => {
+        const order = await cushions();
+        const lamp = await addPriced(api, shop, "Desert lamp", 5_000);
+        const edits = "/admin/order-edits";
+        await api.post(edits, { order_id: order.orderId }, shop.admin);
+        await api.post(
+          `${edits}/${order.orderId}/items`,
+          { items: [{ variant_id: lamp.variantId, quantity: 1 }] },
+          shop.admin,
+        );
+        for (const step of ["request", "confirm"]) {
+          await api.post(`${edits}/${order.orderId}/${step}`, {}, shop.admin);
+        }
+        const { returnable } = await panel(order.orderId);
+        expect(returnable).toMatchObject([{ name: "Siwa cushion", quantityLeft: 4 }]);
+        // The four are still the whole of what was delivered, so its fee comes back with them.
+        await started(order, await pieces(order, [[4, "faulty"]]));
+        expect(await last(order)).toMatchObject({ offered: 6_300 });
+      });
+
       it("takes each step once, in its order", async () => {
         const order = await cushions();
         await askReturn(api, shop, order, await pieces(order, [[2, "faulty"]]));
@@ -405,12 +493,9 @@ medusaIntegrationTestRunner({
         });
         const accept = () => statusOf(changeReturn(api, shop.admin, id, "accept"));
         expect(await pressed(accept)).toEqual([200, 409]);
-        expect(
-          await refusedWith(changeReturn(api, shop.admin, id, "decline", { answer: "Late" })),
-        ).toMatchObject({ status: 409, data: { code: "answered" } });
         expect(await pressed(() => statusOf(back(order, id)))).toEqual([200, 409]);
         expect(await inStock()).toBe(48);
-        const seen = await seenOn(api, shop, order.orderId);
+        const seen = await seenToSettle(api, shop, order.orderId);
         const send = () =>
           statusOf(changeReturn(api, shop.admin, id, "settle", { amount: 2_400, seen }));
         expect(await pressed(send)).toEqual([200, 409]);
@@ -421,13 +506,25 @@ medusaIntegrationTestRunner({
         const order = await cushions();
         const id = await started(order, await pieces(order, [[2, "faulty"]]));
         await back(order, id);
-        const seen = await seenOn(api, shop, order.orderId);
+        const seen = await seenToSettle(api, shop, order.orderId);
         const { paymentId } = single((await panel(order.orderId)).money.payments);
         await makeRefund(api, shop, order.orderId, { way: "paymob", amount: 500, paymentId });
         expect(
           await refusedWith(changeReturn(api, shop.admin, id, "settle", { amount: 2_400, seen })),
         ).toMatchObject({ status: 409, data: { code: "money_moved" } });
         expect(await last(order)).toMatchObject({ status: "received", amount: null });
+      });
+
+      it("is not settled once a payment was written down since, as less goes back", async () => {
+        const order = await lampsOwed(3_000);
+        const id = await started(order, await pieces(order, [[1, "faulty"]]));
+        await back(order, id);
+        const seen = await seenToSettle(api, shop, order.orderId);
+        expect(seen).toEqual({ goneBack: 0, owedBack: 0, stillToPay: 7_000 });
+        await recordPayment(api, shop, order.orderId, { amount: 1_000 });
+        expect(
+          await refusedWith(changeReturn(api, shop.admin, id, "settle", { amount: 5_000, seen })),
+        ).toMatchObject({ status: 409, data: { code: "money_moved" } });
       });
     });
 
@@ -444,6 +541,20 @@ medusaIntegrationTestRunner({
           { condition: "damaged", sellAgain: false },
         ]);
         expect(await inStock()).toBe(46);
+      });
+
+      it("are all counted when two orders' come back at the same moment", async () => {
+        const orders = [await cushions(), await cushions(), await cushions()];
+        const ids: string[] = [];
+        for (const order of orders) {
+          ids.push(await started(order, await pieces(order, [[2, "faulty"]])));
+        }
+        expect(await inStock()).toBe(38);
+        const answers = await Promise.all(
+          orders.map((order, at) => statusOf(back(order, ids[at] as string))),
+        );
+        expect(answers).toEqual([200, 200, 200]);
+        expect(await inStock()).toBe(44);
       });
 
       it("of a choice deleted since, are kept on the return with no stock to raise", async () => {
@@ -568,12 +679,19 @@ medusaIntegrationTestRunner({
         const over = await started(order, one);
         await back(order, over);
         await settle(order, over, 1_200);
+        await sentByHand(order);
+        const toSend = await started(order, one);
+        await back(order, toSend);
+        await settle(order, toSend, 1_200);
         await askReturn(api, shop, order, one);
         const { id: waiting } = await last(order);
 
         const { returns, count } = await list();
-        expect(count).toBe(5);
-        expect(returns.map(({ id }) => id)).toEqual([waiting, first, free, second, onItsWay]);
+        expect(count).toBe(6);
+        expect(returns.map(({ id }) => id)).toEqual([
+          ...[waiting, first, free, second],
+          ...[toSend, onItsWay],
+        ]);
         expect(returns[0]).toEqual({
           ...{ id: waiting, status: "sent", offered: 1_200, refundDue: null },
           order: { id: order.orderId, number: order.number, name: "Mona Hassan" },
@@ -588,12 +706,27 @@ medusaIntegrationTestRunner({
         });
         // Nothing to refund, so nothing is due.
         const due = daysAfter(TODAY(), 7);
-        expect(returns.map(({ refundDue }) => refundDue)).toEqual([null, due, null, due, null]);
+        expect(returns.map(({ refundDue }) => refundDue)).toEqual([
+          ...[null, due, null, due],
+          ...[due, null],
+        ]);
         expect((await list("?limit=2&offset=1")).returns.map(({ id }) => id)).toEqual([
           first,
           free,
         ]);
         expect(await list("?status=refunded")).toMatchObject({ returns: [{ id: over }], count: 1 });
+        // Closed once the transfer is sent, for the team and on the customer's page.
+        const { returns: requests } = await orderPage(api, shop, order);
+        expect(requests.requests.find(({ id }) => id === toSend)).toMatchObject({
+          ...{ status: "refunded", sentBack: 1_200, onItsWay: 1_200 },
+        });
+        await sentByHand(order);
+        expect((await list()).count).toBe(5);
+        const closed = await list("?status=refunded");
+        expect(closed.returns.map(({ id, refundDue }) => [id, refundDue])).toEqual([
+          [toSend, null],
+          [over, null],
+        ]);
         expect((await list("?status=received&limit=1")).count).toBe(3);
         for (const query of ["?status=lost", "?limit=101", "?offset=-1", "?by=me"]) {
           expect(await statusOf(api.get(`/admin/return-requests${query}`, shop.admin))).toBe(400);
@@ -633,7 +766,7 @@ medusaIntegrationTestRunner({
       });
 
       it("answers 404 for a return that is not there", async () => {
-        const seen = { goneBack: 0, owedBack: 0 };
+        const seen = { goneBack: 0, owedBack: 0, stillToPay: 0 };
         const piece = { lineId: "x", condition: "good", sellAgain: false };
         for (const [action, body] of [
           ["accept", {}],
@@ -717,17 +850,27 @@ medusaIntegrationTestRunner({
       it("the stock is taken back when it is raised and the rest fails", async () => {
         const order = await cushions();
         const id = await started(order, await pieces(order, [[1, "faulty"]]));
-        const { lineId } = single((await last(order)).items);
         await whileRefused(getContainer(), HISTORY, async () => {
-          expect(
-            await statusOf(
-              changeReturn(api, shop.admin, id, "receive", {
-                items: [{ lineId, condition: "damaged", sellAgain: false }],
-              }),
-            ),
-          ).toBe(500);
+          expect(await statusOf(back(order, id))).toBe(500);
         });
-        expect(await last(order)).toMatchObject({ items: [{ condition: null, sellAgain: null }] });
+        expect(await last(order)).toMatchObject({
+          ...{ status: "accepted", items: [{ condition: null, sellAgain: null }] },
+        });
+        expect(await inStock()).toBe(46);
+      });
+
+      it("settling: a payment asked for goes on waiting", async () => {
+        const order = await lampsOwed(3_000);
+        await requestPayment(api, shop, order.orderId, 7_000);
+        const id = await started(order, await pieces(order, [[1, "faulty"]]));
+        await back(order, id);
+        await whileRefused(getContainer(), { table: "payment_request", on: "UPDATE" }, async () => {
+          expect(await statusOf(settle(order, id, 5_000))).toBe(500);
+        });
+        expect(await panel(order.orderId)).toMatchObject({
+          money: { stillToPay: 7_000, request: { status: "waiting" } },
+          returns: [{ status: "received", amount: null }],
+        });
       });
     });
   },

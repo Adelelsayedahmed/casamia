@@ -43,4 +43,6 @@ export const ReceiveReturn = z
   .strict();
 
 /** What the Owner settles it at, and the money as they saw it. */
-export const SettleReturn = z.object({ amount: POUNDS.min(0), seen: Seen }).strict();
+export const SettleReturn = z
+  .object({ amount: POUNDS.min(0), seen: Seen.extend({ stillToPay: POUNDS.min(0) }).strict() })
+  .strict();

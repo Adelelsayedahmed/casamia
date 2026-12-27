@@ -19,7 +19,7 @@ import {
   type PlacedAnswer,
   placeLines,
   type ReturnBody,
-  seenOn,
+  seenToSettle,
   setFees,
   type Shop,
 } from "../helpers";
@@ -124,7 +124,7 @@ medusaIntegrationTestRunner({
       expect(received?.Text).toContain(dayMonthYear(daysAfter(egyptDay(new Date()), 7), "en"));
 
       // Paid in cash, so the Owner sends it by bank transfer and says so.
-      const seen = await seenOn(api, shop, order.orderId);
+      const seen = await seenToSettle(api, shop, order.orderId);
       const { data } = await change(id, "settle", { amount: 2_100, seen });
       const [refund] = data.money.refunds as { id: string }[];
       await api.post(

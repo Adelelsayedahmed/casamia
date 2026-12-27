@@ -20,6 +20,7 @@ import {
 import type { OrderLine, QuoteBody, ReturnOffer, ReturnQuote } from "@/lib/checkout/schema";
 import { formatPrice } from "@/lib/format/price";
 import { localHref } from "@/lib/routes";
+import { readableNote } from "@/lib/typed";
 import { AmountRow } from "./OrderReturns";
 
 interface Props {
@@ -118,7 +119,7 @@ export function ReturnForm({ offer, lines, owes, path, back }: Props) {
     setProblem(null);
     const said = await askReturn(path, locale, {
       ...(JSON.parse(asked) as QuoteBody),
-      explanation,
+      explanation: readableNote(explanation),
       expectedRefund: quote.offered,
     });
     if (said === "done") {

@@ -34,6 +34,11 @@ const PARTS: { status: ReturnStatus; title: string; says: string }[] = [
     says: "The owner refunds each on its order, by its day.",
   },
   {
+    status: "refunded",
+    title: "Refund not sent yet",
+    says: "On each order, record the transfer as sent, or try the refund again. The return is then closed.",
+  },
+  {
     status: "accepted",
     title: "On their way back",
     says: "Once the pieces are here, say on the order how they came back.",

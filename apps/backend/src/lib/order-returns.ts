@@ -9,15 +9,20 @@ import { readGovernorateFees } from "./delivery-fees";
 import { egyptDay } from "./egypt-days";
 import { toldOf } from "./order-progress";
 import type { Told } from "./order-stages";
+import { moneyOf, type OrderRefundRecord } from "./order-payments";
+import { openFailures } from "./order-refunds";
 import { type OrderRecord, orderStatus, orderTotals } from "./order-view";
 import { type PieceOrdered, pieceOrdered, readPieces } from "./piece-ordered";
 import {
   type AskedItem,
   canReturn,
+  comesTo,
   daysAfter,
   LAST_DAY,
   type Offer,
   offerFor,
+  type PricedItem,
+  pricedItems,
   quantityLeft,
   reasonsFor,
   refundDue,
@@ -33,6 +38,7 @@ export interface ReturnRecord {
   back_by: BackBy;
   trip_fee: number;
   offered: number;
+  delivery: number;
   asked_by: "customer" | "team";
   answer: string | null;
   received_at: string | null;
@@ -47,11 +53,15 @@ export const returnsOf = (order: Pick<OrderRecord, "return_requests">): ReturnRe
   );
 
 /** The order's lines with what was paid for each, after a code, and how each was sold. */
-async function soldLines(container: MedusaContainer, order: OrderRecord): Promise<SoldLine[]> {
+export async function soldLines(
+  container: MedusaContainer,
+  order: OrderRecord,
+): Promise<SoldLine[]> {
   const told = await toldOf(container, order);
   return order.items.map((item) => ({
     id: item.id,
     quantity: item.quantity,
+    delivered: item.detail.delivered_quantity,
     paid:
       lineTotal(item.unit_price, item.quantity) -
       item.adjustments.reduce((sum, { amount }) => sum + Number(amount), 0),
@@ -112,23 +122,31 @@ export interface Asked {
   backBy: BackBy;
 }
 
-/** What comes back for these pieces (contracts/money.md); null when they can't be returned so. */
+/** The delivery fee paid on the order: 0 once an offer waived it. */
+export function deliveryPaidOn(order: OrderRecord): number {
+  const { deliveryFee, deliveryWaived } = orderTotals(order);
+  return deliveryWaived ? 0 : deliveryFee;
+}
+
+/**
+ * What comes back for these pieces (contracts/money.md), and what was paid for each; null when they
+ * can't be returned so.
+ */
 export async function quoteFor(
   container: MedusaContainer,
   order: OrderRecord,
   { items, backBy }: Asked,
   by: AskedBy,
-): Promise<Offer | null> {
+): Promise<{ offer: Offer; items: PricedItem[] } | null> {
   if (!canReturn(items, await returnableLines(container, order, by))) return null;
-  const { deliveryFee, deliveryWaived } = orderTotals(order);
-  return offerFor({
-    lines: await soldLines(container, order),
-    returns: order.return_requests,
-    items,
-    backBy,
+  const sold = { lines: await soldLines(container, order), returns: order.return_requests };
+  const priced = pricedItems(items, sold);
+  const offer = offerFor({
+    ...{ ...sold, items: priced, backBy },
     feeToday: await feeToday(container, order),
-    deliveryPaid: deliveryWaived ? 0 : deliveryFee,
+    deliveryPaid: deliveryPaidOn(order),
   });
+  return { offer, items: priced };
 }
 
 /** What the customer can ask to return, until when (FR-033). */
@@ -154,6 +172,8 @@ export interface ReturnView {
   amount: number | null;
   /** How much of it goes back to them: less than settled when some was still to pay. */
   sentBack: number | null;
+  /** How much of that is not sent yet: a transfer to make, or one Paymob has still to take. */
+  onItsWay: number;
   /** The team's reason, when it was declined. */
   answer: string | null;
   askedAt: string;
@@ -165,9 +185,21 @@ export interface ReturnsView {
   requests: ReturnView[];
 }
 
+const sum = (refunds: readonly OrderRefundRecord[]) =>
+  refunds.reduce((all, { amount }) => all + amount, 0);
 /** The refunds that pay a return back, sent or not. */
 const refundsFor = (order: OrderRecord, id: string) =>
   order.order_refunds.filter(({ return_id }) => return_id === id);
+
+/** How much of the return's money has still to be sent; one Paymob refused, until it is made good. */
+export function onItsWay(order: OrderRecord, id: string): number {
+  const open = openFailures(order, moneyOf(order, orderTotals(order).total));
+  return sum(
+    refundsFor(order, id).filter((refund) =>
+      refund.status === "failed" ? open.includes(refund) : refund.status !== "sent",
+    ),
+  );
+}
 
 export async function returnsView(
   container: MedusaContainer,
@@ -193,23 +225,23 @@ export async function returnsView(
       tripFee: request.trip_fee,
       offered: request.offered,
       amount: request.amount,
-      sentBack:
-        request.amount === null
-          ? null
-          : refundsFor(order, request.id).reduce((sum, { amount }) => sum + amount, 0),
+      sentBack: request.amount === null ? null : sum(refundsFor(order, request.id)),
+      onItsWay: onItsWay(order, request.id),
       answer: request.answer,
       askedAt: new Date(request.created_at).toISOString(),
     })),
   };
 }
 
-/** The last day to send its money back (FR-040); null while there is nothing to send. */
-export const dueOf = ({
-  status,
-  received_at,
-  offered,
-}: Pick<ReturnRecord, "status" | "received_at" | "offered">): string | null =>
-  status === "received" && offered > 0
+/**
+ * The last day to send its money back (FR-040): from the day its pieces came back until all of it is
+ * sent. Null while there is nothing to send.
+ */
+export const dueOf = (
+  { status, received_at, offered }: Pick<ReturnRecord, "status" | "received_at" | "offered">,
+  onItsWay: number,
+): string | null =>
+  (status === "received" && offered > 0) || onItsWay > 0
     ? refundDue(egyptDay(new Date(received_at as string)))
     : null;
 
@@ -223,6 +255,8 @@ export interface PanelReturn extends Omit<ReturnView, "items"> {
   explanation: string | null;
   askedBy: ReturnRecord["asked_by"];
   receivedAt: string | null;
+  /** What it comes to now its pieces are back, for the Owner to settle; null before and after. */
+  comesTo: number | null;
   /** The last day to send the money back, once the pieces are back (FR-040). */
   refundDue: string | null;
 }
@@ -248,6 +282,7 @@ export async function panelReturns(
     );
   const { requests } = await returnsView(container, order);
   const records = returnsOf(order);
+  const sold = { lines: await soldLines(container, order), deliveryPaid: deliveryPaidOn(order) };
   return {
     returns: requests.map((request, at) => {
       const record = records[at] as ReturnRecord;
@@ -261,7 +296,11 @@ export async function panelReturns(
         explanation: record.explanation,
         askedBy: record.asked_by,
         receivedAt: record.received_at === null ? null : new Date(record.received_at).toISOString(),
-        refundDue: dueOf(record),
+        comesTo:
+          record.status === "received"
+            ? comesTo({ ...sold, request: record, others: records.filter((one) => one !== record) })
+            : null,
+        refundDue: dueOf(record, request.onItsWay),
       };
     }),
     returnable: lines.map((line) => ({ ...pieceOf(line.lineId), ...line })),

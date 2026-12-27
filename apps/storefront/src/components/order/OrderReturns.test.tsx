@@ -16,6 +16,7 @@ const request = (changes: Partial<OrderReturn> = {}): OrderReturn => ({
   offered: 900,
   amount: null,
   sentBack: null,
+  onItsWay: 0,
   answer: null,
   askedAt: "2027-01-07T22:30:00.000Z",
   ...changes,
@@ -62,7 +63,7 @@ describe("the returns on an order's page", () => {
       status: "The pieces are with us",
       texts: [
         "Asked on 8 January",
-        "We send it within 7 days of the pieces being back with us, the way you paid.",
+        "We send it within 7 days of the pieces being back with us: the way you paid if you paid online, otherwise by bank transfer.",
       ],
       amounts: [["You get back", "EGP 2,400"]],
     });
@@ -80,6 +81,15 @@ describe("the returns on an order's page", () => {
       ["Refunded", "EGP 3,000"],
       ["Taken off what was still to pay", "EGP 2,000"],
     ]);
+  });
+
+  it("is on its way until all of it is sent", () => {
+    const part = { status: "refunded", amount: 5_000, sentBack: 5_000, onItsWay: 2_000 } as const;
+    expect(shown(request(part))).toMatchObject({
+      status: "Your refund is on its way",
+      amounts: [["Goes back to you", "EGP 5,000"]],
+    });
+    expect(shown(request(part), "ar").status).toBe("المبلغ في طريقه إليك");
   });
 
   it("gives the team's reason for not accepting it, and no amounts", () => {

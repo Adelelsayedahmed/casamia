@@ -111,7 +111,7 @@ describe("Ask to return", () => {
       ]);
     });
     expect(said()).toContain(
-      "We send it within 7 days of the pieces being back with us, the way you paid.",
+      "We send it within 7 days of the pieces being back with us: the way you paid if you paid online, otherwise by bank transfer.",
     );
     await user.click(screen.getByRole("radio", { name: /I bring them to the showroom/ }));
     await waitFor(() => {
@@ -185,7 +185,9 @@ describe("Ask to return", () => {
     await choose("It is not what I ordered");
     await tick(/Nile sofa/);
     await choose("It is faulty or damaged", 1);
-    await user.type(screen.getByRole("textbox"), "A leg is loose");
+    // Pasted from Word, with the character it uses for a line break, which the backend refuses.
+    await user.click(screen.getByRole("textbox"));
+    await user.paste("A leg is\u000b loose");
     await waitFor(() => {
       expect(amounts().at(-1)).toEqual(["You get back", "EGP 69,200"]);
     });

@@ -33,6 +33,7 @@ const accepted: ReturnView = {
   offered: 2_100,
   amount: null,
   sentBack: null,
+  onItsWay: 0,
   answer: null,
   askedAt: "2027-02-03T10:00:00.000Z",
 };
@@ -67,7 +68,7 @@ describe("A return accepted, in English", () => {
     expect(words).toContain("The trip to collect them − EGP 300");
     expect(words).toContain("You get back EGP 2,100");
     expect(words).toContain(
-      "We send it within 7 days of the pieces being back with us, the way you paid.",
+      "We send it within 7 days of the pieces being back with us: the way you paid if you paid online, otherwise by bank transfer.",
     );
     expect(words).not.toContain("Our team says");
   });
@@ -102,7 +103,7 @@ describe("A return declined", () => {
     const page = await render(<ReturnRequestEmail {...props(declined)} />);
     expect(page).toContain(`<bdi>${declined.answer}</bdi>`);
     const words = wordsOf(page);
-    expect(words).toContain("We could not accept your return");
+    expect(words).toContain("Your return can't go ahead");
     expect(words).toContain(`Our team says: ${declined.answer}`);
     expect(words).toContain("For any question, message us on WhatsApp.");
     expect(words).not.toContain("Siwa cushion");

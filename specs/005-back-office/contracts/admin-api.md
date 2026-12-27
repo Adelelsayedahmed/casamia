@@ -140,6 +140,8 @@ type PanelReturn = { id: string; status: "sent" | "accepted" | "declined" | "rec
                               condition: "good" | "damaged" | null, sellAgain: boolean | null }[]
                      explanation: string | null; backBy: "collected" | "showroom"
                      tripFee: number; offered: number; amount: number | null
+                     sentBack: number | null; onItsWay: number   // of the amount, still to be sent
+                     comesTo: number | null   // while "received": money.md, rule 5
                      askedAt: string; askedBy: "customer" | "team"
                      answer: string | null; receivedAt: string | null; refundDue: string | null }
 ```
@@ -148,18 +150,19 @@ The requests are at `/admin/return-requests`: Medusa's own `GET /admin/returns` 
 order page reads it. Each change answers the panel, checked again under the order's lock.
 
 - `GET /admin/return-requests?status=&limit=&offset=`: `{ returns, count }`. Without a status, those not
-  over: waiting for an answer first, then those whose refund is due, then those on their way back.
+  over: waiting for an answer first, then those whose refund is due, then those settled whose money is not
+  sent yet, then those on their way back. `refunded` lists those whose money is all sent.
 - `POST /admin/orders/:id/returns`: started by hand: `{ items, explanation?, backBy }` (201), accepted at
   once. The team can start one any day after the delivery; a piece made to order still only when
   something is wrong with it. `…/returns/quote`: what would come back, as the store's.
 - `POST /admin/return-requests/:id/accept`; `…/decline` `{ answer }`, a reason with something to read in
-  it; `…/receive` `{ items: { lineId, condition, sellAgain }[] }`, every piece of it once, which raises the
+  it, also for one accepted whose pieces are not back; `…/receive` `{ items: { lineId, condition, sellAgain }[] }`, every piece of it once, which raises the
   stock of the pieces to sell again (from stock only).
 - `POST /admin/return-requests/:id/settle` `{ amount, seen }` (Owner): the return lowers the order's costs
   and the refunds are made (`money.md`); Paymob's go at once, a bank transfer waits to be recorded as sent
-  (004).
+  (004), and `refundDue` stays until then. A payment asked for above what is left to pay is ended.
 - Errors: `not_returnable` (409), `not_found` (404), `answered`, `not_accepted`, `not_received`,
-  `money_moved` (as 004's `seen`) and `too_much` (409 each).
+  `money_moved` (as 004's `seen`, here with `stillToPay` too) and `too_much` (409 each).
 
 ## Reports (phase 7)
 

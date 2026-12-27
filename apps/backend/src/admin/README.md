@@ -543,14 +543,18 @@ opens on **Returns** in the menu, for the owner and Sales:
   emailed as you write it, so write it in the customer's language. After a no they can ask again while
   their days last.
 - **Pieces are back**: the owner refunds each one by the day it says, 7 days after the pieces came back.
-- **On their way back**: once the pieces are with you, press **The pieces are back** on the order.
+- **Refund not sent yet**: a bank transfer to make and record as sent, or a refund Paymob did not make.
+- **On their way back**: once the pieces are with you, press **The pieces are back** on the order. If they
+  never come, press **Decline** and say so.
 
 **The pieces are back** asks how each one came back. "Sell again" puts it back in stock at once. It is off
 for a damaged piece, and a piece made for a customer is never put back.
 
 **Refund the return** is the owner's. What the customer was told is filled in; you can change it, from
 nothing up to what the order costs. The form says what goes back through Paymob and what by bank transfer,
-which you then record as sent. What was still to pay on the order comes off first. It can't be undone.
+which you then record as sent. What was still to pay on the order comes off first. When every piece comes
+back with something wrong with it, the delivery they paid comes back too, once, with the last one; the form
+says when it is added or left out. It can't be undone.
 
 **Start a return** on the order's panel is for a customer who called. It is accepted at once and can be
 started after the 14 or 30 days too, when you decide so.

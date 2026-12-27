@@ -116,6 +116,22 @@
           "enumItems": [],
           "mappedType": "integer"
         },
+        "delivery": {
+          "name": "delivery",
+          "type": "integer",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "integer"
+        },
         "asked_by": {
           "name": "asked_by",
           "type": "text",
@@ -260,6 +276,11 @@
           "name": "return_request_offered",
           "expression": "offered >= 0",
           "definition": "check ((offered >= 0))"
+        },
+        {
+          "name": "return_request_delivery",
+          "expression": "delivery >= 0",
+          "definition": "check ((delivery >= 0))"
         },
         {
           "name": "return_request_amount",

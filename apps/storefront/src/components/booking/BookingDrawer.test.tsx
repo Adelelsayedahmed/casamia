@@ -212,7 +212,9 @@ describe("BookingDrawer", () => {
     await user.type(field(dialog, m.name), "  Nour Hassan ");
     await user.type(field(dialog, m.mobile), "010 1234 5678");
     await user.type(field(dialog, m.email), "nour@example.com");
-    await user.type(field(dialog, m.note), "A sofa for a long wall");
+    // Pasted from Word, with the character it uses for a line break, which the backend refuses.
+    await user.click(field(dialog, m.note));
+    await user.paste("A sofa for\u000b a long wall");
     await user.click(within(dialog).getByRole("button", { name: m.submit }));
 
     const thanks = await screen.findByRole("dialog", { name: "Thank you, Nour." });

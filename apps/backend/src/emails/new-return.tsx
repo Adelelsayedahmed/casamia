@@ -34,7 +34,8 @@ export function NewReturnEmail(props: NewReturnProps) {
   const { number, name, mobile, request, link } = props;
   const pieces = <Items items={request.items} />;
   const said = <bdi>{request.explanation ?? t("newReturn.none")}</bdi>;
-  const offered = <strong>{money(request.offered, "en")}</strong>;
+  // Once its pieces are back, what the Owner is asked to send.
+  const offered = <strong>{money(request.comesTo ?? request.offered, "en")}</strong>;
   const rows: [string, ReactNode][] = [
     [t("newReturn.customer"), name],
     [t("newReturn.mobile"), mobile],

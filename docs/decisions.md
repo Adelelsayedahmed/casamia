@@ -1043,11 +1043,19 @@ Phase 6 of feature 005, returns.
 - **"The pieces are back"** asks for each piece whether it is good or damaged, and whether to sell it again.
   "Sell again" is on for a good piece from stock and goes straight into the stock. A piece made for a
   customer is never put back.
+- **An accepted return can still be declined** until its pieces are back, with a reason, as when they never
+  come. Otherwise it would stay open for good.
 - **The refund starts from what the customer was told**, and the Owner may change it, down to nothing and up
   to what the order costs. The form says first what goes back and how.
-- **The Returns page** has the open ones in three lists by what is to be done next: "Waiting for your
-  answer", "Pieces are back" with the day each refund is due, in red once it has passed, and "On their way
-  back". Those closed and those declined are a tab away.
+- **The first delivery's fee goes back once**, with the return that really makes the order whole. If a
+  customer was told it, and the rest of the order is not back, the form leaves it out and says so.
+- **Each return keeps two more amounts** (data model, for Adel's review): the delivery fee in it
+  (`delivery`), and what was paid for each of its pieces (`paid`). They keep the fee from going back twice.
+- **A return is closed once its money is sent.** Until then it says "Refund not sent yet", with the day it
+  is due, and the customer reads that the money is on its way.
+- **The Returns page** has the open ones in four lists by what is to be done next: "Waiting for your
+  answer", "Pieces are back" with the day each refund is due, in red once it has passed, "Refund not sent
+  yet", and "On their way back". Those closed and those declined are a tab away.
 - **"Start a return"** is for a customer who called. It is accepted at once, and works after the 14 or 30 days
   too, as the team may be kinder than the rule. A piece made to order still needs something wrong with it.
 - **Emails**: to the customer when a return is accepted or declined, and the refund's own; to the team when

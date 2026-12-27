@@ -143,7 +143,7 @@ describe("checkout's calls", () => {
     expect(await askReturn(at, "en", body)).toEqual(amounts);
     for (const [status, error] of [
       [409, "not_returnable"],
-      [404, "no_order"],
+      [404, "not_found"],
       [401, "signed_out"],
     ] as const) {
       fetchMock.mockImplementation(() => reply(status, { error }));

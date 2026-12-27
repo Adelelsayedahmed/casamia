@@ -112,6 +112,8 @@ interface OrderItem extends KeptLine {
   variant_id: string;
   variant_title: string | null;
   quantity: number;
+  /** How many of them were delivered. */
+  detail: { delivered_quantity: number };
   unit_price: number;
   created_at: string;
   adjustments: Adjustment[];
@@ -181,6 +183,7 @@ const ORDER_FIELDS = [
   "items.variant_title",
   "items.thumbnail",
   "items.quantity",
+  "items.detail.delivered_quantity",
   "items.unit_price",
   "items.metadata",
   "items.created_at",

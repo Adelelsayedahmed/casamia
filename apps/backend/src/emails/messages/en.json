@@ -75,7 +75,7 @@
     "reviewTitle": "Tell others what you think",
     "reviewText": "A few words about each piece help others choose.",
     "write": "Write a review",
-    "returns": "For a return, or anything about your pieces, message us on WhatsApp.",
+    "returns": "To return a piece, press “Ask to return” on your order's page. For anything else about your pieces, message us on WhatsApp.",
     "paidInFull": "Paid in full · {amount}"
   },
   "paymentReceived": {
@@ -134,12 +134,12 @@
     "showroom": "Please bring these pieces of your order {number} to our showroom.",
     "trip": "The trip to collect them",
     "back": "You get back",
-    "when": "We send it within 7 days of the pieces being back with us, the way you paid."
+    "when": "We send it within 7 days of the pieces being back with us: the way you paid if you paid online, otherwise by bank transfer."
   },
   "returnDeclined": {
     "subject": "About your return for order {number}",
-    "title": "We could not accept your return",
-    "lead": "We looked at your request to return pieces of your order {number}, and we could not accept it.",
+    "title": "Your return can't go ahead",
+    "lead": "We can't take back the pieces you asked to return from your order {number}.",
     "why": "Our team says:",
     "question": "For any question, message us on WhatsApp."
   },

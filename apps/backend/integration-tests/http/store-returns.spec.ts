@@ -109,8 +109,10 @@ medusaIntegrationTestRunner({
         const order = await placeLines(api, shop, [cushion, sofa]);
         await deliver(api, shop, order.orderId);
         const { offer } = (await page(order)).returns;
-        expect(offer?.lines.map(({ reasons }) => reasons.length)).toEqual([3, 2]);
         const lineId = await lineOf(order, "Nile sofa");
+        const reasonsOf = (id: string) => offer?.lines.find((line) => line.lineId === id)?.reasons;
+        expect(reasonsOf(lineId)).toEqual(["faulty", "wrong_piece"]);
+        expect(reasonsOf(await lineOf(order, "Siwa cushion"))).toHaveLength(3);
         const mind: ReturnBody = {
           items: [{ lineId, quantity: 1, reason: "changed_mind" }],
           backBy: "showroom",
@@ -188,7 +190,8 @@ medusaIntegrationTestRunner({
             status: "sent",
             items: asked.items,
             backBy: "collected",
-            ...{ tripFee: 1_500, offered: 900, amount: null, sentBack: null, answer: null },
+            ...{ tripFee: 1_500, offered: 900, amount: null, sentBack: null, onItsWay: 0 },
+            answer: null,
             askedAt: expect.any(String),
           },
         ]);

@@ -14,11 +14,16 @@ import {
   when,
   WorkflowResponse,
 } from "@medusajs/framework/workflows-sdk";
-import { createRemoteLinkStep, emitEventStep } from "@medusajs/medusa/core-flows";
+import {
+  adjustInventoryLevelsStep,
+  createRemoteLinkStep,
+  emitEventStep,
+} from "@medusajs/medusa/core-flows";
 import { RETURN_REQUEST_MODULE } from "../../modules/return-request";
 import type ReturnRequestModuleService from "../../modules/return-request/service";
 import type { BackBy, ReturnItem, ReturnStatus } from "../../modules/return-request/values";
 import { TRIES } from "../event-tries";
+import { settleOrderStep } from "../record-payment";
 import { type AddedRefund, addRefunds, dropRefunds, type NewRefund } from "../refund";
 import { type Change, recordChangesStep } from "../team-change";
 
@@ -41,6 +46,7 @@ export interface NewReturn {
   back_by: BackBy;
   trip_fee: number;
   offered: number;
+  delivery: number;
 }
 
 const createReturnStep = createStep(
@@ -102,20 +108,25 @@ interface Changed {
   items?: ReturnItem[];
   received_at?: Date | null;
   amount?: number | null;
+  delivery?: number;
 }
 
 const setReturnStep = createStep(
   "set-return",
   async ({ id, to }: { id: string; to: Changed }, { container }) => {
     const returns = returnService(container);
-    const { status, answer, items, received_at, amount } = await returns.retrieveReturnRequest(id);
+    const was = await returns.retrieveReturnRequest(id);
+    const { status, answer, items, received_at, amount, delivery } = was;
     const write = ({ items, ...rest }: Changed) => ({
       ...{ id, ...rest },
       ...(items === undefined ? {} : { items: asJson(items) }),
     });
     await returns.updateReturnRequests(write(to));
-    const before = { answer, received_at, amount, items: items as unknown as ReturnItem[] };
-    return new StepResponse(null, write({ status, ...before }));
+    const before = { answer, received_at, amount, delivery };
+    return new StepResponse(
+      null,
+      write({ status, ...before, items: items as unknown as ReturnItem[] }),
+    );
   },
   async (before, { container }) => {
     if (before === undefined) return;
@@ -126,6 +137,8 @@ const setReturnStep = createStep(
 export interface AnswerReturnInput {
   id: string;
   order_id: string;
+  /** Where it stood: waiting for an answer, or accepted before. */
+  from: "sent" | "accepted";
   /** The team's reason when it is declined; null when it is accepted. */
   answer: string | null;
   by: string;
@@ -142,8 +155,8 @@ export const answerReturnWorkflow = createWorkflow("answer-return", (input: Answ
     })),
   );
   recordChangesStep(
-    transform({ input, status }, ({ input: { id, by }, status }): Change[] => [
-      { what: "return", about: id, action: status, from: "sent", to: status, by },
+    transform({ input, status }, ({ input: { id, from, by }, status }): Change[] => [
+      { what: "return", about: id, action: status, from, to: status, by },
     ]),
   );
   emitEventStep({
@@ -156,25 +169,10 @@ export const answerReturnWorkflow = createWorkflow("answer-return", (input: Answ
 
 /** Pieces going back into the stock. */
 export interface Restocked {
-  inventoryItemId: string;
-  locationId: string;
+  inventory_item_id: string;
+  location_id: string;
   adjustment: number;
 }
-
-const restockStep = createStep(
-  "restock-returned",
-  async (pieces: Restocked[], { container }) => {
-    const inventory = container.resolve(Modules.INVENTORY);
-    if (pieces.length > 0) await inventory.adjustInventory(pieces);
-    return new StepResponse(null, pieces);
-  },
-  async (pieces, { container }) => {
-    if (pieces === undefined || pieces.length === 0) return;
-    await container
-      .resolve(Modules.INVENTORY)
-      .adjustInventory(pieces.map((piece) => ({ ...piece, adjustment: -piece.adjustment })));
-  },
-);
 
 export interface ReceiveReturnInput {
   id: string;
@@ -196,7 +194,10 @@ export const receiveReturnWorkflow = createWorkflow(
         ...{ id, to: { status: "received" as const, items, received_at: new Date() } },
       })),
     );
-    restockStep(input.restock);
+    // Under Medusa's lock on each stock item: two orders' returns can come back at the same moment.
+    when("something-to-sell-again", { input }, ({ input }) => input.restock.length > 0).then(() => {
+      adjustInventoryLevelsStep(input.restock);
+    });
     recordChangesStep(
       transform({ input }, ({ input: { id, by } }): Change[] => [
         { what: "return", about: id, action: "received", from: "accepted", to: "received", by },
@@ -238,19 +239,22 @@ export interface SettleReturnInput {
   order_id: string;
   /** What the order costs less from now on. */
   amount: number;
+  /** How much of it is the first delivery's fee. */
+  delivery: number;
   /** What goes back to the customer for it, if anything. */
   refunds: NewRefund[];
   by: string;
 }
 
 /**
- * The Owner settles it: the order costs that much less, and the refunds are written on it. Answers
- * them, for the caller to send once the order's lock is free.
+ * The Owner settles it: the order costs that much less, and the refunds are written on it; a payment
+ * asked for that is now more than what is left to pay is ended, as when money comes in. Answers the
+ * refunds, for the caller to send once the order's lock is free.
  */
 export const settleReturnWorkflow = createWorkflow("settle-return", (input: SettleReturnInput) => {
   setReturnStep(
-    transform({ input }, ({ input: { id, amount } }) => ({
-      ...{ id, to: { status: "refunded" as const, amount } },
+    transform({ input }, ({ input: { id, amount, delivery } }) => ({
+      ...{ id, to: { status: "refunded" as const, amount, delivery } },
     })),
   );
   const refunds = refundReturnStep(input);
@@ -258,6 +262,9 @@ export const settleReturnWorkflow = createWorkflow("settle-return", (input: Sett
     transform({ input }, ({ input: { id, amount, by } }): Change[] => [
       { what: "return", about: id, action: "refunded", from: "received", to: String(amount), by },
     ]),
+  );
+  settleOrderStep(
+    transform({ input }, ({ input: { order_id } }) => ({ order_id, request_id: null })),
   );
   return new WorkflowResponse(refunds);
 });

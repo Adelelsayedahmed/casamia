@@ -54,13 +54,15 @@ export function OrderReturns({ requests, lines }: Props) {
       <ul>
         {requests.map((request) => {
           const { id, status, items, tripFee, offered, amount, sentBack, askedAt } = request;
+          // Settled, but a transfer is still to be made, or Paymob's part has not gone through.
+          const notSent = request.onItsWay > 0;
           const text = next(request);
           return (
             <li
               key={id}
               className="border-b border-line py-[18px] text-[14.5px] [overflow-wrap:anywhere]"
             >
-              <h3 className="font-medium">{t(`status.${status}`)}</h3>
+              <h3 className="font-medium">{t(`status.${notSent ? "notSent" : status}`)}</h3>
               <p className="text-[13px] text-mute">
                 {t("askedOn", { date: dayAndMonth(askedAt, locale) })}
               </p>
@@ -86,7 +88,9 @@ export function OrderReturns({ requests, lines }: Props) {
                 )}
                 {amount !== null && sentBack !== null && (
                   <>
-                    <AmountRow label={t("refunded")}>{price(sentBack)}</AmountRow>
+                    <AmountRow label={t(notSent ? "goesBack" : "refunded")}>
+                      {price(sentBack)}
+                    </AmountRow>
                     {amount > sentBack && (
                       <AmountRow label={t("offOwed")}>{price(amount - sentBack)}</AmountRow>
                     )}

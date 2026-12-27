@@ -121,7 +121,7 @@ export async function askReturn(
   const { error, quote } = answer as { error?: string; quote?: ReturnQuote };
   if (error === undefined) return "done";
   if (quote !== undefined) return quote;
-  return ["not_returnable", "no_order", "signed_out"].includes(error) ? "gone" : "try_again";
+  return ["not_returnable", "not_found", "signed_out"].includes(error) ? "gone" : "try_again";
 }
 
 /**

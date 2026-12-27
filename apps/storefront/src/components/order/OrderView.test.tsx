@@ -371,7 +371,7 @@ describe("OrderView", () => {
     const request = {
       ...{ id: "rret_1", status: "sent" as const, backBy: "showroom" as const, answer: null },
       items: [{ lineId: "ordli_cushion", quantity: 4, reason: "changed_mind" as const }],
-      ...{ tripFee: 0, offered: 4_800, amount: null, sentBack: null },
+      ...{ tripFee: 0, offered: 4_800, amount: null, sentBack: null, onItsWay: 0 },
       askedAt: "2027-01-07T09:00:00.000Z",
     };
     draw("en", deliveredOrder({ returns: { offer, requests: [request] } }), false, "Alexandria");

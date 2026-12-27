@@ -33,7 +33,10 @@ const words = {
     declined:
       /^Your request to cancel was declined on \d{1,2} [A-Z][a-z]+, so your order goes on\./,
     cancelledNote: "This order is cancelled. There is nothing to pay.",
-    deliveredNote: "For a return, or anything about your pieces, message us on WhatsApp.",
+    returnNote: (day: string) =>
+      `If something is wrong with a piece, you can return it until ${day}. Ask to return`,
+    askToReturn: "Ask to return",
+    elseNote: "For anything else about your pieces, message us on WhatsApp.",
     whatsApp: "message us on WhatsApp",
     because: "Moving house sooner than planned",
     received: (n: string) => `We've received your request to cancel order ${n}`,
@@ -58,7 +61,9 @@ const words = {
     asked: /^طلبت إلغاء هذا الطلب في \d{1,2} \S+\. سيرد عليك فريقنا بالبريد الإلكتروني\.$/,
     declined: /^رُفض طلب الإلغاء في \d{1,2} \S+، وطلبك مستمر\./,
     cancelledNote: "تم إلغاء هذا الطلب، ولا يوجد ما تدفعه.",
-    deliveredNote: "للإرجاع أو لأي شيء يخص قطعك، راسلنا على واتساب.",
+    returnNote: (day: string) => `إذا وجدت مشكلة في قطعة، يمكنك إرجاعها حتى ${day}. طلب إرجاع`,
+    askToReturn: "طلب إرجاع",
+    elseNote: "لأي شيء آخر يخص قطعك، راسلنا على واتساب.",
     whatsApp: "راسلنا على واتساب",
     because: "سننتقل إلى بيت جديد قبل الموعد المخطط",
     received: (n: string) => `استلمنا طلب إلغاء طلبك رقم ${n}`,
@@ -88,6 +93,14 @@ test.afterAll(async () => {
 /** Places Mona's sofa to Alexandria through the storefront's routes, as the checkout page does. */
 const place = (page: Page, locale: Locale, tag: string): Promise<Placed> =>
   placeSofa(page, admin, variant, locale, tag);
+
+/** The day so many days from today in Egypt, as the page writes it: "26 January". */
+const inDays = (days: number, locale: Locale) => {
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo" }).format(new Date());
+  return new Intl.DateTimeFormat(locale === "ar" ? "ar-EG-u-nu-latn" : "en-GB", {
+    ...{ day: "numeric", month: "long", timeZone: "UTC" },
+  }).format(new Date(Date.parse(today) + days * 86_400_000));
+};
 
 const steps = (page: Page, locale: Locale) =>
   page.getByRole("list", { name: words[locale].status }).getByRole("listitem");
@@ -189,7 +202,7 @@ for (const locale of ["en", "ar"] as const) {
     await mail.dispose();
   });
 
-  test(`shows a paid, delivered order with WhatsApp for returns (${locale})`, async ({
+  test(`shows a paid, delivered order, how to return it and WhatsApp (${locale})`, async ({
     page,
     playwright,
   }) => {
@@ -202,7 +215,13 @@ for (const locale of ["en", "ar"] as const) {
 
     await page.goto(order.path);
     await expect(steps(page, locale)).toHaveText([t.placed, t.delivered]);
-    await expect(note(page)).toHaveText(t.deliveredNote);
+    // A sofa made for them comes back only when something is wrong with it, for 30 days (feature 005,
+    // FR-034); the return itself is in returns.spec.ts.
+    await expect(note(page)).toHaveText(t.returnNote(inDays(30, locale)) + t.elseNote);
+    await expect(note(page).getByRole("link", { name: t.askToReturn })).toHaveAttribute(
+      "href",
+      `${order.path}/return`,
+    );
     await expect(note(page).getByRole("link", { name: t.whatsApp })).toHaveAttribute(
       "href",
       /^https:\/\/wa\.me\/\d+$/,

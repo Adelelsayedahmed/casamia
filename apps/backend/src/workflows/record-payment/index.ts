@@ -50,7 +50,8 @@ export async function settleCashOnDelivery(
   return stillToPay;
 }
 
-const settleOrderStep = createStep(
+/** What is left to pay moved: the cash and the payments asked for follow it. */
+export const settleOrderStep = createStep(
   "settle-order",
   async (
     { order_id, request_id }: { order_id: string; request_id: string | null },

@@ -35,6 +35,7 @@ const request: PanelReturn = {
   askedAt: "2027-02-03T10:00:00.000Z",
   askedBy: "customer",
   receivedAt: null,
+  comesTo: null,
   refundDue: null,
 } as PanelReturn;
 const props = (changes: Partial<PanelReturn> = {}): NewReturnProps => ({
@@ -88,11 +89,12 @@ describe("Return to refund", () => {
   it("says the pieces are back, how much is owed and by when", async () => {
     const back = props({
       ...{ status: "received", receivedAt: "2027-02-10T09:00:00.000Z" },
-      refundDue: "2027-02-17",
+      ...{ comesTo: 1_900, refundDue: "2027-02-17" },
     });
     expect(newReturnSubject(back)).toBe("Return to refund: order 1042");
     const words = wordsOf(await render(<NewReturnEmail {...back} />));
-    expect(words).toContain("They get back EGP 3,400");
+    // What it comes to now, without the delivery it was told: the rest of the order is not back.
+    expect(words).toContain("They get back EGP 1,900");
     expect(words).toContain("Refund due by 17 February 2027");
     expect(words).toContain(
       "The pieces are back. The owner sends the refund from the order’s “Casamia order” panel.",

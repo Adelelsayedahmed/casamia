@@ -20,6 +20,8 @@ export interface ReturnItem {
   lineId: string;
   quantity: number;
   reason: Reason;
+  /** What was paid for these, as they were told on the day they asked: whole pounds. */
+  paid: number;
   /** Once it is back. */
   condition: Condition | null;
   /** Whether it can be sold again; never for a piece made to order. */

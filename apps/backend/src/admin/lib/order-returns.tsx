@@ -40,7 +40,7 @@ import {
 import { backLines, GoesBack, seen } from "./order-refunds";
 import { Now } from "./order-stage";
 import { call, send } from "./request";
-import { BACK_BY_NAMES, REASON_NAMES, RefundDue, RETURN_STATUS } from "./returns";
+import { BACK_BY_NAMES, REASON_NAMES, RefundDue, returnStatus } from "./returns";
 import { pieceLine } from "./stop-words";
 
 /** Something to choose one of, as round buttons. */
@@ -122,7 +122,7 @@ const Return = ({
   onAct: (action: ReturnAction) => void;
 }) => {
   const { status, items, explanation, answer, refundDue } = request;
-  const { name, color } = RETURN_STATUS[status];
+  const { name, color } = returnStatus(request);
   const act = (action: ReturnAction, label: string, main = false) => (
     <Button
       size="small"
@@ -143,7 +143,7 @@ const Return = ({
             ? `Asked for by the customer on ${day(request.askedAt)}`
             : `Started by the team on ${day(request.askedAt)}`}
         </Text>
-        <Now value={status}>
+        <Now value={name}>
           <StatusBadge color={color}>{name}</StatusBadge>
         </Now>
       </div>
@@ -181,7 +181,10 @@ const Return = ({
         </div>
       )}
       {status === "accepted" && (
-        <div className="flex">{act("receive", "The pieces are back", true)}</div>
+        <div className="flex gap-2">
+          {act("receive", "The pieces are back", true)}
+          {act("decline", "Decline")}
+        </div>
       )}
       {status === "received" && (
         <div className="flex">
@@ -392,7 +395,7 @@ export const ReceiveForm = ({
 /** What the Owner settles a return at, and the money as it was when they looked. */
 export interface SettleBody {
   amount: number;
-  seen: ReturnType<typeof seen>;
+  seen: ReturnType<typeof seen> & { stillToPay: number };
 }
 
 /** What goes back for this amount, and how much of it only lowers what was still to pay. */
@@ -410,7 +413,13 @@ function settled(money: CasamiaOrder["money"], amount: string) {
   return { lines: backLines(back, money.payments), notSent: value - sent };
 }
 
-/** "Refund the return" (FR-039): what they were told is filled in; the Owner may change it. */
+/** Why it comes to more or less than they were told: the first delivery goes with the whole order. */
+const deliveryNote = (difference: number) =>
+  difference > 0
+    ? `This makes the whole order, so ${egp(difference)} for the delivery is added.`
+    : `${egp(-difference)} for the delivery is left out, as the rest of the order is not back.`;
+
+/** "Refund the return" (FR-039): what it comes to is filled in; the Owner may change it. */
 export const SettleForm = ({
   number,
   request,
@@ -426,14 +435,19 @@ export const SettleForm = ({
   onSettle: (body: SettleBody) => void;
 }) => {
   const { offered } = request;
-  const [amount, setAmount] = useState(String(Math.min(offered, money.costs)));
+  // It opens only for one whose pieces are back.
+  const comesTo = request.comesTo as number;
+  const [amount, setAmount] = useState(String(Math.min(comesTo, money.costs)));
   const back = settled(money, amount);
   return (
     <form
       className="flex flex-1 flex-col overflow-hidden"
       onSubmit={(event) => {
         event.preventDefault();
-        onSettle({ amount: Number(amount), seen: seen(money) });
+        onSettle({
+          amount: Number(amount),
+          seen: { ...seen(money), stillToPay: money.stillToPay },
+        });
       }}
     >
       <Drawer.Header>
@@ -463,6 +477,7 @@ export const SettleForm = ({
             onChange={setAmount}
           />
         </Field>
+        {comesTo !== offered && <Text size="small">{deliveryNote(comesTo - offered)}</Text>}
         <GoesBack lines={back === null ? null : back.lines}>
           {back !== null && back.notSent > 0 && (
             <Text size="small">{`${egp(back.notSent)} is taken off what was still to pay`}</Text>
@@ -645,7 +660,12 @@ export const StartReturnForm = ({
           It is accepted at once, and the customer is emailed what they get back.
         </Text>
       </Drawer.Body>
-      <FormButtons submit="Start the return" busy={busy} />
+      {/* The customer is emailed the amount, so it is seen first; the fields say what is wrong. */}
+      <FormButtons
+        submit="Start the return"
+        busy={busy}
+        ready={items.length === 0 || !whole || Boolean(offer)}
+      />
     </form>
   );
 };

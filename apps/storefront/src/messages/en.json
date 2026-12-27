@@ -490,13 +490,14 @@
         "sent": "Waiting for our answer",
         "accepted": "Accepted",
         "received": "The pieces are with us",
+        "notSent": "Your refund is on its way",
         "refunded": "Done",
         "declined": "Not accepted"
       },
       "sent": "Our team looks at your request and replies by email.",
       "collected": "We will call you to agree on a day to collect the pieces.",
       "showroom": "Please bring the pieces to our showroom.",
-      "when": "We send it within 7 days of the pieces being back with us, the way you paid.",
+      "when": "We send it within 7 days of the pieces being back with us: the way you paid if you paid online, otherwise by bank transfer.",
       "answer": "Our team says: {answer}",
       "reasons": {
         "changed_mind": "I changed my mind",
@@ -506,6 +507,7 @@
       "trip": "The trip to collect them",
       "getBack": "You get back",
       "refunded": "Refunded",
+      "goesBack": "Goes back to you",
       "offOwed": "Taken off what was still to pay"
     },
     "return": {

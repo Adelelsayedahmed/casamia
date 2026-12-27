@@ -1,10 +1,14 @@
 import { describe, expect, it } from "@jest/globals";
 import type { ReturnItem } from "../../modules/return-request/values";
 import {
+  type AskedItem,
   type AskedReturn,
   canReturn,
+  comesTo,
   daysAfter,
+  deliveryIn,
   offerFor,
+  pricedItems,
   quantityLeft,
   reasonsFor,
   refundDue,
@@ -14,17 +18,22 @@ import {
 // Feature 005 T099, US6, FR-033, FR-034, FR-038, FR-040, contracts/money.md "A return's amount" and
 // "A return's last day": what can be returned, until which day in Egypt, and what is offered for it.
 // What goes back once it is settled is order-money.unit.spec.ts's.
-const cushions: SoldLine = { id: "cushions", quantity: 4, paid: 4_800, madeToOrder: false };
-const sofa: SoldLine = { id: "sofa", quantity: 1, paid: 68_000, madeToOrder: true };
+const sold = (id: string, quantity: number, paid: number): SoldLine => ({
+  ...{ id, quantity, delivered: quantity, paid, madeToOrder: false },
+});
+const cushions = sold("cushions", 4, 4_800);
+const sofa: SoldLine = { ...sold("sofa", 1, 68_000), madeToOrder: true };
 const item = (
   lineId: string,
   quantity: number,
   reason: ReturnItem["reason"] = "changed_mind",
-): ReturnItem => ({ lineId, quantity, reason, condition: null, sellAgain: null });
-const asked = (items: ReturnItem[], status: AskedReturn["status"] = "sent"): AskedReturn => ({
-  status,
-  items,
-});
+  paid = 0,
+): ReturnItem => ({ lineId, quantity, reason, paid, condition: null, sellAgain: null });
+const asked = (
+  items: ReturnItem[],
+  status: AskedReturn["status"] = "sent",
+  delivery = 0,
+): AskedReturn => ({ status, items, delivery });
 
 describe("until when, and why", () => {
   const deliveredDay = "2027-01-06";
@@ -67,6 +76,12 @@ describe("how many are left", () => {
     expect(quantityLeft(cushions, returns)).toBe(1);
     expect(quantityLeft(sofa, returns)).toBe(0);
   });
+
+  it("leaves out a piece added to the order after the delivery", () => {
+    const oneMore: SoldLine = { ...cushions, quantity: 5, paid: 6_000 };
+    const added: SoldLine = { ...sofa, delivered: 0 };
+    expect([oneMore, added].map((line) => quantityLeft(line, []))).toEqual([4, 0]);
+  });
 });
 
 describe("what can be asked for", () => {
@@ -90,16 +105,15 @@ describe("what can be asked for", () => {
 });
 
 describe("what is offered (examples 21 to 31)", () => {
-  const offer = (items: ReturnItem[], changes: Partial<Parameters<typeof offerFor>[0]> = {}) =>
-    offerFor({
-      lines: [cushions],
-      returns: [],
-      items,
-      backBy: "collected",
-      feeToday: 1_500,
-      deliveryPaid: 1_500,
+  type Asked = Omit<Parameters<typeof offerFor>[0], "items">;
+  const offer = (items: AskedItem[], changes: Partial<Asked> = {}) => {
+    const order: Asked = {
+      ...{ lines: [cushions], returns: [], backBy: "collected" },
+      ...{ feeToday: 1_500, deliveryPaid: 1_500 },
       ...changes,
-    });
+    };
+    return offerFor({ ...order, items: pricedItems(items, order) });
+  };
 
   it("21: 2 cushions, changed mind, collected: less the trip", () => {
     expect(offer([item("cushions", 2)])).toEqual({
@@ -130,26 +144,26 @@ describe("what is offered (examples 21 to 31)", () => {
   });
 
   it("26: a line of 3 that cost 1,000: 333, 333, then what is left of it", () => {
-    const line = { id: "line", quantity: 3, paid: 1_000, madeToOrder: false };
-    const one = (before: number) =>
+    const lines = [sold("line", 3, 1_000)];
+    const one = (...before: number[]) =>
       offer([item("line", 1)], {
-        lines: [line],
-        backBy: "showroom",
-        returns: Array.from({ length: before }, () => asked([item("line", 1)], "refunded")),
+        ...{ lines, backBy: "showroom" },
+        returns: before.map((paid) => asked([item("line", 1, "faulty", paid)], "refunded")),
       }).offered;
-    expect([one(0), one(1), one(2)]).toEqual([333, 333, 334]);
+    expect([one(), one(333), one(333, 333)]).toEqual([333, 333, 334]);
+    // The second was declined after the third was told 334, and is asked for again: 1,000 in all.
+    expect(one(333, 334)).toBe(333);
     // One that was declined counts for nothing.
     expect(
       offer([item("line", 3)], {
-        lines: [line],
-        backBy: "showroom",
-        returns: [asked([item("line", 2)], "declined")],
+        ...{ lines, backBy: "showroom" },
+        returns: [asked([item("line", 2, "faulty", 666)], "declined")],
       }).offered,
     ).toBe(1_000);
   });
 
   it("27 to 30: what was paid for the pieces, however the order was paid", () => {
-    const lines = [{ id: "pair", quantity: 2, paid: 10_000, madeToOrder: false }];
+    const lines = [sold("pair", 2, 10_000)];
     expect(offer([item("pair", 1)], { lines, backBy: "showroom", deliveryPaid: 0 }).offered).toBe(
       5_000,
     );
@@ -174,5 +188,77 @@ describe("what is offered (examples 21 to 31)", () => {
     expect(offer(rest, { lines, returns: [mind] }).delivery).toBe(0);
     // None was paid.
     expect(offer(rest, { lines, returns: [first], deliveryPaid: 0 }).delivery).toBe(0);
+  });
+
+  it("adds it with one return only, whichever is declined and asked for again", () => {
+    const lines = [cushions, sofa];
+    const rest = [item("sofa", 1, "wrong_piece")];
+    const all = [item("cushions", 4, "faulty")];
+    // The sofa's return was told the delivery; the cushions' was declined, and is asked for again.
+    const told = asked(rest, "accepted", 1_500);
+    const declined = asked(all, "declined");
+    expect(offer(all, { lines, returns: [declined, told] }).delivery).toBe(0);
+    // It is the sofa's that was declined: the next one to make the order whole has it.
+    const again = [asked(all, "accepted"), asked(rest, "declined", 1_500)];
+    expect(offer(rest, { lines, returns: again }).delivery).toBe(1_500);
+    // The Owner gave back 1,000 of it before: only the rest is left.
+    expect(offer(rest, { lines, returns: [asked(all, "refunded", 1_000)] }).delivery).toBe(500);
+  });
+
+  it("takes the pieces delivered as the whole order, whatever was added to it since", () => {
+    const lines = [cushions, { ...sofa, delivered: 0 }];
+    expect(offer([item("cushions", 4, "faulty")], { lines }).delivery).toBe(1_500);
+  });
+
+  it("is never below nothing on a line whose price was lowered since", () => {
+    const returns = [asked([item("cushions", 2, "faulty", 2_400)], "refunded")];
+    const lines = [{ ...cushions, paid: 2_400 }];
+    expect(offer([item("cushions", 1, "faulty")], { lines, returns }).offered).toBe(0);
+  });
+});
+
+describe("what it comes to once its pieces are back (rule 5)", () => {
+  // Three stools at 2,000, delivered for 1,500 and all faulty, each asked for by itself.
+  const lines = [sold("stools", 3, 6_000)];
+  const one = (status: AskedReturn["status"], delivery = 0) => ({
+    ...asked([item("stools", 1, "faulty", 2_000)], status, delivery),
+    offered: 2_000 + delivery,
+  });
+  const settling = (request: ReturnType<typeof one>, others: AskedReturn[]) => ({
+    ...{ lines, request, others, deliveryPaid: 1_500 },
+  });
+
+  it("is what they were told when the whole order is back", () => {
+    const others = [one("received"), one("refunded")];
+    expect(comesTo(settling(one("received", 1_500), others))).toBe(3_500);
+    expect(comesTo(settling(one("received"), [one("received", 1_500), one("refunded")]))).toBe(
+      2_000,
+    );
+  });
+
+  it.each([
+    ["was declined", "declined"],
+    ["is not back", "accepted"],
+    ["waits for an answer", "sent"],
+  ] as const)("is without the delivery while another %s", (_, status) => {
+    const others = [one("received"), one(status)];
+    expect(comesTo(settling(one("received", 1_500), others))).toBe(2_000);
+  });
+
+  it("has the delivery on the one that makes the order whole after all", () => {
+    // The one that was told it went first, without it.
+    const others = [one("refunded"), one("refunded")];
+    expect(comesTo(settling(one("received"), others))).toBe(3_500);
+  });
+
+  it("keeps how much of the amount was the delivery, for the ones after it", () => {
+    const told = settling(one("received", 1_500), [one("received"), one("refunded")]);
+    expect(deliveryIn(3_500, told)).toBe(1_500);
+    expect(deliveryIn(2_600, told)).toBe(600);
+    expect(deliveryIn(1_800, told)).toBe(0);
+    // The Owner typed more than the pieces and the delivery.
+    expect(deliveryIn(9_000, told)).toBe(1_500);
+    // Another return has it already.
+    expect(deliveryIn(3_500, settling(one("received"), [one("refunded", 1_500)]))).toBe(0);
   });
 });

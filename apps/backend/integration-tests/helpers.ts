@@ -856,6 +856,12 @@ export async function seenOn(api: HttpClient, shop: Shop, orderId: string) {
   return { goneBack, owedBack };
 }
 
+/** The money the Owner sees as they settle a return. */
+export async function seenToSettle(api: HttpClient, shop: Shop, orderId: string) {
+  const { goneBack, owedBack, stillToPay } = (await orderPanel(api, shop, orderId)).money;
+  return { goneBack, owedBack, stillToPay };
+}
+
 /** "Cancel order" on the panel, keeping `kept` of the money paid. */
 export function cancelPaid(
   api: HttpClient,

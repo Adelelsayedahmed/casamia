@@ -32,17 +32,17 @@ const sofas = {
 };
 const cushion: Request["items"][number] = {
   ...cushions,
-  ...{ reason: "changed_mind", condition: null, sellAgain: null, madeToOrder: false },
+  ...{ reason: "changed_mind", paid: 2_400, condition: null, sellAgain: null, madeToOrder: false },
 };
 const sofa: Request["items"][number] = {
   ...sofas,
-  ...{ reason: "faulty", condition: null, sellAgain: null, madeToOrder: true },
+  ...{ reason: "faulty", paid: 68_000, condition: null, sellAgain: null, madeToOrder: true },
 };
 const sent: Request = {
   ...{ id: "casret_1", status: "sent", items: [cushion, sofa], backBy: "collected" },
-  ...{ tripFee: 0, offered: 70_400, amount: null, sentBack: null, answer: null },
+  ...{ tripFee: 0, offered: 70_400, amount: null, sentBack: null, onItsWay: 0, answer: null },
   ...{ askedAt: "2027-02-03T10:00:00.000Z", askedBy: "customer" },
-  ...{ explanation: "ذراع الكنبة مكسور.", receivedAt: null, refundDue: null },
+  ...{ explanation: "ذراع الكنبة مكسور.", receivedAt: null, comesTo: null, refundDue: null },
 };
 const back = (request: Request): Request => ({
   ...request,
@@ -53,6 +53,7 @@ const back = (request: Request): Request => ({
     sellAgain: !item.madeToOrder,
   })),
   receivedAt: "2027-02-10T10:00:00.000Z",
+  comesTo: request.offered,
 });
 /** Delivered at EGP 73,300: 40,000 paid by card and the rest in cash. */
 const CARD = 40_000;
@@ -173,8 +174,27 @@ describe("the returns' part of the Casamia order panel", () => {
     expect(server.changes()).toEqual([
       { method: "POST", path: on("accept"), search: "", body: {} },
     ]);
-    expect(screen.queryByRole("button", { name: "Decline" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Accept" })).toBeNull();
     expect(document.activeElement?.contains(status)).toBe(true);
+  });
+
+  it("can still be declined once accepted, as when the pieces never come", async () => {
+    const answer = "لم تصل القطع إلينا.";
+    const { server, user } = await open(withReturn({ ...sent, status: "accepted" }), {
+      [`POST ${on("decline")}`]: {
+        status: 200,
+        body: withReturn({ ...sent, status: "declined", answer }),
+      },
+    });
+    await press(user, "Decline", returns());
+    const form = await screen.findByRole("dialog");
+    await user.type(field("Why"), answer);
+    await press(user, "Decline the return", form);
+    await closed();
+    expect(server.changes().map(({ path, body }) => [path, body])).toEqual([
+      [on("decline"), { answer }],
+    ]);
+    expect(first()).toContain(`Your answer: “${answer}”`);
   });
 
   it("declines with a reason in the customer's language", async () => {
@@ -288,15 +308,43 @@ describe("the returns' part of the Casamia order panel", () => {
       expect(server.changes()).toEqual([
         {
           ...{ method: "POST", path: on("settle"), search: "" },
-          body: { amount: 60_000, seen: { goneBack: 0, owedBack: 0 } },
+          body: { amount: 60_000, seen: { goneBack: 0, owedBack: 0, stillToPay: 0 } },
         },
       ]);
+      expect(first()).toContain("Closed");
       expect(first()).toContain("Refund: EGP 60,000");
       expect(first()).not.toContain("due");
     });
 
+    it("is not closed, and keeps its day, until all of it is sent", async () => {
+      const waiting = { ...settled.returns[0], onItsWay: 20_000, refundDue: "2026-12-20" };
+      await open(withReturn(waiting as Request));
+      expect(first()).toContain("Refund not sent yet");
+      expect(first()).not.toContain("Closed");
+      expect(first()).toContain("Late: the refund was due by 20 Dec 2026");
+    });
+
+    it.each([
+      [
+        "left out while the rest of the order is not back",
+        { offered: 71_900, comesTo: 70_400 },
+        "EGP 1,500 for the delivery is left out, as the rest of the order is not back.",
+      ],
+      [
+        "added to the one that makes the whole order",
+        { offered: 68_900, comesTo: 70_400 },
+        "This makes the whole order, so EGP 1,500 for the delivery is added.",
+      ],
+    ])("has the first delivery %s", async (_, changes, says) => {
+      const { user } = await open(withReturn({ ...received, ...changes }));
+      await press(user, "Refund the return");
+      const form = await screen.findByRole("dialog");
+      expect(field("Refund (EGP)").value).toBe("70400");
+      expect(form.textContent).toContain(says);
+    });
+
     it("closes it with nothing to send, and says so", async () => {
-      const zero = withReturn({ ...received, offered: 0, refundDue: null });
+      const zero = withReturn({ ...received, offered: 0, comesTo: 0, refundDue: null });
       const { user } = await open(zero, {
         [`POST ${on("settle")}`]: {
           status: 200,
@@ -319,7 +367,7 @@ describe("the returns' part of the Casamia order panel", () => {
 
     it("takes off first what was still to pay, and never offers more than the order costs", async () => {
       const { user } = await open({
-        ...withReturn({ ...received, offered: 90_000 }),
+        ...withReturn({ ...received, offered: 90_000, comesTo: 90_000 }),
         // The cash recorded by mistake was removed: only the card's money is paid.
         money: { ...order.money, paid: CARD, stillToPay: TOTAL - CARD },
       });
@@ -329,6 +377,7 @@ describe("the returns' part of the Casamia order panel", () => {
       expect(form.textContent).toContain("EGP 40,000 through Paymob");
       expect(form.textContent).toContain("EGP 33,300 is taken off what was still to pay");
       expect(form.textContent).not.toContain("bank transfer");
+      expect(form.textContent).not.toContain("for the delivery");
     });
 
     it("refused as the money moved, stays open and says why", async () => {
@@ -400,9 +449,15 @@ describe("the returns' part of the Casamia order panel", () => {
           .getAllByRole("radio")
           .map((radio) => radio.id),
       ).toHaveLength(3);
+      // The customer is emailed the amount: it is seen first.
+      const start = within(form).getByRole<HTMLButtonElement>("button", {
+        name: "Start the return",
+      });
+      expect(start.disabled).toBe(true);
       expect(
         await within(form).findByText("They get back EGP 2,100, after EGP 300 for the trip"),
       ).toBeTruthy();
+      expect(start.disabled).toBe(false);
       await user.type(field("What the customer said (optional)"), "Too big");
       await press(user, "Start the return", form);
       await closed();
@@ -462,6 +517,7 @@ describe("the returns' part of the Casamia order panel", () => {
       await press(user, "Start a return");
       const form = await screen.findByRole("dialog");
       fireEvent.change(field(/Siwa cushion/), { target: { value: "3" } });
+      await within(form).findByText(/^They get back/);
       await press(user, "Start the return", form);
       await closed();
       expect(screen.queryByRole("button", { name: "Start a return" })).toBeNull();

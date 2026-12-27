@@ -109,9 +109,11 @@ const returnsSchema = z.object({
       backBy: z.enum(BACK_BY),
       tripFee: pounds,
       offered: pounds,
-      /** What it came to, once it is closed, and how much of that was sent back. */
+      /** What it came to, once it is settled, and how much of that goes back to them. */
       amount: pounds.nullable(),
       sentBack: pounds.nullable(),
+      /** How much of that is not sent yet. */
+      onItsWay: pounds.min(0),
       /** The team's reason for declining it. */
       answer: z.string().nullable(),
       askedAt: z.string(),

@@ -105,6 +105,11 @@ shows today's words and photos, so the site looks the same on the first day.
 | **A (recommended)** | Module `return_request`, table `return_request`, linked to its order: `id` (prefix `rret`), `status` (`sent` \| `accepted` \| `declined` \| `received` \| `refunded`), `items` (a list: the order line, the quantity, the reason `changed_mind` \| `faulty` (faulty or damaged) \| `wrong_piece` (not what was ordered), once received its condition `good` \| `damaged`, and whether it can be sold again), `explanation`, `back_by` (`collected` \| `showroom`), `trip_fee` and `offered` (what the trip costs the customer and what they were told they get back, as on the day of the request), `asked_by` (`customer` \| `team`), `answer` (the team's reason when declined), `received_at`, `amount` (what the Owner settled, empty until then), timestamps. `order_refund` (D32) gains the reason `returned` and `return_id` | The request, the answer, the trip and the refund the spec asks for, with 004's refunds as they are | One small module and migration, and one change to `order_refund` |
 | B | Medusa's own returns, with the missing parts in their `metadata` | Medusa's order page shows them | They have no "sent, waiting for the team" step, need a return shipping option, and work out and pay their own refund with the buttons 004 closed, so the two would disagree on the money |
 
+Added after the review of phase 6, for Adel's review: `delivery` on `return_request` (whole pounds, 0 or
+more: the first delivery's fee in what was offered, then in what was settled) and `paid` in each of its
+`items` (what was paid for those pieces). Without them the fee could go back twice, and pieces asked for
+again after a no could come to a pound more than the line.
+
 ### D43. Extra fields on records that exist (one proposal)
 
 | Record | Field | What it holds |

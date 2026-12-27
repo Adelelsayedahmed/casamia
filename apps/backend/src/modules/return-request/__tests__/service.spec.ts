@@ -17,7 +17,7 @@ moduleIntegrationTestRunner<ReturnRequestModuleService>({
   testSuite: ({ service }) => {
     const throwBack = {
       ...{ lineId: "ordli_1", quantity: 1, reason: "changed_mind" },
-      ...{ condition: null, sellAgain: null },
+      ...{ paid: 1_200, condition: null, sellAgain: null },
     };
     const nadia = {
       items: [throwBack] as unknown as Record<string, unknown>,
@@ -25,6 +25,7 @@ moduleIntegrationTestRunner<ReturnRequestModuleService>({
       back_by: "collected",
       trip_fee: 150,
       offered: 1_050,
+      delivery: 0,
       asked_by: "customer",
     } as const;
     const refused = (changes: Record<string, unknown>) =>
@@ -79,6 +80,8 @@ moduleIntegrationTestRunner<ReturnRequestModuleService>({
         ["someone unknown", { asked_by: "driver" }],
         ["a trip that costs less than nothing", { trip_fee: -1 }],
         ["an offer below nothing", { offered: -1 }],
+        ["a delivery below nothing", { delivery: -1 }],
+        ["a request without its delivery", { delivery: undefined }],
         ["an explanation of 1,001 characters", { explanation: "e".repeat(1_001) }],
         ["an answer of 1,001 characters", { answer: "a".repeat(1_001) }],
         ["an amount below nothing", { status: "refunded", amount: -1 }],

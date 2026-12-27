@@ -96,9 +96,14 @@ moduleIntegrationTestRunner<OrderRefundModuleService>({
       });
 
       it("rolls the table back and migrates it again (medusa db:rollback, db:migrate)", async () => {
-        const migrator = MikroOrmWrapper.getOrm().migrator;
-        // Feature 005's columns first, then the table itself.
+        const { migrator, em } = MikroOrmWrapper.getOrm();
+        // Feature 005's columns first, then the table itself. A return's refund, whose reason is not
+        // known before, is kept as money that was paid too much.
+        await service.createOrderRefunds({ ...REFUND, reason: "returned", return_id: "rret_1" });
         await migrator.down();
+        expect(await em.fork().execute("select reason, amount from order_refund")).toEqual([
+          { reason: "overpaid", amount: REFUND.amount },
+        ]);
         await expect(service.listOrderRefunds({ return_id: "rret_1" })).rejects.toThrow(
           /column .*return_id.* does not exist/,
         );

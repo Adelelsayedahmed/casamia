@@ -19,6 +19,8 @@ export const refundDue = (receivedDay: string): string => daysAfter(receivedDay,
 export interface SoldLine {
   id: string;
   quantity: number;
+  /** How many of them were delivered: fewer once a piece is added to the order afterwards. */
+  delivered: number;
   /** What was paid for all of it, after discounts. */
   paid: number;
   madeToOrder: boolean;
@@ -28,6 +30,8 @@ export interface SoldLine {
 export interface AskedReturn {
   status: ReturnStatus;
   items: ReturnItem[];
+  /** The first delivery's fee in what they were told; once settled, in what went back. */
+  delivery: number;
 }
 
 /** What is asked for, before its pieces are back. */
@@ -44,18 +48,23 @@ export function reasonsFor(
   return reasons.filter((reason) => today <= daysAfter(deliveredDay, LAST_DAY[reason]));
 }
 
-/** The items of the returns that still count: all but the declined ones. */
-const counted = (returns: readonly AskedReturn[]): ReturnItem[] =>
-  returns.filter(({ status }) => status !== "declined").flatMap(({ items }) => items);
+/** What is asked for, with what was paid for it. */
+export type PricedItem = AskedItem & Pick<ReturnItem, "paid">;
+
+/** The returns that still count: all but the declined ones. */
+const counted = <T extends AskedReturn>(returns: readonly T[]): T[] =>
+  returns.filter(({ status }) => status !== "declined");
+const itemsOf = (returns: readonly AskedReturn[]): ReturnItem[] =>
+  returns.flatMap(({ items }) => items);
 
 const quantityOf = (items: readonly AskedItem[], lineId: string): number =>
   items.reduce((sum, item) => (item.lineId === lineId ? sum + item.quantity : sum), 0);
 
 /** How many of a line are not asked for yet. */
 export const quantityLeft = (
-  { id, quantity }: Pick<SoldLine, "id" | "quantity">,
+  { id, delivered }: Pick<SoldLine, "id" | "delivered">,
   returns: readonly AskedReturn[],
-): number => quantity - quantityOf(counted(returns), id);
+): number => delivered - quantityOf(itemsOf(counted(returns)), id);
 
 /**
  * What was paid for the first `pieces` of a line: in proportion, rounded down, so that the last piece
@@ -63,6 +72,33 @@ export const quantityLeft = (
  */
 const paidFor = ({ paid, quantity }: SoldLine, pieces: number): number =>
   Number((BigInt(paid) * BigInt(pieces)) / BigInt(quantity));
+
+/**
+ * What was paid for each of these (contracts/money.md, rule 1): what the line's pieces come to, those
+ * asked for before included, less what those were counted at.
+ */
+export const pricedItems = (
+  items: readonly AskedItem[],
+  { lines, returns }: { lines: readonly SoldLine[]; returns: readonly AskedReturn[] },
+): PricedItem[] => {
+  const before = itemsOf(counted(returns));
+  return items.map((item) => {
+    const line = lines.find(({ id }) => id === item.lineId) as SoldLine;
+    const earlier = before.filter(({ lineId }) => lineId === item.lineId);
+    const all = paidFor(line, quantityOf(earlier, line.id) + item.quantity);
+    // A price lowered on the order since could make them more than the line.
+    return { ...item, paid: Math.max(all - earlier.reduce((sum, { paid }) => sum + paid, 0), 0) };
+  });
+};
+
+/** Whether these are every piece delivered, each with something wrong with it (rule 3). */
+const allWrong = (lines: readonly SoldLine[], items: readonly AskedItem[]): boolean =>
+  lines.every(({ id, delivered }) => quantityOf(items, id) === delivered) &&
+  items.every(({ reason }) => reason !== "changed_mind");
+
+/** What is left of the first delivery's fee: these returns have the rest of it. */
+const deliveryLeft = (deliveryPaid: number, returns: readonly AskedReturn[]): number =>
+  Math.max(deliveryPaid - counted(returns).reduce((sum, { delivery }) => sum + delivery, 0), 0);
 
 export interface Offer {
   /** What was paid for the pieces. */
@@ -87,28 +123,55 @@ export function offerFor({
   lines: readonly SoldLine[];
   /** The order's returns so far. */
   returns: readonly AskedReturn[];
-  items: readonly AskedItem[];
+  items: readonly PricedItem[];
   backBy: BackBy;
   /** The governorate's delivery fee today; null when it has none. */
   feeToday: number | null;
   /** The delivery fee paid on the order: 0 once an offer waived it. */
   deliveryPaid: number;
 }): Offer {
-  const before = counted(returns);
-  const all = [...before, ...items];
-  const pieces = lines.reduce((sum, line) => {
-    const earlier = quantityOf(before, line.id);
-    return sum + paidFor(line, earlier + quantityOf(items, line.id)) - paidFor(line, earlier);
-  }, 0);
+  const pieces = items.reduce((sum, { paid }) => sum + paid, 0);
   const tripFee =
     backBy === "collected" && items.every(({ reason }) => reason === "changed_mind")
       ? (feeToday ?? 0)
       : 0;
-  const wholeOrder = lines.every((line) => quantityOf(all, line.id) === line.quantity);
-  const delivery =
-    wholeOrder && all.every(({ reason }) => reason !== "changed_mind") ? deliveryPaid : 0;
+  const delivery = allWrong(lines, [...itemsOf(counted(returns)), ...items])
+    ? deliveryLeft(deliveryPaid, returns)
+    : 0;
   return { pieces, tripFee, delivery, offered: Math.max(pieces - tripFee + delivery, 0) };
 }
+
+/** A return the Owner settles, among the order's others. */
+interface Settling {
+  lines: readonly SoldLine[];
+  request: AskedReturn & { offered: number };
+  /** The order's other returns. */
+  others: readonly AskedReturn[];
+  deliveryPaid: number;
+}
+
+/**
+ * What a return comes to now that its pieces are back (rule 5): what they were told, but with the first
+ * delivery's fee only when the whole order really is back. Another return may have been declined since,
+ * or not have come back yet; the fee then goes with the one that completes the order.
+ */
+export function comesTo({ lines, request, others, deliveryPaid }: Settling): number {
+  const back = others.filter(({ status }) => status === "received" || status === "refunded");
+  const delivery = allWrong(lines, itemsOf([...back, request]))
+    ? deliveryLeft(deliveryPaid, others)
+    : 0;
+  return request.offered - request.delivery + delivery;
+}
+
+/** How much of the amount it was settled at is the first delivery's fee: what is beyond its pieces. */
+export const deliveryIn = (
+  amount: number,
+  { request, others, deliveryPaid }: Omit<Settling, "lines">,
+): number =>
+  Math.min(
+    Math.max(amount - (request.offered - request.delivery), 0),
+    deliveryLeft(deliveryPaid, others),
+  );
 
 /** Whether these can be returned: each line of the order once, with a reason it takes, and not more
  * than is left of it. */

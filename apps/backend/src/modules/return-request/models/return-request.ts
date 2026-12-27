@@ -17,6 +17,8 @@ export const ReturnRequest = model
     /** Whole pounds, as on the day it was asked for: what the trip costs, and what they get back. */
     trip_fee: model.number(),
     offered: model.number(),
+    /** How much of it is the first delivery's fee: given back once, with the whole order. */
+    delivery: model.number(),
     asked_by: model.enum(["customer", "team"]),
     /** The team's reason, when it is declined. */
     answer: model.text().nullable(),
@@ -28,6 +30,7 @@ export const ReturnRequest = model
   .checks([
     { name: "return_request_trip_fee", expression: (c) => `${c.trip_fee} >= 0` },
     { name: "return_request_offered", expression: (c) => `${c.offered} >= 0` },
+    { name: "return_request_delivery", expression: (c) => `${c.delivery} >= 0` },
     { name: "return_request_amount", expression: (c) => `${c.amount} >= 0` },
     {
       name: "return_request_items",

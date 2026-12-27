@@ -18,7 +18,8 @@ returns: { offer: { until: string; faultyUntil: string
                     lines: { lineId: string; quantityLeft: number
                              reasons: ("changed_mind" | "faulty" | "wrong_piece")[] }[]
                     tripFee: number } | null                       // null: over, or nothing left
-           requests: { id, status, items, backBy, tripFee, offered, amount, sentBack, answer, askedAt }[] }   // phase 6
+           requests: { id, status, items, backBy, tripFee, offered, amount, sentBack, onItsWay, answer,
+                       askedAt }[] }   // phase 6
 ```
 
 Until it is delivered, the step "delivery" with the day in `on` stands in place of "delivered" once a day
@@ -31,7 +32,8 @@ Never in it: the team's note, who moved it, quality check, the due day. Each lin
 D39's fields and the order's progress row.
 
 Each of the order's lines gains its `id` (phase 6), which a return names. `amount` is what a return came
-to once it is closed, `sentBack` how much of it was sent: the rest was taken off what was still to pay.
+to once it is settled, `sentBack` how much of it goes back: the rest was taken off what was still to pay.
+`onItsWay` is how much of that is not sent yet; the page says "Done" only once it is 0.
 
 ### `POST /store/order-pages/:id/:key/returns`, `POST /store/customers/me/orders/:id/returns` (phase 6)
 

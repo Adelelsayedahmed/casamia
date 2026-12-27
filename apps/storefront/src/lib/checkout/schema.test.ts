@@ -140,7 +140,7 @@ describe("checkout's answers", () => {
     const request = {
       ...{ id: "rret_1", status: "refunded", backBy: "showroom" },
       items: [{ lineId: "ordli_cushion", quantity: 2, reason: "changed_mind" }],
-      ...{ tripFee: 0, offered: 2_400, amount: 2_400, sentBack: 2_000, answer: null },
+      ...{ tripFee: 0, offered: 2_400, amount: 2_400, sentBack: 2_000, onItsWay: 0, answer: null },
       askedAt: "2027-01-07T09:00:00.000Z",
     };
     const withRequest = (changes: object) => ({
@@ -150,6 +150,7 @@ describe("checkout's answers", () => {
     expect(orderViewSchema.parse(withRequest({}))).toEqual(withRequest({}));
     expect(orderViewSchema.safeParse(withRequest({ status: "lost" })).success).toBe(false);
     expect(orderViewSchema.safeParse(withRequest({ offered: null })).success).toBe(false);
+    expect(orderViewSchema.safeParse(withRequest({ onItsWay: -1 })).success).toBe(false);
     const offered = (changes: object) => ({
       ...order,
       returns: { offer: { ...order.returns.offer, ...changes }, requests: [] },

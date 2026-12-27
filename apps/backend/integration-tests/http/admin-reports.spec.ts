@@ -34,7 +34,7 @@ import {
   requestIn,
   requestPayment,
   ruleIds,
-  seenOn,
+  seenToSettle,
   setFees,
   type Shop,
   startProduction,
@@ -567,7 +567,7 @@ medusaIntegrationTestRunner({
         const { id, lineId, offered } = await start(order, quantity);
         const items = [{ lineId, condition: "good", sellAgain: true }];
         await changeReturn(api, shop.admin, id, "receive", { items });
-        const seen = await seenOn(api, shop, order.orderId);
+        const seen = await seenToSettle(api, shop, order.orderId);
         await changeReturn(api, shop.admin, id, "settle", { amount: offered, seen });
       };
       /** Lamps delivered, and the cash the driver was said to collect turned out not to be there. */
