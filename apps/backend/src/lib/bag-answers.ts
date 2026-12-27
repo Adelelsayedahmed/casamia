@@ -213,6 +213,18 @@ export const REFUSALS = {
     code: "use_team_page",
     message: "People are added and changed on the Team page",
   },
+  order_on_the_site: {
+    status: 403,
+    code: "order_on_the_site",
+    message: "Place an order for a customer on the site, with their details",
+  },
+  // Changing an order on Medusa's own pages (feature 005, T132).
+  edit_amounts: {
+    status: 409,
+    code: "edit_amounts",
+    message:
+      "An order can't be like this: 1 to 99 of each piece, prices in whole pounds, and a code that takes off no more than its pieces cost. Change it, then confirm again",
+  },
   already_there: {
     status: 409,
     code: "already_there",

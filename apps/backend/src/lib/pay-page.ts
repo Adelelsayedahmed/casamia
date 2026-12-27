@@ -9,7 +9,7 @@ import { readRequest, type RequestToPay } from "../workflows/request-payment/rea
 import { lastDayOf } from "./ask-settings";
 import { keyMatches, pageKeyFor } from "./order-key";
 import { moneyOf } from "./order-payments";
-import { type OrderRecord, orderTotals, readOrder } from "./order-view";
+import { localeOf, type OrderRecord, orderTotals, readOrder } from "./order-view";
 import { type RequestStatus, secretOf, statusNow } from "./payment-requests";
 import { paymobNow } from "./paymob-now";
 
@@ -54,7 +54,7 @@ export async function payPage(container: MedusaContainer, request: RequestToPay)
     amount: request.amount,
     rest: status === "waiting" ? stillToPay - request.amount : stillToPay,
     until: lastDayOf(request.expires_at),
-    locale: (order.metadata as { locale: "en" | "ar" }).locale,
+    locale: localeOf(order),
     status,
     ways: paymobNow()?.settings.integrations.map(({ method }) => method) ?? [],
   };

@@ -52,7 +52,28 @@ medusaIntegrationTestRunner({
         expect(queues).toContain("bull:medusa-workflows");
       });
 
-      // Medusa's bus gives an event once, whatever becomes of it, unless the event asks for more.
+      // Medusa's bus gives an event once, whatever becomes of it, unless it is told to try again: here
+      // for every event (config/modules.ts), Medusa's own as well as the shop's.
+      it("gives any event again to what failed on it, and only to that", async () => {
+        const bus = getContainer().resolve(Modules.EVENT_BUS);
+        const tried: string[] = [];
+        const taking = (who: string, failures: number) => () => {
+          tried.push(who);
+          const now = tried.filter((one) => one === who).length;
+          return now <= failures
+            ? Promise.reject(new Error("The database is away"))
+            : Promise.resolve();
+        };
+        bus.subscribe("order.updated", taking("emails", 2), { subscriberId: "fails-twice" });
+        bus.subscribe("order.updated", taking("stock", 0), { subscriberId: "never-fails" });
+        // One of Medusa's own, which the shop does nothing on.
+        await bus.emit({ name: "order.updated", data: { id: "order_1" } });
+        while (tried.filter((who) => who === "emails").length < 3) {
+          await new Promise((resolve) => setTimeout(resolve, 100));
+        }
+        expect(tried.toSorted()).toEqual(["emails", "emails", "emails", "stock"]);
+      });
+
       it("gives a booked consultation again when its emails could not be made", async () => {
         const container = getContainer();
         await runSeed(container, OWNER_ENV);

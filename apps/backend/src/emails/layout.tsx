@@ -3,6 +3,7 @@
 // as email programs need; right to left in Arabic.
 import type { CSSProperties, ReactNode } from "react";
 import { direction, type Locale } from "./format";
+import { Linked } from "./linked";
 
 export const INK = "#1d1b18";
 export const PAPER = "#f3efe9";
@@ -88,14 +89,14 @@ export function Button({ locale, href, label }: { locale: Locale; href: string; 
   );
 }
 
-/** The short line that ends every customer email, with its links if it has any (linked.tsx). */
-export function Foot({ locale, text }: { locale: Locale; text: ReactNode }) {
+/** The short line that ends every customer email. */
+export function Foot({ locale, text }: { locale: Locale; text: string }) {
   return (
     <p
       dir={direction(locale)}
       style={{ fontSize: "12.5px", color: MUTE, textAlign: "center", marginTop: "30px" }}
     >
-      {text}
+      <Linked locale={locale} text={text} />
     </p>
   );
 }

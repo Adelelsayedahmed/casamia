@@ -109,7 +109,7 @@ describe("who may do what", () => {
     expect(ask("workshop", order, { email: "mona@example.com" })).toBe("not_your_role");
   });
 
-  it("closes Medusa's own invitations, users, deliveries, returns and exchanges for everyone", () => {
+  it("closes Medusa's own invitations, users, deliveries, returns, exchanges and drafts for everyone", () => {
     for (const line of [
       "POST /admin/invites",
       "POST /admin/invites/invite_01J/resend",
@@ -133,6 +133,14 @@ describe("who may do what", () => {
     ]) {
       expect(all(line)).toEqual(Array(3).fill("use_casamia_panel"));
     }
+    for (const line of [
+      "POST /admin/draft-orders",
+      "POST /admin/draft-orders/order_01J/convert-to-order",
+      "DELETE /admin/draft-orders/order_01J",
+    ]) {
+      expect(all(line)).toEqual(Array(3).fill("order_on_the_site"));
+    }
+    expect(all("GET /admin/draft-orders")).toEqual(OWNER_ONLY);
     // One sent with Medusa's button before is finished, or taken back, by the Owner.
     expect(all("POST /admin/orders/order_01J/fulfillments/ful_01J/mark-as-delivered")).toEqual(
       OWNER_ONLY,

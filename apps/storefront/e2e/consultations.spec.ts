@@ -453,6 +453,10 @@ test("the team adds one by hand, moves it, sees it in the week and the month, ca
   await expect(booked.locator("..")).toContainText(/7 pm\s*Full/);
   await passes(team, "main", "the week");
 
+  // Closed and opened again at once, while the panel is still sliding away: it stays open.
+  await booked.click();
+  await expect(panel).toBeVisible();
+  await team.keyboard.press("Escape");
   await booked.click();
   await panel.getByRole("button", { name: "Cancel consultation" }).click();
   const sure = team.getByRole("alertdialog", { name: `Cancel Laila ${run}'s consultation?` });

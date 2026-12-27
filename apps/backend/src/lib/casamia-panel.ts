@@ -37,6 +37,7 @@ import { latestPaymentRequest, type PaymentRequestRecord, statusNow } from "./pa
 import { requestedProps } from "./requested-props";
 import { methodOf, moneyOf, type PaymentEntry, paymentsOf } from "./order-payments";
 import {
+  localeOf,
   type OrderRecord,
   type OrderStatus,
   orderStatus,
@@ -73,7 +74,7 @@ export async function casamiaPanel(container: MedusaContainer, order: OrderRecor
       // Placing checks the governorate, so it is always one of the 27.
       governorateName: (governorateOf(address.governorate) as Governorate).name,
     },
-    locale: (order.metadata as { locale: "en" | "ar" }).locale,
+    locale: localeOf(order),
     customSizes: sized.map(({ item, size }, at) => ({
       title: item.product_title as string,
       ...size,

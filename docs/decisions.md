@@ -777,7 +777,7 @@ Phase 1 of feature 005, staff accounts and roles.
 - **"X: the owner does this"** stands where Sales would have "Refund", "Remove" or "Cancel order" with
   money paid, so they know whom to ask. Everything else a role may not open is left out of its menu;
   its address answers "Access Denied" in Medusa's words.
-- **Sales reads products, prices and draft orders** and changes none. On Medusa's order page they can
+- **Sales reads products and prices** and changes none. On Medusa's order page they can
   correct the email and the addresses; on the stock page, only how many there are.
 - **Medusa's own "Fulfill" button is closed**, for the owner too: an order is delivered once, with
   "Mark delivered". An order sent with that button earlier can still be finished or taken back by the
@@ -1103,3 +1103,25 @@ From the fresh-eye review of phase 7:
 - **A bank transfer counts on the day "Record as sent" was pressed**, and an order made from a draft on the
   day the draft was made. The guide says both.
 - When the figures can't be read again, the page keeps the old ones and says so.
+
+Phase 8 of feature 005, polish. Adel was away: these are picks for their review.
+
+- **Medusa's draft orders are closed**, for the owner too, and out of the menu. An order for a customer who
+  called is placed on the site with their details: a draft knows nothing of the delivery fees, custom sizes,
+  the stock and the languages, so its page and emails failed. If the team needs an order form of its own in
+  the back office, that is a feature to plan.
+- **"Edit order" refuses what the shop can't work out**: more than 99 of a piece, half a pound, a code worth
+  more than its pieces. It says what to change; nothing is saved until then.
+- **An address or email corrected on Medusa's order page is checked as at checkout.** The governorate is typed
+  by its name in either language. Before, a governorate typed by hand broke the order's own page.
+- **The building can't be changed there**, as Medusa's form has no box for it: write it with the street. Open
+  for Adel: a form of our own on the "Casamia order" panel, if the team corrects addresses often.
+- **An order that keeps no language is in English**, on its page, its panel and in its emails.
+- **"WhatsApp" in every email to a customer opens a chat** with the shop's number, as the homepage's content
+  has it. Without a number it is a plain word.
+- **Events are tried again.** When an email or a change could not be made because the database was away for a
+  moment, it is tried 5 times in about 15 seconds. No email is sent twice.
+- **Notes and addresses refuse characters nobody sees**, which the database can't keep; the site takes them out
+  of a note by itself, so nothing pasted is lost.
+- **The limits per hour are close, not exact**: two requests at the very same moment can count as one. They are
+  there against misuse, so one more or less changes nothing.

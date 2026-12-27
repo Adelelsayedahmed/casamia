@@ -52,6 +52,15 @@ export function provinceCode(isoCode: string): string {
   return isoCode.toLowerCase();
 }
 
+/** The one someone wrote by its name in either language, or by its province code. */
+export function governorateNamed(typed: string): Governorate | undefined {
+  const name = typed.trim().toLowerCase();
+  return GOVERNORATES.find(
+    (one) =>
+      one.name.toLowerCase() === name || one.nameAr === name || provinceCode(one.isoCode) === name,
+  );
+}
+
 /** The one with this province code ("eg-alx"). */
 export const governorateOf = (code: string): Governorate | undefined =>
   GOVERNORATES.find(({ isoCode }) => provinceCode(isoCode) === code);

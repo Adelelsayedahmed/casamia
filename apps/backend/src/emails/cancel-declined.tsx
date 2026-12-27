@@ -3,6 +3,7 @@
 // your order". Every word is in messages/*.json.
 import { customerText, type Locale } from "./format";
 import { Button, Foot, Layout, SERIF } from "./layout";
+import { Linked } from "./linked";
 
 export interface CancelDeclinedProps {
   locale: Locale;
@@ -23,7 +24,9 @@ export function CancelDeclinedEmail(props: CancelDeclinedProps) {
   return (
     <Layout locale={locale} title={cancelDeclinedSubject(props)}>
       <h1 style={{ font: `300 34px/1.15 ${SERIF}`, margin: 0 }}>{t("cancelDeclined.title")}</h1>
-      <p>{t("cancelDeclined.lead", { number })}</p>
+      <p>
+        <Linked locale={locale} text={t("cancelDeclined.lead", { number })} />
+      </p>
       <Button locale={locale} href={link} label={t("common.view")} />
       <Foot locale={locale} text={t("common.foot")} />
     </Layout>

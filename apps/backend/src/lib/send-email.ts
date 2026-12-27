@@ -17,7 +17,7 @@ import type {
   MedusaContainer,
 } from "@medusajs/framework/types";
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils";
-import type { ReactElement } from "react";
+import { createElement, type ReactElement } from "react";
 import { CancelDeclinedEmail, cancelDeclinedSubject } from "../emails/cancel-declined";
 import {
   CancelRequestReceivedEmail,
@@ -34,6 +34,7 @@ import {
   moneyToRefundSubject,
   type OwedBackWhy,
 } from "../emails/money-to-refund";
+import { WhatsAppNumber } from "../emails/linked";
 import { NewCancelRequestEmail, newCancelRequestSubject } from "../emails/new-cancel-request";
 import { NewOrderEmail, newOrderSubject } from "../emails/new-order";
 import { NewReturnEmail, newReturnSubject } from "../emails/new-return";
@@ -82,6 +83,7 @@ import { openFailures } from "./order-refunds";
 import { type PanelReturn, panelReturns, type ReturnView } from "./order-returns";
 import { type PaymentRequestRecord, requestService, statusNow } from "./payment-requests";
 import { requestedProps } from "./requested-props";
+import { shopWhatsApp } from "./site-content";
 import { sendOnce } from "./send-once";
 import {
   CONSULTATION_TEMPLATES,
@@ -92,6 +94,7 @@ import { INVITATION, sendInvitation } from "./send-staff-email";
 import { staffService } from "./staff";
 import {
   type CancelRequestRecord,
+  localeOf,
   type OrderRecord,
   orderStatus,
   orderTotals,
@@ -165,7 +168,7 @@ export async function orderEmail(
   await loadTexts();
   // Orders are never deleted, so the order an email is about is there.
   const order = (await readOrder(container, orderId)) as OrderRecord;
-  const locale: Locale = order.metadata?.locale === "ar" ? "ar" : "en";
+  const locale = localeOf(order);
   const http = httpOf(container);
   const number = order.display_id;
   const pageLink = `${originOf(http.storeCors)}/${locale}/orders/${order.id}/${pageKeyFor(order.id, http.cookieSecret)}`;
@@ -379,7 +382,8 @@ export async function orderEmail(
       }
     }
   };
-  const { subject, element } = await made();
+  const { subject, element: email } = await made();
+  const element = createElement(WhatsAppNumber, { value: await shopWhatsApp(container) }, email);
   return {
     subject,
     html: await render(element),

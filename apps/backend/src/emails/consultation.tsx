@@ -8,7 +8,7 @@ import type { ReactNode } from "react";
 import type { Place } from "../modules/consultation/values";
 import { customerText, firstName, type Locale } from "./format";
 import { Foot, Layout, LINE, MUTE, SERIF } from "./layout";
-import { whatsAppLink, withLinks } from "./linked";
+import { Linked, WhatsAppNumber } from "./linked";
 import { longDay, slotText, timeText } from "./slot";
 
 export interface ConsultationProps {
@@ -51,7 +51,6 @@ export function ConsultationEmail(props: ConsultationProps) {
   const { what, locale, place, day, time, where } = props;
   const t = customerText(locale);
   const name = firstName(props.name);
-  const whatsApp = whatsAppLink(props.whatsApp, locale);
   const rows: [string, ReactNode][] = [
     [t("consultation.place"), t(`consultation.${place}`)],
     [t("consultation.day"), longDay(day, locale)],
@@ -61,57 +60,62 @@ export function ConsultationEmail(props: ConsultationProps) {
     rows.push([t(`consultation.${place === "video" ? "link" : "address"}`), placeOf(where)]);
   }
   return (
-    <Layout locale={locale} title={consultationSubject(props)}>
-      <h1 style={{ font: `300 34px/1.15 ${SERIF}`, margin: 0 }}>
-        {t(`consultation.${what}Title`, { name })}
-      </h1>
-      <p>
-        {withLinks(t(`consultation.${what}Lead`, { name }), {
-          ...whatsApp,
-          [t("consultation.bookAgain")]: props.shop,
-        })}
-      </p>
-      <table
-        role="presentation"
-        cellPadding={0}
-        cellSpacing={0}
-        style={{ width: "100%", borderTop: `1px solid ${LINE}`, margin: "22px 0" }}
-      >
-        <tbody>
-          {rows.map(([label, value]) => (
-            <tr key={label}>
-              <td
-                style={{
-                  borderBottom: `1px solid ${LINE}`,
-                  color: MUTE,
-                  padding: "10px 0",
-                  paddingInlineEnd: "16px",
-                  width: "88px",
-                  verticalAlign: "top",
-                }}
-              >
-                {label}
-              </td>
-              <td
-                dir="auto"
-                style={{
-                  borderBottom: `1px solid ${LINE}`,
-                  padding: "10px 0",
-                  textAlign: "start",
-                  wordBreak: "break-word",
-                }}
-              >
-                {value}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      {(what === "confirmed" || what === "moved") && (
-        <p>{withLinks(t("consultation.change"), whatsApp)}</p>
-      )}
-      <Foot locale={locale} text={withLinks(t("common.foot"), whatsApp)} />
-    </Layout>
+    <WhatsAppNumber value={props.whatsApp}>
+      <Layout locale={locale} title={consultationSubject(props)}>
+        <h1 style={{ font: `300 34px/1.15 ${SERIF}`, margin: 0 }}>
+          {t(`consultation.${what}Title`, { name })}
+        </h1>
+        <p>
+          <Linked
+            locale={locale}
+            text={t(`consultation.${what}Lead`, { name })}
+            links={{ [t("consultation.bookAgain")]: props.shop }}
+          />
+        </p>
+        <table
+          role="presentation"
+          cellPadding={0}
+          cellSpacing={0}
+          style={{ width: "100%", borderTop: `1px solid ${LINE}`, margin: "22px 0" }}
+        >
+          <tbody>
+            {rows.map(([label, value]) => (
+              <tr key={label}>
+                <td
+                  style={{
+                    borderBottom: `1px solid ${LINE}`,
+                    color: MUTE,
+                    padding: "10px 0",
+                    paddingInlineEnd: "16px",
+                    width: "88px",
+                    verticalAlign: "top",
+                  }}
+                >
+                  {label}
+                </td>
+                <td
+                  dir="auto"
+                  style={{
+                    borderBottom: `1px solid ${LINE}`,
+                    padding: "10px 0",
+                    textAlign: "start",
+                    wordBreak: "break-word",
+                  }}
+                >
+                  {value}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {(what === "confirmed" || what === "moved") && (
+          <p>
+            <Linked locale={locale} text={t("consultation.change")} />
+          </p>
+        )}
+        <Foot locale={locale} text={t("common.foot")} />
+      </Layout>
+    </WhatsAppNumber>
   );
 }
 

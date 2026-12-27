@@ -90,6 +90,9 @@ const VIEWS = [
   ["month", "Month"],
 ] as const;
 
+/** What the panel at the side shows; null when it is closed. */
+type Shown = Consultation | "new" | null;
+
 const ConsultationsPage = () => {
   /** The bookings are asked for once more with each turn, and hold for the time they were asked at. */
   const [{ turn, at }, setAsked] = useState(() => ({ turn: 0, at: new Date() }));
@@ -100,7 +103,15 @@ const ConsultationsPage = () => {
   const today = egyptDay(at);
   const [view, setView] = useState<View | "list">("list");
   const [day, setDay] = useState(today);
-  const [shown, setShown] = useState<Consultation | "new" | null>(null);
+  // Each opening has a panel of its own: one still sliding away would take the next press as its own
+  // closing.
+  const [{ shown, opening }, setPanel] = useState<{ shown: Shown; opening: number }>({
+    shown: null,
+    opening: 0,
+  });
+  const show = (next: Consultation | "new") => {
+    setPanel((before) => ({ shown: next, opening: before.opening + 1 }));
+  };
   const [finishedShown, setFinishedShown] = useState(false);
   const open = useAnswer(listPath(["waiting", "confirmed"]), turn);
   const finished = useAnswer(
@@ -127,12 +138,12 @@ const ConsultationsPage = () => {
     const found = open.consultations.find(({ id }) => id === asked.current);
     asked.current = null;
     if (found === undefined) toast.info("This consultation isn't in the list any more");
-    else setShown(found);
+    else show(found);
   }, [open]);
 
   const of = (answer: Answer, status: Consultation["status"]) =>
     answer.consultations.filter((one) => one.status === status);
-  const rows = { today, onOpen: setShown };
+  const rows = { today, onOpen: show };
 
   return (
     <Container className="overflow-hidden p-0">
@@ -149,7 +160,7 @@ const ConsultationsPage = () => {
           size="small"
           className="shrink-0"
           onClick={() => {
-            setShown("new");
+            show("new");
           }}
         >
           Add by hand
@@ -223,21 +234,24 @@ const ConsultationsPage = () => {
                 setDay(picked);
                 setView(next);
               }}
-              onOpen={setShown}
+              onOpen={show}
             />
           </Tabs.Content>
         ))}
       </Tabs>
       <ConsultationDrawer
+        key={opening}
         shown={shown}
         today={today}
         turn={turn}
         onClose={() => {
-          setShown(null);
+          setPanel((before) => ({ ...before, shown: null }));
         }}
         onTried={(now) => {
           // Unless it was closed meanwhile.
-          if (now !== null) setShown((before) => (before === null ? null : now));
+          if (now !== null) {
+            setPanel((before) => (before.shown === null ? before : { ...before, shown: now }));
+          }
           askAgain();
         }}
       />

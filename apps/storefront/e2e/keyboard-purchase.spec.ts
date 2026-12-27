@@ -1,8 +1,17 @@
 import { type Locator, type Page } from "@playwright/test";
 import { shopper } from "./account";
-import { type Admin, type Fee, feesOf, nileSofa, setFees, signIn } from "./admin";
+import {
+  type Admin,
+  type Fee,
+  feesOf,
+  markDelivered,
+  nileSofa,
+  onlyVariant,
+  setFees,
+  signIn,
+} from "./admin";
 import { cashOnDelivery, expect, type Locale, test } from "./fixtures";
-import { askFor, placeSofa } from "./orders";
+import { addToBag, askFor, placeBag, placeSofa } from "./orders";
 import { standInUrl } from "./paymob";
 
 // T145, SC-010: a whole purchase with the keyboard alone, in both languages: from a product page
@@ -12,6 +21,8 @@ import { standInUrl } from "./paymob";
 // Feature 004 (T110): the same purchase paid online on the Paymob stand-in, and the page of a
 // payment the team asked for, by keyboard alone too. Paymob's own page is Paymob's to make usable;
 // the stand-in's is pressed by keyboard so the whole way is.
+// Feature 005 (T123): a consultation booked in the homepage's drawer, and glasses returned from the
+// order's page.
 test.describe.configure({ mode: "serial", timeout: 180_000 });
 
 const words = {
@@ -35,6 +46,19 @@ const words = {
     pay: "Pay EGP 20,850",
     paid: "Thank you, Mona",
     viewOrder: "View your order",
+    book: "Book a free consultation",
+    note: "Anything we should know?",
+    submit: "Request appointment",
+    booked: "Thank you, Mona.",
+    ask: "Ask to return",
+    glasses: /Rosetta glasses/,
+    why: "Why",
+    changedMind: "I changed my mind",
+    showroom: /^I bring them to the showroom/,
+    explanation: "Anything to add? Optional",
+    back: ["You get back", "EGP 1,200"],
+    send: "Send request",
+    asked: "Waiting for our answer",
   },
   ar: {
     size: "220 سم",
@@ -56,8 +80,25 @@ const words = {
     pay: "ادفع 20,850 ج.م",
     paid: "شكرًا، Mona",
     viewOrder: "عرض طلبك",
+    book: "احجز استشارة مجانية",
+    note: "هل هناك ما يجب أن نعرفه؟",
+    submit: "اطلب الموعد",
+    booked: "شكرًا، Mona.",
+    ask: "طلب إرجاع",
+    glasses: /أكواب رشيد/,
+    why: "السبب",
+    changedMind: "غيّرت رأيي",
+    showroom: /^أحضرها إلى المعرض/,
+    explanation: "هل تريد إضافة شيء؟ اختياري",
+    back: ["المبلغ الذي تسترده", "1,200 ج.م"],
+    send: "إرسال الطلب",
+    asked: "في انتظار ردنا",
   },
 } as const;
+
+const CONSULTATIONS = "/admin/consultations";
+/** Whose bookings these are. */
+const MOBILE = `012${String(Date.now()).slice(-8)}`;
 
 let admin: Admin;
 let feesBefore: Fee[];
@@ -69,6 +110,15 @@ test.beforeAll(async ({ playwright }) => {
 });
 
 test.afterAll(async () => {
+  // The bookings of this run, known by their mobile, are not left waiting for the team.
+  const answer = await admin.api.get(CONSULTATIONS, admin.owner);
+  const { consultations } = (await answer.json()) as {
+    consultations: { id: string; version: string; mobile: string }[];
+  };
+  for (const { id, version, mobile } of consultations) {
+    if (mobile !== `+2${MOBILE}`) continue;
+    await admin.api.post(`${CONSULTATIONS}/${id}/cancel`, { ...admin.owner, data: { version } });
+  }
   await setFees(admin, feesBefore);
   await admin.api.dispose();
 });
@@ -221,6 +271,73 @@ for (const locale of ["en", "ar"] as const satisfies readonly Locale[]) {
     await tabTo(page, page.getByRole("link", { name: t.viewOrder }));
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL(new RegExp(`${order.path}$`));
+    await context.close();
+  });
+
+  test(`books a consultation with the keyboard alone (${locale})`, async ({ browser }) => {
+    const { context, page } = await shopper(browser);
+    await page.goto(`/${locale}`);
+    const book = page.getByRole("button", { name: t.book });
+    await tabTo(page, book, 300);
+    await page.keyboard.press("Enter");
+
+    // The drawer: the arrow keys move each choice, and Tab goes from one to the next.
+    const drawer = page.getByRole("dialog", { name: t.book });
+    await expect(drawer.locator("input[name='day']")).toHaveCount(14);
+    for (const choice of ["place", "plan", "day", "time"]) {
+      const chosen = drawer.locator(`input[name='${choice}']:checked`);
+      const before = await chosen.inputValue();
+      await tabTo(page, chosen);
+      await page.keyboard.press("ArrowDown");
+      await expect(chosen).not.toHaveValue(before);
+    }
+    for (const [label, text] of [
+      [t.name, "Mona Hassan"],
+      [t.mobile, MOBILE],
+      [t.note, "A long wall"],
+    ] as const) {
+      await tabTo(page, drawer.getByLabel(label));
+      await page.keyboard.type(text);
+    }
+    await tabTo(page, drawer.getByRole("button", { name: t.submit }));
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("dialog", { name: t.booked })).toBeVisible();
+    await expect(page.getByRole("heading", { name: t.booked })).toBeFocused();
+
+    // Closed, the page goes on from the button that opened it.
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toBeHidden();
+    await expect(book).toBeFocused();
+    await context.close();
+  });
+
+  test(`asks to return a piece with the keyboard alone (${locale})`, async ({ browser }) => {
+    const { context, page } = await shopper(browser);
+    await addToBag(page, locale, [await onlyVariant(admin, "rosetta-glasses")]);
+    const order = await placeBag(page, admin, locale, "keysreturn", 2_700);
+    await markDelivered(admin, order.id, 2_700);
+    await page.goto(order.path);
+    await tabTo(page, page.getByRole("link", { name: t.ask }));
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("heading", { level: 1, name: t.ask })).toBeVisible();
+
+    await tabTo(page, page.getByRole("checkbox", { name: t.glasses }));
+    await page.keyboard.press("Space");
+    const why = page.getByRole("combobox", { name: t.why });
+    await tabTo(page, why);
+    await page.keyboard.press("ArrowDown");
+    await expect(why.locator("option:checked")).toHaveText(t.changedMind);
+    await tabTo(page, page.getByRole("main").getByRole("radio", { checked: true }));
+    await page.keyboard.press("ArrowDown");
+    await expect(page.getByRole("radio", { name: t.showroom })).toBeChecked();
+    await tabTo(page, page.getByRole("textbox", { name: t.explanation }));
+    await page.keyboard.type("Too small");
+    // What comes back is read before it is sent.
+    await expect(page.getByRole("complementary")).toContainText(t.back.join(""));
+    await tabTo(page, page.getByRole("button", { name: t.send }));
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(new RegExp(`${order.path}#returns$`));
+    await expect(page.locator("#returns")).toContainText(t.asked);
     await context.close();
   });
 }

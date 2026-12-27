@@ -60,8 +60,6 @@ const SALES: Rule[] = [
   "GET /admin/claims",
   "GET /admin/exchanges",
   "GET /admin/returns",
-  "GET /admin/draft-orders",
-  "GET /admin/draft-orders/:id",
   "GET /admin/regions",
   "GET /admin/sales-channels",
   "GET /admin/customers",
@@ -118,7 +116,9 @@ const SALES_FIELDS: Record<Rule, string[]> = {
  * Medusa's own routes closed for everyone, the Owner too: people are added and switched off on the
  * Team page, which keeps their role and invitation together and always one Owner; an order is
  * delivered once, with "Mark delivered"; and an exchange is a return and a new order. An order sent
- * with Medusa's own button before it was closed is still finished, or taken back, by the Owner.
+ * with Medusa's own button before it was closed is still finished, or taken back, by the Owner. An
+ * order for a customer who called is placed on the site: Medusa's draft orders know nothing of its
+ * delivery fees, custom sizes, stock and languages.
  */
 const CLOSED = {
   use_team_page: [
@@ -139,6 +139,7 @@ const CLOSED = {
     "POST /admin/claims/**",
     "DELETE /admin/claims/**",
   ],
+  order_on_the_site: ["POST /admin/draft-orders/**", "DELETE /admin/draft-orders/**"],
 } satisfies Record<string, Rule[]>;
 
 const ID = "[a-z]+(?:_[a-z]+)*_[0-9a-z]+";
@@ -160,7 +161,7 @@ const FIELDS = Object.entries(SALES_FIELDS).map(([rule, fields]) => ({
   route: pattern(rule as Rule),
   fields,
 }));
-const SHUT = (["use_team_page", "use_casamia_panel"] as const).map((why) => ({
+const SHUT = (["use_team_page", "use_casamia_panel", "order_on_the_site"] as const).map((why) => ({
   why,
   routes: patterns(CLOSED[why]),
 }));

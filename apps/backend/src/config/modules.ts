@@ -1,6 +1,6 @@
 // Builds Medusa's configuration from the environment (research R9, contracts/environment.md).
 // Pure: medusa-config.ts calls it with process.env; tests call it with plain objects.
-import type { InputConfig } from "@medusajs/framework/types";
+import type { ConfigModule, InputConfig } from "@medusajs/framework/types";
 import { paymobSettings } from "../modules/paymob/settings";
 
 export type Env = Readonly<Record<string, string | undefined>>;
@@ -57,6 +57,19 @@ interface ModuleEntry {
 }
 
 /**
+ * An event whose emails or changes could not be made, as when the database is away for a moment, comes
+ * again: 5 times in about 15 seconds. Medusa gives each event once unless it is asked for more. Only
+ * what failed is done again, and an email has a key, so none is sent twice; one that was made but not
+ * taken by the mail server is sent again later by jobs/resend-failed-emails.ts. The last 100 that never
+ * worked are kept, to look at.
+ */
+const EVENT_TRIES = {
+  attempts: 5,
+  backoff: { type: "exponential", delay: 1_000 },
+  removeOnFail: 100,
+};
+
+/**
  * The Redis-backed event bus, workflow engine, locking and cache (FR-010). Without a Redis URL
  * Medusa uses its in-memory modules, which is enough for local development.
  */
@@ -64,7 +77,10 @@ function redisModules(redisUrl: string | undefined): ModuleEntry[] {
   if (!redisUrl) return [];
   return [
     { resolve: "@medusajs/medusa/cache-redis", options: { redisUrl } },
-    { resolve: "@medusajs/medusa/event-bus-redis", options: { redisUrl } },
+    {
+      resolve: "@medusajs/medusa/event-bus-redis",
+      options: { redisUrl, jobOptions: EVENT_TRIES },
+    },
     { resolve: "@medusajs/medusa/workflow-engine-redis", options: { redis: { redisUrl } } },
     {
       resolve: "@medusajs/medusa/locking",
@@ -328,3 +344,15 @@ export function buildMedusaConfig(env: Env) {
     ],
   } satisfies InputConfig;
 }
+
+/**
+ * Medusa adds its draft orders' pages to every back office. They are taken out again: a draft knows
+ * nothing of the shop's delivery fees, custom sizes, stock and languages, so an order for a customer
+ * who called is placed on the site (feature 005, T132; lib/access.ts closes the routes).
+ */
+export const withoutDraftOrders = (config: ConfigModule): ConfigModule => ({
+  ...config,
+  plugins: config.plugins.filter(
+    (plugin) => (typeof plugin === "string" ? plugin : plugin.resolve) !== "@medusajs/draft-order",
+  ),
+});

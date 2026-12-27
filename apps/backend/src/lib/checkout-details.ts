@@ -3,6 +3,7 @@
 // shopper's ease, these are the rule (constitution I).
 import { toE164 } from "@casamia/phone";
 import { GOVERNORATES, provinceCode } from "../scripts/seed-data/governorates";
+import { CONTROL_IN_NOTE, VISIBLE } from "./typed-text";
 
 /** The checkout's fields, in the page's order. */
 export const DETAIL_FIELDS = [
@@ -47,14 +48,19 @@ const MOST = 100;
 const EMAIL_MOST = 254;
 
 const text = (value: unknown): string | null => (typeof value === "string" ? value.trim() : null);
-/** A required part: text of 1 to 100 characters (`least` for the name). */
+/** Text of up to 100 characters that the database can keep; a pasted tab is no harm. */
+const kept = (t: string | null): t is string =>
+  t !== null && t.length <= MOST && !CONTROL_IN_NOTE.test(t);
+/** A required part: text of 1 to 100 characters (`least` for the name), some of which show. */
 const required = (value: unknown, least = 1) => {
   const t = text(value);
-  return t !== null && t.length >= least && t.length <= MOST;
+  return kept(t) && t.length >= least && VISIBLE.test(t);
 };
 /** An optional part: empty, or text of up to 100 characters. */
-const optional = (value: unknown) =>
-  value === null || value === undefined || (text(value)?.length ?? MOST + 1) <= MOST;
+const optional = (value: unknown) => {
+  if (value === null || value === undefined) return true;
+  return kept(text(value));
+};
 
 /** An email address: "@" and a dot after it, up to 254 characters (FR-010). */
 export const isEmail = (mail: string): boolean =>

@@ -131,7 +131,6 @@ test("each chooses a password with their invitation, once, and has only their ro
     .toEqual([
       "Orders",
       "Orders",
-      "Draft Orders",
       "Products",
       "Inventory",
       "Customers",

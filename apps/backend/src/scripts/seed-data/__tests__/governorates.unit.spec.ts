@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { GOVERNORATES, provinceCode } from "../governorates";
+import { governorateNamed, GOVERNORATES, provinceCode } from "../governorates";
 
 // data-model.md "Governorates" (D4): ServiceZone.name, ServiceZone.metadata iso_code / name_ar,
 // GeoZone.province_code.
@@ -60,5 +60,19 @@ describe("governorates", () => {
   it("writes the geo zone province code as the lowercase ISO code", () => {
     expect(provinceCode("EG-C")).toBe("eg-c");
     expect(provinceCode("EG-ALX")).toBe("eg-alx");
+  });
+
+  it.each([
+    ["Giza", "EG-GZ"],
+    ["  port said ", "EG-PTS"],
+    [" الجيزة ", "EG-GZ"],
+    ["eg-alx", "EG-ALX"],
+    ["EG-ALX", "EG-ALX"],
+  ])("finds the one written %j", (typed, isoCode) => {
+    expect(governorateNamed(typed)?.isoCode).toBe(isoCode);
+  });
+
+  it.each(["", "Gizah", "Egypt", "eg"])("finds none written %j", (typed) => {
+    expect(governorateNamed(typed)).toBeUndefined();
   });
 });
