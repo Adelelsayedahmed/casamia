@@ -1,8 +1,7 @@
 import type { AuthenticatedMedusaRequest, MedusaResponse } from "@medusajs/framework/http";
-import { ContainerRegistrationKeys } from "@medusajs/framework/utils";
-import { accountOf, isAccountOrder } from "../../../../../../../lib/account";
 import { askToCancel } from "../../../../../../../lib/ask-to-cancel";
 import { refuse } from "../../../../../../../lib/bag-answers";
+import { orderOfAccount } from "../../../../../../../lib/own-order";
 import { AskToCancel } from "../../../../../order-pages/[id]/[key]/cancel-request/validators";
 
 /**
@@ -17,17 +16,8 @@ export async function POST(req: AuthenticatedMedusaRequest, res: MedusaResponse)
     refuse(res, "invalid");
     return;
   }
-  const orderId = req.params.id as string;
-  const [{ data }, account] = await Promise.all([
-    req.scope.resolve(ContainerRegistrationKeys.QUERY).graph({
-      entity: "order",
-      fields: ["customer_id", "email"],
-      filters: { id: orderId },
-    }),
-    accountOf(req),
-  ]);
-  const [order] = data as { customer_id: string | null; email: string | null }[];
-  if (order === undefined || !isAccountOrder(order, account)) {
+  const orderId = await orderOfAccount(req);
+  if (orderId === null) {
     refuse(res, "no_order");
     return;
   }

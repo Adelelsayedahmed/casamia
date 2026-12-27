@@ -8,6 +8,7 @@ import type { Logger, MedusaContainer } from "@medusajs/framework/types";
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils";
 import { endOfEgyptDay, startOfEgyptDay } from "./egypt-days";
 import type { OrderedOrder } from "./order-payments";
+import type { ReturnRecord } from "./order-returns";
 import { type Period, type Report, type ReportOrder, reportOf } from "./reports";
 
 /** Tables, and which of their rows belong to the order `o`. */
@@ -44,6 +45,12 @@ const REFUNDS: Rows = [
   "q.order_id = o.id and q.deleted_at is null and r.deleted_at is null",
 ];
 
+/** Its returns; only a settled one has an amount. */
+const RETURNS: Rows = [
+  "order_order_return_request_return_request q join return_request t on t.id = q.return_request_id",
+  "q.order_id = o.id and q.deleted_at is null and t.deleted_at is null",
+];
+
 /** Each payment the team asked for, with the collection it is paid in. */
 const REQUESTS: Rows = [
   `order_order_payment_request_payment_request q
@@ -66,7 +73,7 @@ const each = (value: string, rows: Rows[], only: string) =>
   `select o.id as order_id${value} from "order" o, ${rows.map(([tables]) => tables).join(", ")}
    where ${[...rows.map(([, belong]) => belong), only].join(" and ")}`;
 
-/** An order as reports.ts takes it, less the pieces that came back. */
+/** An order as reports.ts takes it, its returns as they are kept. */
 const FOUND = row("o", "id display_id status metadata created_at canceled_at", {
   name: "coalesce(nullif(trim(a.first_name), ''), o.email)",
   items: list(
@@ -95,6 +102,7 @@ const FOUND = row("o", "id display_id status metadata created_at canceled_at", {
     }),
   ),
   order_refunds: list(REFUNDS, "to_json(r)"),
+  return_requests: list(RETURNS, row("t", "status amount items")),
   payment_requests: list(
     REQUESTS,
     "json_build_object('payment_collection', json_build_object('id', x.payment_collection_id))",
@@ -105,7 +113,8 @@ const OPEN = "o.status <> 'canceled'";
 const amount = (what: string) => `, ${what} as amount`;
 /**
  * The orders that cost more than what is in hand of them (contracts/money.md, "Amounts"): what they
- * cost, less what was paid, and what was given back is not asked for again. Only to choose them.
+ * cost less their settled returns, less what was paid, and what was given back is not asked for again.
+ * Only to choose them.
  */
 const OWING = `select order_id from (
   ${[
@@ -116,6 +125,7 @@ const OWING = `select order_id from (
       [FEES],
       `${OPEN} and not exists (select from ${WAIVED[0]} where ${WAIVED[1]})`,
     ),
+    each(amount("-t.amount"), [RETURNS], `${OPEN} and t.amount is not null`),
     each(amount("-h.amount"), [COLLECTIONS, PAYMENTS, CAPTURES], OPEN),
     each(
       amount("f.amount"),
@@ -146,12 +156,23 @@ select ${FOUND} as found
 from "order" o left join order_address a on a.id = o.shipping_address_id
 where o.id in (select order_id from wanted) and o.deleted_at is null and not o.is_draft_order`;
 
-/** What the query answers of each order: all a report needs, less the pieces that came back. */
+/** What the query answers of each order: all a report needs, the pieces that came back by return. */
 type Found = Omit<ReportOrder, keyof OrderedOrder | "returned"> &
   Pick<
     OrderedOrder,
     "status" | "metadata" | "payment_collections" | "order_refunds" | "payment_requests"
-  >;
+  > & { return_requests: Pick<ReturnRecord, "status" | "amount" | "items">[] };
+
+/** How many pieces of each line, by the line's id, came back in the order's settled returns. */
+function returnedOf(returns: Found["return_requests"]): Record<string, number> {
+  const returned: Record<string, number> = {};
+  for (const { lineId, quantity } of returns
+    .filter(({ status }) => status === "refunded")
+    .flatMap(({ items }) => items)) {
+    returned[lineId] = (returned[lineId] ?? 0) + quantity;
+  }
+  return returned;
+}
 
 /** Every order the report of a period counts, and every one with money still to pay. */
 export async function reportOrders(
@@ -169,12 +190,7 @@ export async function reportOrders(
         ...{ startText: start.toISOString(), endText: end.toISOString() },
       });
     });
-  return rows.map(({ found }) => ({
-    ...found,
-    // PHASE 6 JOINS HERE (returns, data-model.md D42): how many pieces of each line, by the line's
-    // id, came back in the order's settled returns. Until then nothing can be returned.
-    returned: {},
-  }));
+  return rows.map(({ found }) => ({ ...found, returned: returnedOf(found.return_requests) }));
 }
 
 /** A product as the shop shows it now. */

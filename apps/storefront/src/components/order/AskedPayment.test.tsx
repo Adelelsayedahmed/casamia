@@ -17,6 +17,7 @@ const draw = (locale: "en" | "ar", request: typeof asked | null) =>
       whatsApp=""
       askPath="/ask"
       reviewPath="/reviews"
+      returnPath="/return"
     />,
   );
 

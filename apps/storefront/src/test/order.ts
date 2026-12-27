@@ -27,8 +27,10 @@ export function testOrder(changes: Partial<OrderView> = {}): OrderView {
     together: null,
     delivery: null,
     cancelRequest: null,
+    returns: { offer: null, requests: [] },
     lines: [
       {
+        id: "ordli_sofa",
         productId: "prod_sofa",
         handle: "nile-sofa",
         title: "Nile sofa",
@@ -74,6 +76,42 @@ export function testOrder(changes: Partial<OrderView> = {}): OrderView {
     },
     ...changes,
   };
+}
+
+/**
+ * Delivered on 6 January 2027 with four cushions from stock and a sofa made to order (feature 005,
+ * phase 6): what can be returned, and the trip to collect it.
+ */
+export function deliveredOrder(changes: Partial<OrderView> = {}): OrderView {
+  const [sofa] = testOrder().lines as [OrderView["lines"][number]];
+  const lines = [
+    {
+      ...sofa,
+      ...{ id: "ordli_cushion", productId: "prod_cushion", handle: "siwa-cushion" },
+      ...{ title: "Siwa cushion", options: [], quantity: 4, unitPrice: 1_200, lineTotal: 4_800 },
+      ...{ madeToOrder: false, leadTimeWeeks: null },
+    },
+    sofa,
+  ];
+  const wrong = ["faulty", "wrong_piece"] as const;
+  return testOrder({
+    ...{ status: "delivered", statusAt: "2027-01-06T10:00:00.000Z" },
+    lines,
+    payment: { ...testOrder().payment, stillToPay: 0 },
+    returns: {
+      offer: {
+        until: "2027-01-20",
+        faultyUntil: "2027-02-05",
+        lines: [
+          { lineId: "ordli_cushion", quantityLeft: 4, reasons: ["changed_mind", ...wrong] },
+          { lineId: "ordli_sofa", quantityLeft: 1, reasons: [...wrong] },
+        ],
+        tripFee: 1_500,
+      },
+      requests: [],
+    },
+    ...changes,
+  });
 }
 
 /** An order paid online by card on Paymob's page (feature 004), nothing left to pay. */

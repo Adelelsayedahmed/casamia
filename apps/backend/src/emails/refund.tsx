@@ -16,6 +16,8 @@ export interface RefundProps {
   online: OrderRefundLine["online"];
   /** When it was sent. */
   sentOn: string;
+  /** For pieces they returned (feature 005). */
+  returned: boolean;
   /** The order's private page. */
   link: string;
 }
@@ -33,7 +35,7 @@ export function RefundEmail(props: RefundProps) {
   return (
     <Layout locale={locale} title={refundSubject(props)}>
       <h1 style={{ font: `300 38px/1.1 ${SERIF}`, margin: 0 }}>{t("refund.title")}</h1>
-      <p>{t("refund.lead", { amount, number })}</p>
+      <p>{t(props.returned ? "refund.leadReturned" : "refund.lead", { amount, number })}</p>
       <hr style={rule} />
       <table
         role="presentation"

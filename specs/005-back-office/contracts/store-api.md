@@ -18,7 +18,8 @@ returns: { offer: { until: string; faultyUntil: string
                     lines: { lineId: string; quantityLeft: number
                              reasons: ("changed_mind" | "faulty" | "wrong_piece")[] }[]
                     tripFee: number } | null                       // null: over, or nothing left
-           requests: { id, status, items, backBy, tripFee, offered, amount, answer, askedAt }[] }   // phase 6
+           requests: { id, status, items, backBy, tripFee, offered, amount, sentBack, onItsWay, answer,
+                       askedAt }[] }   // phase 6
 ```
 
 Until it is delivered, the step "delivery" with the day in `on` stands in place of "delivered" once a day
@@ -27,8 +28,12 @@ is set.
 Never in it: the team's note, who moved it, quality check, the due day. Each line gains `madeToOrder`.
 
 `BagView` (003) gains `together: { weeks: number | null } | null`, by the same rule, and each line
-`madeToOrder: boolean` (phase 2) and `returnable: "14_days" | "if_faulty"` (phase 6). Placing an order writes D39's fields and
-the order's progress row.
+`madeToOrder: boolean` (phase 2), which also says what can be returned (phase 6). Placing an order writes
+D39's fields and the order's progress row.
+
+Each of the order's lines gains its `id` (phase 6), which a return names. `amount` is what a return came
+to once it is settled, `sentBack` how much of it goes back: the rest was taken off what was still to pay.
+`onItsWay` is how much of that is not sent yet; the page says "Done" only once it is 0.
 
 ### `POST /store/order-pages/:id/:key/returns`, `POST /store/customers/me/orders/:id/returns` (phase 6)
 
@@ -59,5 +64,5 @@ again), `invalid` (400).
 
 ## Product pages (phase 6)
 
-`returnable` on the product's page comes from what the catalogue already carries (`sold_as` and the
-stock), by the rule the bag uses, so no route changes.
+Whether a piece can be returned comes from what the catalogue already carries (`sold_as` and the stock), by
+the rule the bag uses for `madeToOrder`, so no route changes.

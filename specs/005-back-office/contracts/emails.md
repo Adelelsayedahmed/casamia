@@ -18,7 +18,7 @@ saved even when its email can't be sent.
 | Return asked for | A request from the customer | `return-new:<id>` | Team | Pieces, reasons, explanation, how it comes back, what is offered | 6 |
 | Return accepted | The team accepts | `return-accepted:<id>` | Customer | Pieces, how they come back, the trip, what they get | 6 |
 | Return declined | The team declines | `return-declined:<id>` | Customer | The team's reason, WhatsApp | 6 |
-| Return to refund | The pieces are recorded as received, when there is something to refund | `return-received:<id>` | Team | Number, amount offered, the day it is due | 6 |
+| Return to refund | The pieces are recorded as received, when there is something to refund | `return-received:<id>` | Team | Number, what it comes to now, the day it is due | 6 |
 | Refund (004, changed) | A return's refund is sent | 004's | Customer | As 004, "for the pieces you returned" | 6 |
 
 - An order that becomes ready with a day already set sends "Ready" only, with the day in it (FR-012).

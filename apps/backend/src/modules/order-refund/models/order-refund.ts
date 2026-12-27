@@ -12,8 +12,11 @@ export const OrderRefund = model
     /** Whole pounds, from 1. */
     amount: model.number(),
     way: model.enum(["paymob", "bank_transfer"]),
-    /** Money given back lowers what the order costs; the others return what was paid too much. */
-    reason: model.enum(["cancelled", "overpaid", "given_back"]),
+    /**
+     * Money given back lowers what the order costs; the others return what was paid too much: a
+     * return settled lowered the costs itself (feature 005, D42).
+     */
+    reason: model.enum(["cancelled", "overpaid", "given_back", "returned"]),
     /**
      * `to_send`: a bank transfer the team has still to make. `pending`: Paymob has not said yet.
      * `failed`: Paymob refused it, and it can be tried again.
@@ -30,5 +33,7 @@ export const OrderRefund = model
     created_by: model.text(),
     /** The team member who recorded a bank transfer as sent. */
     sent_by: model.text().nullable(),
+    /** The return it pays back; empty for any other refund. */
+    return_id: model.text().nullable(),
   })
   .checks([{ name: "order_refund_amount", expression: (c) => `${c.amount} >= 1` }]);

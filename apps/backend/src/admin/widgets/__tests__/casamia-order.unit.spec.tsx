@@ -23,7 +23,7 @@ const PATH = `/admin/orders/${ID}/casamia`;
 type Money = CasamiaOrder["money"];
 const TOTAL = 153_158;
 /** What the Owner alone does (feature 005, FR-016). */
-const OWNER = { refund: true, removePayment: true, cancelPaid: true };
+const OWNER = { refund: true, removePayment: true, cancelPaid: true, settleReturn: true };
 /** The money with this much paid, by these payments. */
 const paidSo = (paid: number, payments: Money["payments"] = []): Money => ({
   payments,
@@ -35,6 +35,8 @@ const paidSo = (paid: number, payments: Money["payments"] = []): Money => ({
   paid,
   refunded: 0,
   goneBack: 0,
+  costs: TOTAL,
+  online: [],
   stillToPay: TOTAL - paid,
   owedBack: 0,
   kept: null,
@@ -117,6 +119,8 @@ const mona: CasamiaOrder = {
     timeline: [{ from: null, to: "placed", at: "2026-12-23T08:00:00.000Z", by: null, told: true }],
   },
   delivery: null,
+  returns: [],
+  returnable: [],
   money: paidSo(0),
   cancelRequest: null,
   coupon: null,

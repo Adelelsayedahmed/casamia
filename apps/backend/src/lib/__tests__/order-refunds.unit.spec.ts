@@ -86,6 +86,7 @@ const refund = (n: number, changes: Partial<OrderRefundRecord>): OrderRefundReco
   paymob_refund_id: null,
   created_by: "user_sara",
   sent_by: null,
+  return_id: null,
   created_at: `2027-01-12T09:0${String(n)}:00.000Z`,
   updated_at: `2027-01-12T09:0${String(n)}:00.000Z`,
   ...changes,
@@ -100,6 +101,7 @@ const order = (
   metadata: null,
   payment_collections,
   order_refunds,
+  return_requests: [],
   ...changes,
 });
 

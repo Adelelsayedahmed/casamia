@@ -217,6 +217,10 @@ function orderAnswer(reply: Awaited<ReturnType<typeof send>>): AskResult {
   return { order: order.data };
 }
 
+/** An order's returns at the backend, by its private page's link (feature 005). */
+export const orderReturnsPath = (id: string, key: string) =>
+  `/store/order-pages/${encodeURIComponent(id)}/${encodeURIComponent(key)}/returns`;
+
 /** A review as the order's page sends it (contracts/store-api.md "Orders"). */
 export interface ReviewBody {
   productId: string;

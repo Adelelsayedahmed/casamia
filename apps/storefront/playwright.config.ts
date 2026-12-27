@@ -54,6 +54,7 @@ export default defineConfig<SiteOptions>({
         "**/stages.spec.ts",
         "**/consultations.spec.ts",
         "**/deliveries.spec.ts",
+        "**/returns.spec.ts",
         "**/reports.spec.ts",
       ],
       use: { siteLocale: "en" },
@@ -84,6 +85,7 @@ export default defineConfig<SiteOptions>({
         "**/stages.spec.ts",
         "**/consultations.spec.ts",
         "**/deliveries.spec.ts",
+        "**/returns.spec.ts",
         "**/reports.spec.ts",
       ],
       use: { siteLocale: "ar" },
@@ -160,9 +162,13 @@ export default defineConfig<SiteOptions>({
     // Feature 005 (T057): sales set delivery days in the admin's own pages, and the customer follows;
     // sets Alexandria's fee, so after the stages.
     { name: "deliveries", testMatch: "**/deliveries.spec.ts", dependencies: ["stages"] },
+    // Feature 005 (T105): a customer asks to return pieces on the order's page, sales answer and take
+    // them back in the admin's own pages, and the owner refunds; sets Alexandria's fee, so after the
+    // deliveries.
+    { name: "returns", testMatch: "**/returns.spec.ts", dependencies: ["deliveries"] },
     // Feature 005 (T118): how much the owner's figures move with three orders of its own. No other
     // test may place an order or pay meanwhile, so after every one that does.
-    { name: "reports", testMatch: "**/reports.spec.ts", dependencies: ["deliveries"] },
+    { name: "reports", testMatch: "**/reports.spec.ts", dependencies: ["returns"] },
     // T144: adds a room through the backend's Admin API and starts storefronts of its own, then
     // stops the backend, so it runs last.
     {
@@ -190,6 +196,7 @@ export default defineConfig<SiteOptions>({
         "stages",
         "consultations",
         "deliveries",
+        "returns",
         "reports",
       ],
     },

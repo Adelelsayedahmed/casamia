@@ -74,7 +74,9 @@ describe("Order delivered, in English", () => {
 
   it("points to WhatsApp for a return, and ends with the footer", async () => {
     const words = wordsOf(await html(props()));
-    expect(words).toContain("For a return, or anything about your pieces, message us on WhatsApp.");
+    expect(words).toContain(
+      "To return a piece, press “Ask to return” on your order's page. For anything else about your pieces, message us on WhatsApp.",
+    );
     expect(words).toContain(
       "Questions? Message us on WhatsApp. Casamia, furniture made in our own workshop.",
     );
@@ -95,7 +97,9 @@ describe("Order delivered, in Arabic", () => {
     expect(words).toContain("شارك رأيك");
     expect(words).toContain("اكتب تقييمًا");
     expect(words).toContain("عرض طلبك");
-    expect(words).toContain("للإرجاع أو لأي شيء يخص قطعك، راسلنا على واتساب.");
+    expect(words).toContain(
+      "لإرجاع قطعة، اضغط «طلب إرجاع» في صفحة طلبك. لأي شيء آخر يخص قطعك، راسلنا على واتساب.",
+    );
     expect(words).not.toMatch(/[٠-٩]/);
   });
 

@@ -51,6 +51,8 @@ export const SALES = `
 /admin/orders/:id/payment-requests POST
 /admin/orders/:id/payments POST
 /admin/orders/:id/preview GET
+/admin/orders/:id/returns POST
+/admin/orders/:id/returns/quote POST
 /admin/payments GET
 /admin/payments/:id GET
 /admin/product-categories GET
@@ -65,6 +67,10 @@ export const SALES = `
 /admin/products/:id/variants/:id GET
 /admin/regions GET
 /admin/reservations GET
+/admin/return-requests GET
+/admin/return-requests/:id/accept POST
+/admin/return-requests/:id/decline POST
+/admin/return-requests/:id/receive POST
 /admin/returns GET
 /admin/reviews GET
 /admin/reviews/:id POST
@@ -243,6 +249,7 @@ export const OWNER = `
 /admin/reservations/:id GET POST DELETE
 /admin/return-reasons GET POST
 /admin/return-reasons/:id GET POST DELETE
+/admin/return-requests/:id/settle POST
 /admin/returns/:id GET
 /admin/sales-channels POST
 /admin/sales-channels/:id GET POST DELETE

@@ -256,6 +256,38 @@ export const REFUSALS = {
     code: "past_day",
     message: "This day has passed. Pick today or a later one",
   },
+  // Returns (feature 005 phase 6, contracts/store-api.md "Orders" and contracts/admin-api.md "Returns").
+  not_returnable: {
+    status: 409,
+    code: "not_returnable",
+    message: "These pieces can't be returned like this",
+  },
+  refund_changed: {
+    status: 409,
+    code: "refund_changed",
+    message: "What comes back for these pieces has changed",
+  },
+  no_return: { status: 404, code: "not_found", message: "This return was not found" },
+  return_answered: {
+    status: 409,
+    code: "answered",
+    message: "This return was already answered. Reload the page to see it as it is",
+  },
+  return_not_accepted: {
+    status: 409,
+    code: "not_accepted",
+    message: "Only an accepted return can be received. Reload the page to see it as it is",
+  },
+  return_not_received: {
+    status: 409,
+    code: "not_received",
+    message: "Only a return whose pieces are back can be refunded. Reload the page to see it",
+  },
+  return_too_much: {
+    status: 409,
+    code: "too_much",
+    message: "This is more than the order costs now",
+  },
   no_person: { status: 404, code: "not_found", message: "This person was not found" },
   // Signing in (research R3).
   sign_in_paused: {

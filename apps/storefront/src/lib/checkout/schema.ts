@@ -3,6 +3,7 @@
 // order as its private page shows it. Every amount is the backend's, in whole pounds.
 import { z } from "zod";
 import { addressSchema, ONLINE_WAYS, togetherSchema } from "@/lib/bag/schema";
+import { BACK_BY, MOST_EXPLAINED, RETURN_REASONS } from "./return-choices";
 
 const pounds = z.number().int();
 
@@ -72,6 +73,73 @@ const stepSchema = z.object({
   on: z.string().nullable(),
 });
 
+const returnedSchema = z.object({
+  lineId: z.string(),
+  quantity: z.number().int().min(1),
+  reason: z.enum(RETURN_REASONS),
+});
+
+/**
+ * What the customer can still return, and the returns asked for (feature 005, FR-033 to FR-040); no
+ * offer once it is over, or with nothing left to return.
+ */
+const returnsSchema = z.object({
+  offer: z
+    .object({
+      /** The last days: for a piece not used, and for one with something wrong. */
+      until: z.iso.date(),
+      faultyUntil: z.iso.date(),
+      lines: z
+        .array(
+          z.object({
+            lineId: z.string(),
+            quantityLeft: z.number().int().min(1),
+            reasons: z.array(z.enum(RETURN_REASONS)).min(1),
+          }),
+        )
+        .min(1),
+      tripFee: pounds.min(0),
+    })
+    .nullable(),
+  requests: z.array(
+    z.object({
+      id: z.string(),
+      status: z.enum(["sent", "accepted", "declined", "received", "refunded"]),
+      items: z.array(returnedSchema),
+      backBy: z.enum(BACK_BY),
+      tripFee: pounds,
+      offered: pounds,
+      /** What it came to, once it is settled, and how much of that goes back to them. */
+      amount: pounds.nullable(),
+      sentBack: pounds.nullable(),
+      /** How much of that is not sent yet. */
+      onItsWay: pounds.min(0),
+      /** The team's reason for declining it. */
+      answer: z.string().nullable(),
+      askedAt: z.string(),
+    }),
+  ),
+});
+
+/** What comes back for the pieces picked, worked out by the backend alone (constitution I). */
+export const returnQuoteSchema = z.object({
+  pieces: pounds,
+  tripFee: pounds,
+  /** The first delivery's fee, given back with a whole order that something was wrong with. */
+  delivery: pounds,
+  offered: pounds,
+});
+
+/** The pieces picked, as the page sends them for a quote; and the request itself. */
+export const quoteBodySchema = z.strictObject({
+  items: z.array(returnedSchema).min(1).max(200),
+  backBy: z.enum(BACK_BY),
+});
+export const returnBodySchema = quoteBodySchema.extend({
+  explanation: z.string().max(MOST_EXPLAINED),
+  expectedRefund: pounds.min(0),
+});
+
 export const orderViewSchema = z.object({
   number: z.number().int(),
   placedAt: z.string(),
@@ -98,8 +166,11 @@ export const orderViewSchema = z.object({
   cancelRequest: z
     .object({ status: z.enum(["waiting", "accepted", "declined"]), at: z.string() })
     .nullable(),
+  returns: returnsSchema,
   lines: z.array(
     z.object({
+      /** What a return names. */
+      id: z.string(),
       productId: z.string(),
       handle: z.string().nullable(),
       title: z.string(),
@@ -151,4 +222,9 @@ export type OrderStep = OrderView["steps"][number];
 export type OrderDelivery = NonNullable<OrderView["delivery"]>;
 export type OrderLine = OrderView["lines"][number];
 export type OrderPaymentLine = OrderView["payment"]["payments"][number];
+export type OrderReturn = OrderView["returns"]["requests"][number];
+export type ReturnOffer = NonNullable<OrderView["returns"]["offer"]>;
+export type ReturnQuote = z.infer<typeof returnQuoteSchema>;
+export type QuoteBody = z.infer<typeof quoteBodySchema>;
+export type ReturnBody = z.infer<typeof returnBodySchema>;
 export type OrderRefundLine = OrderView["payment"]["refunds"][number];

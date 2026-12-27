@@ -33,6 +33,8 @@ const SITE_CONTENT = "./src/modules/site-content";
 const ORDER_PROGRESS = "./src/modules/order-progress";
 // Feature 005 D40: the free consultations.
 const CONSULTATION = "./src/modules/consultation";
+/** Feature 005 D42: the returns. */
+const RETURN_REQUEST = "./src/modules/return-request";
 /** Medusa's notification module, with its providers (feature 003, research R9). */
 const NOTIFICATION = "@medusajs/medusa/notification";
 /** The custom modules, registered after Medusa's own. */
@@ -52,6 +54,7 @@ const CUSTOM = [
   SITE_CONTENT,
   ORDER_PROGRESS,
   CONSULTATION,
+  RETURN_REQUEST,
 ];
 /** Medusa's auth module, with the password and email-link providers (research R10). */
 const AUTH = "@medusajs/medusa/auth";

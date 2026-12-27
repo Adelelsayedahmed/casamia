@@ -40,6 +40,8 @@ const SALES: Rule[] = [
   "POST /admin/orders/:id/mark-delivered",
   "POST /admin/orders/:id/payment-requests",
   "POST /admin/orders/:id/payments",
+  "POST /admin/orders/:id/returns",
+  "POST /admin/orders/:id/returns/quote",
   "POST /admin/orders/:id/stage",
   "POST /admin/cancel-requests/:id/accept",
   "POST /admin/cancel-requests/:id/decline",
@@ -47,6 +49,11 @@ const SALES: Rule[] = [
   "GET /admin/payments/:id",
   "GET /admin/deliveries",
   "GET /admin/order-stages",
+  // Returns, all but settling one (FR-037, FR-039).
+  "GET /admin/return-requests",
+  "POST /admin/return-requests/:id/accept",
+  "POST /admin/return-requests/:id/decline",
+  "POST /admin/return-requests/:id/receive",
   "GET /admin/workshop",
   "GET /admin/workshop/:id",
   // Medusa's order page and list read these too; nothing makes one any more.
@@ -273,6 +280,7 @@ export const MENU: Record<Role, string[]> = {
     "casamia_workshop:read",
     "casamia_deliveries:read",
     "casamia_reports:read",
+    "casamia_returns:read",
   ],
   sales: [
     "order:read",
@@ -294,6 +302,7 @@ export const MENU: Record<Role, string[]> = {
     "casamia_reviews:read",
     "casamia_workshop:read",
     "casamia_deliveries:read",
+    "casamia_returns:read",
   ],
   workshop: ["casamia_workshop:read"],
 };

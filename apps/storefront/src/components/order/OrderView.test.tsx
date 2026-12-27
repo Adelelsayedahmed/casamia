@@ -2,7 +2,7 @@ import { act, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { messages, renderIn } from "@/test/intl";
-import { paidOnlineOrder, testOrder } from "@/test/order";
+import { deliveredOrder, paidOnlineOrder, testOrder } from "@/test/order";
 import { OrderView } from "./OrderView";
 
 // T047, FR-017, FR-025: the order's page; just placed, with the thank-you and what happens next.
@@ -19,6 +19,7 @@ const rows = () =>
   );
 const ASK = "/api/orders/order_01/Zm9v_YmFy/cancel-request";
 const REVIEW = "/api/orders/order_01/Zm9v_YmFy/reviews";
+const RETURN = "/orders/order_01/Zm9v_YmFy/return";
 const draw = (
   locale: "en" | "ar",
   order: ReturnType<typeof testOrder>,
@@ -35,6 +36,7 @@ const draw = (
       whatsApp="201120324907"
       askPath={ASK}
       reviewPath={REVIEW}
+      returnPath={RETURN}
       reviewing={reviewing}
     />,
   );
@@ -355,5 +357,25 @@ describe("OrderView", () => {
       await act(() => Promise.resolve());
       expect(screen.queryByRole("dialog")).toBeNull();
     });
+  });
+
+  // T104 (feature 005, FR-034, FR-037).
+  it("offers to return a delivered order's pieces, and shows the returns asked for", () => {
+    const { unmount } = draw("en", deliveredOrder(), false, "Alexandria");
+    expect(screen.getByRole("link", { name: "Ask to return" }).getAttribute("href")).toBe(
+      `/en${RETURN}`,
+    );
+    expect(screen.queryByRole("heading", { level: 2, name: "Returns" })).toBeNull();
+    unmount();
+    const { offer } = deliveredOrder().returns;
+    const request = {
+      ...{ id: "rret_1", status: "sent" as const, backBy: "showroom" as const, answer: null },
+      items: [{ lineId: "ordli_cushion", quantity: 4, reason: "changed_mind" as const }],
+      ...{ tripFee: 0, offered: 4_800, amount: null, sentBack: null, onItsWay: 0 },
+      askedAt: "2027-01-07T09:00:00.000Z",
+    };
+    draw("en", deliveredOrder({ returns: { offer, requests: [request] } }), false, "Alexandria");
+    const returns = screen.getByRole("heading", { level: 2, name: "Returns" }).parentElement;
+    expect(returns?.textContent).toContain("Siwa cushion × 4 · I changed my mind");
   });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { paidOnlineOrder, testFees, testOrder } from "@/test/order";
+import { deliveredOrder, paidOnlineOrder, testFees, testOrder } from "@/test/order";
 import {
   feesSchema,
   onlineSchema,
@@ -132,5 +132,35 @@ describe("checkout's answers", () => {
     ]) {
       expect(orderViewSchema.safeParse({ ...testOrder(), ...wrong }).success).toBe(false);
     }
+  });
+
+  // T104 (feature 005): what can be returned, and the returns asked for.
+  it("takes an order's returns, and refuses a reason, a step or an amount it doesn't know", () => {
+    const order = deliveredOrder();
+    const request = {
+      ...{ id: "rret_1", status: "refunded", backBy: "showroom" },
+      items: [{ lineId: "ordli_cushion", quantity: 2, reason: "changed_mind" }],
+      ...{ tripFee: 0, offered: 2_400, amount: 2_400, sentBack: 2_000, onItsWay: 0, answer: null },
+      askedAt: "2027-01-07T09:00:00.000Z",
+    };
+    const withRequest = (changes: object) => ({
+      ...order,
+      returns: { ...order.returns, requests: [{ ...request, ...changes }] },
+    });
+    expect(orderViewSchema.parse(withRequest({}))).toEqual(withRequest({}));
+    expect(orderViewSchema.safeParse(withRequest({ status: "lost" })).success).toBe(false);
+    expect(orderViewSchema.safeParse(withRequest({ offered: null })).success).toBe(false);
+    expect(orderViewSchema.safeParse(withRequest({ onItsWay: -1 })).success).toBe(false);
+    const offered = (changes: object) => ({
+      ...order,
+      returns: { offer: { ...order.returns.offer, ...changes }, requests: [] },
+    });
+    expect(orderViewSchema.safeParse(offered({ until: "soon" })).success).toBe(false);
+    expect(orderViewSchema.safeParse(offered({ lines: [] })).success).toBe(false);
+    expect(
+      orderViewSchema.safeParse(
+        offered({ lines: [{ lineId: "ordli_cushion", quantityLeft: 1, reasons: ["other"] }] }),
+      ).success,
+    ).toBe(false);
   });
 });

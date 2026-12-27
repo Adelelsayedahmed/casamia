@@ -53,6 +53,7 @@ export default async function AccountOrderPage({ params, searchParams }: Props) 
       whatsApp={contact.whatsapp}
       askPath={`/api/account/orders/${encodeURIComponent(id)}/cancel-request`}
       reviewPath={`/api/account/orders/${encodeURIComponent(id)}/reviews`}
+      returnPath={paths.accountReturn(encodeURIComponent(id))}
       reviewing={oneText((await searchParams).review, 100)}
       back={{ href: paths.account, label: t("yourOrders") }}
     />

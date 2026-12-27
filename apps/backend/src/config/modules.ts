@@ -323,6 +323,8 @@ export function buildMedusaConfig(env: Env) {
       { resolve: "./src/modules/order-progress" },
       // The free consultations booked on the site or added by the team (feature 005 D40).
       { resolve: "./src/modules/consultation" },
+      // What customers ask to return, and what became of it (feature 005 D42).
+      { resolve: "./src/modules/return-request" },
     ],
   } satisfies InputConfig;
 }

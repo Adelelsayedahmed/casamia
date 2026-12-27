@@ -27,7 +27,10 @@ export interface SummaryLine extends Pick<
   key: string;
   /** Its price before it changed, when checkout was told it had (FR-014). */
   was?: number | undefined;
-  /** What follows the piece's words: on a delivered order's page, "Write a review" (FR-041). */
+  /**
+   * What follows the piece's words: at checkout, whether it can be returned (feature 005, FR-035); on
+   * a delivered order's page, "Write a review" (FR-041).
+   */
   after?: ReactNode;
 }
 

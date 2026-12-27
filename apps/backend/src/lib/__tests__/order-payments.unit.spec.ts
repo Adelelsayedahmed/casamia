@@ -100,6 +100,7 @@ const order = (
   ),
   order_refunds: [],
   payment_requests: [],
+  return_requests: [],
   ...changes,
 });
 

@@ -624,6 +624,23 @@ describe("the checkout page", () => {
     expect(rows()[2]).toEqual(["الإجمالي", "69,500 ج.م"]);
   });
 
+  // T104 (feature 005, FR-035).
+  it("says of each piece whether it can be returned, before it is ordered", async () => {
+    const lines = [
+      testLine({ id: "cali_cushion", title: "Siwa cushion" }),
+      testLine({ title: "Nile sofa", leadTimeWeeks: 6 }),
+    ];
+    routes.set("/store/carts/cart_01/check", {
+      status: 200,
+      body: testBag({ lines, together: { weeks: 6 } }),
+    });
+    await open();
+    expect(screen.getByText(/arrive together in about 6 weeks/)).toBeTruthy();
+    const [cushion, sofa] = screen.getAllByRole("listitem").map((line) => line.textContent);
+    expect(cushion).toContain("Return within 14 days, unused");
+    expect(sofa).toContain("Made for you: returned only if something is wrong with it");
+  });
+
   it("offers a guest to sign in and come back", async () => {
     await open();
     const link = screen.getByRole("link", { name: "Sign in to use your saved details." });

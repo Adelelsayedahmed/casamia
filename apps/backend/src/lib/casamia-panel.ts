@@ -29,6 +29,7 @@ import {
 } from "./order-money";
 import { productionStarted } from "./order-progress";
 import { goneBack, onlinePaid, openFailures, refundsInOrder, removable } from "./order-refunds";
+import { panelReturns } from "./order-returns";
 import { movesOf } from "./order-stages";
 import { lateNow, timelineOf, whatItNeeds } from "./order-timeline";
 import { readStore } from "./orders-email";
@@ -84,6 +85,7 @@ export async function casamiaPanel(container: MedusaContainer, order: OrderRecor
     statusAt: at,
     progress: await panelProgress(container, order, role),
     delivery: planOf(order.order_progress),
+    ...(await panelReturns(container, order)),
     total,
     money: await panelMoney(container, order, total, role),
     cancelRequest:
@@ -186,6 +188,8 @@ async function panelMoney(
         .filter(({ max }) => max > 0),
       bankTransfer: bankTransferAllowed(money),
     },
+    // The payments made online, newest first: what a return settled goes back on (feature 005).
+    online: online.map(({ id, amount, back, method }) => ({ id, amount, back, method })),
     // With money paid on it, cancelling asks what is kept (FR-017); the panel splits the rest.
     cancel:
       placed && money.net > 0
@@ -224,6 +228,7 @@ async function panelMoney(
       refund: role === "owner",
       removePayment: role === "owner",
       cancelPaid: role === "owner",
+      settleReturn: role === "owner",
     },
   };
 }

@@ -42,6 +42,7 @@ const order = (changes: Partial<ReportOrder> = {}): ReportOrder => {
     payment_collections: [cashToCollect()],
     order_refunds: [],
     payment_requests: [],
+    return_requests: [],
     returned: {},
     ...changes,
   };
@@ -126,6 +127,7 @@ const refund = (amount: number, changes: Partial<OrderRefundRecord> = {}): Order
   paymob_refund_id: null,
   created_by: "user_sara",
   sent_by: null,
+  return_id: null,
   created_at: "2026-12-20T08:00:00.000Z",
   updated_at: NOON,
   ...changes,
@@ -456,6 +458,16 @@ describe("still to pay", () => {
       payment_requests: [{ payment_collection: { id: asked.id } }],
     });
     expect(january(byHand).stillToPay).toMatchObject({ orders: [{ amount: 4_300 }], total: 4_300 });
+  });
+
+  it("asks for less after a return, and for nothing once it covers the rest", () => {
+    const part = order({
+      payment_collections: [cashToCollect(), recorded(3_000)],
+      return_requests: [{ amount: 1_200 }, { amount: null }],
+    });
+    const whole = order({ return_requests: [{ amount: 6_300 }] });
+    const { stillToPay } = january(part, whole);
+    expect(stillToPay).toMatchObject({ orders: [{ id: part.id, amount: 2_100 }], total: 2_100 });
   });
 
   it("leaves out an order paid online, also when a piece was added to it since", () => {

@@ -8,6 +8,7 @@ import type { AddressInputWithDefault } from "@/lib/account/schema";
 import { bagChanged } from "@/lib/bag/count";
 import type { BagView } from "@/lib/bag/schema";
 import type { Details } from "./details";
+import type { QuoteBody, ReturnBody, ReturnQuote } from "./schema";
 
 export type DetailsAnswer = { bag: BagView } | { error: string };
 export type PlaceAnswer =
@@ -97,6 +98,30 @@ export async function askToCancel(
 ): Promise<"done" | "try_again"> {
   const answer = await post<unknown>(path, locale, { reason });
   return (answer as { error?: unknown }).error === "try_again" ? "try_again" : "done";
+}
+
+/** What comes back for the pieces picked on "Ask to return" (feature 005, FR-036). */
+export const quoteReturn = (
+  path: string,
+  locale: Locale,
+  body: QuoteBody,
+): Promise<ReturnQuote | { error: string }> => post<ReturnQuote>(`${path}/quote`, locale, body);
+
+/**
+ * Asks to return them: "done"; the new amount when it changed since the page showed it; "gone" when
+ * they can't be returned any more (or not by this visitor), which the page read again shows; else
+ * "try_again".
+ */
+export async function askReturn(
+  path: string,
+  locale: Locale,
+  body: ReturnBody,
+): Promise<"done" | "gone" | "try_again" | ReturnQuote> {
+  const answer = await post<object>(path, locale, body);
+  const { error, quote } = answer as { error?: string; quote?: ReturnQuote };
+  if (error === undefined) return "done";
+  if (quote !== undefined) return quote;
+  return ["not_returnable", "not_found", "signed_out"].includes(error) ? "gone" : "try_again";
 }
 
 /**

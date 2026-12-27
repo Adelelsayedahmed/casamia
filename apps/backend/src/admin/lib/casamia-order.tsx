@@ -4,6 +4,7 @@
 import { Button, Drawer, Input, Label, Text } from "@medusajs/ui";
 import type { ReactNode } from "react";
 import type { DeliveryPlan } from "../../lib/delivery-plan";
+import type { PanelReturn, Returnable } from "../../lib/order-returns";
 import type { OnlineMethod, OnlinePaid } from "../../lib/order-money";
 import { WAY_NAMES } from "../../lib/way-names";
 import type { Progress } from "./order-stage";
@@ -101,6 +102,9 @@ export interface CasamiaOrder {
   progress: Progress;
   /** The day agreed with the customer (feature 005 phase 3); null before there is one. */
   delivery: DeliveryPlan | null;
+  /** Its returns, oldest first, and what the team can still start one for (feature 005 phase 6). */
+  returns: PanelReturn[];
+  returnable: Returnable[];
   /** The payments and the money (contracts/admin-api.md `PanelMoney`). */
   money: {
     payments: Payment[];
@@ -119,6 +123,10 @@ export interface CasamiaOrder {
     refunded: number;
     /** What went back or is on its way: a refund says what was seen of it, and what is owed back. */
     goneBack: number;
+    /** What the order costs now: its total less its returns and what was given back. */
+    costs: number;
+    /** The payments made online, newest first: money goes back on them first. */
+    online: OnlinePaid[];
     stillToPay: number;
     owedBack: number;
     /** What a cancelled order keeps. */
@@ -131,6 +139,7 @@ export interface CasamiaOrder {
       refund: boolean;
       removePayment: boolean;
       cancelPaid: boolean;
+      settleReturn: boolean;
     };
   };
   /** The request to cancel that waits for the team's answer. */
@@ -254,11 +263,14 @@ export const AmountInput = ({
 export const FormButtons = ({
   submit,
   busy,
+  ready = true,
   back = "Cancel",
   danger = false,
 }: {
   submit: string;
   busy: boolean;
+  /** False while what the button would do is still being worked out. */
+  ready?: boolean;
   /** The button that closes the drawer and changes nothing. */
   back?: string;
   danger?: boolean;
@@ -269,7 +281,13 @@ export const FormButtons = ({
         {back}
       </Button>
     </Drawer.Close>
-    <Button size="small" type="submit" variant={danger ? "danger" : "primary"} isLoading={busy}>
+    <Button
+      size="small"
+      type="submit"
+      variant={danger ? "danger" : "primary"}
+      disabled={!ready}
+      isLoading={busy}
+    >
       {submit}
     </Button>
   </Drawer.Footer>

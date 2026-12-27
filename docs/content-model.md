@@ -203,6 +203,18 @@ Phase 3, deliveries.
 | Order page | "Delivery" with its day and hours, "… brings it.", "Follow your parcel" | Code | `messages/*.json`, both languages | 2026-12-26 |
 | Emails | "Your order … comes on …", "Your delivery day has changed", and the day in "Your order is ready" | Code | `apps/backend/src/emails/messages/{en,ar}.json` | 2026-12-26 |
 
+Phase 6, returns.
+
+| Section | Item | Admin or code | Notes | Decided |
+|---|---|---|---|---|
+| Casamia order panel, Returns page | Each return: its pieces, why, what the team answered, how the pieces came back, what was refunded | Admin | Sales and the Owner; the refund is the Owner's | 2026-12-27 |
+| Product page and checkout | "Within 14 days, unused" or "Made for you: only if something is wrong with it" | Worked out | From the stock and whether the piece is made to order, both kept on the product. The words are in `messages/*.json`, both languages | 2026-12-27 |
+| Order page and "Ask to return" | Their texts: the days, the three reasons, how the pieces come back, what is given back, where a return stands | Code | `messages/*.json`, `order.returns` and `order.return`, both languages | 2026-12-27 |
+| Returns | The 14 and 30 days, and the 7 days a refund is due in | Code | `apps/backend/src/lib/return-rules.ts`. They follow the law and the returns policy, so a change is a decision, not a setting | 2026-12-27 |
+| Returns | What the trip to collect costs | Admin | The governorate's fee in "Delivery fees", as it is on the day of the request | 2026-12-27 |
+| Emails | "Your return for order … is accepted", "About your return for order …" (customer), a return asked for and one to refund (team) | Code | `apps/backend/src/emails/messages/{en,ar,team}.json` | 2026-12-27 |
+| Back office | The returns' names, buttons, questions and messages | Code | English, as the rest of the admin | 2026-12-27 |
+
 Phase 5, homepage content. The items marked "Admin" in the first table of this file for the hero, the
 top bar, the sale banner, the header's and footer's links, WhatsApp and Instagram, the newsletter line,
 the payment logos, the made-to-measure banner, the designer spread and the showroom are edited on the

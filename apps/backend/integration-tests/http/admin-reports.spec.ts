@@ -13,6 +13,7 @@ import {
   applyCode,
   cancelPaid,
   cartPayment,
+  changeReturn,
   checkBag,
   deliver,
   fillDetails,
@@ -23,6 +24,7 @@ import {
   openBag,
   openShop,
   orderPanel,
+  type PanelAnswer,
   payPath,
   placeBag,
   type PlacedAnswer,
@@ -32,6 +34,7 @@ import {
   requestIn,
   requestPayment,
   ruleIds,
+  seenToSettle,
   setFees,
   type Shop,
   startProduction,
@@ -543,6 +546,67 @@ medusaIntegrationTestRunner({
         orders: [{ id, number: display_id, name: "Mona Hassan", amount: total - 20_000 }],
         total: total - 20_000,
       });
+    });
+
+    it("counts the pieces that came back as not sold, and no longer to pay", async () => {
+      const cushion = (await addPriced(api, shop, "Siwa cushion", 1_200)).variantId;
+      const lamp = (await addPriced(api, shop, "Desert lamp", 5_000)).variantId;
+      /** Started by the team for so many of its first line, faulty. */
+      const start = async ({ orderId }: PlacedAnswer, quantity: number) => {
+        const [line] = (await orderPanel(api, shop, orderId)).returnable;
+        const lineId = (line as { lineId: string }).lineId;
+        const { data } = await api.post<PanelAnswer>(
+          `/admin/orders/${orderId}/returns`,
+          { items: [{ lineId, quantity, reason: "faulty" }], backBy: "collected" },
+          shop.admin,
+        );
+        return { lineId, ...(data.returns.at(-1) as { id: string; offered: number }) };
+      };
+      /** The same, back with us and settled at what the customer was told. */
+      const comeBack = async (order: PlacedAnswer, quantity: number) => {
+        const { id, lineId, offered } = await start(order, quantity);
+        const items = [{ lineId, condition: "good", sellAgain: true }];
+        await changeReturn(api, shop.admin, id, "receive", { items });
+        const seen = await seenToSettle(api, shop, order.orderId);
+        await changeReturn(api, shop.admin, id, "settle", { amount: offered, seen });
+      };
+      /** Lamps delivered, and the cash the driver was said to collect turned out not to be there. */
+      const unpaid = async (quantity: number) => {
+        const order = await place({ lines: [{ variantId: lamp, quantity }] });
+        const { payments } = (await deliver(api, shop, order.orderId)).data.money;
+        const { id } = payments[0] as { id: string };
+        await api.delete(`/admin/orders/${order.orderId}/payments/${id}`, shop.admin);
+        return order;
+      };
+
+      // Four cushions for 6,300: two came back, one after the other, and a third is on its way.
+      const paid = await place({ lines: [{ variantId: cushion, quantity: 4 }], online: true });
+      await deliver(api, shop, paid.orderId);
+      await comeBack(paid, 1);
+      await comeBack(paid, 1);
+      await start(paid, 1);
+      // Two lamps for 11,500, one of them back; a third for 6,500, back with its delivery.
+      const part = await unpaid(2);
+      await comeBack(part, 1);
+      const whole = await unpaid(1);
+      await comeBack(whole, 1);
+
+      const today = egyptDay(new Date());
+      const all = await report(`from=${today}&to=${today}`);
+      expect(all).toMatchObject({
+        // As they were placed: 6,300 + 11,500 + 6,500.
+        placed: { count: 3, total: 24_300 },
+        refunded: 2_400,
+        net: 3_900,
+        bestSellers: [
+          { name: "Siwa cushion", pieces: 2, amount: 2_400 },
+          { name: "Desert lamp", pieces: 1, amount: 5_000 },
+        ],
+        stillToPay: { orders: [{ id: part.orderId, amount: 6_500 }], total: 6_500 },
+        notCounted: [],
+      });
+      expect((await orderPanel(api, shop, part.orderId)).money.stillToPay).toBe(6_500);
+      expect((await orderPanel(api, shop, whole.orderId)).money.stillToPay).toBe(0);
     });
 
     it("is all zeros on a new shop", async () => {

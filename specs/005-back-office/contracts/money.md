@@ -19,15 +19,22 @@ pounds; the backend works them out and the pages show them. Each example is a te
 
 1. **Pieces** = for each line, what was paid for it after discounts, in proportion: floor(line total ×
    pieces returned so far, this return included ÷ quantity) − what earlier returns of that line
-   counted. The last piece takes the remainder, so all the pieces together make the line's total.
+   counted (each return keeps it, `items[].paid`; a declined one counts nothing), never below 0. The last
+   piece takes the remainder, so all the pieces together make the line's total. Only pieces that were
+   delivered can be returned, not one added to the order afterwards.
 2. **Trip** = the governorate's delivery fee today, when the pieces are collected and **every** piece
    of the request is a change of mind; otherwise 0. A governorate without a fee: 0. Free-delivery
    offers don't change it.
-3. **First delivery** = the delivery fee paid on the order, added once, when this return completes the
-   whole order and every returned piece of it was `faulty` or `wrong_piece`; otherwise 0.
+3. **First delivery** = what is left of the delivery fee paid on the order, when this return completes
+   every piece delivered and every returned piece of it was `faulty` or `wrong_piece`; otherwise 0. Each
+   return keeps its part (`delivery`), so the fee never goes back twice.
 4. **Offered** = max(pieces − trip + first delivery, 0). It is what the customer is shown before
    sending, and what the Owner is offered (`offered`).
-5. **Settled** (`amount`) = any whole amount the Owner types, 0 up to the order's present costs.
+5. **Settled** (`amount`) = any whole amount the Owner types, 0 up to the order's present costs. The form
+   starts from what it comes to now (`comesTo`): what was offered, but with the first delivery only when
+   every piece delivered really is back (`received` or `refunded`) with something wrong with it. So a
+   return that was told the fee comes to less while another is declined or not back, and the one that
+   completes the order has it (example 35). What is settled above the pieces is kept as its `delivery`.
 6. **Sent back** = max(net − held − the new costs − what was already owed back, 0): online money
    first, newest payment first, up to what each can still send back, then the rest by bank transfer
    (004's split; a seven payment goes back whole or not at all). It can never be more than was paid and
@@ -66,7 +73,7 @@ said otherwise.
 | 22 | The same, brought to the showroom | 2,400 | 2,400 through Paymob | 3,900 | 0 |
 | 23 | All 4, faulty, collected | 4,800 + 1,500 = 6,300 | 6,300 through Paymob | 0 | 0 |
 | 24 | 1 cushion, changed mind, collected | max(1,200 − 1,500, 0) = 0 | Nothing | 6,300 | 0 |
-| 25 | 1 faulty and 1 changed mind, collected | 2,400, no trip | 2,400 through Paymob | 3,900 | 0 |
+| 25 | 1 faulty and 1 of another colour changed mind, collected (each line of an order has one reason in a request) | 2,400, no trip | 2,400 through Paymob | 3,900 | 0 |
 | 26 | A line of 3 pieces that cost 1,000 after a code, returned one by one to the showroom | 333, then 333, then 334 | The same | Less 1,000 in all | 0 |
 | 27 | Two 5,000 pieces, delivery free, 10,000; 3,000 paid in cash; one piece returned to the showroom | 5,000 | Nothing | 5,000 | 2,000 |
 | 28 | Example 27 with 8,000 paid in cash | 5,000 | 3,000 by bank transfer | 5,000 | 0 |
@@ -76,6 +83,7 @@ said otherwise.
 | 32 | 004's example 11 with production never started | — | Kept 0: all 69,500 | 0 | 0 |
 | 33 | 004's example 11 once in production, then moved back to Placed | — | Kept up to 20,850 | Kept | 0 |
 | 34 | 004's example 11, but every piece sold from stock | — | Kept 0: all 69,500 | 0 | 0 |
+| 35 | 2 faulty, then the other 2 faulty; the first is declined and asked for again; the second is settled first | 2,400; 3,900; again 2,400 | The second comes to 2,400, the first to 3,900 | 0 | 0 |
 
 004's tests that keep money on a cancelled order start its production first: the order in them
 changes, not the amounts they expect.

@@ -36,6 +36,7 @@ import {
 } from "../emails/money-to-refund";
 import { NewCancelRequestEmail, newCancelRequestSubject } from "../emails/new-cancel-request";
 import { NewOrderEmail, newOrderSubject } from "../emails/new-order";
+import { NewReturnEmail, newReturnSubject } from "../emails/new-return";
 import { OrderCancelledEmail, orderCancelledSubject } from "../emails/order-cancelled";
 import { OrderDeliveredEmail, orderDeliveredSubject } from "../emails/order-delivered";
 import { OrderInProductionEmail, orderInProductionSubject } from "../emails/order-in-production";
@@ -49,6 +50,7 @@ import {
   RequestedPaymentPaidEmail,
   requestedPaymentPaidSubject,
 } from "../emails/requested-payment-paid";
+import { ReturnRequestEmail, returnRequestSubject } from "../emails/return-request";
 import { SignInLinkEmail, signInLinkSubject } from "../emails/sign-in-link";
 import { WelcomeEmail, welcomeSubject } from "../emails/welcome";
 import { type Governorate, governorateOf } from "../scripts/seed-data/governorates";
@@ -64,6 +66,7 @@ import { ORDER_MOVED } from "../workflows/move-order";
 import { DELIVERY_PLANNED, type DeliveryPlanned } from "../workflows/plan-delivery";
 import { PAYMENT_RECEIVED } from "../workflows/record-payment";
 import { REFUND_SENT, REFUND_UNEXPECTED } from "../workflows/refund";
+import { RETURN_ANSWERED, RETURN_ASKED } from "../workflows/return-request";
 import { PAYMENT_REQUEST_CREATED } from "../workflows/request-payment";
 import { teamChanges } from "../workflows/team-change";
 import {
@@ -76,6 +79,7 @@ import type { OrderMoney } from "./order-money";
 import type { ShownStage, Stage } from "./order-stages";
 import { changesOf } from "./order-progress";
 import { openFailures } from "./order-refunds";
+import { type PanelReturn, panelReturns, type ReturnView } from "./order-returns";
 import { type PaymentRequestRecord, requestService, statusNow } from "./payment-requests";
 import { requestedProps } from "./requested-props";
 import { sendOnce } from "./send-once";
@@ -114,6 +118,10 @@ export const ORDER_TEMPLATES = [
   "requested-payment-paid",
   "refund",
   "refund-unexpected",
+  "return-new",
+  "return-accepted",
+  "return-declined",
+  "return-received",
 ] as const;
 
 export type OrderTemplate = (typeof ORDER_TEMPLATES)[number];
@@ -138,6 +146,8 @@ export interface EmailSubject {
   refundId?: string;
   /** The history's line, for "Delivery day". */
   changeId?: string;
+  /** The return, for those about one. */
+  returnId?: string;
 }
 
 /** Why an order has more money than it costs, for "Money to refund". */
@@ -150,7 +160,7 @@ function owedBackWhy(order: OrderRecord, money: OrderMoney & { paidOnline: numbe
 /** An email about an order, made now: its subject, HTML and text. */
 export async function orderEmail(
   container: MedusaContainer,
-  { template, orderId, requestId, paymentId, refundId, changeId }: EmailSubject,
+  { template, orderId, requestId, paymentId, refundId, changeId, returnId }: EmailSubject,
 ): Promise<{ subject: string; html: string; text: string }> {
   await loadTexts();
   // Orders are never deleted, so the order an email is about is there.
@@ -296,9 +306,29 @@ export async function orderEmail(
           online: on?.online ?? null,
           // Its event goes out just before the refund is marked sent.
           sentOn: refund.sent_at ?? new Date().toISOString(),
+          returned: refund.reason === "returned",
           link: pageLink,
         };
         return { subject: refundSubject(props), element: RefundEmail(props) };
+      }
+      case "return-new":
+      case "return-received": {
+        const { returns } = await panelReturns(container, order);
+        const props = {
+          number,
+          name: order.shipping_address.first_name as string,
+          mobile: formatMobile(order.shipping_address.phone as string),
+          request: returns.find(({ id }) => id === returnId) as PanelReturn,
+          link: adminLink,
+        };
+        return { subject: newReturnSubject(props), element: NewReturnEmail(props) };
+      }
+      case "return-accepted":
+      case "return-declined": {
+        const shown = await view();
+        const request = shown.returns.requests.find(({ id }) => id === returnId) as ReturnView;
+        const props = { locale, order: shown, request, link: pageLink };
+        return { subject: returnRequestSubject(props), element: ReturnRequestEmail(props) };
       }
       case "order-in-production": {
         const props = { locale, order: await view(), link: pageLink };
@@ -407,6 +437,7 @@ export async function sendOrderEmail(
         ...(email.paymentId === undefined ? {} : { payment_id: email.paymentId }),
         ...(email.refundId === undefined ? {} : { refund_id: email.refundId }),
         ...(email.changeId === undefined ? {} : { change_id: email.changeId }),
+        ...(email.returnId === undefined ? {} : { return_id: email.returnId }),
       },
       idempotency_key: email.key,
       ...(content === undefined ? {} : { content }),
@@ -597,6 +628,42 @@ export async function sendCancelRequested(
   });
 }
 
+/** Where a return stands for its email to be so still. */
+const RETURN_WHILE = {
+  "return-new": "sent",
+  "return-accepted": "accepted",
+  "return-declined": "declined",
+  "return-received": "received",
+} as const;
+type ReturnTemplate = keyof typeof RETURN_WHILE;
+
+const returnStillSo = (order: OrderRecord, returnId: string, template: ReturnTemplate): boolean =>
+  order.return_requests.find(({ id }) => id === returnId)?.status === RETURN_WHILE[template];
+
+/**
+ * An email about a return, once (feature 005, contracts/emails.md): to the team when it is asked for and
+ * when its pieces are back, and the team's answer to the customer; none that is no longer so.
+ */
+export async function sendAboutReturn(
+  container: MedusaContainer,
+  { id: returnId, order_id: orderId }: { id: string; order_id: string },
+  event: string,
+): Promise<void> {
+  const order = (await readOrder(container, orderId)) as OrderRecord;
+  const asked = event === RETURN_ASKED;
+  const templates: ReturnTemplate[] =
+    event === RETURN_ANSWERED
+      ? ["return-accepted", "return-declined"]
+      : [asked ? "return-new" : "return-received"];
+  const template = templates.find((one) => returnStillSo(order, returnId, one));
+  if (template === undefined) return;
+  await sendOrderEmail(container, {
+    to: event === RETURN_ANSWERED ? order.email : await teamAddress(container),
+    ...{ template, orderId, returnId, event },
+    key: `${template}:${returnId}`,
+  });
+}
+
 /**
  * "Money to refund" to the team when Paymob's money on an order is above what it costs (FR-006,
  * FR-012): once for each transaction that made it so, and for each refund Paymob did not make.
@@ -750,6 +817,7 @@ export async function resendFailedEmails(
       payment_id?: string;
       refund_id?: string;
       change_id?: string;
+      return_id?: string;
     };
     // A link that stopped working since is not sent.
     if (notification.template === "payment-requested") {
@@ -767,6 +835,12 @@ export async function resendFailedEmails(
       const order = (await readOrder(container, data.order_id)) as OrderRecord;
       if (!(await isNews(container, order, data.change_id))) continue;
     }
+    // Nor one about a return that went on since.
+    if (data.return_id !== undefined) {
+      const order = (await readOrder(container, data.order_id)) as OrderRecord;
+      const about = notification.template as ReturnTemplate;
+      if (!returnStillSo(order, data.return_id, about)) continue;
+    }
     const done = await sendOrderEmail(container, {
       to: notification.to,
       template: notification.template as OrderTemplate,
@@ -775,6 +849,7 @@ export async function resendFailedEmails(
       ...(data.payment_id === undefined ? {} : { paymentId: data.payment_id }),
       ...(data.refund_id === undefined ? {} : { refundId: data.refund_id }),
       ...(data.change_id === undefined ? {} : { changeId: data.change_id }),
+      ...(data.return_id === undefined ? {} : { returnId: data.return_id }),
       event: notification.trigger_type as string,
       key,
     });

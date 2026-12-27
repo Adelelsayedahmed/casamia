@@ -24,7 +24,7 @@ const names = async () =>
   );
 
 describe("the names Casamia's pages need", () => {
-  it("are the shop's for the Owner alone, the reviews' and the consultations' for Sales too, and the workshop's for all", async () => {
+  it("are the shop's for the Owner alone, the ones about customers for Sales too, and the workshop's for all", async () => {
     const needed = await names();
     expect(needed).toEqual({
       "codes-and-offers": ["casamia_shop:read"],
@@ -36,6 +36,7 @@ describe("the names Casamia's pages need", () => {
       looks: ["casamia_shop:read"],
       newsletter: ["casamia_shop:read"],
       reports: ["casamia_reports:read"],
+      returns: ["casamia_returns:read"],
       reviews: ["casamia_reviews:read"],
       "shop-order": ["casamia_shop:read"],
       team: ["casamia_team:read"],
@@ -46,7 +47,13 @@ describe("the names Casamia's pages need", () => {
         .filter(([, need]) => need?.every((name) => MENU[role].includes(name)))
         .map(([page]) => page);
     expect(open("owner")).toEqual(Object.keys(needed));
-    expect(open("sales")).toEqual(["consultations", "deliveries", "reviews", "workshop"]);
+    expect(open("sales")).toEqual([
+      "consultations",
+      "deliveries",
+      "returns",
+      "reviews",
+      "workshop",
+    ]);
     expect(open("workshop")).toEqual(["workshop"]);
   });
 });

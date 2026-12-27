@@ -46,6 +46,13 @@ moduleIntegrationTestRunner<OrderRefundModuleService>({
         ).toMatchObject({ status: "sent", sent_at, sent_by: "user_omar", payment_id: null });
       });
 
+      // Feature 005 T098, data-model.md D43.
+      it("names the return it pays back, and none for any other refund", async () => {
+        const back = { ...REFUND, reason: "returned" as const, return_id: "rret_1" };
+        expect(await service.createOrderRefunds(back)).toMatchObject(back);
+        expect(await service.createOrderRefunds(REFUND)).toMatchObject({ return_id: null });
+      });
+
       it("keeps Paymob's reason, and drops it when tried again", async () => {
         const { id } = await service.createOrderRefunds(REFUND);
         const failure = "Refund declined by the bank";
@@ -89,7 +96,17 @@ moduleIntegrationTestRunner<OrderRefundModuleService>({
       });
 
       it("rolls the table back and migrates it again (medusa db:rollback, db:migrate)", async () => {
-        const migrator = MikroOrmWrapper.getOrm().migrator;
+        const { migrator, em } = MikroOrmWrapper.getOrm();
+        // Feature 005's columns first, then the table itself. A return's refund, whose reason is not
+        // known before, is kept as money that was paid too much.
+        await service.createOrderRefunds({ ...REFUND, reason: "returned", return_id: "rret_1" });
+        await migrator.down();
+        expect(await em.fork().execute("select reason, amount from order_refund")).toEqual([
+          { reason: "overpaid", amount: REFUND.amount },
+        ]);
+        await expect(service.listOrderRefunds({ return_id: "rret_1" })).rejects.toThrow(
+          /column .*return_id.* does not exist/,
+        );
         await migrator.down();
         await expect(service.listOrderRefunds()).rejects.toThrow(
           'relation "order_refund" does not exist',

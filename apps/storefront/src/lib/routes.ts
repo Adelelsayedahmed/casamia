@@ -17,6 +17,8 @@ export const paths = {
   unsubscribe: "/newsletter/unsubscribe",
   /** One of the account's orders. */
   accountOrder: (id: string) => `/account/orders/${id}`,
+  /** "Ask to return" for one of the account's orders (feature 005). */
+  accountReturn: (id: string) => `/account/orders/${id}/return`,
   bag: "/bag",
   /** Checkout (feature 003, phase 2). */
   checkout: "/checkout",
@@ -25,6 +27,9 @@ export const paths = {
   /** An order's private page: its id and key are its link. */
   order: (id: string, key: string) =>
     `/orders/${encodeURIComponent(id)}/${encodeURIComponent(key)}`,
+  /** "Ask to return" from the order's private page (feature 005). */
+  orderReturn: (id: string, key: string) =>
+    `/orders/${encodeURIComponent(id)}/${encodeURIComponent(key)}/return`,
   /** A payment the team asked for (feature 004): the request's id and key are its link. */
   pay: (id: string, key: string) => `/pay/${encodeURIComponent(id)}/${encodeURIComponent(key)}`,
   privacy: "/privacy",
@@ -72,11 +77,14 @@ const BUILT_UNDER = [
 
 /** Pages whose link is an id and a key. */
 const BUILT_BY_KEY = /^\/(orders|pay)\/[^/]+\/[^/]+$/;
+/** "Ask to return", under an order's page or one of the account's. */
+const BUILT_RETURN = /^\/(orders\/[^/]+|account\/orders)\/[^/]+\/return$/;
 
 /** A built page, or a handle's page under one: one more part, not empty. */
 const isBuilt = (path: string) =>
   BUILT.has(path) ||
   BUILT_BY_KEY.test(path) ||
+  BUILT_RETURN.test(path) ||
   BUILT_UNDER.some((start) => path.startsWith(start) && /^[^/]+$/.test(path.slice(start.length)));
 
 /** The address of a site path (e.g. "/showroom", "/#rooms") or https link for a language. */

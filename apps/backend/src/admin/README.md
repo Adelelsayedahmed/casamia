@@ -529,6 +529,39 @@ delivered or cancelled.
 **Print** beside a day gives the driver that day on paper, with everything they need. An order leaves the
 page once it is delivered or cancelled.
 
+## Returns (feature 005)
+
+**What can come back.** A piece from stock, unused, within 14 days of the delivery; any piece with something
+wrong with it, or that isn't what was ordered, within 30 days. A piece made to order only comes back when
+something is wrong with it. The shop says so on each piece's page and at checkout.
+
+**The customer asks** on their order's page: which pieces, why, and whether you collect them or they bring
+them to the showroom. They see what they get back before they send it. You get an email, and the order
+opens on **Returns** in the menu, for the owner and Sales:
+
+- **Waiting for your answer**: open the order, then **Accept**, or **Decline** with a reason. The reason is
+  emailed as you write it, so write it in the customer's language. After a no they can ask again while
+  their days last.
+- **Pieces are back**: the owner refunds each one by the day it says, 7 days after the pieces came back.
+- **Refund not sent yet**: a bank transfer to make and record as sent, or a refund Paymob did not make.
+- **On their way back**: once the pieces are with you, press **The pieces are back** on the order. If they
+  never come, press **Decline** and say so.
+
+**The pieces are back** asks how each one came back. "Sell again" puts it back in stock at once. It is off
+for a damaged piece, and a piece made for a customer is never put back.
+
+**Refund the return** is the owner's. What the customer was told is filled in; you can change it, from
+nothing up to what the order costs. The form says what goes back through Paymob and what by bank transfer,
+which you then record as sent. What was still to pay on the order comes off first. When every piece comes
+back with something wrong with it, the delivery they paid comes back too, once, with the last one; the form
+says when it is added or left out. It can't be undone.
+
+**Start a return** on the order's panel is for a customer who called. It is accepted at once and can be
+started after the 14 or 30 days too, when you decide so.
+
+**The trip** costs the customer the delivery fee of their governorate on the day they ask. It is free when
+something is wrong with a piece, and when they bring the pieces themselves.
+
 ## The homepage (feature 005)
 
 The words, photos and links around the products are on a page of their own in the menu, **Homepage
@@ -627,7 +660,7 @@ any other days. All days are Egypt's.
   once it is sent. **Net collected** is the money collected less the refunds; it can be below zero.
 - **Best sellers**: the ten pieces sold most on the orders placed in these days, all sizes and fabrics
   together, with what was paid for them after codes, without delivery. Cancelled orders are left out,
-  and so are pieces that came back, once returns are in place.
+  and so are pieces that came back, once you have refunded their return.
 - **Still to pay**: every cash-on-delivery order not paid in full, the oldest first, each with a link to
   its page. This is how things stand **now**, whatever the days chosen above.
 - **Not counted** shows only when it has to. An order changed with Medusa's own “Edit order”, or made

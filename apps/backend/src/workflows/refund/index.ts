@@ -40,6 +40,8 @@ export interface NewRefund {
   payment_id: string | null;
   /** Paymob's own number for it, when it is known already. */
   paymob_refund_id?: string;
+  /** The return it pays back (feature 005, D42). */
+  return_id?: string;
   /** The team member who makes it (their user id). */
   created_by: string;
 }

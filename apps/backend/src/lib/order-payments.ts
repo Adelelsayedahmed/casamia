@@ -99,6 +99,8 @@ export interface OrderRefundRecord extends RefundRow {
   paymob_refund_id: string | null;
   created_by: string;
   sent_by: string | null;
+  /** The return it pays back (feature 005, D42); null for any other. */
+  return_id: string | null;
   created_at: string;
   /** When its status last changed. */
   updated_at: string;
@@ -112,6 +114,8 @@ export interface PaidOrder {
   payment_collections: CollectionRecord[];
   /** The refunds the team made on it; empty when none. */
   order_refunds: OrderRefundRecord[];
+  /** Its returns (feature 005, D42): a settled one has its amount. */
+  return_requests: { amount: number | null }[];
 }
 
 /** An order with the payments asked for on it, each paid in a collection of its own (D31). */
@@ -151,6 +155,8 @@ export const PAYMENT_FIELDS = [
   "order_refunds.sent_by",
   "order_refunds.created_at",
   "order_refunds.updated_at",
+  "order_refunds.return_id",
+  "return_requests.amount",
 ];
 
 /** An order's payments and total, for a change to its money. */
@@ -281,6 +287,7 @@ export function moneyOf(order: PaidOrder, total: number): OrderMoney {
     captures: entries.map((entry) => entry.amount),
     removed: entries.flatMap((entry) => (entry.removed === null ? [] : [entry.removed.amount])),
     refunds: order.order_refunds,
+    returned: order.return_requests.flatMap(({ amount }) => (amount === null ? [] : [amount])),
   });
 }
 

@@ -14,6 +14,7 @@ const props = (changes: Partial<RefundProps> = {}): RefundProps => ({
   way: "paymob",
   online: { method: "card", cardLast4: "4242" },
   sentOn: "2026-12-24T22:30:00.000Z",
+  returned: false,
   link: LINK,
   ...changes,
 });
@@ -36,6 +37,16 @@ describe("Refund, in English", () => {
     expect(said).toContain("Date 25 December");
     expect(said).toContain("It usually takes 5 to 14 working days to show on your side.");
     expect(said).toContain("View your order");
+  });
+
+  // Feature 005 T102.
+  it("for pieces they returned", async () => {
+    expect(await words({ returned: true })).toContain(
+      "We sent EGP 48,650 back to you for the pieces you returned from your order 1042.",
+    );
+    expect(await words({ returned: true, locale: "ar" })).toContain(
+      "مقابل القطع التي أرجعتها من طلبك رقم 1042.",
+    );
   });
 
   it("by bank transfer", async () => {
