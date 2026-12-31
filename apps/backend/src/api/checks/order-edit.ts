@@ -4,20 +4,20 @@ import { refuse } from "../../lib/bag-answers";
 import { lineTotal } from "../../lib/bag-money";
 import { orderStatus, orderTotals, type PricedOrder, readOrder } from "../../lib/order-view";
 
-/** Whether it was delivered: a piece added now would never be made, sent or taken back. */
-async function delivered(req: MedusaRequest, orderId: string): Promise<boolean> {
-  const order = await readOrder(req.scope, orderId);
-  // Medusa answers for an order that is not there.
-  return order !== null && orderStatus(order).status === "delivered";
-}
-
-/** "Edit order" is not begun on a delivered order; Medusa's page says why and goes back to it. */
+/**
+ * "Edit order" is not begun once the order is delivered: a piece added then would never be made, sent or
+ * taken back. Medusa's page says why and goes back to the order. One already begun keeps it from being
+ * delivered until it is confirmed or cancelled.
+ */
 export async function beginEdit(
   req: MedusaRequest,
   res: MedusaResponse,
   next: MedusaNextFunction,
 ): Promise<void> {
-  if (await delivered(req, (req.validatedBody as { order_id: string }).order_id)) {
+  const { order_id } = req.validatedBody as { order_id: string };
+  const order = await readOrder(req.scope, order_id);
+  // Medusa answers for an order that is not there.
+  if (order !== null && orderStatus(order).status === "delivered") {
     refuse(res, "edit_delivered");
     return;
   }
@@ -44,19 +44,16 @@ function comesOut({ items, shipping_methods }: PricedOrder): boolean {
  * Medusa's "Edit order" takes what the shop never sells: more than 99 of a piece, half a pound, a
  * code left worth more than its pieces. The amounts of such an order can't be worked out, so its page,
  * its panel and its emails would fail from then on. It is worked out here as the change leaves it,
- * and not taken when that can't be done, nor once the order is delivered (feature 005, T132).
+ * and not taken when that can't be done (feature 005, T132).
  */
 export async function orderEdit(
   req: MedusaRequest,
   res: MedusaResponse,
   next: MedusaNextFunction,
 ): Promise<void> {
-  const orderId = req.params.id as string;
-  if (await delivered(req, orderId)) {
-    refuse(res, "edit_delivered");
-    return;
-  }
-  const preview = await req.scope.resolve(Modules.ORDER).previewOrderChange(orderId);
+  const preview = await req.scope
+    .resolve(Modules.ORDER)
+    .previewOrderChange(req.params.id as string);
   // Medusa's amounts are big numbers; as JSON they are numbers.
   if (!comesOut(JSON.parse(JSON.stringify(preview)) as PricedOrder)) {
     refuse(res, "edit_amounts");

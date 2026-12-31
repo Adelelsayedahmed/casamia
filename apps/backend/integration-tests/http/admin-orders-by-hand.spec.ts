@@ -122,8 +122,6 @@ medusaIntegrationTestRunner({
         },
       };
       const begin = () => api.post("/admin/order-edits", { order_id: order.orderId }, shop.admin);
-      const step = (name: string) =>
-        refusedWith(api.post(`/admin/order-edits/${order.orderId}/${name}`, {}, shop.admin));
 
       it("is not begun: a piece added now would never be made or sent", async () => {
         order = await place();
@@ -131,14 +129,18 @@ medusaIntegrationTestRunner({
         expect(await refusedWith(begin())).toMatchObject(REFUSED);
       });
 
-      it("is not finished either when it was begun before", async () => {
+      it("keeps the order from being delivered while it is open, and says so", async () => {
         order = await place();
         await begin();
-        await deliver(api, shop, order.orderId);
         const before = await kept();
-        expect(await step("request")).toMatchObject(REFUSED);
-        expect(await step("confirm")).toMatchObject(REFUSED);
+        expect(await refusedWith(deliver(api, shop, order.orderId))).toMatchObject({
+          status: 400,
+          data: { message: "Its pieces are being changed: confirm or cancel “Edit order” first" },
+        });
+        // No cash is counted as collected either.
         expect(await kept()).toEqual(before);
+        await api.delete(`/admin/order-edits/${order.orderId}`, shop.admin);
+        expect((await deliver(api, shop, order.orderId)).data.status).toBe("delivered");
       });
 
       it("is Medusa's to answer for an order that is not there", async () => {

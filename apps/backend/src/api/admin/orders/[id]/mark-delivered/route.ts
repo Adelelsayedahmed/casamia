@@ -1,5 +1,5 @@
 import type { AuthenticatedMedusaRequest, MedusaResponse } from "@medusajs/framework/http";
-import { MedusaError } from "@medusajs/framework/utils";
+import { MedusaError, Modules } from "@medusajs/framework/utils";
 import { refuse } from "../../../../../lib/bag-answers";
 import { casamiaPanel } from "../../../../../lib/casamia-panel";
 import { underOrderLock } from "../../../../../lib/order-lock";
@@ -21,7 +21,8 @@ const refused = (message: string) => new MedusaError(MedusaError.Types.NOT_ALLOW
 /**
  * "Mark delivered" on the "Casamia order" panel (contracts/admin-api.md, research R16): only for an
  * order neither delivered nor cancelled, not while a request to cancel it waits (a delivered order
- * can no longer be cancelled), and not once Medusa's own Fulfill items was used. With money still
+ * can no longer be cancelled), not while the Owner is changing its pieces, and not once Medusa's own
+ * Fulfill items was used. With money still
  * to pay, the cash collected is that amount and is recorded with the delivery (feature 004,
  * FR-014). Checked again under the order's lock, so pressed twice it delivers once. Answers the
  * panel.
@@ -43,6 +44,12 @@ export async function POST(req: AuthenticatedMedusaRequest, res: MedusaResponse)
     if (status === "cancelled") throw refused("This order is cancelled");
     if (status === "delivered") throw refused("This order is already delivered");
     if (waitingRequest(order) !== null) throw refused("Answer the cancellation request first");
+    const changing = await req.scope
+      .resolve(Modules.ORDER)
+      .listOrderChanges({ order_id: orderId, status: ["pending", "requested"] }, { take: 1 });
+    if (changing.length > 0) {
+      throw refused("Its pieces are being changed: confirm or cancel “Edit order” first");
+    }
     // Placed, so any fulfillment not cancelled is one made with Medusa's own Fulfill items and not
     // delivered yet: its pieces are no longer reserved, so it is finished there.
     if (order.fulfillments.some((f) => f.canceled_at === null)) {

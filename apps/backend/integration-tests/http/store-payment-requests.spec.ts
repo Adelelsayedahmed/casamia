@@ -353,7 +353,7 @@ medusaIntegrationTestRunner({
         expect(ended.status).toBe("ended");
         expect((await panel()).money).toMatchObject({ stillToPay: 21_500 });
         expect(await refusedWith(pay())).toMatchObject({
-          data: { code: "link_ended", page: { status: "ended", rest: 21_500 } },
+          data: { code: "ended", page: { status: "ended", rest: 21_500 } },
         });
         expect(paymobUrl).toBeTruthy();
       });

@@ -252,7 +252,8 @@ panel and the emails go on working:
   also with fewer of that piece, and a piece added gets nothing off.
 - **A payment you asked for** ends by itself when an edit leaves less to pay than it asks for. Ask for a new
   one on the panel.
-- **An order already delivered** can't be edited: place a new order for what they want to add.
+- **An order already delivered** can't be edited: place a new order for what they want to add. While an edit is
+  open, the order can't be marked delivered: confirm or cancel the edit first.
 - **An order for a customer who called** is placed on the site, with their details. Medusa's draft orders are
   not in the menu: they know nothing of the delivery fees, custom sizes, the stock and the languages.
 

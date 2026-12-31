@@ -80,7 +80,7 @@ Every route, except those closed for everyone below and in feature 004.
 
 | Route | Refused |
 |---|---|
-| `POST /admin/order-edits`, `…/:id/request`, `…/:id/confirm` (Owner) | 409 `edit_delivered`: the order is already delivered |
+| `POST /admin/order-edits` (Owner) | 409 `edit_delivered`: the order is already delivered. While an edit is open, "Mark delivered" is refused: confirm or cancel it first |
 | `POST /admin/order-edits/:id/request`, `…/confirm` (Owner) | 409 `edit_amounts`: an order the money code can't work out, with more than 99 of a piece, half a pound, or a code that takes more off a piece than it costs. Nothing changes until it is put right |
 | `POST /admin/orders/:id` with an email or an address (Sales and Owner) | 400 `details`, with `fields`: what checkout would refuse too. What is taken is kept as checkout keeps it: one name, the mobile with its country code, the governorate's code from its name in either language, and `address_2` as the apartment. Only what was sent is checked; the building only when `metadata` was |
 

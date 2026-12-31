@@ -156,8 +156,7 @@ export const OWNER = `
 /admin/order-edits/:id/items/:id POST DELETE
 /admin/order-edits/:id/items/item/:id POST
 /admin/order-edits/:id/request POST
-/admin/order-edits/:id/shipping-method POST
-/admin/order-edits/:id/shipping-method/:id POST DELETE
+/admin/order-edits/:id/shipping-method/:id DELETE
 /admin/orders/:id/archive POST
 /admin/orders/:id/complete POST
 /admin/orders/:id/fulfillments/:id/cancel POST
@@ -336,6 +335,8 @@ export const PANEL = `
 /admin/fulfillments POST
 /admin/fulfillments/:id/cancel POST
 /admin/fulfillments/:id/shipment POST
+/admin/order-edits/:id/shipping-method POST
+/admin/order-edits/:id/shipping-method/:id POST
 /admin/orders/:id/fulfillments POST
 /admin/orders/:id/fulfillments/:id/shipments POST
 /admin/returns POST
