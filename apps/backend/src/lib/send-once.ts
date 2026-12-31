@@ -6,6 +6,7 @@ import { render } from "@react-email/render";
 import type { Logger, MedusaContainer } from "@medusajs/framework/types";
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils";
 import type { ReactElement } from "react";
+import { throwUnlessKept } from "./email-kept";
 
 export interface EmailWithLink {
   to: string;
@@ -20,7 +21,7 @@ export interface EmailWithLink {
   data?: Record<string, unknown>;
 }
 
-/** Sends it once; a failure is logged and answered. */
+/** Sends it once; a failure is logged and answered, or thrown when nothing of it was kept. */
 export async function sendOnce(container: MedusaContainer, email: EmailWithLink): Promise<boolean> {
   try {
     await container.resolve(Modules.NOTIFICATION).createNotifications({
@@ -41,6 +42,7 @@ export async function sendOnce(container: MedusaContainer, email: EmailWithLink)
     container
       .resolve<Logger>(ContainerRegistrationKeys.LOGGER)
       .warn(`[emails] ${email.template} not sent: ${(error as Error).message}`);
+    await throwUnlessKept(container, email.key, error);
     return false;
   }
 }

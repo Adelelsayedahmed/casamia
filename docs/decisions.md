@@ -777,7 +777,7 @@ Phase 1 of feature 005, staff accounts and roles.
 - **"X: the owner does this"** stands where Sales would have "Refund", "Remove" or "Cancel order" with
   money paid, so they know whom to ask. Everything else a role may not open is left out of its menu;
   its address answers "Access Denied" in Medusa's words.
-- **Sales reads products, prices and draft orders** and changes none. On Medusa's order page they can
+- **Sales reads products and prices** and changes none. On Medusa's order page they can
   correct the email and the addresses; on the stock page, only how many there are.
 - **Medusa's own "Fulfill" button is closed**, for the owner too: an order is delivered once, with
   "Mark delivered". An order sent with that button earlier can still be finished or taken back by the
@@ -1103,3 +1103,36 @@ From the fresh-eye review of phase 7:
 - **A bank transfer counts on the day "Record as sent" was pressed**, and an order made from a draft on the
   day the draft was made. The guide says both.
 - When the figures can't be read again, the page keeps the old ones and says so.
+
+Phase 8 of feature 005, polish. Adel was away: these are picks for their review.
+
+- **Medusa's draft orders are closed**, for the owner too, and out of the menu. An order for a customer who
+  called is placed on the site with their details: a draft knows nothing of the delivery fees, custom sizes,
+  the stock and the languages, so its page and emails failed. If the team needs an order form of its own in
+  the back office, that is a feature to plan.
+- **"Edit order" refuses what the shop can't work out**: more than 99 of a piece, half a pound, a code that
+  takes more off a piece than it costs. It says what to change; nothing is saved until then. A code is not
+  worked out again by an edit: what it took off each piece stays.
+- **"Edit order" is refused once the order is delivered.** A piece added then was never made, sent or offered
+  for a return. A new order is placed for it.
+- **A payment asked for ends when an edit leaves less to pay than it asks for**, as after a payment. The
+  customer could still pay more than the order cost.
+- **An address or email corrected on Medusa's order page is checked as at checkout.** The governorate is typed
+  by its name in either language. Before, a governorate typed by hand broke the order's own page.
+- **The form's box "Apartment, suite, etc." changes the order's apartment.** It was kept where nobody saw it,
+  so the driver had the old one.
+- **The building can't be changed there**, as Medusa's form has no box for it: write it with the street. Open
+  for Adel: a form of our own on the "Casamia order" panel, if the team corrects addresses often.
+- **An order that keeps no language is in English**, on its page, its panel and in its emails.
+- **"WhatsApp" in every email to a customer opens a chat** with the shop's number, as the homepage's content
+  has it. Without a number it is a plain word.
+- **Events are tried again.** When an email or a change could not be made because the database was away for a
+  moment, it is tried 5 times in about 15 seconds. No email is sent twice.
+- **The speed check of an uploaded first slide uses the photo the homepage started with**, so it compares like
+  with like: under 2.5 s on a slow phone, as before. A photo full of small details is about four times as
+  big a file and showed after 5.3 to 5.8 s there, wherever it was kept. The guide says to keep the first
+  photo calm.
+- **Notes and addresses refuse characters nobody sees**, which the database can't keep; the site takes them out
+  by itself, so nothing pasted is lost and nobody is stopped at checkout.
+- **The limits per hour are close, not exact**: two requests at the very same moment can count as one. They are
+  there against misuse, so one more or less changes nothing.

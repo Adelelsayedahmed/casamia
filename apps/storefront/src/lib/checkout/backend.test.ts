@@ -53,13 +53,14 @@ describe("readFees", () => {
 
 describe("saveDetails", () => {
   const mona = {
-    name: " Mona Hassan ",
+    // What Word leaves in a pasted text, which nobody sees and the shop refuses.
+    name: " Mona\u000b Hassan ",
     mobile: "+201012345678",
     email: " mona@example.com ",
     governorate: "eg-alx",
     city: "Smouha",
-    street: "Fawzy Moaz Street",
-    building: "12",
+    street: "Fawzy Moaz\u0000 Street",
+    building: "12\u000b",
     floor: "4",
     apartment: "",
     landmark: "Opposite Smouha Club",

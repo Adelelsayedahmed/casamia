@@ -151,6 +151,7 @@ medusaIntegrationTestRunner({
         ...LISTS.OWNER,
         ...LISTS.TEAM_PAGE,
         ...LISTS.PANEL,
+        ...LISTS.ON_THE_SITE,
         ...LISTS.MONEY,
       ];
       const { data } = await api.post<{ api_key: { token: string } }>(
@@ -184,6 +185,9 @@ medusaIntegrationTestRunner({
       for (const who of [sales, workshop, shop.admin.headers.authorization]) {
         expect(notRefusedAs(await askAll(LISTS.TEAM_PAGE, who), 403, "use_team_page")).toEqual([]);
         expect(notRefusedAs(await askAll(LISTS.PANEL, who), 403, "use_casamia_panel")).toEqual([]);
+        expect(
+          notRefusedAs(await askAll(LISTS.ON_THE_SITE, who), 403, "order_on_the_site"),
+        ).toEqual([]);
       }
       expect(await everything()).toEqual(before);
     });

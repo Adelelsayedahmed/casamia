@@ -1350,6 +1350,33 @@ export async function insideOneWindow(): Promise<void> {
   if (left < 60_000) await new Promise((resolve) => setTimeout(resolve, left + 100));
 }
 
+/** The Owner changes an order with Medusa's own "Edit order": `change` gets the edit's address. */
+export async function editOrder(
+  api: HttpClient,
+  shop: Shop,
+  orderId: string,
+  change: (edit: string) => Promise<unknown>,
+): Promise<void> {
+  const edit = `/admin/order-edits/${orderId}`;
+  await api.post("/admin/order-edits", { order_id: orderId }, shop.admin);
+  await change(edit);
+  await api.post(`${edit}/request`, {}, shop.admin);
+  await api.post(`${edit}/confirm`, {}, shop.admin);
+}
+
+/** The ids of an order's lines, by the choice each is of. */
+export async function lineIds(
+  api: HttpClient,
+  shop: Shop,
+  orderId: string,
+): Promise<Map<string, string>> {
+  const { data } = await api.get<{ order: { items: { id: string; variant_id: string }[] } }>(
+    `/admin/orders/${orderId}?fields=items.id,items.variant_id`,
+    shop.admin,
+  );
+  return new Map(data.order.items.map(({ id, variant_id }) => [variant_id, id]));
+}
+
 /** While `act` runs, the database refuses to write the rows of `table` that `rows` says (SQL). */
 export async function whileRefused(
   container: MedusaContainer,

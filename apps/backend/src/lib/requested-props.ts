@@ -4,7 +4,7 @@ import type { MedusaContainer } from "@medusajs/framework/types";
 import type { PaymentRequestedProps } from "../emails/payment-requested";
 import { lastDayOf } from "./ask-settings";
 import { orderPayment } from "./order-payments";
-import { type OrderRecord, orderTotals } from "./order-view";
+import { localeOf, type OrderRecord, orderTotals } from "./order-view";
 import { payLink, type PaymentRequestRecord } from "./payment-requests";
 
 export function requestedProps(
@@ -12,7 +12,7 @@ export function requestedProps(
   order: OrderRecord,
   request: PaymentRequestRecord,
 ): Omit<PaymentRequestedProps, "link"> {
-  const { locale } = order.metadata as { locale: "en" | "ar" };
+  const locale = localeOf(order);
   const { stillToPay } = orderPayment(order, orderTotals(order).total);
   return {
     locale,

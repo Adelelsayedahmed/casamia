@@ -281,7 +281,7 @@ describe("the account's bag", () => {
 });
 
 describe("saved addresses", () => {
-  const parts = addressInput({ landmark: " By the club " });
+  const parts = addressInput({ landmark: " By the\u000b club " });
 
   it("adds one as Medusa keeps it, the parts trimmed and the rest in its metadata", async () => {
     fetchMock.mockImplementation(() => reply(200, { customer: {} }));

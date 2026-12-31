@@ -366,14 +366,14 @@ money still adds up.
 
 ## Phase 10: Polish & cross-cutting concerns · PR 8
 
-- [ ] T123 [P] Playwright `apps/storefront/e2e/keyboard-purchase.spec.ts` (extend): the booking drawer and "Ask to return" by keyboard alone in both languages, a visible focus mark at every step
-- [ ] T124 [P] Playwright `apps/storefront/e2e/responsive.spec.ts` (extend): every new customer page and state at 375, 768, 1440 and 2560 px in both languages, nothing sideways; the workshop's list, a move and the Deliveries page at 390 px (FR-046)
-- [ ] T125 [P] Speed checks in `apps/storefront/e2e/lcp.spec.ts` (extend): the homepage as fast as before with content from the back office; SC-001's two presses, SC-003's emails within 2 minutes, SC-010's day set in under 1 minute, each where its own spec already opens the page
-- [ ] T126 [P] Deploy tests `deploy/tests/post-deploy.test.ts` and `emails.test.ts` (extend): the six new tables after a deploy on an existing database, its present account becoming Owner, a booking kept, the homepage unchanged
-- [ ] T127 Write `specs/005-back-office/checklists/success-criteria.md`: SC-001 to SC-010, each with its test and evidence
-- [ ] T128 Update `docs/tech-spec.md` (the back office as built), the owner's guide `apps/backend/src/admin/README.md` and `deploy/README.md` (the first account, adding people)
-- [ ] T129 Set up a fresh clone from the guides and run quickstart Phases 1–7; fix any step that doesn't work as written
-- [ ] T132 Orders changed or made with Medusa's own pages (found by the review of phase 7): `/admin/order-edits*` and `/admin/draft-orders*` refuse, in plain words, more than 99 of a piece on a line, half a pound, a code worth more than its pieces, and turning a draft into an order without a name, an email, a mobile number, a governorate and an address; an order made by hand is in the language picked for it (none is kept today, so its panel and emails fail); the panel and the emails work for an order that lacks any of these already. Tests in `apps/backend/integration-tests/http/admin-orders-by-hand.spec.ts`
+- [x] T123 [P] Playwright `apps/storefront/e2e/keyboard-purchase.spec.ts` (extend): the booking drawer and "Ask to return" by keyboard alone in both languages, a visible focus mark at every step
+- [x] T124 [P] Playwright `apps/storefront/e2e/responsive.spec.ts` (extend): every new customer page and state at 375, 768, 1440 and 2560 px in both languages, nothing sideways; the workshop's list, a move and the Deliveries page at 390 px (FR-046)
+- [x] T125 [P] Speed checks in `apps/storefront/e2e/lcp.spec.ts` (extend): the homepage as fast as before with content from the back office; SC-001's two presses, SC-003's emails within 2 minutes, SC-010's day set in under 1 minute, each where its own spec already opens the page
+- [x] T126 [P] Deploy test `deploy/tests/upgrade.test.ts` (new): the six new tables after a deploy on an existing database, its present account becoming Owner, a booking kept, the homepage unchanged
+- [x] T127 Write `specs/005-back-office/checklists/success-criteria.md`: SC-001 to SC-010, each with its test and evidence
+- [x] T128 Update `docs/tech-spec.md` (the back office as built), the owner's guide `apps/backend/src/admin/README.md` and `deploy/README.md` (the first account, adding people)
+- [x] T129 Set up a fresh clone from the guides and run quickstart Phases 1–7; fix any step that doesn't work as written
+- [x] T132 Orders changed or made with Medusa's own pages (found by the review of phase 7): `/admin/order-edits*` refuses, in plain words, more than 99 of a piece on a line, half a pound and a code worth more than its pieces, and any edit once the order is delivered; a payment asked for ends when an edit leaves less to pay; an order's email and address are kept only as checkout keeps them, the governorate by its name in either language; Medusa's draft orders are closed and out of the menu, as an order for a customer who called is placed on the site; the panel and the emails of an order without a language are in English. Tests in `apps/backend/integration-tests/http/admin-orders-by-hand.spec.ts`
 - [ ] T130 ⏸ Adel's word: update staging (backup first, migrations), an account for each role, and quickstart Phases 1–7 there
 - [ ] T131 ⏸ Adel: their review on their phone and 2560 px screen in both languages (SC-002), with the picks made while they were away; changes they ask for go in this PR
 

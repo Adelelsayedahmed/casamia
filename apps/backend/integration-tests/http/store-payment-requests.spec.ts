@@ -3,12 +3,17 @@ import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils";
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils";
 import paymentRequestsExpireJob from "../../src/jobs/payment-requests-expire";
 import paymobInquiryJob from "../../src/jobs/paymob-inquiry";
+import { payPage } from "../../src/lib/pay-page";
 import { PAYMENT_REQUEST_MODULE } from "../../src/modules/payment-request";
 import type PaymentRequestModuleService from "../../src/modules/payment-request/service";
+import { readRequest, type RequestToPay } from "../../src/workflows/request-payment/read";
 import {
   addPriced,
   askToCancel,
+  defined,
+  editOrder,
   type HttpClient,
+  lineIds,
   openShop,
   orderPage,
   orderPanel,
@@ -23,6 +28,7 @@ import {
   setFees,
   type Shop,
   single,
+  until,
   waitingRequest,
   whileRefused,
   insideOneWindow,
@@ -319,6 +325,37 @@ medusaIntegrationTestRunner({
           data: { code: "ended", page: { status: "ended" } },
         });
         expect(await sessions()).toEqual([]);
+      });
+
+      // The review of phase 8 of feature 005: the customer could still pay the 25,547.
+      it("ends once the Owner's edit leaves less to pay than it asks for", async () => {
+        const { paymobUrl } = (await pay()).data;
+        const line = defined((await lineIds(api, shop, placed.orderId)).get(variantId), "its line");
+        const priced = (unit_price: number) =>
+          editOrder(api, shop, placed.orderId, (edit) =>
+            api.post(`${edit}/items/item/${line}`, { quantity: 1, unit_price }, shop.admin),
+          );
+        // 25,547 is still to pay with the delivery: exactly what was asked for.
+        await priced(24_047);
+        await until(panel, ({ money }) => money.stillToPay === 25_547);
+        expect(await page()).toMatchObject({ status: "waiting", amount: 25_547, rest: 0 });
+        const before = (await readRequest(getContainer(), requestId)) as RequestToPay;
+        await priced(20_000);
+        // Even before the request itself is ended, its page says so.
+        expect(await payPage(getContainer(), before)).toMatchObject({
+          status: "ended",
+          rest: 21_500,
+        });
+        const ended = await until(
+          () => requests().retrievePaymentRequest(requestId),
+          ({ status }) => status !== "waiting",
+        );
+        expect(ended.status).toBe("ended");
+        expect((await panel()).money).toMatchObject({ stillToPay: 21_500 });
+        expect(await refusedWith(pay())).toMatchObject({
+          data: { code: "ended", page: { status: "ended", rest: 21_500 } },
+        });
+        expect(paymobUrl).toBeTruthy();
       });
 
       it("10 an hour per request", async () => {

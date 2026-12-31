@@ -235,6 +235,28 @@ the street, city and governorate only. The **Casamia order** panel, under Medusa
 Cash on delivery orders are "Authorized" in Medusa until they are paid in full. Until then Medusa's
 own "Total pending" shows the whole order; the panel's **Still to pay** is the amount left.
 
+**Changing an order with Medusa's own buttons.** What they save is checked, so that the order's page, the
+panel and the emails go on working:
+
+- **Edit** on the address or the email takes what checkout would take: a name, a mobile number, an email and
+  the city and street. Type the governorate by its name, in English or Arabic: Cairo, Giza, Alexandria,
+  Qalyubia, Dakahlia, Sharqia, Gharbia, Monufia, Beheira, Kafr El Sheikh, Damietta, Port Said, Ismailia,
+  Suez, North Sinai, South Sinai, Red Sea, Matrouh, Faiyum, Beni Suef, Minya, Asyut, Sohag, Qena, Luxor,
+  Aswan or New Valley.
+- The box "Apartment, suite, etc." changes the **apartment**. It is always empty when you open the form:
+  leave it so to keep the one there is. The building, floor and landmark have no box and stay as they were;
+  a changed building is written with the street.
+- **Edit order** (the owner's) takes 1 to 99 of each piece, prices in whole pounds, and no more off a piece
+  with a code than it costs. Otherwise it says so, and nothing changes until it is put right.
+- **A code is not worked out again by an edit.** What it took off each piece when the order was placed stays,
+  also with fewer of that piece, and a piece added gets nothing off.
+- **A payment you asked for** ends by itself when an edit leaves less to pay than it asks for. Ask for a new
+  one on the panel.
+- **An order already delivered** can't be edited: place a new order for what they want to add. While an edit is
+  open, the order can't be marked delivered: confirm or cancel the edit first.
+- **An order for a customer who called** is placed on the site, with their details. Medusa's draft orders are
+  not in the menu: they know nothing of the delivery fees, custom sizes, the stock and the languages.
+
 Designs Adel picked from samples on 22 Dec 2026 (tasks T063, T071,
 https://claude.ai/artifact/85zeYSqt42d8y4e9mbKsUb#q3): option A, all in the one panel.
 
@@ -580,6 +602,8 @@ the reviews on the Reviews page.
   and the message under the field says which. The sale line, the showroom's address and its opening
   hours may be empty in both: the site then leaves them out. So may the WhatsApp number and the
   Instagram account.
+- **A photo full of small details** (a patterned rug, leaves, many cushions) shows later than a calm one on a
+  slow phone: its file is several times bigger at the same size. Keep the first opening photo calm.
 - **Slides, links, lines**: add, remove, or move them with the arrows. The opening photos and the sale
   keep at least one photo.
 - **Photos**: JPEG, PNG or WebP, 10 MB at most; the form says the smallest size. Put the
@@ -650,8 +674,7 @@ any other days. All days are Egypt's.
 
 - **Orders placed**: how many, and what they cost with delivery, after codes. An order counts on the day it
   was placed, also when it was cancelled later. **Orders cancelled** are counted on the day they were
-  cancelled, so some may have been placed in an earlier month. An order made from a draft counts on the
-  day the draft was made.
+  cancelled, so some may have been placed in an earlier month.
 - **Money collected**, by each way of paying: on the day the money came in, whenever the order was
   placed. A payment written on an order counts on the day given there, not the day it was written; one
   removed as a mistake doesn't count.
@@ -663,10 +686,10 @@ any other days. All days are Egypt's.
   and so are pieces that came back, once you have refunded their return.
 - **Still to pay**: every cash-on-delivery order not paid in full, the oldest first, each with a link to
   its page. This is how things stand **now**, whatever the days chosen above.
-- **Not counted** shows only when it has to. An order changed with Medusa's own “Edit order”, or made
-  from a draft, can have amounts the shop can't work with: more than 99 of one piece, half a pound, or a
-  code worth more than its pieces. It is in none of the figures and is named here and in the file, with
-  a link, until its amounts are put right.
+- **Not counted** shows only when it has to: an order whose amounts the shop can't work with, such as more
+  than 99 of one piece, half a pound, or a code worth more than its pieces. “Edit order” no longer takes
+  these, so it can only be an old one. It is in none of the figures and is named here and in the file,
+  with a link, until its amounts are put right.
 - **Download CSV** gives the same figures as one table for Excel, Google Sheets or the accountant. Its
   name holds the days, and its amounts are plain numbers that can be added up.
 

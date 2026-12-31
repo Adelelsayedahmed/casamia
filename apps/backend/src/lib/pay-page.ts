@@ -9,7 +9,7 @@ import { readRequest, type RequestToPay } from "../workflows/request-payment/rea
 import { lastDayOf } from "./ask-settings";
 import { keyMatches, pageKeyFor } from "./order-key";
 import { moneyOf } from "./order-payments";
-import { type OrderRecord, orderTotals, readOrder } from "./order-view";
+import { localeOf, type OrderRecord, orderTotals, readOrder } from "./order-view";
 import { type RequestStatus, secretOf, statusNow } from "./payment-requests";
 import { paymobNow } from "./paymob-now";
 
@@ -45,8 +45,10 @@ export async function payPage(container: MedusaContainer, request: RequestToPay)
   const order = (await readOrder(container, request.order.id)) as OrderRecord;
   const { stillToPay, cancelled } = moneyOf(order, orderTotals(order).total);
   const now = statusNow(request);
-  // Cancelling an order ends its request; one just being cancelled may still say it waits.
-  const status = cancelled && now === "waiting" ? "ended" : now;
+  // Cancelling an order, or an edit that leaves less to pay than was asked for, ends its request a
+  // moment later: until then it may still say it waits.
+  const over = cancelled || request.amount > stillToPay;
+  const status = over && now === "waiting" ? "ended" : now;
   return {
     orderNumber: order.display_id,
     orderPage: { id: order.id, key: pageKeyFor(order.id, secretOf(container)) },
@@ -54,7 +56,7 @@ export async function payPage(container: MedusaContainer, request: RequestToPay)
     amount: request.amount,
     rest: status === "waiting" ? stillToPay - request.amount : stillToPay,
     until: lastDayOf(request.expires_at),
-    locale: (order.metadata as { locale: "en" | "ar" }).locale,
+    locale: localeOf(order),
     status,
     ways: paymobNow()?.settings.integrations.map(({ method }) => method) ?? [],
   };

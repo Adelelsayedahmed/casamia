@@ -4,6 +4,7 @@
 // message the team sends on WhatsApp says the same. Every word is in messages/*.json.
 import { customerText, dayMonthYear, dayMonth, firstName, type Locale, money } from "./format";
 import { Button, Foot, Layout, SERIF, small } from "./layout";
+import { Linked } from "./linked";
 
 export interface PaymentRequestedProps {
   locale: Locale;
@@ -62,7 +63,10 @@ export function PaymentRequestedEmail(props: PaymentRequestedProps) {
         label={t("paymentRequested.button", { amount })}
       />
       <p style={small}>
-        {t("paymentRequested.until", { until: dayMonthYear(props.until, locale) })}
+        <Linked
+          locale={locale}
+          text={t("paymentRequested.until", { until: dayMonthYear(props.until, locale) })}
+        />
       </p>
       <p>
         <a href={props.link} style={{ color: "inherit" }}>

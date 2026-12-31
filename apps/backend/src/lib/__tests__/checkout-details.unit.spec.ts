@@ -69,6 +69,15 @@ describe("wrongDetails", () => {
     ["an apartment that is not text", { metadata: meta({ apartment: 8 }) }, ["apartment"]],
     ["the longest landmark", { metadata: meta({ landmark: "x".repeat(100) }) }, []],
     ["a landmark too long", { metadata: meta({ landmark: "x".repeat(101) }) }, ["landmark"]],
+    // The database can't keep NUL; the others would be there without anyone seeing them.
+    ["a NUL in the name", { first_name: "Mona\u0000 Hassan" }, ["name"]],
+    ["a control character in the city", { city: "Smo\u001buha" }, ["city"]],
+    ["a pasted tab in the street", { address_1: "Fawzy\tMoaz" }, []],
+    ["a street no one can see", { address_1: "\u200b\u200f" }, ["street"]],
+    ["a name no one can see", { first_name: "\u200b\u2060\u3164" }, ["name"]],
+    ["a building no one can see", { metadata: meta({ building: "\u200b" }) }, ["building"]],
+    ["a NUL in the landmark", { metadata: meta({ landmark: "Club\u0000" }) }, ["landmark"]],
+    ["a name joined by a half-space", { first_name: "مه\u200cرداد" }, []],
   ])("with %s, names %j", async (_, changes, fields) => {
     expect(await wrongDetails(EMAIL, { ...MONA, ...changes })).toEqual(fields);
   });

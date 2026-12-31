@@ -23,16 +23,17 @@ Sign in at `http://localhost:9000/app` with `ADMIN_EMAIL` / `ADMIN_PASSWORD`.
 
 `pnpm --filter @casamia/backend seed` sets the store up for Egypt:
 
-| What            | Value                                                                                                                                                 |
-| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Store           | "Casamia", EGP, English (`en-US`) and Arabic (`ar-EG`)                                                                                                |
-| Sales channel   | "Casamia web"                                                                                                                                         |
-| Publishable key | "Casamia storefront", printed at the end (`MEDUSA_PUBLISHABLE_KEY`)                                                                                   |
-| Region          | "Egypt", EGP, country `eg`                                                                                                                            |
-| Stock location  | "Workshop"                                                                                                                                            |
-| Delivery zones  | fulfillment set "Egypt delivery" with one zone per governorate (27), Arabic name and ISO code in the zone's metadata; no shipping options or fees yet |
-| Categories      | Furniture, Mattresses, Tableware, Textiles, Decor; inside Furniture: Living, Bedroom, Dining, Outdoor, Storage; Arabic names as `ar-EG` translations  |
-| Owner           | the admin account from `ADMIN_EMAIL` / `ADMIN_PASSWORD`                                                                                               |
+| What            | Value                                                                                                                                                                |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Store           | "Casamia", EGP, English (`en-US`) and Arabic (`ar-EG`)                                                                                                               |
+| Sales channel   | "Casamia web"                                                                                                                                                        |
+| Publishable key | "Casamia storefront", printed at the end (`MEDUSA_PUBLISHABLE_KEY`)                                                                                                  |
+| Region          | "Egypt", EGP, country `eg`; VAT 14%, inside the prices; cash on delivery, and paying online through Paymob                                                           |
+| Stock location  | "Workshop"                                                                                                                                                           |
+| Delivery zones  | fulfillment set "Egypt delivery" with one zone per governorate (27), Arabic name and ISO code in the zone's metadata; the fees are typed on the "Delivery fees" page |
+| Categories      | Furniture, Mattresses, Tableware, Textiles, Decor; inside Furniture: Living, Bedroom, Dining, Entrance, Outdoor; Arabic names as `ar-EG` translations                |
+| Choices         | the shared "Fabric" option; the custom size rules "Sofa" and "Mattress"                                                                                              |
+| Owner           | the admin account from `ADMIN_EMAIL` / `ADMIN_PASSWORD`: the Owner from its first sign-in, who adds everyone else on the "Team" page                                 |
 
 Run it as often as you like. The starting categories, delivery zones and their Arabic names are
 set up once per database (Adel, 13 Dec 2026): the first run notes the day in the store's metadata

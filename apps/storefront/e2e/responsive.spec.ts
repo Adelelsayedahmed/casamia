@@ -7,7 +7,12 @@ import { desktopFrom, expect, seriousA11yIssues, test, widths } from "./fixtures
 // newsletter, order-reviews), with long texts in checkout.spec.ts. Feature 004 (T111) the same way:
 // checkout with "Pay online", the paying page and the paid order in pay-online.spec.ts, the pay page
 // in pay-request.spec.ts, recorded payments in order-payments.spec.ts and refunds in
-// refunds.spec.ts; here, a pay link that was cut.
+// refunds.spec.ts; here, a pay link that was cut. Feature 005 (T124) the same way: an order in
+// production in stages.spec.ts, with its delivery day and courier in deliveries.spec.ts, the booking
+// drawer's every state in consultations.spec.ts, "Ask to return" and an order's returns in
+// returns.spec.ts, the homepage without its optional parts in homepage-content.spec.ts; the
+// workshop's list, its order and a move, and the Deliveries page, at 390 px in stages.spec.ts and
+// deliveries.spec.ts. Here, a return's link that was cut.
 for (const width of widths) {
   for (const path of [
     "",
@@ -21,6 +26,7 @@ for (const width of widths) {
     "/account/sign-in",
     "/newsletter/unsubscribe?e=mona%40example.com",
     "/pay/payreq_cut/x",
+    "/orders/order_cut/x/return",
   ]) {
     test(`${path || "/"} at ${String(width)} px`, async ({ page, siteLocale }) => {
       await page.setViewportSize({ width, height: 900 });

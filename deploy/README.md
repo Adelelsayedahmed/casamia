@@ -177,6 +177,12 @@ docker compose up -d --wait
 The seed sets up the store for Egypt, the 27 governorates, the starting categories and the
 owner's admin login, once (running it again changes nothing the owner edited).
 
+**The first account is the Owner** (feature 005): whoever signs in first at `https://api.<…>/app` while the
+team's list is empty, so sign in once right after the seed. On a shop that was running before feature 005
+it is the same: the account that is there becomes the Owner at its next sign-in. Everyone else is added on
+the **Team** page, with a role, and gets an invitation by email that works for 7 days. No account is ever
+made on the server again, and nobody shares one.
+
 Staging also has the example catalogue (Adel, 18 Dec 2026, `docs/decisions.md`): products,
 photos, collections, the sale and looks, for trying the shop. Its photos are not in the backend
 image (T210), so this one run borrows them from the repository on the server. Run it after the

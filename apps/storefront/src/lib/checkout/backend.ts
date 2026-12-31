@@ -13,6 +13,7 @@ import {
   TRY_AGAIN,
 } from "@/lib/bag/backend";
 import { type BagView, parseBag } from "@/lib/bag/schema";
+import { readable } from "@/lib/typed";
 import { type Details, isOrderEmail } from "./details";
 import {
   feesSchema,
@@ -42,7 +43,7 @@ export async function saveDetails(
   details: Details,
   locale: Locale,
 ): Promise<BagResult> {
-  const t = (text: string) => text.trim();
+  const t = (text: string) => readable(text).trim();
   const reply = await send(cartPath(id), "POST", locale, {
     email: isOrderEmail(t(details.email)) ? t(details.email) : null,
     shipping_address: {

@@ -1,4 +1,10 @@
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
+import {
+  beginOrderEditOrderWorkflow,
+  confirmOrderEditRequestWorkflow,
+  orderEditAddNewItemWorkflow,
+  requestOrderEditRequestWorkflow,
+} from "@medusajs/medusa/core-flows";
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils";
 import { egyptDay } from "../../src/lib/egypt-days";
 import type { Offer } from "../../src/lib/return-rules";
@@ -460,16 +466,15 @@ medusaIntegrationTestRunner({
       it("offers only what was delivered, whatever was added to the order since", async () => {
         const order = await cushions();
         const lamp = await addPriced(api, shop, "Desert lamp", 5_000);
-        const edits = "/admin/order-edits";
-        await api.post(edits, { order_id: order.orderId }, shop.admin);
-        await api.post(
-          `${edits}/${order.orderId}/items`,
-          { items: [{ variant_id: lamp.variantId, quantity: 1 }] },
-          shop.admin,
-        );
-        for (const step of ["request", "confirm"]) {
-          await api.post(`${edits}/${order.orderId}/${step}`, {}, shop.admin);
-        }
+        // As one was changed before "Edit order" was closed for delivered orders (T132).
+        const change = { order_id: order.orderId };
+        const container = getContainer();
+        await beginOrderEditOrderWorkflow(container).run({ input: change });
+        await orderEditAddNewItemWorkflow(container).run({
+          input: { ...change, items: [{ variant_id: lamp.variantId, quantity: 1 }] },
+        });
+        await requestOrderEditRequestWorkflow(container).run({ input: change });
+        await confirmOrderEditRequestWorkflow(container).run({ input: change });
         const { returnable } = await panel(order.orderId);
         expect(returnable).toMatchObject([{ name: "Siwa cushion", quantityLeft: 4 }]);
         // The four are still the whole of what was delivered, so its fee comes back with them.

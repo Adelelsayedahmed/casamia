@@ -82,10 +82,7 @@ medusaIntegrationTestRunner({
 
     it("knows every name the installed dashboard uses", () => {
       const medusa = join(folderOf("@medusajs/medusa", __filename), "package.json");
-      const names = [
-        ...namesIn(join(folderOf("@medusajs/dashboard", medusa), "dist")),
-        ...namesIn(join(folderOf("@medusajs/draft-order", medusa), ".medusa", "server")),
-      ];
+      const names = namesIn(join(folderOf("@medusajs/dashboard", medusa), "dist"));
       expect(new Set(names).size).toBeGreaterThan(100);
       const known = new Set(MENU.owner);
       // Shown, though the Owner only reads them: what changes them is closed (contracts/access.md).

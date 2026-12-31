@@ -234,6 +234,10 @@ function ofThisVersion<T extends Versioned>(order: T): T {
   };
 }
 
+/** The language it was placed in: English for one Medusa made by itself, which has none. */
+export const localeOf = ({ metadata }: Pick<OrderRecord, "metadata">): "en" | "ar" =>
+  metadata?.locale === "ar" ? "ar" : "en";
+
 /** The orders these filters find, their amounts as plain numbers. */
 export async function readOrders(
   container: MedusaContainer,
@@ -382,7 +386,7 @@ export async function orderView(
   return {
     number: order.display_id,
     placedAt: new Date(order.created_at).toISOString(),
-    locale: order.metadata?.locale === "ar" ? "ar" : "en",
+    locale: localeOf(order),
     status,
     statusAt: at,
     steps: stepsOf(

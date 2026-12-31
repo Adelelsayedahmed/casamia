@@ -6,6 +6,7 @@ import { codeOf, send, TRY_AGAIN } from "@/lib/bag/backend";
 import type { AddressParts } from "@/lib/checkout/details";
 import type { ReviewBody } from "@/lib/checkout/backend";
 import { type OrderView, orderViewSchema } from "@/lib/checkout/schema";
+import { readable } from "@/lib/typed";
 import {
   addressesSchema,
   type OrderSummary,
@@ -218,7 +219,7 @@ export function readAddresses(token: string): Promise<Read<SavedAddress[]>> {
 export type AddressInput = AddressParts;
 
 const medusaAddress = (address: AddressInput, isDefault: boolean) => {
-  const t = (text: string) => text.trim();
+  const t = (text: string) => readable(text).trim();
   return {
     first_name: t(address.name),
     last_name: "",

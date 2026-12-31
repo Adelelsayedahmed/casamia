@@ -460,6 +460,23 @@ medusaIntegrationTestRunner({
         ).toBe(200);
         expect((await checkBag(api, shop, cartId)).code).toBeNull();
       });
+
+      it("refuse a text the database can't keep, as deep as it is, instead of failing", async () => {
+        const cartId = await openBag(api, shop);
+        const save = (body: object) =>
+          refusedWith(api.post(`/store/carts/${cartId}`, body, shop.store()));
+        for (const body of [
+          { email: "mona\u0000@example.com" },
+          { shipping_address: { city: "Smo\u0000uha" } },
+          { shipping_address: { metadata: { landmark: "The \u001b club" } } },
+          { shipping_address: { metadata: { "land\u0000mark": "The club" } } },
+        ]) {
+          expect(await save(body)).toMatchObject({ status: 400, data: { code: "invalid" } });
+        }
+        // A pasted tab or a new line is no harm.
+        const address = { shipping_address: { address_1: "Fawzy\tMoaz\nStreet" } };
+        expect(await statusOf(api.post(`/store/carts/${cartId}`, address, shop.store()))).toBe(200);
+      });
     });
 
     describe("tries", () => {

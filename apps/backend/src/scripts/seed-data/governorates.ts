@@ -52,6 +52,23 @@ export function provinceCode(isoCode: string): string {
   return isoCode.toLowerCase();
 }
 
+/** A name without what people write in more than one way: capitals, and أ/إ/آ, ة and ى. */
+const plain = (name: string) =>
+  name.trim().toLowerCase().replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي");
+
+/** Names people write that are neither of ours, by the ISO code. */
+const ALSO: Partial<Record<string, string>> = { "EG-FYM": "Fayoum" };
+
+/** The one someone wrote by its name in either language, or by its province code. */
+export function governorateNamed(typed: string): Governorate | undefined {
+  const name = plain(typed);
+  return GOVERNORATES.find(({ isoCode, name: english, nameAr }) =>
+    [english, nameAr, isoCode, ALSO[isoCode]].some(
+      (one) => one !== undefined && plain(one) === name,
+    ),
+  );
+}
+
 /** The one with this province code ("eg-alx"). */
 export const governorateOf = (code: string): Governorate | undefined =>
   GOVERNORATES.find(({ isoCode }) => provinceCode(isoCode) === code);

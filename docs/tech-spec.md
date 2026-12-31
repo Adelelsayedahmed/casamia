@@ -93,8 +93,8 @@ Large furniture and small items need two different delivery methods, so each pro
 
 - The checkout asks for governorate, city or area, street, building, floor, apartment, landmark and a mobile number, because Egyptian addresses need all of these.
 - Medusa stores the 27 governorates as zones, each with one delivery option whose price is the governorate's fee, typed on the back office's "Delivery fees" page (feature 003). A governorate with no fee yet offers WhatsApp instead of "Place order". Free-delivery offers waive the fee (`decisions.md`, Delivery). The delivery class is not used for the fee.
-- The delivery date for made-to-order pieces is agreed after production, so the admin sets it on the order and the customer gets a message.
-- Courier tracking for parcels is pulled from the courier's API into the order page.
+- The delivery day is agreed on the phone, so the team sets it on the order and the customer gets an email (feature 005). One order is one delivery: everything arrives together.
+- A courier's name and the link to follow the parcel are typed on the order and shown on the order's page. Reading them from a courier's API can come later.
 
 ## Languages, SEO and speed
 
@@ -106,18 +106,22 @@ Large furniture and small items need two different delivery methods, so each pro
 
 ## Admin and back office
 
-The Medusa admin dashboard covers products, prices, customers, orders, discounts and staff out of the box. We add these screens and widgets for Casamia's own workflow:
+The Medusa admin dashboard covers products, prices, customers, orders and discounts out of the box. Casamia's own workflow is built on it, in features 002 to 005 (the owner's guide is `apps/backend/src/admin/README.md`):
 
 | Need | Built as |
 |---|---|
-| Ask a cash-on-delivery customer for a payment before the order proceeds (30% by default; no order review: checkout follows Ariika, `decisions.md`) | "Request payment" button on the order page that creates a Paymob link and sends it; built with Paymob in feature 004 (Adel, 15 Dec 2026) |
-| Production stages: in production, quality check, ready | Custom order status field with a timeline |
-| Schedule delivery and assembly | Delivery date and team fields on the order |
-| Consultation bookings (showroom, home, video) | Small Medusa module with a list and calendar view |
-| Homepage content: hero slides, sale banner, top-bar line, picked for you | Content settings page in the admin (see Requirement decisions) |
+| Staff roles | Owner, Sales and Workshop, one role each, kept in the `staff` module and checked on every request to the backend; the menu shows each role only its pages. People are invited by email on the Team page and switched off there, never deleted. Medusa's own roles module needs a paid licence and is not used |
+| An order's stages: placed, in production, quality check, ready | `order_progress` module, moved from the "Casamia order" panel or the workshop's list, which shows no customer details and no prices. The customer follows on the order's page and by email |
+| Who did what, and when | `team_change` module: one line for each change, shown on the order as its timeline |
+| Schedule delivery and assembly | A day, hours, who brings it and a note on the order; the Deliveries page lists what is ready and what is planned, and prints a day's sheet for the driver. A courier's name and link are typed by hand |
+| Consultation bookings (showroom, home, video) | `consultation` module: the booking drawer on the site, and a page with a list, a week and a month. The owner sets how many can be held at the same time |
+| Homepage content | `site_content` module and the "Homepage content" page: twelve parts, each in both languages, with photos and their point of focus. The site shows a change within 5 minutes, and keeps its last copy when the backend is away |
+| Returns | `return_request` module: asked for on the order's page or by the team, answered, received back into the stock, and refunded by the owner through feature 004's refunds |
+| Reports | One page for the owner: orders, money collected and refunded by way of paying, best sellers and what is still to pay, for any days, also as a CSV file. Worked out each time with the orders' own money code; nothing is stored |
+| Ask a cash-on-delivery customer for a payment before the order proceeds (30% by default; no order review: checkout follows Ariika, `decisions.md`) | "Request payment" on the order's panel (feature 004) |
 | Fabric and finish library | Admin page for swatches with photo and name; each size in each fabric has its own price on the product (Adel, 15 Dec 2026) |
-| Staff roles | Owner, sales, workshop, each seeing only what they need |
-| Reports | Orders, payments collected (online and cash on delivery), amounts still due on cash-on-delivery orders, best sellers |
+
+**Closed in Medusa's own admin**, because the shop's rules would be passed by: capturing, refunding and cancelling a paid order, fulfilling or shipping one by hand, Medusa's returns and exchanges, and draft orders. What stays open is checked: "Edit order" and the address on an order are kept only as the shop can read them (feature 005, T132).
 
 ## Requirement decisions
 
@@ -191,6 +195,6 @@ Each phase ends with something you can open and click. Timings depend on questio
 2. **Catalogue:** categories, products, options, fabric library, product and category pages in the approved design, homepage wired to real data.
 3. **Cart and checkout:** cart, checkout (pay online or cash on delivery) with Egyptian address fields, order emails, delivery zones. Built as feature 003 (Dec 2026) with cash on delivery: the bag, checkout, the order page and its emails, cancellation requests, coupon codes and free-delivery offers, accounts with an email link, the wishlist, the newsletter and reviews from delivered orders. Paying online is phase 4.
 4. **Payments:** Paymob provider, the "Request payment" link, webhooks, refunds, tested in Paymob's test mode.
-5. **Back office:** production stages, delivery scheduling, consultation bookings, homepage content page.
+5. **Back office:** staff roles, production stages, delivery scheduling, consultation bookings, homepage content page, returns and reports. Built as feature 005 (Dec 2026).
 6. **Launch prep:** real product photos, Arabic copy, SEO, analytics, speed and accessibility checks, live Paymob keys, domain.
 

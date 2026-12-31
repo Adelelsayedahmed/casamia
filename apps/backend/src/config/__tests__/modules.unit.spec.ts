@@ -1,5 +1,6 @@
 import { describe, expect, it } from "@jest/globals";
-import { buildMedusaConfig, type Env, photoStorage } from "../modules";
+import type { ConfigModule } from "@medusajs/framework/types";
+import { buildMedusaConfig, type Env, photoStorage, withoutDraftOrders } from "../modules";
 
 // research R9, FR-010, FR-046, contracts/environment.md.
 const required: Env = {
@@ -192,7 +193,11 @@ describe("buildMedusaConfig", () => {
     it("points every module at the Redis URL", () => {
       const { modules } = config;
       expect(modules[0]?.options).toEqual({ redisUrl });
-      expect(modules[1]?.options).toEqual({ redisUrl });
+      // An event that failed comes again, about 15 seconds in all.
+      const again = { attempts: 5, backoff: { type: "exponential", delay: 1_000 } };
+      expect(modules[1]?.options).toEqual({
+        ...{ redisUrl, jobOptions: { ...again, removeOnFail: 100 } },
+      });
       expect(modules[2]?.options).toEqual({ redis: { redisUrl } });
       expect(modules[3]?.options).toEqual({
         providers: [
@@ -405,5 +410,14 @@ describe("buildMedusaConfig", () => {
         'SMTP_PORT must be a port number (got "smtp")',
       );
     });
+  });
+
+  it("takes Medusa's draft orders out, however they are listed, and nothing else", () => {
+    const cloud = { resolve: "@medusajs/cloud", options: {} };
+    const plugins = ["@medusajs/draft-order", cloud, "@medusajs/other"];
+    const config = { admin: { path: "/app" }, plugins } as unknown as ConfigModule;
+    expect(withoutDraftOrders(config)).toEqual({ ...config, plugins: [cloud, "@medusajs/other"] });
+    const listed = { ...config, plugins: [{ resolve: "@medusajs/draft-order", options: {} }] };
+    expect(withoutDraftOrders(listed).plugins).toEqual([]);
   });
 });

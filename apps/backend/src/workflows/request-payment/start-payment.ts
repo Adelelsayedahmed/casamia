@@ -5,7 +5,7 @@
 import type { MedusaContainer } from "@medusajs/framework/types";
 import { payLink } from "../../lib/payment-requests";
 import { paymobNow } from "../../lib/paymob-now";
-import type { OrderRecord } from "../../lib/order-view";
+import { localeOf, type OrderRecord } from "../../lib/order-view";
 import { PaymobUnavailable } from "../../modules/paymob/client";
 import { billingOf, type HeldPayment, makeAttempt } from "../pay-online/hold";
 import { endOverdue } from "./confirm";
@@ -24,7 +24,7 @@ export async function startRequestPayment(
     return { paymobUrl: paymob.client.checkoutUrl(open.client_secret), until: open.expires_at };
   }
   await endOverdue(container, request.payment_collection.payment_sessions);
-  const { locale } = order.metadata as { locale: "en" | "ar" };
+  const locale = localeOf(order);
   const { paymobUrl, until } = await makeAttempt(container, {
     collection_id: request.payment_collection.id,
     amount: request.amount,

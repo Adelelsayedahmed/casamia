@@ -7,6 +7,7 @@
 import type { OrderView } from "../lib/order-view";
 import { customerText, dayMonth, firstName, type Locale, money } from "./format";
 import { Button, Foot, h2, Layout, rule, SERIF, small } from "./layout";
+import { Linked } from "./linked";
 import { Pieces } from "./pieces";
 
 export interface OrderDeliveredProps {
@@ -58,7 +59,9 @@ export function OrderDeliveredEmail({ locale, order, link }: OrderDeliveredProps
       />
       <Button locale={locale} href={link} label={t("common.view")} />
       <hr style={rule} />
-      <p style={{ ...small, margin: 0 }}>{t("orderDelivered.returns")}</p>
+      <p style={{ ...small, margin: 0 }}>
+        <Linked locale={locale} text={t("orderDelivered.returns")} />
+      </p>
       <Foot locale={locale} text={t("common.foot")} />
     </Layout>
   );

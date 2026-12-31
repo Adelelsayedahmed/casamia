@@ -1,10 +1,21 @@
+import { readFile } from "node:fs/promises";
 import { type Browser, type BrowserContextOptions, type Page } from "@playwright/test";
-import { type Admin, type Fee, feesOf, nileSofa, openPanel, setFees, signIn } from "./admin";
+import {
+  type Admin,
+  type Fee,
+  feesOf,
+  nileSofa,
+  openPanel,
+  setFees,
+  setting,
+  signIn,
+} from "./admin";
 import { ownAddress, shopper } from "./account";
 import { cashOnDelivery, expect, type Locale, test } from "./fixtures";
 import { oneEmailAbout } from "./mailpit";
 import { askFor, placeSofa } from "./orders";
 import { confirmRefund, intentionOf, restoreStandIn, setStandIn, standInUrl } from "./paymob";
+import { startStorefront } from "./storefront";
 
 // T103, T065, SC-003, SC-006, research R17: on a mid-range phone over 4G (Lighthouse's mobile
 // settings: 4x slower processor, 150 ms latency, 1.6 Mbit/s down), the homepage's hero photo and a
@@ -15,6 +26,7 @@ import { confirmRefund, intentionOf, restoreStandIn, setStandIn, standInUrl } fr
 // 2 minutes on that phone (its SC-001); the team asks for a payment in under 1 minute, and its
 // email arrives within 2 (SC-005); a refund shows on the order within 5 minutes of Paymob
 // confirming it (SC-007).
+// Feature 005 (T125): the homepage is as fast with a first slide the Owner uploaded in the back office.
 
 /** A mid-range phone over 4G, as Lighthouse's mobile settings, with an address of its own. */
 async function phone(browser: Browser, storageState?: BrowserContextOptions["storageState"]) {
@@ -39,22 +51,44 @@ async function phone(browser: Browser, storageState?: BrowserContextOptions["sto
   return { context, page };
 }
 
-/** The page's largest paint: when, which element, and whether it is inside `place`. */
+/** The page's largest paint: when, which element (a photo's address), and whether in `place`. */
 const largestPaint = (page: Page, place: string) =>
   page.evaluate(
     (place) =>
-      new Promise<{ time: number; inPlace: boolean; tag: string }>((resolve) => {
+      new Promise<{ time: number; inPlace: boolean; tag: string; src: string }>((resolve) => {
         new PerformanceObserver((list) => {
           const last = list.getEntries().at(-1) as PerformanceEntry & { element: Element | null };
           resolve({
             time: last.startTime,
             inPlace: last.element?.closest(place) != null,
             tag: last.element?.tagName ?? "",
+            src: (last.element as HTMLImageElement | null)?.currentSrc ?? "",
           });
         }).observe({ type: "largest-contentful-paint", buffered: true });
       }),
     place,
   );
+
+/** The page's largest paint is a photo inside `place`, in under 2.5 s on that phone. */
+async function paintsInTime(browser: Browser, url: string, place: string, src = /./) {
+  // Ask for the page once before measuring, in another browser with its own cache, so the server
+  // has started and made the page. That browser has an ordinary screen and gets the 640 px wide
+  // photo (or smaller). The phone measured below has 3 dots per pixel and asks for the 1200 px one,
+  // which the server makes during that visit, so the time includes making it: the slowest case, the
+  // first such phone after a release. It is kept that strict on purpose.
+  const warm = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  await warm.goto(url, { waitUntil: "networkidle" });
+  await warm.close();
+
+  const { context, page } = await phone(browser);
+  await page.goto(url, { waitUntil: "load" });
+  const lcp = await largestPaint(page, place);
+  await context.close();
+  expect(lcp.tag).toBe("IMG");
+  expect(lcp.inPlace).toBe(true);
+  expect(lcp.src).toMatch(src);
+  expect(lcp.time).toBeLessThan(2500);
+}
 
 for (const { name, path, place } of [
   { name: "the hero photo", path: "", place: "[data-section='hero']" },
@@ -64,24 +98,64 @@ for (const { name, path, place } of [
     browser,
     siteLocale,
   }) => {
-    // Ask for the page once before measuring, in another browser with its own cache, so the server
-    // has started and made the page. That browser has an ordinary screen and gets the 640 px wide
-    // photo (or smaller). The phone measured below has 3 dots per pixel and asks for the 1200 px one,
-    // which the server makes during that visit, so the time includes making it: the slowest case, the
-    // first such phone after a release. It is kept that strict on purpose.
-    const warm = await browser.newPage({ viewport: { width: 390, height: 844 } });
-    await warm.goto(`/${siteLocale}${path}`, { waitUntil: "networkidle" });
-    await warm.close();
-
-    const { context, page } = await phone(browser);
-    await page.goto(`/${siteLocale}${path}`, { waitUntil: "load" });
-    const lcp = await largestPaint(page, place);
-    await context.close();
-    expect(lcp.tag).toBe("IMG");
-    expect(lcp.inPlace).toBe(true);
-    expect(lcp.time).toBeLessThan(2500);
+    await paintsInTime(browser, `/${siteLocale}${path}`, place);
   });
 }
+
+test("a first slide uploaded in the back office is the largest paint, under 2.5 s as well", async ({
+  browser,
+  playwright,
+  siteLocale,
+}) => {
+  test.setTimeout(120_000);
+  const admin = await signIn(playwright);
+  const HERO = "/admin/site-content/hero";
+  const hero = async () => {
+    const answer = await admin.api.get("/admin/site-content", admin.owner);
+    const { parts } = (await answer.json()) as {
+      parts: { part: string; value: { slides: { image: object }[] }; version: number }[];
+    };
+    return parts.find(({ part }) => part === "hero") as (typeof parts)[number];
+  };
+  const save = async (value: object) => {
+    const { version } = await hero();
+    const saved = await admin.api.post(HERO, { ...admin.owner, data: { value, version } });
+    expect(saved.status()).toBe(200);
+  };
+  const { value: before } = await hero();
+  // The photo as the content page sends it, under a name of its own: the one the homepage started with,
+  // so that all that differs is where it comes from. One with more detail is a bigger file at the same
+  // size, and slower wherever it is kept.
+  const uploaded = await admin.api.post("/admin/uploads", {
+    ...admin.owner,
+    multipart: {
+      files: {
+        name: "homepage-hero-speed.jpg",
+        mimeType: "image/jpeg",
+        buffer: await readFile("public/img/v5-living.jpg"),
+      },
+    },
+  });
+  expect(uploaded.status()).toBe(200);
+  const { files } = (await uploaded.json()) as { files: { id: string; url: string }[] };
+  const [file] = files as [{ id: string; url: string }];
+  try {
+    const [first, ...others] = before.slides as [{ image: object }, ...{ image: object }[]];
+    const slide = { ...first, image: { ...first.image, src: file.url } };
+    await save({ ...before, slides: [slide, ...others] });
+    const site = await startStorefront(3209, setting("MEDUSA_BACKEND_URL"));
+    try {
+      const url = `${site.url}/${siteLocale}`;
+      await paintsInTime(browser, url, "[data-section='hero']", /homepage-hero-speed/);
+    } finally {
+      site.process.kill();
+    }
+  } finally {
+    await save(before);
+    await admin.api.delete(`/admin/uploads/${file.id}`, admin.owner);
+    await admin.api.dispose();
+  }
+});
 
 const words = {
   en: {

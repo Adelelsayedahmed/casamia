@@ -95,6 +95,20 @@ medusaIntegrationTestRunner({
       expect(await emailsAbout(customer, subject, false)).toHaveLength(1);
     });
 
+    it("opens a chat with the shop's number wherever an order's email says WhatsApp", async () => {
+      await api.post(
+        "/admin/site-content/contact",
+        { value: { whatsapp: "201111111111", instagram: "" }, version: 0 },
+        shop.admin,
+      );
+      const customer = freshAddress("mona");
+      const placed = await place(customer);
+      await deliver(api, shop, placed.orderId);
+      const subject = `Your order ${String(placed.number)} is delivered`;
+      const [email] = (await emailsAbout(customer, subject)) as [Email];
+      expect(email.HTML).toMatch(/<a href="https:\/\/wa\.me\/201111111111"[^>]*>WhatsApp<\/a>/);
+    });
+
     it("emails “Order cancelled” in the checkout's language when the team cancels", async () => {
       const customer = freshAddress("mona");
       const placed = await place(customer, "ar");

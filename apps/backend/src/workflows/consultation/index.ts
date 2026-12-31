@@ -16,7 +16,6 @@ import type { MedusaContainer } from "@medusajs/framework/types";
 import { CONSULTATION_MODULE } from "../../modules/consultation";
 import type ConsultationModuleService from "../../modules/consultation/service";
 import type { Place, Plan, Status, Time } from "../../modules/consultation/values";
-import { TRIES } from "../event-tries";
 import { type Change, recordChangesStep } from "../team-change";
 
 /** A booking came from the site: the team is told, and the visitor who left an email. */
@@ -96,7 +95,6 @@ export const bookConsultationWorkflow = createWorkflow(
     const id = createConsultationStep(input);
     emitEventStep({
       eventName: CONSULTATION_BOOKED,
-      options: TRIES,
       data: transform({ id }, ({ id }) => ({ id })),
     });
     return new WorkflowResponse(id);
@@ -122,7 +120,6 @@ export const addConsultationWorkflow = createWorkflow(
     when(input, ({ consultation }) => consultation.status === "confirmed").then(() => {
       emitEventStep({
         eventName: CONSULTATION_CHANGED,
-        options: TRIES,
         data: transform({ id, lines }, ({ id, lines }) => ({
           id,
           what: "confirmed",
@@ -157,7 +154,6 @@ export const changeConsultationWorkflow = createWorkflow(
     when(input, ({ tell }) => tell !== null).then(() => {
       emitEventStep({
         eventName: CONSULTATION_CHANGED,
-        options: TRIES,
         data: transform({ input, lines }, ({ input, lines }) => ({
           id: input.id,
           what: input.tell,

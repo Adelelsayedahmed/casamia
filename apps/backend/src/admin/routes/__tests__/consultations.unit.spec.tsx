@@ -753,6 +753,19 @@ describe("the Consultations page", () => {
       expect(await screen.findByText("Saved")).toBeTruthy();
       expect(screen.queryByRole("dialog")).toBeNull();
     });
+
+    it("leaves another one opened meanwhile as it is", async () => {
+      const server = backend();
+      const { user } = await open(server);
+      const dialog = await pick(user, "Nour Hassan");
+      const answer = hold(server);
+      await press(user, dialog, "Save");
+      await press(user, dialog, "Close");
+      await pick(user, "Omar Said");
+      answer();
+      expect(await screen.findByText("Saved")).toBeTruthy();
+      expect(within(screen.getByRole("dialog")).getByText("Omar Said")).toBeTruthy();
+    });
   });
 
   describe("one added by hand", () => {

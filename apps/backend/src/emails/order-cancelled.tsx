@@ -6,6 +6,7 @@
 import type { OrderView } from "../lib/order-view";
 import { customerText, type Locale, money } from "./format";
 import { Button, Foot, Layout, rule, SERIF, small } from "./layout";
+import { Linked } from "./linked";
 import { refundWayText } from "./way-text";
 
 export interface OrderCancelledProps {
@@ -73,7 +74,9 @@ export function OrderCancelledEmail({ locale, order, link, asked }: OrderCancell
       <h1 style={{ font: `300 34px/1.15 ${SERIF}`, margin: 0 }}>
         {t("orderCancelled.title", { number: order.number })}
       </h1>
-      <p>{t(`orderCancelled.${lead}`, { number: order.number })}</p>
+      <p>
+        <Linked locale={locale} text={t(`orderCancelled.${lead}`, { number: order.number })} />
+      </p>
       {wasPaid && <MoneyBack locale={locale} order={order} />}
       <Button locale={locale} href={link} label={t("common.view")} />
       <Foot locale={locale} text={t("common.foot")} />

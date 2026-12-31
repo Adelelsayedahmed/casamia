@@ -31,8 +31,6 @@ export const SALES = `
 /admin/customers/:id/addresses GET
 /admin/customers/:id/addresses/:id GET POST
 /admin/deliveries GET
-/admin/draft-orders GET
-/admin/draft-orders/:id GET
 /admin/exchanges GET
 /admin/inventory-items GET
 /admin/inventory-items/:id GET
@@ -120,19 +118,8 @@ export const OWNER = `
 /admin/delivery-offers GET POST
 /admin/delivery-offers/:id POST DELETE
 /admin/delivery-offers/:id/end POST
-/admin/draft-orders POST
-/admin/draft-orders/:id POST DELETE
-/admin/draft-orders/:id/convert-to-order POST
-/admin/draft-orders/:id/edit POST DELETE
-/admin/draft-orders/:id/edit/confirm POST
-/admin/draft-orders/:id/edit/items POST
-/admin/draft-orders/:id/edit/items/:id POST DELETE
-/admin/draft-orders/:id/edit/items/item/:id POST
-/admin/draft-orders/:id/edit/promotions POST DELETE
-/admin/draft-orders/:id/edit/request POST
-/admin/draft-orders/:id/edit/shipping-methods POST
-/admin/draft-orders/:id/edit/shipping-methods/:id POST DELETE
-/admin/draft-orders/:id/edit/shipping-methods/method/:id POST DELETE
+/admin/draft-orders GET
+/admin/draft-orders/:id GET
 /admin/exchanges/:id GET
 /admin/fulfillment-providers GET
 /admin/fulfillment-providers/:id/options GET
@@ -169,8 +156,7 @@ export const OWNER = `
 /admin/order-edits/:id/items/:id POST DELETE
 /admin/order-edits/:id/items/item/:id POST
 /admin/order-edits/:id/request POST
-/admin/order-edits/:id/shipping-method POST
-/admin/order-edits/:id/shipping-method/:id POST DELETE
+/admin/order-edits/:id/shipping-method/:id DELETE
 /admin/orders/:id/archive POST
 /admin/orders/:id/complete POST
 /admin/orders/:id/fulfillments/:id/cancel POST
@@ -349,6 +335,8 @@ export const PANEL = `
 /admin/fulfillments POST
 /admin/fulfillments/:id/cancel POST
 /admin/fulfillments/:id/shipment POST
+/admin/order-edits/:id/shipping-method POST
+/admin/order-edits/:id/shipping-method/:id POST
 /admin/orders/:id/fulfillments POST
 /admin/orders/:id/fulfillments/:id/shipments POST
 /admin/returns POST
@@ -365,6 +353,22 @@ export const PANEL = `
 /admin/returns/:id/request-items/:id POST DELETE
 /admin/returns/:id/shipping-method POST
 /admin/returns/:id/shipping-method/:id POST DELETE`;
+
+/** Closed for everyone: an order for a customer who called is placed on the site (T132). */
+export const ON_THE_SITE = `
+/admin/draft-orders POST
+/admin/draft-orders/:id POST DELETE
+/admin/draft-orders/:id/convert-to-order POST
+/admin/draft-orders/:id/edit POST DELETE
+/admin/draft-orders/:id/edit/confirm POST
+/admin/draft-orders/:id/edit/items POST
+/admin/draft-orders/:id/edit/items/:id POST DELETE
+/admin/draft-orders/:id/edit/items/item/:id POST
+/admin/draft-orders/:id/edit/promotions POST DELETE
+/admin/draft-orders/:id/edit/request POST
+/admin/draft-orders/:id/edit/shipping-methods POST
+/admin/draft-orders/:id/edit/shipping-methods/:id POST DELETE
+/admin/draft-orders/:id/edit/shipping-methods/method/:id POST DELETE`;
 
 /** Medusa's money buttons, closed for the Owner too (feature 004); others are refused before. */
 export const MONEY = `

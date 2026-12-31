@@ -130,8 +130,6 @@ test("each chooses a password with their invitation, once, and has only their ro
     .poll(() => menuOf(hers.page))
     .toEqual([
       "Orders",
-      "Orders",
-      "Draft Orders",
       "Products",
       "Inventory",
       "Customers",
@@ -164,7 +162,7 @@ test("each chooses a password with their invitation, once, and has only their ro
   await his.office.close();
 });
 
-test("the Owner has every page but Medusa's own page of users", async ({ browser }) => {
+test("the Owner has every page but Medusa's own of users and draft orders", async ({ browser }) => {
   const { office, team: page } = await openAdmin(browser, "/orders");
   await expect(page.getByRole("heading", { name: "Orders", level: 1 })).toBeVisible();
   await expect
@@ -194,6 +192,8 @@ test("the Owner has every page but Medusa's own page of users", async ({ browser
         "Settings",
       ]),
     );
+  // An order for a customer who called is placed on the site (T132).
+  expect(await menuOf(page)).not.toContain("Draft Orders");
   await refused(page, "/settings/users");
   await office.close();
 });

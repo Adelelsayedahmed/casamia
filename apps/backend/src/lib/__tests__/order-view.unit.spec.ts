@@ -2,6 +2,7 @@ import { describe, expect, it } from "@jest/globals";
 import {
   inBagOrder,
   latestRequest,
+  localeOf,
   type OrderRecord,
   orderStatus,
   orderTotals,
@@ -193,3 +194,16 @@ describe("inBagOrder", () => {
 });
 
 // T020 (feature 004, US5): the order's payment, phase 1 (contracts/store-api.md `OrderPayment`).
+
+describe("localeOf", () => {
+  // T132 (feature 005): an order Medusa made by itself has no language kept.
+  it.each([
+    [{ locale: "ar" }, "ar"],
+    [{ locale: "en" }, "en"],
+    [{ locale: "" }, "en"],
+    [{}, "en"],
+    [null, "en"],
+  ])("of %j is %s", (metadata, locale) => {
+    expect(localeOf({ metadata })).toBe(locale);
+  });
+});

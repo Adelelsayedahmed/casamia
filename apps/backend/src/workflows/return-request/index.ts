@@ -22,7 +22,6 @@ import {
 import { RETURN_REQUEST_MODULE } from "../../modules/return-request";
 import type ReturnRequestModuleService from "../../modules/return-request/service";
 import type { BackBy, ReturnItem, ReturnStatus } from "../../modules/return-request/values";
-import { TRIES } from "../event-tries";
 import { settleOrderStep } from "../record-payment";
 import { type AddedRefund, addRefunds, dropRefunds, type NewRefund } from "../refund";
 import { type Change, recordChangesStep } from "../team-change";
@@ -91,7 +90,6 @@ export const askReturnWorkflow = createWorkflow(
       );
     });
     emitEventStep({
-      options: TRIES,
       eventName: transform({ input }, ({ input }) =>
         input.by === null ? RETURN_ASKED : RETURN_ANSWERED,
       ),
@@ -160,7 +158,6 @@ export const answerReturnWorkflow = createWorkflow("answer-return", (input: Answ
     ]),
   );
   emitEventStep({
-    options: TRIES,
     eventName: RETURN_ANSWERED,
     data: transform({ input }, ({ input: { id, order_id } }) => ({ id, order_id })),
   });
@@ -205,7 +202,6 @@ export const receiveReturnWorkflow = createWorkflow(
     );
     when("something-to-refund", { input }, ({ input }) => input.toRefund).then(() => {
       emitEventStep({
-        options: TRIES,
         eventName: RETURN_RECEIVED,
         data: transform({ input }, ({ input: { id, order_id } }) => ({ id, order_id })),
       });

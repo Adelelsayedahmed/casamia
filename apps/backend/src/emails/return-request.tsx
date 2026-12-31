@@ -5,6 +5,7 @@ import type { ReturnView } from "../lib/order-returns";
 import type { OrderView, OrderViewLine } from "../lib/order-view";
 import { customerText, type Locale, money } from "./format";
 import { Button, Foot, Layout, rule, SERIF, small } from "./layout";
+import { Linked } from "./linked";
 import { Pieces } from "./pieces";
 
 export interface ReturnRequestProps {
@@ -55,7 +56,9 @@ export function ReturnRequestEmail(props: ReturnRequestProps) {
           <p>
             {t("returnDeclined.why")} <bdi>{request.answer}</bdi>
           </p>
-          <p style={small}>{t("returnDeclined.question")}</p>
+          <p style={small}>
+            <Linked locale={locale} text={t("returnDeclined.question")} />
+          </p>
         </>
       ) : (
         <>

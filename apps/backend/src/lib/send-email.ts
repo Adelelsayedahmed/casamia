@@ -17,7 +17,7 @@ import type {
   MedusaContainer,
 } from "@medusajs/framework/types";
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils";
-import type { ReactElement } from "react";
+import { createElement, type ReactElement } from "react";
 import { CancelDeclinedEmail, cancelDeclinedSubject } from "../emails/cancel-declined";
 import {
   CancelRequestReceivedEmail,
@@ -34,6 +34,7 @@ import {
   moneyToRefundSubject,
   type OwedBackWhy,
 } from "../emails/money-to-refund";
+import { WhatsAppNumber } from "../emails/linked";
 import { NewCancelRequestEmail, newCancelRequestSubject } from "../emails/new-cancel-request";
 import { NewOrderEmail, newOrderSubject } from "../emails/new-order";
 import { NewReturnEmail, newReturnSubject } from "../emails/new-return";
@@ -57,6 +58,7 @@ import { type Governorate, governorateOf } from "../scripts/seed-data/governorat
 import { orderCodes } from "./casamia-panel";
 import { DAY_SET, type Slot, slotOf } from "./delivery-plan";
 import { egyptDay } from "./egypt-days";
+import { throwUnlessKept } from "./email-kept";
 import { keyHash, pageKeyFor } from "./order-key";
 import { ordersEmailOf, readStore } from "./orders-email";
 import { NEWSLETTER_EVENT, unsubscribeUrl, type WelcomeEvent } from "./newsletter";
@@ -82,6 +84,7 @@ import { openFailures } from "./order-refunds";
 import { type PanelReturn, panelReturns, type ReturnView } from "./order-returns";
 import { type PaymentRequestRecord, requestService, statusNow } from "./payment-requests";
 import { requestedProps } from "./requested-props";
+import { shopWhatsApp } from "./site-content";
 import { sendOnce } from "./send-once";
 import {
   CONSULTATION_TEMPLATES,
@@ -92,6 +95,7 @@ import { INVITATION, sendInvitation } from "./send-staff-email";
 import { staffService } from "./staff";
 import {
   type CancelRequestRecord,
+  localeOf,
   type OrderRecord,
   orderStatus,
   orderTotals,
@@ -165,7 +169,7 @@ export async function orderEmail(
   await loadTexts();
   // Orders are never deleted, so the order an email is about is there.
   const order = (await readOrder(container, orderId)) as OrderRecord;
-  const locale: Locale = order.metadata?.locale === "ar" ? "ar" : "en";
+  const locale = localeOf(order);
   const http = httpOf(container);
   const number = order.display_id;
   const pageLink = `${originOf(http.storeCors)}/${locale}/orders/${order.id}/${pageKeyFor(order.id, http.cookieSecret)}`;
@@ -379,7 +383,8 @@ export async function orderEmail(
       }
     }
   };
-  const { subject, element } = await made();
+  const { subject, element: email } = await made();
+  const element = createElement(WhatsAppNumber, { value: await shopWhatsApp(container) }, email);
   return {
     subject,
     html: await render(element),
@@ -411,7 +416,10 @@ export interface EmailToSend extends EmailSubject {
   key: string;
 }
 
-/** Makes and sends one email; a failure is logged, kept as `failure` and sent again later. */
+/**
+ * Makes and sends one email; a failure is logged, kept as `failure` and sent again later. One that could
+ * not even be kept is thrown, so that its event comes again.
+ */
 export async function sendOrderEmail(
   container: MedusaContainer,
   email: EmailToSend,
@@ -447,6 +455,7 @@ export async function sendOrderEmail(
     logger.warn(
       `[emails] ${email.template} for ${email.orderId} not sent: ${(error as Error).message}`,
     );
+    await throwUnlessKept(container, email.key, error);
     return false;
   }
 }

@@ -121,23 +121,27 @@ for (const locale of ["en", "ar"] as const) {
     const { context: customer, page } = await shopper(browser);
     const order = await placeGlasses(page, locale);
 
-    // Set in one form: the day, hours, Casamia's team and a note for the driver.
+    // Set in one form: the day, hours, Casamia's team and a note for the driver, in under a minute from
+    // opening the order (SC-010), typed at about four letters a second.
     const { office, page: hers } = await browserOf(browser);
     await enter(hers, SALMA);
     await expect(hers.getByRole("heading", { name: "Orders", level: 1 })).toBeVisible();
+    const opened = Date.now();
     await panelOf(hers, order);
     await hers.getByRole("button", { name: "Set the day" }).click();
     const form = hers.getByRole("dialog");
     await form.getByLabel("Day", { exact: true }).fill(day);
     await form.getByLabel("From (optional)").fill("10:00");
     await form.getByLabel("To (optional)").fill("14:00");
-    await form.getByLabel("Note for the driver (optional)").fill("Third floor, no lift");
-    expect(await seriousA11yIssues(hers, '[role="dialog"]')).toEqual([]);
+    await form
+      .getByLabel("Note for the driver (optional)")
+      .pressSequentially("Third floor, no lift", { delay: 250 });
     await form.getByRole("button", { name: "Save" }).click();
     await expect(form).toBeHidden();
     await expect(
       hers.getByText(`${officeDay(day)}, 10:00 to 14:00`, { exact: true }),
     ).toBeVisible();
+    expect(Date.now() - opened).toBeLessThan(60_000);
 
     const set = await textOf(request, await mail(t.set(order.number, mailDay(day, locale))));
     expect(set).toContain(t.toPay);
@@ -153,6 +157,7 @@ for (const locale of ["en", "ar"] as const) {
     await form.getByLabel("From (optional)").fill("12:00");
     await form.getByLabel("To (optional)").fill("16:00");
     await form.getByRole("radio", { name: "A courier" }).click();
+    expect(await seriousA11yIssues(hers, '[role="dialog"]')).toEqual([]);
     await form.getByLabel("Courier's name (optional)").fill("Bosta");
     await form
       .getByLabel("Link to follow the parcel (optional)")

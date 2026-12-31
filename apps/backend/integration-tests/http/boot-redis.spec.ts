@@ -5,7 +5,7 @@ import { Redis } from "ioredis";
 import { runSeed } from "../../src/scripts/seed";
 import { bookConsultationWorkflow, CONSULTATION_BOOKED } from "../../src/workflows/consultation";
 import { dayAhead } from "../consultations";
-import { countAll, OWNER_ENV } from "../helpers";
+import { countAll, OWNER_ENV, until } from "../helpers";
 
 // FR-010: with REDIS_URL the backend uses Redis for events, workflows, locks and cache.
 // Read by medusa-config.ts when the runner boots the app, after this line. Jest runs every file in
@@ -52,7 +52,31 @@ medusaIntegrationTestRunner({
         expect(queues).toContain("bull:medusa-workflows");
       });
 
-      // Medusa's bus gives an event once, whatever becomes of it, unless the event asks for more.
+      // Medusa's bus gives an event once, whatever becomes of it, unless it is told to try again: here
+      // for every event (config/modules.ts), Medusa's own as well as the shop's.
+      it("gives any event again to what failed on it, and only to that", async () => {
+        const bus = getContainer().resolve(Modules.EVENT_BUS);
+        const tried: string[] = [];
+        const taking = (who: string, failures: number) => () => {
+          tried.push(who);
+          const now = tried.filter((one) => one === who).length;
+          return now <= failures
+            ? Promise.reject(new Error("The database is away"))
+            : Promise.resolve();
+        };
+        bus.subscribe("order.updated", taking("emails", 2), { subscriberId: "fails-twice" });
+        bus.subscribe("order.updated", taking("stock", 0), { subscriberId: "never-fails" });
+        // One of Medusa's own, which the shop does nothing on.
+        await bus.emit({ name: "order.updated", data: { id: "order_1" } });
+        const all = ["emails", "emails", "emails", "stock"];
+        expect(
+          await until(
+            () => Promise.resolve(tried.toSorted()),
+            (now) => now.length >= all.length,
+          ),
+        ).toEqual(all);
+      });
+
       it("gives a booked consultation again when its emails could not be made", async () => {
         const container = getContainer();
         await runSeed(container, OWNER_ENV);
@@ -84,8 +108,12 @@ medusaIntegrationTestRunner({
             team_note: null,
           },
         });
-        while (given.length < 2) await new Promise((resolve) => setTimeout(resolve, 100));
-        expect(given).toEqual([{ id }, { id }]);
+        expect(
+          await until(
+            () => Promise.resolve([...given]),
+            (now) => now.length >= 2,
+          ),
+        ).toEqual([{ id }, { id }]);
       });
     });
   },

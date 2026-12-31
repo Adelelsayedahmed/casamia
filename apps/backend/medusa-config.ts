@@ -1,6 +1,6 @@
 import { defineConfig, loadEnv } from "@medusajs/framework/utils";
-import { buildMedusaConfig } from "./src/config/modules";
+import { buildMedusaConfig, withoutDraftOrders } from "./src/config/modules";
 
 loadEnv(process.env.NODE_ENV ?? "development", process.cwd());
 
-module.exports = defineConfig(buildMedusaConfig(process.env));
+module.exports = withoutDraftOrders(defineConfig(buildMedusaConfig(process.env)));

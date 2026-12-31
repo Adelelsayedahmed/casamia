@@ -5,6 +5,7 @@ import type { DeliveryView, OrderView } from "../lib/order-view";
 import { DeliveryAddress } from "./address";
 import { customerText, firstName, type Locale, money } from "./format";
 import { Button, Foot, h2, Layout, rule, SERIF, small } from "./layout";
+import { Linked } from "./linked";
 import { PlannedDay } from "./planned-day";
 import { longDay } from "./slot";
 
@@ -53,7 +54,9 @@ export function DeliveryDayEmail(props: DeliveryDayProps) {
         </p>
       )}
       <hr style={rule} />
-      <p style={{ ...small, margin: 0 }}>{t("deliveryDay.another")}</p>
+      <p style={{ ...small, margin: 0 }}>
+        <Linked locale={locale} text={t("deliveryDay.another")} />
+      </p>
       <Foot locale={locale} text={t("common.foot")} />
     </Layout>
   );

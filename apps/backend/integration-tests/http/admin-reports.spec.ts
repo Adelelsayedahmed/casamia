@@ -1,4 +1,11 @@
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
+import type { CreateOrderLineItemDTO, OrderDTO } from "@medusajs/framework/types";
+import {
+  confirmOrderEditRequestWorkflow,
+  convertDraftOrderWorkflow,
+  createOrderWorkflow,
+  requestOrderEditRequestWorkflow,
+} from "@medusajs/medusa/core-flows";
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils";
 import { egyptDay } from "../../src/lib/egypt-days";
 import type { Report } from "../../src/lib/reports";
@@ -126,12 +133,25 @@ medusaIntegrationTestRunner({
       }
     };
     /** The Owner adds a piece with Medusa's own "Edit order". */
-    const addPiece = async ({ orderId }: PlacedAnswer, variant_id: string, quantity = 1) => {
+    const addPiece = async ({ orderId }: PlacedAnswer, variant_id: string) => {
       const edit = `/admin/order-edits/${orderId}`;
       await api.post("/admin/order-edits", { order_id: orderId }, shop.admin);
-      await api.post(`${edit}/items`, { items: [{ variant_id, quantity }] }, shop.admin);
+      await api.post(`${edit}/items`, { items: [{ variant_id, quantity: 1 }] }, shop.admin);
       await api.post(`${edit}/request`, {}, shop.admin);
       await api.post(`${edit}/confirm`, {}, shop.admin);
+    };
+    /** Medusa's own, for an order it was asked for before the shop closed the way (T132). */
+    const draft = async (variant_id: string, more: object = {}): Promise<OrderDTO> => {
+      const { result } = await createOrderWorkflow(getContainer()).run({
+        input: {
+          ...{ status: "draft", is_draft_order: true, currency_code: "egp" },
+          ...{ email: MONA.email, region_id: shop.regionId, sales_channel_id: shop.channelId },
+          // Its name and price are the choice's own.
+          items: [{ variant_id, quantity: 1 } as CreateOrderLineItemDTO],
+          ...more,
+        },
+      });
+      return result;
     };
     /** Asks for this much of the order, and pays it on Paymob's page. */
     const askAndPay = async ({ orderId }: PlacedAnswer, amount: number) => {
@@ -333,16 +353,7 @@ medusaIntegrationTestRunner({
         });
 
         // A draft is not an order yet.
-        await api.post(
-          "/admin/draft-orders",
-          {
-            email: "mona@example.com",
-            region_id: shop.regionId,
-            sales_channel_id: shop.channelId,
-            items: [{ variant_id: sofa, quantity: 1 }],
-          },
-          shop.admin,
-        );
+        await draft(sofa);
         orders = {
           ...{ given, kept, cushions, delivered, code, free },
           ...{ custom, dropped, toSend, givenLater, refused, late },
@@ -505,8 +516,16 @@ medusaIntegrationTestRunner({
       expect(before).toMatchObject({ placed: { count: 1, total: 69_500 }, notCounted: [] });
 
       const odd = await place({ lines: [{ variantId: sofa }], name: "كريم سالم" });
-      // Medusa's own "Edit order" takes what the shop never sells: 100 of one piece on one line.
-      await addPiece(odd, sofa, 100);
+      // Changed before "Edit order" was checked (T132): 100 of one piece on one line.
+      const change = { order_id: odd.orderId };
+      await api.post("/admin/order-edits", change, shop.admin);
+      await api.post(
+        `/admin/order-edits/${odd.orderId}/items`,
+        { items: [{ variant_id: sofa, quantity: 100 }] },
+        shop.admin,
+      );
+      await requestOrderEditRequestWorkflow(getContainer()).run({ input: change });
+      await confirmOrderEditRequestWorkflow(getContainer()).run({ input: change });
       const { orderId: id, number } = odd;
       expect(await report(days)).toEqual({
         ...before,
@@ -520,21 +539,8 @@ medusaIntegrationTestRunner({
 
     it("lists an order made from a draft as still to pay after a payment asked for online", async () => {
       const sofa = (await addMade(api, shop, "Nile sofa", 68_000)).variantId;
-      const { data } = await api.post<{ draft_order: { id: string; display_id: number } }>(
-        "/admin/draft-orders",
-        {
-          email: "mona@example.com",
-          region_id: shop.regionId,
-          sales_channel_id: shop.channelId,
-          items: [{ variant_id: sofa, quantity: 1 }],
-          shipping_address: MONA.shipping_address,
-          // Placing keeps the customer's language; T132 does so for an order made by hand.
-          metadata: { locale: "en" },
-        },
-        shop.admin,
-      );
-      const { id, display_id } = data.draft_order;
-      await api.post(`/admin/draft-orders/${id}/convert-to-order`, {}, shop.admin);
+      const { id, display_id } = await draft(sofa, { shipping_address: MONA.shipping_address });
+      await convertDraftOrderWorkflow(getContainer()).run({ input: { id } });
       const made = { orderId: id } as PlacedAnswer;
       const total = 68_000;
       await askAndPay(made, 20_000);
