@@ -138,6 +138,8 @@ const CLOSED = {
     "DELETE /admin/exchanges/**",
     "POST /admin/claims/**",
     "DELETE /admin/claims/**",
+    // An order has the one delivery it was placed with; a second one would be left out of its total.
+    "POST /admin/order-edits/:any/shipping-method/**",
   ],
   order_on_the_site: ["POST /admin/draft-orders/**", "DELETE /admin/draft-orders/**"],
 } satisfies Record<string, Rule[]>;

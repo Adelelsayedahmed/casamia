@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { CONTROL, CONTROL_IN_NOTE, mayBeEmpty, VISIBLE } from "../typed-text";
+import { CONTROL, CONTROL_IN_NOTE, mayBeEmpty, unkeepable, VISIBLE } from "../typed-text";
 
 // Feature 005: what people type, before the database keeps it. A NUL breaks the write, and a text of
 // nothing but invisible characters reads as empty.
@@ -12,6 +12,15 @@ describe("typed text", () => {
     expect(CONTROL.test("a\nb")).toBe(true);
     expect(CONTROL_IN_NOTE.test("a\r\n\tb")).toBe(false);
     expect(CONTROL.test("منى Hassan, 12 🛋️")).toBe(false);
+  });
+
+  it("finds one as deep as it is, in a text or in its name", () => {
+    for (const fine of ["a\nb", 4, null, undefined, [], { a: { b: ["c", null] } }]) {
+      expect(unkeepable(fine)).toBe(false);
+    }
+    for (const not of ["a\u0000", { a: { b: ["c\u0000"] } }, { a: { "b\u0000": 1 } }]) {
+      expect(unkeepable(not)).toBe(true);
+    }
   });
 
   it("knows a text with something to see from one without", () => {

@@ -14,6 +14,7 @@ import rememberFabricLibrary from "../../src/migration-scripts/remember-fabric-o
 import { CATEGORY_MEDIA_MODULE } from "../../src/modules/category-media";
 import type CategoryMediaModuleService from "../../src/modules/category-media/service";
 import { runSeed } from "../../src/scripts/seed";
+import removeFabricPhoto from "../../src/subscribers/fabric-photo";
 import {
   ARABIC,
   type HttpClient,
@@ -24,6 +25,7 @@ import {
   type Shop,
   single,
   statusOf,
+  until,
 } from "../helpers";
 
 // T015: the fabric library is the shared option "Fabric" (data-model.md D9): added by the seed,
@@ -406,6 +408,36 @@ medusaIntegrationTestRunner({
         expect(links).toEqual([]);
         expect(onDisk(second.id)).toBe(false);
         expect((await fabrics()).map((f) => f.name)).toEqual(["Linen", "Bouclé", "Cotton"]);
+      });
+
+      it("removes a deleted fabric's photo the next time when its file could not go at first", async () => {
+        const container = getContainer();
+        const files = container.resolve(Modules.FILE);
+        const photo = single(
+          await files.createFiles([
+            {
+              ...{ filename: "velvet.jpg", mimeType: "image/jpeg" },
+              ...{ content: "aGVsbG8=", access: "public" },
+            },
+          ]),
+        );
+        const onDisk = () => existsSync(join(process.cwd(), "static", photo.id));
+        const id = value("Velvet");
+        await setPhoto({ option_value_id: id, url: photo.url, file_id: photo.id });
+        const removing = jest
+          .spyOn(files, "deleteFiles")
+          .mockRejectedValueOnce(new Error("The storage is away"));
+        await api.delete(`/admin/product-options/${option.id}/values/${id}`, shop.admin);
+        await until(
+          () => Promise.resolve(removing.mock.calls.length),
+          (times) => times > 0,
+        );
+        expect(onDisk()).toBe(true);
+        const event = { name: "product-option-value.deleted", data: { id } };
+        await removeFabricPhoto({ event, container, pluginOptions: {} });
+        removing.mockRestore();
+        expect(onDisk()).toBe(false);
+        expect(await media(container).listCategoryImages()).toEqual([]);
       });
 
       it("leaves things as they are when a fabric without a photo is deleted", async () => {

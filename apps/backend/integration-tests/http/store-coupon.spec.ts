@@ -469,6 +469,7 @@ medusaIntegrationTestRunner({
           { email: "mona\u0000@example.com" },
           { shipping_address: { city: "Smo\u0000uha" } },
           { shipping_address: { metadata: { landmark: "The \u001b club" } } },
+          { shipping_address: { metadata: { "land\u0000mark": "The club" } } },
         ]) {
           expect(await save(body)).toMatchObject({ status: 400, data: { code: "invalid" } });
         }

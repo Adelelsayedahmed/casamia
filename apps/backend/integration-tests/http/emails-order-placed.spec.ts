@@ -3,7 +3,7 @@ import { Modules } from "@medusajs/framework/utils";
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils";
 import resendFailedEmailsJob from "../../src/jobs/resend-failed-emails";
 import { pageKeyFor } from "../../src/lib/order-key";
-import { resendFailedEmails } from "../../src/lib/send-email";
+import { resendFailedEmails, sendOrderPlaced, sendSignInLink } from "../../src/lib/send-email";
 import {
   addCode,
   addOffer,
@@ -18,6 +18,7 @@ import {
   readyBag,
   setFees,
   type Shop,
+  until,
 } from "../helpers";
 import { type Email, emailsTo, freshAddress, waitForEmails } from "../mailpit";
 import { usePaymob } from "../paymob";
@@ -196,6 +197,36 @@ medusaIntegrationTestRunner({
       const sent = await settled(placed.orderId, "success");
       expect(sent.map((n) => n.id).sort()).toEqual(failed.map((n) => n.id).sort());
       expect(await resendFailedEmails(getContainer())).toBe(0);
+    });
+
+    // The review of phase 8 of feature 005: with the database away for a moment, nothing is kept that the
+    // job could send again.
+    it("comes again when Medusa could not even keep it, and still goes once", async () => {
+      const container = getContainer();
+      const keep = jest.spyOn(container.resolve(Modules.NOTIFICATION), "createNotifications");
+      const away = () => keep.mockRejectedValueOnce(new Error("connection terminated"));
+      const customer = freshAddress("mona");
+      away();
+      const placed = await order(customer);
+      await until(
+        () => Promise.resolve(keep.mock.calls.length),
+        (times) => times > 0,
+      );
+      expect(await notificationsOf(placed.orderId)).toEqual([]);
+      away();
+      await expect(sendOrderPlaced(container, placed.orderId)).rejects.toThrow("terminated");
+      await sendOrderPlaced(container, placed.orderId);
+      expect(await waitForEmails(customer)).toHaveLength(1);
+      expect(await settled(placed.orderId, "success")).toHaveLength(2);
+
+      const link = { email: freshAddress("mona"), locale: "en", key: "key", next: null } as const;
+      away();
+      await expect(sendSignInLink(container, { ...link, save: null })).rejects.toThrow(
+        "terminated",
+      );
+      expect(await sendSignInLink(container, { ...link, save: null })).toBe(true);
+      expect(await waitForEmails(link.email)).toHaveLength(1);
+      keep.mockRestore();
     });
 
     it("leaves failures older than 24 hours", async () => {

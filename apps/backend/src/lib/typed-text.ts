@@ -9,6 +9,14 @@ export const CONTROL_IN_NOTE = /[^\P{Cc}\n\r\t]/u;
 /** A character that shows: not a space, nor one that only steers or joins those beside it. */
 export const VISIBLE = /[^\p{C}\p{Z}\p{Default_Ignorable_Code_Point}]/u;
 
+/** Whether any text in it, or any name of a part, has a character the database can't keep. */
+export const unkeepable = (value: unknown): boolean =>
+  typeof value === "string"
+    ? CONTROL_IN_NOTE.test(value)
+    : typeof value === "object" &&
+      value !== null &&
+      Object.entries(value).some(([name, part]) => unkeepable(name) || unkeepable(part));
+
 /**
  * A text that may be left empty: kept trimmed, null when there is nothing in it. One with any of the
  * `refused` characters is not taken.

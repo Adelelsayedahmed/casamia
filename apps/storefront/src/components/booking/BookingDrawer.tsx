@@ -21,7 +21,7 @@ import { isFull, openAt, type Slot, startWith } from "@/lib/booking/slots";
 import { formatDay, formatTime, formatWeekday } from "@/lib/dates";
 import { isEmail } from "@/lib/email";
 import { whatsAppHref } from "@/lib/whatsapp";
-import { readableNote } from "@/lib/typed";
+import { readable } from "@/lib/typed";
 import {
   type DialCountry,
   dialCountries,
@@ -208,7 +208,7 @@ export function BookingDrawer({ place: startPlace, whatsApp, onClose }: Props) {
       // No message for the mobile, so it is a number.
       mobile: mobile as string,
       email,
-      note: readableNote(input("note").value),
+      note: readable(input("note").value),
     });
     setSending(false);
     if (sent.code === "done") {

@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils";
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils";
 import { egyptDay } from "../../src/lib/egypt-days";
+import orderEdited from "../../src/subscribers/order-edited";
 import { hire } from "../accounts";
 import {
   addLine,
@@ -621,6 +622,24 @@ medusaIntegrationTestRunner({
         );
         expect(row).toMatchObject({ has_made_to_order: false, due_day: null });
         expect(await panel(order)).toMatchObject({ next: "quality_check", dueDay: null });
+      });
+
+      it("is due on the right day when it could not be kept the first time", async () => {
+        const chair = await addPriced(api, shop, "Aswan armchair", 12_000);
+        const sofa = await addMade(api, shop, "Nile sofa", 68_000);
+        const order = await placeLines(api, shop, [chair]);
+        const container = getContainer();
+        const event = { name: "order-edit.confirmed", data: { order_id: order.orderId } };
+        const come = () => orderEdited({ event, container, pluginOptions: {} });
+        await whileRefused(container, { table: "order_progress", on: "UPDATE" }, async () => {
+          await add(order, sofa.variantId);
+          await expect(come()).rejects.toThrow("The database refused it");
+        });
+        await come();
+        expect(await rowOf(order.orderId)).toMatchObject({
+          has_made_to_order: true,
+          due_day: dueIn(6),
+        });
       });
 
       it("of an order from before the stages, waits for its first move", async () => {

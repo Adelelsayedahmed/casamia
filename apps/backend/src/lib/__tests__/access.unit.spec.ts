@@ -130,6 +130,7 @@ describe("who may do what", () => {
       "DELETE /admin/returns/return_01J/request",
       "POST /admin/exchanges/oexc_01J/request/",
       "DELETE /admin/claims/claim_01J",
+      "POST /admin/order-edits/order_01J/shipping-method",
     ]) {
       expect(all(line)).toEqual(Array(3).fill("use_casamia_panel"));
     }

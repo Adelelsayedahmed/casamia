@@ -225,6 +225,11 @@ export const REFUSALS = {
     message:
       "An order can't be like this: 1 to 99 of each piece, prices in whole pounds, and a code that takes off no more than its pieces cost. Change it, then confirm again",
   },
+  edit_delivered: {
+    status: 409,
+    code: "edit_delivered",
+    message: "This order is already delivered. Place a new order for what is to be added",
+  },
   already_there: {
     status: 409,
     code: "already_there",

@@ -17,6 +17,8 @@ in Mailpit. What needs a person, or the real email service, waits for Adel (T130
     wide.
   - The stage, and the timeline with who made each move and when, are at the top of the order's panel.
     Same spec: the timeline reads "Ready · … by Hany Adel" after each move.
+  - The 10 seconds themselves are not timed by a test: they are a person's reading, for Adel to judge on
+    staging (T131).
 - [x] **SC-004** (each role gets exactly what its list allows; the Workshop never receives a customer's
   details or a price):
   - Server: `admin-access.spec.ts` asks the running backend for every address it has, and fails when one
@@ -35,13 +37,15 @@ in Mailpit. What needs a person, or the real email service, waits for Adel (T130
 - [x] **SC-007** (the homepage's pictures are the same as before it moved to the content page): the
   approved pictures of every section, in both languages at 375 and 1440 px, were not changed by this
   feature (`apps/storefront/e2e/__snapshots__/`, last changed in PR #22), and `home-part1.spec.ts` and
-  `home-part2.spec.ts` still match them. The first slide, uploaded in the back office, is painted within
-  2.5 s on a mid-range phone (`lcp.spec.ts`).
+  `home-part2.spec.ts` still match them. The homepage's first photo, uploaded again in the back office, is
+  painted within 2.5 s on a mid-range phone (`lcp.spec.ts`).
 - [x] **SC-008** (a return never gives back more than was paid, and the order adds up to the pound):
   - Unit: `return-rules.unit.spec.ts` and `order-returns.unit.spec.ts`, the examples of
     `contracts/money.md` and their edges. Money code is held at 100% coverage in CI.
   - Server: `admin-returns.spec.ts`, the same examples through the real routes, a refund typed by the
     owner, one that Paymob refuses, and money that moved since the owner looked.
+  - Server: `admin-orders-by-hand.spec.ts`, an order edited by the owner never keeps more off a piece than it
+    costs, which would have made its return worth more than was paid.
   - Browser: `returns.spec.ts`, a whole return in both languages.
 - [x] **SC-009** (a report equals the sum worked out by hand; a month of 1,000 orders in under 3 seconds):
   - Server: `admin-reports.spec.ts`, "gives every figure worked out by hand, in the page and in its
@@ -61,10 +65,11 @@ in Mailpit. What needs a person, or the real email service, waits for Adel (T130
     check with axe that the page passes and fits at 375, 768, 1440 and 2560 px.
   - Waits for Adel's review on their phone and their 2560 px screen (T131).
 - [ ] **SC-003** (95% of the emails within 2 minutes, none twice):
-  - Tested: every browser test above waits at most 2 minutes for exactly one email of its subject
-    (`apps/storefront/e2e/mailpit.ts`). Server: `emails-stages.spec.ts`, `emails-delivery-day.spec.ts`,
-    `emails-consultations.spec.ts` and `emails-returns.spec.ts` count them, also when the email service
-    was away and came back.
+  - Within 2 minutes: every browser test above waits at most that long for the email of its subject
+    (`apps/storefront/e2e/mailpit.ts`).
+  - None twice: `emails-stages.spec.ts`, `emails-delivery-day.spec.ts`, `emails-consultations.spec.ts` and
+    `emails-returns.spec.ts` (server) count them, also when the email service was away and came back.
+    `emails-order-placed.spec.ts` does so for an email that could not even be kept at first.
   - On staging and the live shop the time is Resend's, which waits for the domain (T149 of feature 003).
 - [ ] **SC-006** (the owner changes the sale and the top bar in under 10 minutes without help; the site
   shows them within 5):

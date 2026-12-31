@@ -239,11 +239,20 @@ own "Total pending" shows the whole order; the panel's **Still to pay** is the a
 panel and the emails go on working:
 
 - **Edit** on the address or the email takes what checkout would take: a name, a mobile number, an email and
-  the city and street. Type the governorate by its name, in English or Arabic, such as Giza. The building,
-  floor, apartment and landmark have no box there and stay as they were; a changed building is written with
-  the street.
-- **Edit order** (the owner's) takes 1 to 99 of each piece, prices in whole pounds, and no more off with a
-  code than its pieces cost. Otherwise it says so, and nothing changes until it is put right.
+  the city and street. Type the governorate by its name, in English or Arabic: Cairo, Giza, Alexandria,
+  Qalyubia, Dakahlia, Sharqia, Gharbia, Monufia, Beheira, Kafr El Sheikh, Damietta, Port Said, Ismailia,
+  Suez, North Sinai, South Sinai, Red Sea, Matrouh, Faiyum, Beni Suef, Minya, Asyut, Sohag, Qena, Luxor,
+  Aswan or New Valley.
+- The box "Apartment, suite, etc." changes the **apartment**. It is always empty when you open the form:
+  leave it so to keep the one there is. The building, floor and landmark have no box and stay as they were;
+  a changed building is written with the street.
+- **Edit order** (the owner's) takes 1 to 99 of each piece, prices in whole pounds, and no more off a piece
+  with a code than it costs. Otherwise it says so, and nothing changes until it is put right.
+- **A code is not worked out again by an edit.** What it took off each piece when the order was placed stays,
+  also with fewer of that piece, and a piece added gets nothing off.
+- **A payment you asked for** ends by itself when an edit leaves less to pay than it asks for. Ask for a new
+  one on the panel.
+- **An order already delivered** can't be edited: place a new order for what they want to add.
 - **An order for a customer who called** is placed on the site, with their details. Medusa's draft orders are
   not in the menu: they know nothing of the delivery fees, custom sizes, the stock and the languages.
 
@@ -592,6 +601,8 @@ the reviews on the Reviews page.
   and the message under the field says which. The sale line, the showroom's address and its opening
   hours may be empty in both: the site then leaves them out. So may the WhatsApp number and the
   Instagram account.
+- **A photo full of small details** (a patterned rug, leaves, many cushions) shows later than a calm one on a
+  slow phone: its file is several times bigger at the same size. Keep the first opening photo calm.
 - **Slides, links, lines**: add, remove, or move them with the arrows. The opening photos and the sale
   keep at least one photo.
 - **Photos**: JPEG, PNG or WebP, 10 MB at most; the form says the smallest size. Put the

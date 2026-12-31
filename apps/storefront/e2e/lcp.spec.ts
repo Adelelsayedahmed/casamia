@@ -123,14 +123,16 @@ test("a first slide uploaded in the back office is the largest paint, under 2.5 
     expect(saved.status()).toBe(200);
   };
   const { value: before } = await hero();
-  // The photo as the content page sends it, under a name of its own.
+  // The photo as the content page sends it, under a name of its own: the one the homepage started with,
+  // so that all that differs is where it comes from. One with more detail is a bigger file at the same
+  // size, and slower wherever it is kept.
   const uploaded = await admin.api.post("/admin/uploads", {
     ...admin.owner,
     multipart: {
       files: {
         name: "homepage-hero-speed.jpg",
         mimeType: "image/jpeg",
-        buffer: await readFile("public/img/v4-hero1.jpg"),
+        buffer: await readFile("public/img/v5-living.jpg"),
       },
     },
   });

@@ -9,8 +9,11 @@ import {
   addMade,
   applyCode,
   checkBag,
+  defined,
+  deliver,
   fillDetails,
   type HttpClient,
+  lineIds,
   MONA,
   openBag,
   openShop,
@@ -110,6 +113,40 @@ medusaIntegrationTestRunner({
       });
     });
 
+    describe('"Edit order" on an order already delivered', () => {
+      const REFUSED = {
+        status: 409,
+        data: {
+          code: "edit_delivered",
+          message: "This order is already delivered. Place a new order for what is to be added",
+        },
+      };
+      const begin = () => api.post("/admin/order-edits", { order_id: order.orderId }, shop.admin);
+      const step = (name: string) =>
+        refusedWith(api.post(`/admin/order-edits/${order.orderId}/${name}`, {}, shop.admin));
+
+      it("is not begun: a piece added now would never be made or sent", async () => {
+        order = await place();
+        await deliver(api, shop, order.orderId);
+        expect(await refusedWith(begin())).toMatchObject(REFUSED);
+      });
+
+      it("is not finished either when it was begun before", async () => {
+        order = await place();
+        await begin();
+        await deliver(api, shop, order.orderId);
+        const before = await kept();
+        expect(await step("request")).toMatchObject(REFUSED);
+        expect(await step("confirm")).toMatchObject(REFUSED);
+        expect(await kept()).toEqual(before);
+      });
+
+      it("is Medusa's to answer for an order that is not there", async () => {
+        const none = api.post("/admin/order-edits", { order_id: "order_0none" }, shop.admin);
+        expect((await refusedWith(none)).status).toBe(404);
+      });
+    });
+
     describe("the address and the email on Medusa's order page", () => {
       const save = (body: object, as = shop.admin) =>
         api.post(`/admin/orders/${order.orderId}`, body, as);
@@ -148,6 +185,35 @@ medusaIntegrationTestRunner({
         expect((await panel()).address).toMatchObject({ governorateName: "Giza" });
       });
 
+      it("change the apartment with the form's box for it, and only that", async () => {
+        await save({ shipping_address: { address_2: " 15 " } });
+        expect((await panel()).address).toMatchObject({
+          ...{ street: "Fawzy Moaz Street", building: "12", floor: "4", apartment: "15" },
+        });
+        expect(
+          await refusedWith(save({ shipping_address: { address_2: "x".repeat(101) } })),
+        ).toMatchObject({ status: 400, data: { message: "Not saved. Check the apartment." } });
+        // Its box is empty again, for the next change; what it was stays.
+        await save({ shipping_address: { address_2: "", city: "Miami" } });
+        expect((await panel()).address).toMatchObject({ city: "Miami", apartment: "15" });
+      });
+
+      it("are put right on an order that has no building, which the form has no box for", async () => {
+        const address = { ...MONA.shipping_address, metadata: {} };
+        await updateOrderWorkflow(getContainer()).run({
+          input: { id: order.orderId, user_id: "", shipping_address: address },
+        });
+        await save({ email: "right@example.com" });
+        await save({ shipping_address: { phone: "010 9876 5432" } });
+        expect(await panel()).toMatchObject({
+          mobile: "+20 10 9876 5432",
+          address: { building: "", apartment: null },
+        });
+        // Sent with the rest, as only a program can, it is checked as at checkout.
+        const sent = save({ shipping_address: { metadata: { building: " " } } });
+        expect((await refusedWith(sent)).data).toMatchObject({ fields: ["building"] });
+      });
+
       it("are refused with what to check, and nothing changes", async () => {
         const before = await kept();
         const refused = async (body: object) => refusedWith(save(body));
@@ -169,6 +235,18 @@ medusaIntegrationTestRunner({
           status: 400,
           data: { message: "Not saved. Check the city." },
         });
+        for (const body of [
+          { shipping_address: { postal_code: "21\u0000500" } },
+          { metadata: { note: "VIP\u0000" } },
+        ]) {
+          expect(await refused(body)).toMatchObject({
+            status: 400,
+            data: {
+              code: "details",
+              message: "Not saved. A text has a character that can't be kept: type it again.",
+            },
+          });
+        }
         expect(await kept()).toEqual(before);
       });
 
@@ -215,6 +293,33 @@ medusaIntegrationTestRunner({
       await api.post(`${edits}/items/item/${line}`, { quantity: 1, unit_price: 5_000 }, shop.admin);
       const out = await refusedWith(api.post(`${edits}/request`, {}, shop.admin));
       expect(out.data.code).toBe("edit_amounts");
+    });
+
+    // Half off a sofa and ten cushions: 34,000 and 6,000. Returns and reports go by the line.
+    it("keeps a code's part of each piece within what is left of that piece", async () => {
+      await addCode(api, shop, "HALF", { kind: "percent", value: 50 });
+      const cushion = (await addMade(api, shop, "Siwa cushion", 1_200)).variantId;
+      const cartId = await openBag(api, shop);
+      await addLine(api, shop, cartId, sofa);
+      await addLine(api, shop, cartId, cushion, { quantity: 10 });
+      await fillDetails(api, shop, cartId);
+      await applyCode(api, shop, cartId, "HALF");
+      const { total } = await checkBag(api, shop, cartId);
+      expect(total).toBe(41_500);
+      order = (await placeBag(api, shop, cartId, total)).data;
+      const line = defined((await lineIds(api, shop, order.orderId)).get(cushion), "the cushions");
+      const edits = `/admin/order-edits/${order.orderId}`;
+      const left = (quantity: number) =>
+        api.post(`${edits}/items/item/${line}`, { quantity }, shop.admin);
+      await api.post("/admin/order-edits", { order_id: order.orderId }, shop.admin);
+      await left(4);
+      const out = await refusedWith(api.post(`${edits}/request`, {}, shop.admin));
+      expect(out.data.code).toBe("edit_amounts");
+      // Five cost the 6,000 the code took off them.
+      await left(5);
+      await api.post(`${edits}/request`, {}, shop.admin);
+      await api.post(`${edits}/confirm`, {}, shop.admin);
+      expect((await panel()).money).toMatchObject({ stillToPay: 35_500 });
     });
   },
 });

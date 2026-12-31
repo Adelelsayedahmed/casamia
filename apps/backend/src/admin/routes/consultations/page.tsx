@@ -248,9 +248,13 @@ const ConsultationsPage = () => {
           setPanel((before) => ({ ...before, shown: null }));
         }}
         onTried={(now) => {
-          // Unless it was closed meanwhile.
+          // Unless it was closed meanwhile, or another one opened.
           if (now !== null) {
-            setPanel((before) => (before.shown === null ? before : { ...before, shown: now }));
+            setPanel((before) =>
+              before.shown === null || before.opening !== opening
+                ? before
+                : { ...before, shown: now },
+            );
           }
           askAgain();
         }}

@@ -73,14 +73,16 @@ Every route, except those closed for everyone below and in feature 004.
 | `POST /admin/invites`, `POST /admin/invites/:id/resend`, `DELETE /admin/invites/:id`, `DELETE /admin/users/:id`, `POST /admin/users/:id` | The Team page keeps the person, the role and the invitation together, and always one Owner (`use_team_page`) |
 | `POST /admin/orders/:id/fulfillments`, its `/:id/shipments`, and `POST /admin/fulfillments*` | An order is delivered once, with "Mark delivered" (FR-001). One sent with Medusa's button before this is still marked delivered, or taken back, by the Owner (`/:id/mark-as-delivered`, `/:id/cancel`) |
 | `POST /admin/returns*`, `/admin/exchanges*`, `/admin/claims*` | Returns are ours (D42) and exchanges are a return and a new order |
+| `POST /admin/order-edits/:id/shipping-method*` | An order has the one delivery it was placed with; a second one would be left out of its total. Medusa's page doesn't offer it |
 | `POST /admin/draft-orders*`, `DELETE /admin/draft-orders*` | An order for a customer who called is placed on the site, which knows its delivery fee, custom sizes, stock and language (`order_on_the_site`). Their pages are taken out of the menu too (phase 8, T132) |
 
 ## Medusa's own actions that stay open, and what they refuse (phase 8, T132)
 
 | Route | Refused |
 |---|---|
-| `POST /admin/order-edits/:id/request`, `…/confirm` (Owner) | 409 `edit_amounts`: an order the money code can't work out, with more than 99 of a piece, half a pound, or a code worth more than its pieces. Nothing changes until it is put right |
-| `POST /admin/orders/:id` with an email or an address (Sales and Owner) | 400 `details`, with `fields`: what checkout would refuse too. What is taken is kept as checkout keeps it: one name, the mobile with its country code, the governorate's code from its name in either language |
+| `POST /admin/order-edits`, `…/:id/request`, `…/:id/confirm` (Owner) | 409 `edit_delivered`: the order is already delivered |
+| `POST /admin/order-edits/:id/request`, `…/confirm` (Owner) | 409 `edit_amounts`: an order the money code can't work out, with more than 99 of a piece, half a pound, or a code that takes more off a piece than it costs. Nothing changes until it is put right |
+| `POST /admin/orders/:id` with an email or an address (Sales and Owner) | 400 `details`, with `fields`: what checkout would refuse too. What is taken is kept as checkout keeps it: one name, the mobile with its country code, the governorate's code from its name in either language, and `address_2` as the apartment. Only what was sent is checked; the building only when `metadata` was |
 
 ## What the menu shows
 

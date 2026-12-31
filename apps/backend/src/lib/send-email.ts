@@ -58,6 +58,7 @@ import { type Governorate, governorateOf } from "../scripts/seed-data/governorat
 import { orderCodes } from "./casamia-panel";
 import { DAY_SET, type Slot, slotOf } from "./delivery-plan";
 import { egyptDay } from "./egypt-days";
+import { throwUnlessKept } from "./email-kept";
 import { keyHash, pageKeyFor } from "./order-key";
 import { ordersEmailOf, readStore } from "./orders-email";
 import { NEWSLETTER_EVENT, unsubscribeUrl, type WelcomeEvent } from "./newsletter";
@@ -415,7 +416,10 @@ export interface EmailToSend extends EmailSubject {
   key: string;
 }
 
-/** Makes and sends one email; a failure is logged, kept as `failure` and sent again later. */
+/**
+ * Makes and sends one email; a failure is logged, kept as `failure` and sent again later. One that could
+ * not even be kept is thrown, so that its event comes again.
+ */
 export async function sendOrderEmail(
   container: MedusaContainer,
   email: EmailToSend,
@@ -451,6 +455,7 @@ export async function sendOrderEmail(
     logger.warn(
       `[emails] ${email.template} for ${email.orderId} not sent: ${(error as Error).message}`,
     );
+    await throwUnlessKept(container, email.key, error);
     return false;
   }
 }

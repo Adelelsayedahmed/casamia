@@ -1110,10 +1110,17 @@ Phase 8 of feature 005, polish. Adel was away: these are picks for their review.
   called is placed on the site with their details: a draft knows nothing of the delivery fees, custom sizes,
   the stock and the languages, so its page and emails failed. If the team needs an order form of its own in
   the back office, that is a feature to plan.
-- **"Edit order" refuses what the shop can't work out**: more than 99 of a piece, half a pound, a code worth
-  more than its pieces. It says what to change; nothing is saved until then.
+- **"Edit order" refuses what the shop can't work out**: more than 99 of a piece, half a pound, a code that
+  takes more off a piece than it costs. It says what to change; nothing is saved until then. A code is not
+  worked out again by an edit: what it took off each piece stays.
+- **"Edit order" is refused once the order is delivered.** A piece added then was never made, sent or offered
+  for a return. A new order is placed for it.
+- **A payment asked for ends when an edit leaves less to pay than it asks for**, as after a payment. The
+  customer could still pay more than the order cost.
 - **An address or email corrected on Medusa's order page is checked as at checkout.** The governorate is typed
   by its name in either language. Before, a governorate typed by hand broke the order's own page.
+- **The form's box "Apartment, suite, etc." changes the order's apartment.** It was kept where nobody saw it,
+  so the driver had the old one.
 - **The building can't be changed there**, as Medusa's form has no box for it: write it with the street. Open
   for Adel: a form of our own on the "Casamia order" panel, if the team corrects addresses often.
 - **An order that keeps no language is in English**, on its page, its panel and in its emails.
@@ -1121,7 +1128,10 @@ Phase 8 of feature 005, polish. Adel was away: these are picks for their review.
   has it. Without a number it is a plain word.
 - **Events are tried again.** When an email or a change could not be made because the database was away for a
   moment, it is tried 5 times in about 15 seconds. No email is sent twice.
+- **The speed check of an uploaded first slide uses the photo the homepage started with**, so it compares like
+  with like: 2.0 s on a slow phone, uploaded or not. A photo full of small details is about four times as
+  big a file and showed after 4.7 to 5.5 s there. The guide says to keep the first photo calm.
 - **Notes and addresses refuse characters nobody sees**, which the database can't keep; the site takes them out
-  of a note by itself, so nothing pasted is lost.
+  by itself, so nothing pasted is lost and nobody is stopped at checkout.
 - **The limits per hour are close, not exact**: two requests at the very same moment can count as one. They are
   there against misuse, so one more or less changes nothing.

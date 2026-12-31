@@ -5,7 +5,7 @@ import { Redis } from "ioredis";
 import { runSeed } from "../../src/scripts/seed";
 import { bookConsultationWorkflow, CONSULTATION_BOOKED } from "../../src/workflows/consultation";
 import { dayAhead } from "../consultations";
-import { countAll, OWNER_ENV } from "../helpers";
+import { countAll, OWNER_ENV, until } from "../helpers";
 
 // FR-010: with REDIS_URL the backend uses Redis for events, workflows, locks and cache.
 // Read by medusa-config.ts when the runner boots the app, after this line. Jest runs every file in
@@ -68,10 +68,13 @@ medusaIntegrationTestRunner({
         bus.subscribe("order.updated", taking("stock", 0), { subscriberId: "never-fails" });
         // One of Medusa's own, which the shop does nothing on.
         await bus.emit({ name: "order.updated", data: { id: "order_1" } });
-        while (tried.filter((who) => who === "emails").length < 3) {
-          await new Promise((resolve) => setTimeout(resolve, 100));
-        }
-        expect(tried.toSorted()).toEqual(["emails", "emails", "emails", "stock"]);
+        const all = ["emails", "emails", "emails", "stock"];
+        expect(
+          await until(
+            () => Promise.resolve(tried.toSorted()),
+            (now) => now.length >= all.length,
+          ),
+        ).toEqual(all);
       });
 
       it("gives a booked consultation again when its emails could not be made", async () => {
@@ -105,8 +108,12 @@ medusaIntegrationTestRunner({
             team_note: null,
           },
         });
-        while (given.length < 2) await new Promise((resolve) => setTimeout(resolve, 100));
-        expect(given).toEqual([{ id }, { id }]);
+        expect(
+          await until(
+            () => Promise.resolve([...given]),
+            (now) => now.length >= 2,
+          ),
+        ).toEqual([{ id }, { id }]);
       });
     });
   },

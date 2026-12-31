@@ -68,8 +68,21 @@ describe("governorates", () => {
     [" الجيزة ", "EG-GZ"],
     ["eg-alx", "EG-ALX"],
     ["EG-ALX", "EG-ALX"],
+    // As people type them.
+    ["الاسكندرية", "EG-ALX"],
+    ["اسوان", "EG-ASN"],
+    ["الجيزه", "EG-GZ"],
+    ["بنى سويف", "EG-BNS"],
+    ["Fayoum", "EG-FYM"],
+    ["Faiyum", "EG-FYM"],
   ])("finds the one written %j", (typed, isoCode) => {
     expect(governorateNamed(typed)?.isoCode).toBe(isoCode);
+  });
+
+  it("still tells all 27 apart by each of their names", () => {
+    for (const one of GOVERNORATES) {
+      for (const name of [one.name, one.nameAr]) expect(governorateNamed(name)).toBe(one);
+    }
   });
 
   it.each(["", "Gizah", "Egypt", "eg"])("finds none written %j", (typed) => {

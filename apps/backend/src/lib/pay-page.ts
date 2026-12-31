@@ -45,8 +45,10 @@ export async function payPage(container: MedusaContainer, request: RequestToPay)
   const order = (await readOrder(container, request.order.id)) as OrderRecord;
   const { stillToPay, cancelled } = moneyOf(order, orderTotals(order).total);
   const now = statusNow(request);
-  // Cancelling an order ends its request; one just being cancelled may still say it waits.
-  const status = cancelled && now === "waiting" ? "ended" : now;
+  // Cancelling an order, or an edit that leaves less to pay than was asked for, ends its request a
+  // moment later: until then it may still say it waits.
+  const over = cancelled || request.amount > stillToPay;
+  const status = over && now === "waiting" ? "ended" : now;
   return {
     orderNumber: order.display_id,
     orderPage: { id: order.id, key: pageKeyFor(order.id, secretOf(container)) },

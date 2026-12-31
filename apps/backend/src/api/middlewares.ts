@@ -30,7 +30,7 @@ import { menuByRole } from "./checks/menu-by-role";
 import { savedAddress } from "./checks/saved-address";
 import { paymentOpen } from "./checks/payment-open";
 import { orderDetails } from "./checks/order-details";
-import { orderEdit } from "./checks/order-edit";
+import { beginEdit, orderEdit } from "./checks/order-edit";
 import { publishExisting, publishNew } from "./checks/publish";
 import { endPause } from "./checks/sign-in-pause";
 import { invitedOnly, signInWays } from "./checks/sign-in-ways";
@@ -85,6 +85,7 @@ export default defineMiddlewares({
     // What the team changes on Medusa's own order page is kept only as the shop can read it
     // (feature 005, T132). With `methods`, so Medusa has checked the body first.
     { matcher: "/admin/orders/:id", methods: ["POST"], middlewares: [orderDetails] },
+    { matcher: "/admin/order-edits", methods: ["POST"], middlewares: [beginEdit] },
     { matcher: "/admin/order-edits/:id/request", methods: ["POST"], middlewares: [orderEdit] },
     { matcher: "/admin/order-edits/:id/confirm", methods: ["POST"], middlewares: [orderEdit] },
     // Runs any of Medusa's workflows by name, its refund and cancel ones too; no page uses it.

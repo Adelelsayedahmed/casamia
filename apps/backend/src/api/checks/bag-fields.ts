@@ -1,12 +1,6 @@
 import type { MedusaNextFunction, MedusaRequest, MedusaResponse } from "@medusajs/framework/http";
 import { refuse } from "../../lib/bag-answers";
-import { CONTROL_IN_NOTE } from "../../lib/typed-text";
-
-/** Whether any text in it has a character the database can't keep, as deep as it goes. */
-const unkeepable = (value: unknown): boolean =>
-  typeof value === "string"
-    ? CONTROL_IN_NOTE.test(value)
-    : typeof value === "object" && value !== null && Object.values(value).some(unkeepable);
+import { unkeepable } from "../../lib/typed-text";
 
 /**
  * Medusa's own `POST /store/carts` and `POST /store/carts/:id` save a bag's email and address, but

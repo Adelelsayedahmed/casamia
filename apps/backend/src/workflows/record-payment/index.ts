@@ -50,16 +50,27 @@ export async function settleCashOnDelivery(
   return stillToPay;
 }
 
-/** What is left to pay moved: the cash and the payments asked for follow it. */
+/**
+ * What is left to pay moved: the cash and the payments asked for follow it. The request that was just
+ * paid, if any, is told apart from those for more than is left.
+ */
+export async function settleOrder(
+  container: MedusaContainer,
+  orderId: string,
+  paidRequest: string | null = null,
+): Promise<void> {
+  const stillToPay = await settleCashOnDelivery(container, orderId);
+  await closeWaiting(container, orderId, "paid", (request) => request.id === paidRequest);
+  await closeWaiting(container, orderId, "ended", (request) => request.amount > stillToPay);
+}
+
 export const settleOrderStep = createStep(
   "settle-order",
   async (
     { order_id, request_id }: { order_id: string; request_id: string | null },
     { container },
   ) => {
-    const stillToPay = await settleCashOnDelivery(container, order_id);
-    await closeWaiting(container, order_id, "paid", (request) => request.id === request_id);
-    await closeWaiting(container, order_id, "ended", (request) => request.amount > stillToPay);
+    await settleOrder(container, order_id, request_id);
     return new StepResponse(null);
   },
 );
