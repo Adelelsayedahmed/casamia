@@ -104,8 +104,12 @@ it("brings a shop from before the back office up to date, as it was for its visi
   expect(await tablesThere()).toBe(0);
 
   const services = ["medusa-server", "medusa-worker", "storefront"];
-  await composeOk(["restart", ...services]);
-  await composeOk(["up", "-d", "--wait", "--wait-timeout", "240", ...services]);
+  // New containers in their order, the storefront once the server is healthy, as an update with new images
+  // makes them (deploy/README.md).
+  await composeOk([
+    ...["up", "-d", "--wait", "--wait-timeout", "240", "--force-recreate"],
+    ...services,
+  ]);
   expect(await tablesThere()).toBe(TABLES.length + LINKS.length);
   expect([await homepage("en"), await homepage("ar")]).toEqual(before);
 
