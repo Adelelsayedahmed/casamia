@@ -1129,8 +1129,9 @@ Phase 8 of feature 005, polish. Adel was away: these are picks for their review.
 - **Events are tried again.** When an email or a change could not be made because the database was away for a
   moment, it is tried 5 times in about 15 seconds. No email is sent twice.
 - **The speed check of an uploaded first slide uses the photo the homepage started with**, so it compares like
-  with like: 2.0 s on a slow phone, uploaded or not. A photo full of small details is about four times as
-  big a file and showed after 4.7 to 5.5 s there. The guide says to keep the first photo calm.
+  with like: under 2.5 s on a slow phone, as before. A photo full of small details is about four times as
+  big a file and showed after 5.3 to 5.8 s there, wherever it was kept. The guide says to keep the first
+  photo calm.
 - **Notes and addresses refuse characters nobody sees**, which the database can't keep; the site takes them out
   by itself, so nothing pasted is lost and nobody is stopped at checkout.
 - **The limits per hour are close, not exact**: two requests at the very same moment can count as one. They are
