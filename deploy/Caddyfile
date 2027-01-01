@@ -15,3 +15,18 @@
 	redir / /app
 	reverse_proxy medusa-server:9000
 }
+
+# The addresses before the move to the domain (feature 006, FR-032), once there are some: each page of
+# the old one leads to the same page for good.
+{$OLD_SITE_HOST} {
+	redir https://{$SITE_HOST}{uri} 308
+}
+
+# The old backend's address still answers, as Paymob sends the news of a payment to the address it was
+# given when the payment began. The admin opens at the new one.
+{$OLD_BACKEND_HOST} {
+	encode zstd gzip
+	redir / https://{$BACKEND_HOST}/app 308
+	redir /app* https://{$BACKEND_HOST}{uri} 308
+	reverse_proxy medusa-server:9000
+}

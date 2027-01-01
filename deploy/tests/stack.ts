@@ -70,6 +70,31 @@ export async function composeOk(args: readonly string[]): Promise<string> {
   return result.stdout;
 }
 
+/** Runs one of the server's own commands, deploy/<name>.sh, on the test stack, with this typed. */
+export function command(name: string, args: readonly string[] = [], typed = ""): Promise<Result> {
+  return new Promise((resolve) => {
+    const child = execFile(
+      "bash",
+      [`${root}deploy/${name}.sh`, ...args],
+      {
+        // As the server finds its own files by itself.
+        env: {
+          ...process.env,
+          COMPOSE_FILE: COMPOSE_FILES.map((file) => `${root}${file}`).join(":"),
+          COMPOSE_ENV_FILES: `${root}${ENV_FILE}`,
+          COMPOSE_PROJECT_NAME: PROJECT,
+        },
+        maxBuffer: 64 * 1024 * 1024,
+      },
+      (error, stdout, stderr) => {
+        const code = error ? (typeof error.code === "number" ? error.code : 1) : 0;
+        resolve({ code, stdout, stderr });
+      },
+    );
+    child.stdin?.end(typed);
+  });
+}
+
 export interface HttpsResponse {
   status: number;
   headers: Record<string, string | string[] | undefined>;

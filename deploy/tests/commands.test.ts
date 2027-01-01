@@ -1,0 +1,152 @@
+// Feature 006 T048, US3, contracts/commands.md: the server's own commands on the running stack, as
+// they are typed there. What each finds, clears and moves is the backend's tests' (launch-check,
+// clear-trial and move-photos.spec.ts); here: the steps around it, the backup before, the shop open
+// again after, and no secret in what is printed.
+import { describe, expect, inject, it } from "vitest";
+import { command, composeOk, HTTPS_PORT, httpsGet, stackEnv } from "./stack.ts";
+
+const shop = `https://shop.localhost:${String(HTTPS_PORT)}`;
+const backend = `https://api.localhost:${String(HTTPS_PORT)}`;
+const SECRET = /KEY|SECRET|PASSWORD|PASS$/;
+
+const pieces = async () => {
+  const answer = await httpsGet(`${backend}/store/products?limit=100`, inject("caddyRootCa"), {
+    "x-publishable-api-key": inject("publishableKey"),
+  });
+  return (JSON.parse(answer.body) as { products: { handle: string }[] }).products.length;
+};
+const inBucket = async (bucket: string) =>
+  (await composeOk(["exec", "-T", "backup", "entrypoint.sh", "rclone", "lsf", `backup:${bucket}`]))
+    .split("\n")
+    .filter((line) => line !== "");
+
+/** The names of the photo files that the shop's pieces, categories, fabrics and looks show. */
+const photoFiles = async () => {
+  const sql =
+    "select split_part(url, '/', 5) from image union select split_part(url, '/', 5) from category_image";
+  const query = `psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tA -c "${sql}"`;
+  return (await composeOk(["exec", "-T", "postgres", "sh", "-c", query]))
+    .split("\n")
+    .filter((line) => line !== "");
+};
+
+/** Runs it, and checks that it printed none of the stack's secrets. */
+async function typed(...call: Parameters<typeof command>) {
+  const result = await command(...call);
+  const secrets = Object.entries(stackEnv()).filter(
+    ([name, value]) => SECRET.test(name) && value !== "",
+  );
+  expect(secrets.length).toBeGreaterThan(5);
+  for (const [name, value] of secrets) {
+    expect(`${result.stdout}${result.stderr}`, name).not.toContain(value);
+  }
+  return result;
+}
+
+describe("launch-check.sh", () => {
+  it("looks at the running shop, its other services too, and is not ready", async () => {
+    await composeOk(["exec", "-T", "backup", "entrypoint.sh", "backup.sh"]);
+    const { code, stdout, stderr } = await typed("launch-check");
+    expect({ code, stderr }).toEqual({ code: 1, stderr: "" });
+    const lines = stdout.split("\n");
+    // Nothing of Medusa's own before the first point.
+    expect(lines[0]).toMatch(/^✗ Seller's details: missing: /);
+    expect(stdout).toContain("✗ Site address: it is a trial address (https://shop.localhost)\n");
+    expect(stdout).toContain("✗ Examples: still in the shop: ");
+    expect(stdout).toContain("! Search engines: still kept out: the last step\n");
+    // The backup of a moment ago was seen in the bucket, and that nobody watches them.
+    expect(lines.filter((line) => line.includes("Backups"))).toEqual([
+      "! Backups: nobody is told when one is missed (BACKUP_PING_URL)",
+      "    → deploy/README.md, Backups",
+    ]);
+    expect(stdout).toMatch(/\n\d+ things stop the opening\.\n/);
+  });
+});
+
+describe("move-photos.sh", () => {
+  it("makes a backup, and changes nothing while the new address shows no photo", async () => {
+    const before = (await inBucket("backups")).length;
+    const old = "https://old.casamia.example";
+    const { code, stdout } = await typed("move-photos", [old, "not-an-address"]);
+    expect(code).toBe(1);
+    expect(stdout).toMatch(/backup: saved casamia-.+\nNothing was changed\.\nGive the old address/);
+    expect((await inBucket("backups")).length).toBe(before + 1);
+    expect(await typed("move-photos", [old])).toMatchObject({ code: 2, stdout: "" });
+    // No photo of the stack's is at this address, so there is nothing to ask the new one.
+    const none = await typed("move-photos", [old, "https://new.casamia.example"]);
+    expect(none.code).toBe(0);
+    expect(none.stdout).toContain("Nothing to change: no photo is saved with the old address.");
+  });
+});
+
+describe("clear-trial.sh", () => {
+  let before = 0;
+  let backup = "";
+
+  it("changes nothing and makes no backup for other words, or none", async () => {
+    before = await pieces();
+    const backups = await inBucket("backups");
+    expect(before).toBeGreaterThan(20);
+    for (const words of ["yes\n", ""]) {
+      const { code, stdout } = await typed("clear-trial", [], words);
+      expect(code).toBe(1);
+      expect(stdout).toMatch(/^This goes for good[^]*\nThis stays:/);
+      expect(stdout).toMatch(new RegExp(`\\n +${String(before)} {2}pieces\\n`));
+      expect(stdout).not.toContain("Code:");
+      expect(stdout).toMatch(/Nothing was cleared\.\n$/);
+    }
+    expect(await pieces()).toBe(before);
+    expect(await inBucket("backups")).toEqual(backups);
+  });
+
+  it("refuses while the shop is open to search engines", async () => {
+    const up = ["up", "-d", "--wait", "--no-deps", "storefront"];
+    process.env.SITE_INDEXABLE = "true";
+    await composeOk(up);
+    const { code, stdout } = await typed("clear-trial", [], "clear the trial\n");
+    delete process.env.SITE_INDEXABLE;
+    await composeOk(up);
+    expect(code).toBe(1);
+    expect(stdout).toMatch(/^Nothing was cleared:\n {2}The shop is open to search engines/);
+  });
+
+  it("makes a backup, clears it all, and opens the shop again", async () => {
+    const photos = await inBucket("media");
+    const { code, stdout } = await typed("clear-trial", [], "clear the trial\n");
+    expect({ code, stdout }).toMatchObject({ code: 0 });
+    const saved = /\nA backup is saved: (casamia-\S+\.sql\.gz)\nThe trial is cleared:\n/.exec(
+      stdout,
+    );
+    backup = saved?.[1] ?? "";
+    expect(await inBucket("backups")).toContain(backup);
+    expect(stdout).toMatch(/The shop is starting again\.\n$/);
+    expect(stdout).not.toContain("could not be deleted");
+    // The examples' photo files are gone, and every photo the shop still shows is there.
+    const files = await inBucket("media");
+    expect(files.length).toBeLessThan(photos.length - 40);
+    const shown = await photoFiles();
+    expect(shown.length).toBeGreaterThan(20);
+    expect(files).toEqual(expect.arrayContaining(shown));
+
+    expect(await pieces()).toBe(0);
+    const page = await httpsGet(`${shop}/en`, inject("caddyRootCa"));
+    expect(page.status).toBe(200);
+    const again = await typed("clear-trial", [], "clear the trial\n");
+    expect(again).toMatchObject({
+      code: 0,
+      stdout: "There is no trial to clear: no orders, customers or example pieces.\n",
+    });
+  });
+
+  // The other files' tests go on with the examples.
+  it("can be undone with that backup, as deploy/README.md says", async () => {
+    await composeOk(["stop", "storefront", "medusa-worker", "medusa-server"]);
+    const empty =
+      'dropdb -U "$POSTGRES_USER" --force "$POSTGRES_DB" && createdb -U "$POSTGRES_USER" "$POSTGRES_DB"';
+    await composeOk(["exec", "-T", "postgres", "sh", "-c", empty]);
+    await composeOk(["run", "--rm", "backup", "restore.sh", backup]);
+    await composeOk(["exec", "-T", "redis", "redis-cli", "FLUSHALL"]);
+    await composeOk(["up", "-d", "--wait"]);
+    expect(await pieces()).toBe(before);
+  });
+});

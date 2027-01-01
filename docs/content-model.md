@@ -298,3 +298,10 @@ Phase 4, found and shared.
 | Shared links, search engines | A page's title, line and photo | Worked out | From the page itself: the piece, the category, the collection, the look, the nine pages | 2027-01-01 |
 | Shared links, search engines | The site's own line, and the lines of Shop, Sale and Looks | Code | Both languages, `apps/storefront/src/messages/`, `meta`, `shop` and `looks` | 2027-01-01 |
 | Search engines | The shop's phone, email, Instagram, showroom | Admin | Seller's details and Homepage content; what is empty is left out | 2027-01-01 |
+
+Phase 5, opening the shop.
+
+| Section | Item | Admin or code | Notes | Decided |
+|---|---|---|---|---|
+| The server's commands | What `launch-check.sh`, `clear-trial.sh` and `move-photos.sh` say | Code | English, for whoever has the server. No button in the back office: one that deletes every order should not exist in an open shop | 2027-01-01 |
+| The old addresses after the move | `OLD_SITE_HOST`, `OLD_BACKEND_HOST` | Code | Settings of the server, `deploy/.env` | 2027-01-01 |

@@ -77,6 +77,9 @@ services:
     environment:
       SITE_HOST: ${SITE_HOST:?set SITE_HOST in deploy/.env}
       BACKEND_HOST: ${BACKEND_HOST:?set BACKEND_HOST in deploy/.env}
+      # Without an old address, names that only this machine knows and no certificate is asked for.
+      OLD_SITE_HOST: ${OLD_SITE_HOST:-http://old-site.localhost}
+      OLD_BACKEND_HOST: ${OLD_BACKEND_HOST:-http://old-backend.localhost}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy-data:/data

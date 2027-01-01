@@ -2,6 +2,7 @@
 // Pure: medusa-config.ts calls it with process.env; tests call it with plain objects.
 import type { ConfigModule, InputConfig } from "@medusajs/framework/types";
 import { paymobSettings } from "../modules/paymob/settings";
+import type { SmtpOptions } from "../modules/smtp-email/service";
 
 export type Env = Readonly<Record<string, string | undefined>>;
 
@@ -156,24 +157,10 @@ function fileModules(env: Env): ModuleEntry[] {
   ];
 }
 
-/**
- * Emails (feature 003, research R9): with SMTP_HOST, sent through SMTP (Resend in production,
- * Mailpit in development and tests) from EMAIL_FROM; without it, Medusa's local provider writes
- * them to the log, so a developer needs nothing. The local provider also keeps the admin's feed.
- */
-function notificationModule(env: Env): ModuleEntry {
-  const local = (channels: string[]) => ({
-    resolve: "@medusajs/medusa/notification-local",
-    id: "local",
-    options: { channels },
-  });
+/** The email service's settings, or null without SMTP_HOST. */
+export function smtpSettings(env: Env): SmtpOptions | null {
   const host = read(env, "SMTP_HOST");
-  if (host === undefined) {
-    return {
-      resolve: "@medusajs/medusa/notification",
-      options: { providers: [local(["feed", "email"])] },
-    };
-  }
+  if (host === undefined) return null;
   const from = read(env, "EMAIL_FROM");
   if (from === undefined) {
     throw new Error(
@@ -186,6 +173,32 @@ function notificationModule(env: Env): ModuleEntry {
   }
   const user = read(env, "SMTP_USER");
   return {
+    host,
+    port: Number(port),
+    ...(user === undefined ? {} : { user, pass: read(env, "SMTP_PASS") ?? "" }),
+    from,
+  };
+}
+
+/**
+ * Emails (feature 003, research R9): with SMTP_HOST, sent through SMTP (Resend in production,
+ * Mailpit in development and tests) from EMAIL_FROM; without it, Medusa's local provider writes
+ * them to the log, so a developer needs nothing. The local provider also keeps the admin's feed.
+ */
+function notificationModule(env: Env): ModuleEntry {
+  const local = (channels: string[]) => ({
+    resolve: "@medusajs/medusa/notification-local",
+    id: "local",
+    options: { channels },
+  });
+  const settings = smtpSettings(env);
+  if (settings === null) {
+    return {
+      resolve: "@medusajs/medusa/notification",
+      options: { providers: [local(["feed", "email"])] },
+    };
+  }
+  return {
     resolve: "@medusajs/medusa/notification",
     options: {
       providers: [
@@ -193,13 +206,7 @@ function notificationModule(env: Env): ModuleEntry {
         {
           resolve: "./src/modules/smtp-email",
           id: "smtp",
-          options: {
-            channels: ["email"],
-            host,
-            port: Number(port),
-            ...(user === undefined ? {} : { user, pass: read(env, "SMTP_PASS") ?? "" }),
-            from,
-          },
+          options: { channels: ["email"], ...settings },
         },
       ],
     },
