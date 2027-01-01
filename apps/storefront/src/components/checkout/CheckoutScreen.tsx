@@ -26,6 +26,7 @@ import type { Address, BagView } from "@/lib/bag/schema";
 import {
   countPlaced,
   type DetailsAnswer,
+  paymentState,
   placeOrder,
   releasePayment,
   saveDetails,
@@ -208,11 +209,15 @@ export function CheckoutScreen({
     if (wrong.length > 0) return;
     const shown = bag;
     const saved = await save(Promise.resolve(details));
-    if ("error" in saved) {
-      if (saved.error === "no_bag") router.push(toBag);
-      else setProblem(t("problems.failed"));
+    // A payment already open locks the details; placing then answers its page, or its bag below.
+    if ("error" in saved && saved.error !== "payment_open") {
+      await openPlacedOr(() => {
+        if (saved.error === "no_bag") router.push(toBag);
+        else setProblem(t("problems.failed"));
+      });
       return;
     }
+    const savedBag = "bag" in saved ? saved.bag : shown;
     const keep = (form.current as HTMLFormElement).elements.namedItem("keep");
     const address = Object.fromEntries(
       Object.entries(details).filter(([field]) => field !== "email"),
@@ -247,8 +252,8 @@ export function CheckoutScreen({
         // Saving the details checked the bag, and a code it took off was said there, once.
         const now =
           answer.bag === undefined
-            ? saved.bag
-            : { ...answer.bag, codeRemoved: answer.bag.codeRemoved ?? saved.bag.codeRemoved };
+            ? savedBag
+            : { ...answer.bag, codeRemoved: answer.bag.codeRemoved ?? savedBag.codeRemoved };
         const before = new Map(shown.lines.map((line) => [line.id, line.unitPrice]));
         const moved = now.lines.filter(
           (line) => before.has(line.id) && before.get(line.id) !== line.unitPrice,
@@ -280,8 +285,20 @@ export function CheckoutScreen({
         setProblem(t("problems.tooMany"));
         return;
       default:
-        setProblem(t("problems.failed"));
+        await openPlacedOr(() => {
+          setProblem(t("problems.failed"));
+        });
     }
+  }
+
+  /**
+   * The order may have been placed though its answer was lost on the way back, and a bag that became
+   * one takes no more details: its page opens then. Otherwise `say` tells why it couldn't be.
+   */
+  async function openPlacedOr(say: () => void) {
+    const now = await paymentState(locale);
+    if ("address" in now) router.push(await countPlaced(now));
+    else say();
   }
 
   /** "Pay on delivery instead": the bag back, free to change, cash picked; or the order, paid. */

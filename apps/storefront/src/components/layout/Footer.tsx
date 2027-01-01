@@ -120,7 +120,7 @@ export function Footer(props: FooterProps) {
       </div>
       <p
         aria-hidden="true"
-        className="mt-[110px] mb-[30px] text-center font-serif text-[clamp(64px,17.5vw,300px)] leading-[.8] font-light tracking-[.06em]"
+        className="mt-[110px] mb-[30px] text-center font-serif text-[min(17.5vw,300px)] leading-[.8] font-light tracking-[.06em]"
       >
         CASAMIA
       </p>

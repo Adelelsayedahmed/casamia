@@ -9,6 +9,7 @@ import Image from "next/image";
 import { useTranslations } from "next-intl";
 import type { CSSProperties } from "react";
 import { useHydrated } from "@/components/ui/useHydrated";
+import { OPENING_QUALITY } from "@/lib/photos";
 import { PauseButton } from "./PauseButton";
 import { useSlideshow } from "./useSlideshow";
 
@@ -54,6 +55,7 @@ export function Hero({ slides, line }: Props) {
           alt={slide.alt}
           fill
           sizes="100vw"
+          quality={OPENING_QUALITY}
           preload={i === 0}
           fetchPriority={i === 0 ? "high" : "auto"}
           aria-hidden={i !== shown}

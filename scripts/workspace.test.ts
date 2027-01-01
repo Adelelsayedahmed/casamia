@@ -74,9 +74,10 @@ describe("pnpm workspace", () => {
   });
 
   // 001's five, 003's shared phone rules (specs/003-cart-checkout/research.md R6), 004's Paymob
-  // stand-in (specs/004-paymob-payments/research.md R13), and 005's site content
-  // (specs/005-back-office/research.md R8).
-  it("holds the eight planned workspaces", () => {
+  // stand-in (specs/004-paymob-payments/research.md R13), 005's site content
+  // (specs/005-back-office/research.md R8), and 006's sheet of words
+  // (specs/006-launch-prep/tasks.md T067).
+  it("holds the nine planned workspaces", () => {
     const names = workspaceDirs().map((dir) => readJson(join(root, dir, "package.json")).name);
     expect(names.sort()).toEqual([
       "@casamia/backend",
@@ -87,6 +88,7 @@ describe("pnpm workspace", () => {
       "@casamia/site-content",
       "@casamia/storefront",
       "@casamia/tsconfig",
+      "@casamia/words",
     ]);
   });
 

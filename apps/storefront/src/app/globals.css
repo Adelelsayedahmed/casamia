@@ -40,6 +40,8 @@
 }
 @theme inline {
   --font-serif: var(--font-cormorant), var(--font-plex-arabic), serif;
+  /* With "italic": the serif's own italics, which are a font of their own (fonts.ts). */
+  --font-serif-italic: var(--font-cormorant-italic), var(--font-plex-arabic), serif;
   --font-sans: var(--font-hanken), var(--font-plex-arabic), sans-serif;
   --font-arabic: var(--font-plex-arabic), sans-serif;
 }

@@ -252,7 +252,8 @@ jobs:
   # In two parts side by side, each with a shop of its own (feature 005: one after the other they took
   # over 30 minutes): "site" has the pages, their speed, the team and what is around the shop;
   # "orders" everything that places orders. A step says its part; one that says none runs in both.
-  # A part takes 14 to 23 minutes, and over 30 on a slow machine: the limit is 50 (Adel, 1 Jan 2027).
+  # A part takes 17 to 33 minutes: the limit is 50 (Adel, 1 Jan 2027). `site` is the longer one, as the
+  # speed tests and both languages take most of it.
   browser:
     name: browser (${{ matrix.part }})
     runs-on: ubuntu-24.04
@@ -385,7 +386,8 @@ jobs:
 
       # T114, SC-003: the homepage's and a product's largest paint on a throttled phone, as its own
       # step so a slow page shows up by name; feature 003 (T146): the bag and checkout the same
-      # (SC-011), and a first purchase from a full bag under 3 minutes (SC-001). It runs on its own,
+      # (SC-011), and a first purchase from a full bag under 3 minutes (SC-001); feature 006 (T064): every
+      # kind of page, with the cookie notice and with measuring (SC-009). It runs on its own,
       # one language after the other (the speed projects in playwright.config.ts); the steps after
       # it run the other browser tests.
       - name: Check the pages' largest paint (LCP under 2.5 s) and a first purchase's time
@@ -531,7 +533,7 @@ jobs:
       # Feature 005 (T015): people added to the team with a role, their invitations and new passwords
       # read in Mailpit; each role's menu and every page's address, typed by hand.
       - name: Run the staff account tests against the backend
-        if: matrix.part == 'site'
+        if: matrix.part == 'orders'
         run: pnpm --filter @casamia/storefront test:e2e --project=staff --no-deps
         env:
           CI: "true"
@@ -576,7 +578,7 @@ jobs:
       # Feature 005 (T072): consultations booked in the drawer in both languages, confirmed and moved on
       # the back office's page, the emails read in Mailpit; a time that fills, and one just taken.
       - name: Run the consultation tests against the backend
-        if: matrix.part == 'site'
+        if: matrix.part == 'orders'
         run: pnpm --filter @casamia/storefront test:e2e --project=consultations --no-deps
         env:
           CI: "true"
@@ -595,6 +597,16 @@ jobs:
       - name: Run the return tests against the backend
         if: matrix.part == 'orders'
         run: pnpm --filter @casamia/storefront test:e2e --project=returns --no-deps
+        env:
+          CI: "true"
+
+      # Feature 006 (T063, T065): every kind of public page, one language after the other: axe on a phone
+      # and a computer, and nothing cut or off the page's side at 320 px and at twice the size.
+      - name: Run every kind of page against the backend
+        if: matrix.part == 'orders'
+        run: |
+          pnpm --filter @casamia/storefront test:e2e --project=every-page-en --no-deps
+          pnpm --filter @casamia/storefront test:e2e --project=every-page-ar --no-deps
         env:
           CI: "true"
 

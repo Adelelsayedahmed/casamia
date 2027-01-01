@@ -438,6 +438,32 @@ describe("the checkout page", () => {
     expect(sentTo("/api/checkout/place")).toEqual([]);
   });
 
+  // Feature 006 T076: the shop placed it, but its answer never came back.
+  it.each([
+    ["the answer to placing is lost", "/api/checkout/place", 503, "try_again"],
+    [
+      "it is pressed again, and the bag takes no more details",
+      "/api/checkout/details",
+      409,
+      "ordered",
+    ],
+    ["it is pressed again, and the bag is no longer one", "/api/checkout/details", 404, "no_bag"],
+  ])("opens the order's page when %s", async (_, route, status, error) => {
+    const { push, user } = await open();
+    await fill(user);
+    routes.set(route, { status, body: { error } });
+    routes.set("/api/checkout/payment?", {
+      status: 200,
+      body: { state: "placed", address: "/en/orders/o_1/k_1?placed=1" },
+    });
+    await press(user);
+    await waitFor(() => {
+      expect(push).toHaveBeenCalledWith("/en/orders/o_1/k_1?placed=1");
+    });
+    expect(push).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("alert").textContent).toBe("");
+  });
+
   describe("paying online (feature 004)", () => {
     const paymobUrl = "https://accept.paymob.com/unifiedcheckout/?publicKey=pk&clientSecret=cs";
     const onlineAlexandria = onlineBag({
@@ -582,6 +608,18 @@ describe("the checkout page", () => {
       expect(screen.queryByRole("button", { name: /Place order/ })).toBeNull();
     });
 
+    it("goes to Paymob's page when that answer was lost and it is pressed again", async () => {
+      const { push, user } = await open();
+      await fill(user, onlineAlexandria);
+      // The bag is held for the payment already, so it takes no details.
+      routes.set("/api/checkout/details", { status: 409, body: { error: "payment_open" } });
+      routes.set("/api/checkout/place", { status: 200, body: { paymobUrl } });
+      await user.click(screen.getByRole("button", { name: "Place order and pay" }));
+      await waitFor(() => {
+        expect(push).toHaveBeenCalledWith(paymobUrl);
+      });
+    });
+
     it("says it couldn't place the order when an open payment comes without its bag", async () => {
       const { user } = await open();
       await fill(user, onlineAlexandria);
@@ -639,6 +677,17 @@ describe("the checkout page", () => {
     const [cushion, sofa] = screen.getAllByRole("listitem").map((line) => line.textContent);
     expect(cushion).toContain("Return within 14 days, unused");
     expect(sofa).toContain("Made for you: returned only if something is wrong with it");
+  });
+
+  it("says the pieces arrive together without a number of weeks when none is known", async () => {
+    routes.set("/store/carts/cart_01/check", {
+      status: 200,
+      body: testBag({ together: { weeks: null } }),
+    });
+    await open();
+    expect(
+      screen.getByText("Your pieces arrive together, once the last one is made."),
+    ).toBeTruthy();
   });
 
   it("offers a guest to sign in and come back", async () => {

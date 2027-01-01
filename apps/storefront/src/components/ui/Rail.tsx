@@ -25,6 +25,8 @@ export function Rail({ children, count }: Props) {
 
   useEffect(() => {
     const row = rail.current as HTMLUListElement;
+    // Kept here, as the browser can tell of a last change of size after the page has left the row.
+    const box = frame.current as HTMLDivElement;
     const measure = () => {
       const from = Math.abs(row.scrollLeft); // below zero when the page reads from the right
       // Within a pixel: reading from the right, the browser stops a pixel short of the end.
@@ -32,10 +34,7 @@ export function Rail({ children, count }: Props) {
       const last = row.scrollWidth - row.clientWidth - from < 2;
       // The arrows sit halfway up the first card's photo, whatever the window's width.
       const photo = row.querySelector("li a > :first-child") as HTMLElement;
-      (frame.current as HTMLDivElement).style.setProperty(
-        "--photo-mid",
-        `${String(photo.offsetHeight / 2)}px`,
-      );
+      box.style.setProperty("--photo-mid", `${String(photo.offsetHeight / 2)}px`);
       // Drawn again only when an end comes into or out of sight, not on every scroll event.
       setSeen((was) => (was.first === first && was.last === last ? was : { first, last }));
     };

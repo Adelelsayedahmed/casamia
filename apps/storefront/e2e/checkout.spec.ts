@@ -46,6 +46,7 @@ const words = {
       email: "Please enter a valid email address, like name@example.com.",
       street: "Please enter the street.",
     },
+    failed: "We couldn't place your order. Your details are still here; please try again.",
     thanks: "Thank you, Mona.",
     order: (n: string) => `Order ${n}`,
     subject: (n: string) => `Your order ${n} is placed`,
@@ -85,6 +86,7 @@ const words = {
       email: "من فضلك اكتب بريدًا إلكترونيًا صحيحًا، مثل name@example.com.",
       street: "من فضلك اكتب اسم الشارع.",
     },
+    failed: "تعذّر تسجيل طلبك. بياناتك ما زالت في الصفحة، حاول مرة أخرى.",
     thanks: "شكرًا، Mona.",
     order: (n: string) => `طلب ${n}`,
     subject: (n: string) => `تم تسجيل طلبك رقم ${n}`,
@@ -261,6 +263,50 @@ for (const locale of ["en", "ar"] as const) {
     // The team's email about the new order.
     await oneEmailAbout(mail, `New order ${number}:`, { since: started });
     await mail.dispose();
+  });
+}
+
+// Feature 006 (T076): the connection drops as the answer comes back. The order is placed; its page opens
+// by itself, or with the next press when the shop could not be asked either.
+for (const [locale, asked] of [
+  ["en", "at once"],
+  ["ar", "with the next press"],
+] as const) {
+  test(`opens the order whose answer was lost ${asked} (${locale})`, async ({ page }) => {
+    const t = words[locale];
+    const email = `mona+lost${locale}${String(Date.now())}@example.com`;
+    await addSofa(page, locale);
+    await page.goto(`/${locale}/checkout`);
+    await cashOnDelivery(page, locale).check();
+    await fillIn(page, locale, email);
+    await pickGovernorate(page, locale, t.alexandria);
+    await expect.poll(() => summary(page)).toContainEqual([t.total, t.egp("69,500")]);
+    await page.route(
+      "**/api/checkout/place?*",
+      async (route) => {
+        // Asked outside the browser, so nothing of the answer reaches it, its cookies included.
+        const sent = route.request();
+        const answer = await fetch(sent.url(), {
+          method: "POST",
+          headers: await sent.allHeaders(),
+          body: sent.postData(),
+        });
+        expect(answer.status).toBe(200);
+        if (asked === "with the next press") await page.context().setOffline(true);
+        await route.abort("connectionreset");
+      },
+      { times: 1 },
+    );
+    const place = page.getByRole("button", { name: t.place, exact: true });
+    await place.click();
+    if (asked === "with the next press") {
+      await expect(page.getByText(t.failed)).toBeVisible();
+      await page.context().setOffline(false);
+      await place.click();
+    }
+    await expect(page).toHaveURL(new RegExp(`/${locale}/orders/[^/]+/[^/?]+\\?placed=1$`));
+    await expect(page.getByRole("heading", { level: 1, name: t.thanks })).toBeVisible();
+    expect(await ordersTo(email)).toHaveLength(1);
   });
 }
 

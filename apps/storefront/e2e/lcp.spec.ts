@@ -11,11 +11,12 @@ import {
   signIn,
 } from "./admin";
 import { ownAddress, shopper } from "./account";
+import { everyPage, type OpenPage } from "./every-page";
 import { cashOnDelivery, expect, type Locale, test } from "./fixtures";
 import { oneEmailAbout } from "./mailpit";
 import { askFor, placeSofa } from "./orders";
 import { confirmRefund, intentionOf, restoreStandIn, setStandIn, standInUrl } from "./paymob";
-import { startStorefront } from "./storefront";
+import { startStorefront, type Storefront } from "./storefront";
 
 // T103, T065, SC-003, SC-006, research R17: on a mid-range phone over 4G (Lighthouse's mobile
 // settings: 4x slower processor, 150 ms latency, 1.6 Mbit/s down), the homepage's hero photo and a
@@ -27,6 +28,8 @@ import { startStorefront } from "./storefront";
 // email arrives within 2 (SC-005); a refund shows on the order within 5 minutes of Paymob
 // confirming it (SC-007).
 // Feature 005 (T125): the homepage is as fast with a first slide the Owner uploaded in the back office.
+// Feature 006 (T064): so is every kind of public page (every-page.ts), with the cookie notice showing
+// and with measuring allowed.
 
 /** A mid-range phone over 4G, as Lighthouse's mobile settings, with an address of its own. */
 async function phone(browser: Browser, storageState?: BrowserContextOptions["storageState"]) {
@@ -93,15 +96,21 @@ async function paintsInTime(browser: Browser, url: string, place: string, src = 
   expect(lcp.time).toBeLessThan(2500);
 }
 
-for (const { name, path, place } of [
-  { name: "the hero photo", path: "", place: "[data-section='hero']" },
-  { name: "a product's main photo", path: "/products/nile-sofa", place: "button.snap-start" },
+for (const { name, path, place, src } of [
+  // Saved lighter than the other photos (lib/photos.ts).
+  { name: "the hero photo", path: "", place: "[data-section='hero']", src: /&q=65$/ },
+  {
+    name: "a product's main photo",
+    path: "/products/nile-sofa",
+    place: "button.snap-start",
+    src: /&q=75$/,
+  },
 ]) {
   test(`${name} is the largest paint, under 2.5 s on a throttled phone`, async ({
     browser,
     siteLocale,
   }) => {
-    await paintsInTime(browser, `/${siteLocale}${path}`, place);
+    await paintsInTime(browser, `/${siteLocale}${path}`, place, src);
   });
 }
 
@@ -240,40 +249,6 @@ for (const path of ["/bag", "/checkout"]) {
   });
 }
 
-// Feature 006 (SC-009): the same on a first visit to a shop that measures, with the cookie notice
-// showing. Its words are on every page; drawn by the script, they were the largest paint of the bag
-// and checkout, at 2.6 to 3.2 s (1 Jan 2027). Drawn with the page, they come with the rest.
-test("with the cookie notice showing, each page's largest paint is still under 2.5 s", async ({
-  browser,
-  siteLocale,
-}) => {
-  test.setTimeout(180_000);
-  const site = await startStorefront(3212, setting("MEDUSA_BACKEND_URL"), {
-    GA_MEASUREMENT_ID: "G-TEST12345",
-    META_PIXEL_ID: "1234567890123456",
-  });
-  try {
-    const bag = await fullBag(browser, siteLocale);
-    for (const path of ["", "/shop", "/products/nile-sofa", "/help/returns", "/bag", "/checkout"]) {
-      const url = `${site.url}/${siteLocale}${path}`;
-      const warm = await browser.newPage({ viewport: { width: 390, height: 844 } });
-      await warm.goto(url, { waitUntil: "networkidle" });
-      await warm.close();
-      const { context, page } = await phone(browser, bag);
-      await page.goto(url, { waitUntil: "load" });
-      await expect(page.locator("section.needs-script")).toBeVisible();
-      const lcp = await largestPaint(page, "main");
-      await context.close();
-      test
-        .info()
-        .annotations.push({ type: path, description: `${String(lcp.time)} ms, ${lcp.tag}` });
-      expect(lcp.time, path).toBeLessThan(2500);
-    }
-  } finally {
-    site.process.kill();
-  }
-});
-
 let admin: Admin;
 let feesBefore: Fee[];
 
@@ -286,6 +261,95 @@ test.beforeAll(async ({ playwright }) => {
 test.afterAll(async () => {
   await setFees(admin, feesBefore);
   await admin.api.dispose();
+});
+
+// Feature 006 (T064, SC-009): every kind of public page on that phone, on a shop that measures. First
+// with the cookie notice showing, as it does on all but a person's own pages: drawn by the script, its
+// words were the largest paint of the bag and checkout, at 2.6 to 3.2 s (1 Jan 2027); drawn with the
+// page, they come with the rest. Then with both said yes to, as Google's script is then fetched on
+// every page.
+test.describe("every kind of page's largest paint is under 2.5 s on a throttled phone", () => {
+  test.describe.configure({ timeout: 300_000 });
+  let site: Storefront;
+  let pages: OpenPage[];
+
+  test.beforeAll(async ({ browser, playwright, siteLocale }) => {
+    test.setTimeout(180_000);
+    site = await startStorefront(3212, setting("MEDUSA_BACKEND_URL"), {
+      GA_MEASUREMENT_ID: "G-TEST12345",
+      META_PIXEL_ID: "1234567890123456",
+    });
+    const api = await playwright.request.newContext();
+    pages = await everyPage(browser, api, admin, siteLocale);
+    await api.dispose();
+  });
+  test.afterAll(() => {
+    site.process.kill();
+  });
+
+  /** How long each page took, in ms; the page is looked at by `look` once it has loaded. */
+  const times = async (
+    browser: Browser,
+    cookies: OpenPage["state"]["cookies"],
+    look: (page: Page, route: string) => Promise<void>,
+  ) => {
+    const took: Record<string, number> = {};
+    for (const { route, path, state } of pages) {
+      const url = site.url + path;
+      const warm = await browser.newContext({ storageState: state });
+      await warm.request.get(url);
+      await warm.close();
+      const visitor = { ...state, cookies: [...state.cookies, ...cookies] };
+      const { context, page } = await phone(browser, visitor);
+      // Nothing of a test reaches Google or Meta.
+      await context.route(/\.(google|googletagmanager|google-analytics|facebook)\.com\//, (route) =>
+        route.fulfill({ contentType: "text/javascript", body: "" }),
+      );
+      await page.goto(url, { waitUntil: "load" });
+      await look(page, route);
+      // A page is quick without its photo.
+      const missing = await page
+        .locator("img")
+        .evaluateAll((photos) =>
+          (photos as HTMLImageElement[])
+            .filter(({ complete, naturalWidth }) => complete && naturalWidth === 0)
+            .map(({ currentSrc }) => currentSrc),
+        );
+      expect(missing, route).toEqual([]);
+      took[`/${route}`] = Math.round((await largestPaint(page, "main")).time);
+      await context.close();
+    }
+    test.info().annotations.push({ type: "ms", description: JSON.stringify(took) });
+    return took;
+  };
+  const slow = (took: Record<string, number>) =>
+    Object.entries(took).filter(([, time]) => time >= 2500);
+
+  test("with the cookie notice showing", async ({ browser }) => {
+    const took = await times(browser, [], async (page, route) => {
+      const shows = !/^(account|orders|pay|newsletter|not-found)\b/.test(route);
+      await expect(page.locator("section.needs-script"), route).toHaveCount(shows ? 1 : 0);
+    });
+    expect(slow(took)).toEqual([]);
+  });
+
+  test("with measuring allowed", async ({ browser }) => {
+    const day = new Date().toISOString().slice(0, 10);
+    const yes = {
+      name: "casamia_consent",
+      value: `1.11.${day}`,
+      domain: "localhost",
+      path: "/",
+      expires: -1,
+      httpOnly: false,
+      secure: false,
+      sameSite: "Lax" as const,
+    };
+    const took = await times(browser, [yes], async (page) => {
+      await expect(page.locator("section.needs-script")).toHaveCount(0);
+    });
+    expect(slow(took)).toEqual([]);
+  });
 });
 
 /**

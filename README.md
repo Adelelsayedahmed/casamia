@@ -45,6 +45,7 @@ The skills live in `.claude/skills/`; scripts and templates in `.specify/`.
 | `packages/eslint-config` | the shared ESLint rules                                  |
 | `packages/tsconfig`      | the shared strict TypeScript settings                    |
 | `tools/paymob-stand-in`  | a stand-in for Paymob, for development and the tests     |
+| `tools/words`            | the sheet of words: every text, English beside Arabic    |
 | `deploy/`                | the server's stack and its guide (`deploy/README.md`)    |
 | `scripts/`               | repository checks and their tests                        |
 
@@ -57,6 +58,7 @@ The skills live in `.claude/skills/`; scripts and templates in `.specify/`.
 | `pnpm typecheck` | TypeScript in strict mode, every workspace                    |
 | `pnpm test`      | all tests with coverage; fails below 99% in any workspace     |
 | `pnpm build`     | builds every workspace in dependency order                    |
+| `pnpm words`     | writes `words.html`, the sheet of words, to read and correct  |
 
 `pnpm format` rewrites files with Prettier.
 

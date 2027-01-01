@@ -27,15 +27,8 @@ export async function addToBag(page: Page, locale: Locale, variants: readonly st
   }
 }
 
-/** Places the bag for a fresh email tagged `tag`, in `locale`; it must come to `total`. */
-export async function placeBag(
-  page: Page,
-  admin: Admin,
-  locale: Locale,
-  tag: string,
-  total: number,
-  name = "Mona Hassan",
-): Promise<Placed> {
+/** Saves Mona's details on the bag, as checkout does, for a fresh email tagged `tag`; answers it. */
+export async function giveDetails(page: Page, locale: Locale, tag: string, name = "Mona Hassan") {
   const email = `mona+${tag}${locale}${String(Date.now())}@example.com`;
   await call(page, "/api/checkout/details", locale, {
     name,
@@ -49,6 +42,19 @@ export async function placeBag(
     apartment: "",
     landmark: "",
   });
+  return email;
+}
+
+/** Places the bag for a fresh email tagged `tag`, in `locale`; it must come to `total`. */
+export async function placeBag(
+  page: Page,
+  admin: Admin,
+  locale: Locale,
+  tag: string,
+  total: number,
+  name = "Mona Hassan",
+): Promise<Placed> {
+  const email = await giveDetails(page, locale, tag, name);
   const { address } = (await call(page, "/api/checkout/place", locale, {
     expectedTotal: total,
   })) as { address: string };

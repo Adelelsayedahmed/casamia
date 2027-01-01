@@ -1340,3 +1340,31 @@ Phase 6, a person's data (`apps/backend/src/admin/README.md`, "Someone asks abou
 - **Addresses left on nothing are emptied too, whoever's they were.** Medusa writes each address changed at checkout or on
   an order as a new one and leaves the one before, with its name and mobile, where nobody sees it or can be told by it.
 - **No table or field is new** in this phase.
+
+Phase 7, the whole shop, the words and the photos:
+
+- **One list has every kind of public page** (`apps/storefront/e2e/every-page.ts`, 28 of them). A new page that is not on
+  it fails a test. Each page on it is checked in both languages for speed on a slow phone, accessibility, and anything cut
+  off on a 320 px screen or with the text twice as large.
+- **Any browser test fails when a page of the shop breaks**, even where nothing can be seen. It found one: leaving the
+  homepage while its photos slide.
+- **The narrowest phones (320 px) count as a width of their own** from now on. So there, and only there, the sale's title, the
+  large name in the footer and the payment badges are a little smaller. The six badges stay on one line, as you picked.
+- **When the answer to "Place order" is lost on its way**, checkout looks again, and opens the order if it was
+  placed. Before, it said it couldn't place it.
+- **The large photo that opens the homepage and the shop's pages is saved a sixth lighter** (quality 65 instead of 75). The
+  sale page took 2.5 s on a slow phone, its limit, and now takes 2.0 to 2.3. Side by side at twice the size no difference
+  could be seen. Every other photo is as before. Not chosen: a smaller photo on phones, which would be soft, as a phone
+  shows only the middle of it; and AVIF, which saves little and makes the first visitor wait for the server.
+- **On a phone, a look's photo is 828 or 1200 dots wide** instead of the largest there is: the Looks page took 4 s on a slow
+  phone and now takes 1.9. It is still sharper there than the homepage's photo.
+- **The line at the very top stays inside its bar**: on the narrowest phones its letters stand a little closer, so today's fits
+  on one row. A longer one takes two even rows.
+- **The designer's quote is the only text in italics**, so only the homepage fetches them now.
+- **The server keeps the last 100 MB of each service's log**, so that no log fills the disk.
+- **The sheet of words** is made by a command, `pnpm words`, from the shop's own files, so it is never out of date: 967 texts
+  in one page, English beside Arabic, by page and email. The back office's words and the team's emails are not on it: they stay in
+  English.
+- **The list of photos** (`docs/photoshoot.md`) asks for about 40 photos for the site and 3 to 5 for each piece. The sizes
+  asked are larger than the back office's least, for large screens. The first photo of a piece is on pure white, as you
+  decided on 16 Dec 2026.

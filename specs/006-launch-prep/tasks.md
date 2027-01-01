@@ -169,32 +169,36 @@ touches staging.
 
 ## Phase 9: User Story 6 - Fast and usable for everyone (Priority: P2) · PR 7
 
-- [ ] T063 [P] [US6] `apps/storefront/e2e/every-page.ts`: one list of every kind of public page, and a test that a route in no list fails
-- [ ] T064 [US6] Speed: `apps/storefront/e2e/lcp.spec.ts` on the whole list, with the notice open and with measuring on (SC-009)
-- [ ] T065 [US6] Accessibility: axe on the whole list in both languages at 375 and 1440 px; text at 200% without anything cut; an order placed with the keyboard only
-- [ ] T066 [US6] Fix what they find
+- [X] T063 [P] [US6] `apps/storefront/e2e/every-page.ts`: one list of every kind of public page, and a test that a route in no list fails
+- [X] T064 [US6] Speed: `apps/storefront/e2e/lcp.spec.ts` on the whole list, with the notice open and with measuring on (SC-009)
+- [X] T065 [US6] Accessibility: axe on the whole list in both languages at 375 and 1440 px; text at 200% without anything cut; an order placed with the keyboard only
+- [X] T066 [US6] Fix what they find: the Looks page took 4 s and the sale page 2.5 s on a slow phone; the sale title's strip was 4 px short
 
 ---
 
 ## Phase 10: User Story 7 - Words and photos ready to replace (Priority: P3) · PR 7
 
-- [ ] T067 [P] [US7] `tools/words/`: a command that makes the sheet of words (one page, English beside Arabic, by page and email) from the site's and emails' messages and the starting words, with a test that no text is left out
-- [ ] T068 [P] [US7] `docs/photoshoot.md`: every photo to take, with place, shape, smallest size, number and content, and a test that every photo of `design/PHOTO-SOURCES.md` is covered
+- [X] T067 [P] [US7] `tools/words/`: a command that makes the sheet of words (one page, English beside Arabic, by page and email) from the site's and emails' messages and the starting words, with a test that no text is left out
+- [X] T068 [P] [US7] `docs/photoshoot.md`: every photo to take, with place, shape, smallest size, number and content, and a test that every photo of `design/PHOTO-SOURCES.md` is covered
 - [ ] T069 [US7] ⏸ Adel: the words read and the photos ordered
 
 ---
 
 ## Phase 11: Polish · PR 7
 
-- [ ] T070 What the earlier reviews left for the end
-- [ ] T071 [P] `specs/006-launch-prep/checklists/success-criteria.md`: SC-001 to SC-011 with their evidence
-- [ ] T072 [P] `docs/tech-spec.md` and `docs/phases.md`: as built
+- [X] T070 What the earlier reviews left for the end. Done as T075 to T078. Left as they are, with why:
+  - leaving a back office form with the browser's Back button doesn't ask first, as on the Looks page (PR #46);
+  - a price the owner lowers on a delivered order doesn't always lower what its return is worth; the owner types the amount to
+    refund, and never more than the order costs (PR #51);
+  - a sold-out piece still gives its returns to search engines, which is true of it once back (PR #57).
+- [X] T071 [P] `specs/006-launch-prep/checklists/success-criteria.md`: SC-001 to SC-011 with their evidence
+- [X] T072 [P] `docs/tech-spec.md` and `docs/phases.md`: as built
 - [ ] T073 Run quickstart whole
 - [ ] T074 ⏸ Adel: his review on his phone and his 2560 px screen, in both languages
-- [ ] T075 Measure on the built backend how long saving the address takes at checkout (`POST /store/carts/:id`, then `/check`; on the development backend 2.3–2.5 s, whatever the number of pieces) against the storefront's 2.5 s limit for a request (`apps/storefront/src/lib/catalog/pages.ts`); when it uses more than half of it, find what is slow or let changes of the bag wait longer, as placing does
-- [ ] T076 [P] The answer to "Place order" lost on its way (found in the review of PR #56): the order is placed, but checkout says it couldn't, and pressing again fails at saving the details. `apps/storefront/src/components/checkout/CheckoutScreen.tsx`: a bag that became an order opens the order's page; its tests, and Playwright with the answer cut off
-- [ ] T077 [P] From the homepage to `/en/looks` the browser logs "Cannot read properties of null (reading 'style')" (same review): find it, fix it, with a test that fails on any error a page logs
-- [ ] T078 [P] At 320 px the shop page is 9 px too wide (same review): add 320 px to the widths the tests check (WCAG 1.4.10)
+- [X] T075 Done on 1 Jan 2027: on the built images saving takes 0.23 s with 1 piece and 0.33 s with 20 (at most 0.37 s), and the check 0.1 s, so nothing was changed. The task: measure on the built backend how long saving the address takes at checkout (`POST /store/carts/:id`, then `/check`; on the development backend 2.3–2.5 s, whatever the number of pieces) against the storefront's 2.5 s limit for a request (`apps/storefront/src/lib/catalog/pages.ts`); when it uses more than half of it, find what is slow or let changes of the bag wait longer, as placing does
+- [X] T076 [P] The answer to "Place order" lost on its way (found in the review of PR #56): the order is placed, but checkout says it couldn't, and pressing again fails at saving the details. `apps/storefront/src/components/checkout/CheckoutScreen.tsx`: a bag that became an order opens the order's page; its tests, and Playwright with the answer cut off
+- [X] T077 [P] From the homepage to `/en/looks` the browser logs "Cannot read properties of null (reading 'style')" (same review): find it, fix it, with a test that fails on any error a page logs
+- [X] T078 [P] At 320 px the shop page is 9 px too wide (same review): add 320 px to the widths the tests check (WCAG 1.4.10)
 
 ---
 

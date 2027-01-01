@@ -1,6 +1,7 @@
 "use client";
 // The 36 px announcement bar (homepage-design.md "Sections" 1): the sale line, then the rotating
 // lines, each fading into the next. With reduced motion only the first line shows.
+// The header sits under it at 36 px, so a line too long for a phone takes two rows inside the bar.
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { Link } from "@/components/ui/Link";
@@ -37,7 +38,7 @@ export function TopBar({ saleLine, lines }: Props) {
       : [
           <>
             {saleLine}.{" "}
-            <Link href={paths.sale} className="ms-2 border-b border-current pb-0.5">
+            <Link href={paths.sale} className="ms-2 border-b border-current pb-px desktop:pb-0.5">
               {t("topBar.shopSale")}
             </Link>
           </>,
@@ -49,14 +50,14 @@ export function TopBar({ saleLine, lines }: Props) {
   return (
     <section
       aria-label={t("a11y.announcements")}
-      className="relative z-30 grid h-9 place-items-center border-b border-line bg-paper px-gutter-mobile text-center text-[11.5px] tracking-[.06em] desktop:text-xs"
+      className="relative z-30 grid h-9 place-items-center border-b border-line bg-paper px-gutter-mobile text-center text-[11.5px] leading-[1.2] tracking-[.06em] max-[355px]:tracking-normal desktop:text-xs"
     >
       {items.map((item, i) => (
         <p
           key={i}
           inert={i !== active}
           aria-hidden={i !== active}
-          className={`col-start-1 row-start-1 transition-opacity duration-1000 ${i === active ? "opacity-100" : "opacity-0"}`}
+          className={`col-start-1 row-start-1 text-balance transition-opacity duration-1000 ${i === active ? "opacity-100" : "opacity-0"}`}
         >
           {item}
         </p>

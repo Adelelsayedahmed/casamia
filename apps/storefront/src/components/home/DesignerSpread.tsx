@@ -28,7 +28,7 @@ export function DesignerSpread({ image, quote, by, text }: Props) {
       <div className="max-w-[470px] large:max-w-[540px]">
         <figure className="reveal">
           <blockquote>
-            <p className="quoted mb-[22px] font-serif text-[30px] leading-[1.16] font-light text-balance italic desktop:text-[42px] large:text-[50px]">
+            <p className="quoted mb-[22px] font-serif-italic text-[30px] leading-[1.16] font-light text-balance italic desktop:text-[42px] large:text-[50px]">
               {quote}
             </p>
           </blockquote>

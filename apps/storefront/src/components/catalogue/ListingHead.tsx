@@ -5,6 +5,7 @@
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { Link } from "@/components/ui/Link";
+import { OPENING_QUALITY } from "@/lib/photos";
 
 export interface HeadPhoto {
   src: string;
@@ -50,6 +51,7 @@ export function ListingHead({ title, line, path, photo, links, count }: Props) {
         alt={photo.alt}
         fill
         sizes="100vw"
+        quality={OPENING_QUALITY}
         preload
         fetchPriority="high"
         style={{ objectPosition: photo.focus ?? LOW }}

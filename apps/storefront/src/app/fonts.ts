@@ -16,9 +16,6 @@ const cormorant = localFont({
     { path: "./fonts/cormorant-garamond-latin.woff2", weight: "300", style: "normal" },
     { path: "./fonts/cormorant-garamond-latin.woff2", weight: "400", style: "normal" },
     { path: "./fonts/cormorant-garamond-latin.woff2", weight: "500", style: "normal" },
-    { path: "./fonts/cormorant-garamond-italic-latin.woff2", weight: "300", style: "italic" },
-    { path: "./fonts/cormorant-garamond-italic-latin.woff2", weight: "400", style: "italic" },
-    { path: "./fonts/cormorant-garamond-italic-latin.woff2", weight: "500", style: "italic" },
   ],
   display: "swap",
   declarations: [
@@ -31,6 +28,28 @@ const cormorant = localFont({
   adjustFontFallback: false,
   fallback: ["Cormorant Garamond Fallback"],
   variable: "--font-cormorant",
+});
+
+// Its italics, on their own so that they aren't preloaded: only the designer's quote on the homepage is
+// in them, and every other page fetched their 39 KB beside its photo (feature 006 T064).
+const cormorantItalic = localFont({
+  src: [
+    { path: "./fonts/cormorant-garamond-italic-latin.woff2", weight: "300", style: "italic" },
+    { path: "./fonts/cormorant-garamond-italic-latin.woff2", weight: "400", style: "italic" },
+    { path: "./fonts/cormorant-garamond-italic-latin.woff2", weight: "500", style: "italic" },
+  ],
+  display: "swap",
+  preload: false,
+  declarations: [
+    {
+      prop: "unicode-range",
+      value:
+        "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD",
+    },
+  ],
+  adjustFontFallback: false,
+  fallback: ["Cormorant Garamond Fallback"],
+  variable: "--font-cormorant-italic",
 });
 
 const hanken = localFont({
@@ -78,5 +97,10 @@ const plexArabic = localFont({
   variable: "--font-plex-arabic",
 });
 
-/** The class names that define the three font variables, for the <html> element. */
-export const fontVariables = [cormorant.variable, hanken.variable, plexArabic.variable].join(" ");
+/** The class names that define the fonts' variables, for the <html> element. */
+export const fontVariables = [
+  cormorant.variable,
+  cormorantItalic.variable,
+  hanken.variable,
+  plexArabic.variable,
+].join(" ");

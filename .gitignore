@@ -28,6 +28,9 @@ apps/backend/static/
 # A person's copy, until it is sent (deploy/person.sh).
 deploy/person-*.json
 
+# The sheet of words, made when it is asked for (pnpm words).
+words.html
+
 # Logs and editor files
 *.log
 .DS_Store

@@ -27,8 +27,8 @@ Everything is TypeScript, so one language covers the storefront, the backend and
 | Transactional email | Resend over SMTP (nodemailer, a Medusa notification provider); emails are plain React elements with inline styles (React Email's components were deprecated) | n/a | Order confirmation, status updates, cancellation requests, sign-in links, the newsletter's welcome (also on WhatsApp later). A failed email is sent again every 10 minutes for 24 hours. On a computer and in CI, Mailpit catches every email | Built in feature 003; Resend account pending |
 | WhatsApp | Meta's WhatsApp Business Platform (Cloud API), no SMS | n/a | Sign-in codes and order updates on WhatsApp, updates also by email; no WhatsApp means an email link (`decisions.md`, Adel, 15 Dec 2026) | Agreed |
 | Search | Medusa's product search at launch, Meilisearch later | n/a | A catalogue under a few hundred products does not need a search server | Recommended |
-| Analytics | GA4 and Meta Pixel, with a cookie notice | n/a | Ads on Instagram and Facebook are the likely main channel | Recommended |
-| Hosting | Oracle Cloud free tier, everything in Docker Compose, Cloudflare in front | n/a | See Hosting options | To decide |
+| Analytics | GA4 through Google's own script; Meta through one image per event, without Meta's script, which would have sent the private address of an order's page. Nothing at all before the visitor's yes | n/a | Ads on Instagram and Facebook are the likely main channel | Built in feature 006; the two accounts pending |
+| Hosting | Oracle Cloud free tier, everything in Docker Compose, Cloudflare in front | n/a | See Hosting options | Agreed (Adel, 5 Dec 2026) |
 | Code | GitHub, one monorepo | n/a | GitHub is already connected | Agreed |
 
 ## Architecture
@@ -82,6 +82,15 @@ As built in feature 004 (`specs/004-paymob-payments/`; `contracts/paymob.md` has
 
 No card data touches our servers, so PCI scope stays with Paymob.
 
+## An order's terms, and a person's data
+
+As built in feature 006 (`specs/006-launch-prep/`).
+
+- **Policy and help pages:** nine pages and the seller's details, in both languages, changed by the owner on the back office's "Pages". They are parts of the `site_content` module, as the homepage is.
+- **What was agreed to:** each order remembers which wording of six of them it was placed under. That wording is kept in `site_content_version`, and the "Casamia order" panel opens it in the customer's language. The "Order placed" email ends with the days, the warranty, the links and the seller's details.
+- **Cookies:** "Accept", "Decline" or "Choose", with one switch for measuring and one for adverts. The answer is a cookie on the visitor's own device for 6 months; the shop keeps nothing. Orders' pages, payments and the account are never told of.
+- **A person's data:** `deploy/person.sh` gives a copy of everything held under an email, or erases it. Orders and payments stay for the accounts, without the person's name or how to reach them.
+
 ## Delivery across Egypt
 
 Large furniture and small items need two different delivery methods, so each product carries a delivery class.
@@ -101,8 +110,10 @@ Large furniture and small items need two different delivery methods, so each pro
 - **Two languages:** URLs carry the language, `/en/...` and `/ar/...`, with the HTML direction switched to right-to-left for Arabic. Layout uses CSS logical properties, so one stylesheet serves both. Arabic type follows the mockup's Arabic pairing.
 - **Currency:** EGP only, prices shown as "EGP 68,000" in English and "68,000 ج.م" in Arabic.
 - **SEO:** server-rendered pages, product structured data (price, availability), a sitemap per language, hreflang links between the two languages, and clean URLs: `/en/products/nile-sofa`, `/en/shop/living`, `/en/collections/winter-edit` (`decisions.md`, Page addresses).
-- **Speed targets:** Largest Contentful Paint under 2.5 s on a mid-range phone over 4G, images served as AVIF or WebP at the right size, and the hero slideshow loading only its first photo up front.
+- **Shared links and search (feature 006):** every public page has its own title, line and photo for WhatsApp, Facebook and the like, and tells search engines what it shows: the piece with its price, the shop and its showroom, and where a page stands in the shop. Until `SITE_INDEXABLE=true` the whole site stays out of search engines.
+- **Speed targets:** Largest Contentful Paint under 2.5 s on a mid-range phone over 4G, images served as WebP at the right size (AVIF saved little and took the server four times longer), and the hero slideshow loading only its first photo up front.
 - **Accessibility:** keyboard use, visible focus, alt text on every product photo, and reduced motion for people who turn animations off.
+- **Checked on every kind of page:** `apps/storefront/e2e/every-page.ts` lists them all, and a page left out of the list fails. Each is checked in both languages for speed on a slow phone, for accessibility, and for anything cut off at 320 px or with the text at 200%. Any browser test fails when a page logs an error.
 
 ## Admin and back office
 
@@ -115,6 +126,7 @@ The Medusa admin dashboard covers products, prices, customers, orders and discou
 | Who did what, and when | `team_change` module: one line for each change, shown on the order as its timeline |
 | Schedule delivery and assembly | A day, hours, who brings it and a note on the order; the Deliveries page lists what is ready and what is planned, and prints a day's sheet for the driver. A courier's name and link are typed by hand |
 | Consultation bookings (showroom, home, video) | `consultation` module: the booking drawer on the site, and a page with a list, a week and a month. The owner sets how many can be held at the same time |
+| Policy and help pages, the seller's details | The same module, on the "Pages" page (feature 006) |
 | Homepage content | `site_content` module and the "Homepage content" page: twelve parts, each in both languages, with photos and their point of focus. The site shows a change within 5 minutes, and keeps its last copy when the backend is away |
 | Returns | `return_request` module: asked for on the order's page or by the team, answered, received back into the stock, and refunded by the owner through feature 004's refunds |
 | Reports | One page for the owner: orders, money collected and refunded by way of paying, best sellers and what is still to pay, for any days, also as a CSV file. Worked out each time with the orders' own money code; nothing is stored |
@@ -181,6 +193,18 @@ Decision (Adel, 5 Dec 2026): start on Oracle Cloud's Always Free tier, packaged 
 
 **Product images on Cloudflare R2.** Medusa's S3 file provider works with [R2](https://developers.cloudflare.com/r2/pricing) because R2 speaks the S3 API, so switching to Amazon S3 later is a change of four environment variables. R2 is the better start: 10 GB a month free, then USD 0.015 per GB, and no charge for downloads, while S3 charges for every image served. 100 products with about 8 photos each is roughly 1 to 3 GB. Images are served from a subdomain such as `media.` through Cloudflare's CDN.
 
+**Commands on the server** (feature 006; `deploy/README.md`, "Opening the shop", has the steps in order)
+
+| Command | What it does |
+|---|---|
+| `launch-check.sh` | Reads the shop and says what still stops the opening, and where to put it right. Changes nothing |
+| `clear-trial.sh` | Removes the trial's orders, customers and example pieces, after a backup and typed words |
+| `move-photos.sh` | Gives the saved photos their final address |
+| `person.sh` | A copy of a person's data, or their erasing |
+| `set-paymob-keys.sh` | Takes Paymob's keys, typed by Adel (feature 004) |
+
+After the move to the domain, `OLD_SITE_HOST` and `OLD_BACKEND_HOST` keep the old addresses working.
+
 **Risks on the free tier**
 
 - Oracle can reclaim an Always Free instance that sits idle for 7 days (CPU, network and memory all under 20%). Upgrading the account to Pay As You Go, while staying inside the free limits, removes this risk and costs nothing.
@@ -194,7 +218,7 @@ Each phase ends with something you can open and click. Timings depend on questio
 1. **Foundation:** monorepo, Medusa backend with PostgreSQL and Redis, Next.js storefront, both languages, deployed to a staging address.
 2. **Catalogue:** categories, products, options, fabric library, product and category pages in the approved design, homepage wired to real data.
 3. **Cart and checkout:** cart, checkout (pay online or cash on delivery) with Egyptian address fields, order emails, delivery zones. Built as feature 003 (Dec 2026) with cash on delivery: the bag, checkout, the order page and its emails, cancellation requests, coupon codes and free-delivery offers, accounts with an email link, the wishlist, the newsletter and reviews from delivered orders. Paying online is phase 4.
-4. **Payments:** Paymob provider, the "Request payment" link, webhooks, refunds, tested in Paymob's test mode.
+4. **Payments:** Paymob provider, the "Request payment" link, webhooks, refunds. Built as feature 004 (Dec 2026) and tested with a stand-in; Paymob's own test mode waits for the test keys.
 5. **Back office:** staff roles, production stages, delivery scheduling, consultation bookings, homepage content page, returns and reports. Built as feature 005 (Dec 2026).
-6. **Launch prep:** real product photos, Arabic copy, SEO, analytics, speed and accessibility checks, live Paymob keys, domain.
+6. **Launch prep:** built as feature 006 (Jan 2027): the policy and help pages, an order's terms, the cookie notice and measuring, shared links and search engines, the commands for opening the shop, a person's data, and the speed and accessibility checks of every page. What only Adel can bring is still to come: the domain, the accounts (Paymob live, Resend, Google, Meta), a lawyer's reading, the Arabic words read on the sheet (`pnpm words`), and the photos (`docs/photoshoot.md`).
 
