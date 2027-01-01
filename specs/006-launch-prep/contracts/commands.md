@@ -61,16 +61,21 @@ Both must be https addresses without a last "/". The new one must answer for one
 changed when no photo of the shop has the old one. Changes every saved address that starts with the old one, in every
 text and json column, in one transaction, and says how many in which table. Again: nothing to change. It makes a backup first.
 
-## `person.sh copy <email>` and `person.sh erase <email>`
+## `person.sh copy` and `person.sh erase`
 
-- **copy** writes `person-<day>.json` (mode 600) with everything of data-model.md "Erasing a person", under plain names.
-  Orders, bookings and returns are found by the email, and those with the account's or orders' mobile and no other
-  email are added and marked "by mobile".
+Both ask for the email, so that it is in no list of typed commands or running programs.
+
+- **copy** writes `person-<day>-<time>.json` (mode 600) with everything of data-model.md "Erasing a person", under plain
+  names. Everything is found by the email; a booking without an email is added when it has the mobile of the account,
+  an order or another booking of theirs, and marked `foundByMobileOnly`.
 - **erase** refuses while an order is neither delivered nor cancelled, a return is not settled, a refund has not
   gone, or money is still to pay. It shows what goes, what stays nameless and why, lists what was found by mobile
-  apart, and asks for the email to be typed again. A backup is not made: it would keep the person for 30 days; it
-  says that the nightly ones do, until they are 30 days old.
-- A team member's email is refused.
+  apart, names orders with the same mobile and another email, which are left alone, and asks for the email to be typed
+  again. A backup is not made: it would keep the person for 30 days; it says that the nightly ones do, until they are
+  30 days old.
+- It is all or nothing, and ends by looking for the email in every table: found anywhere, nothing is erased, and it
+  says where.
+- A team member's email is not erased; their copy can be made.
 - Unknown email: says so, code 1.
 
 ## `Caddyfile`

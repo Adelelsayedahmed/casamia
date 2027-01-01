@@ -646,6 +646,34 @@ changed".
 - **Seller's details** show at the end of Terms and Privacy; the phone and email also show under "Questions?"
   on every page. The law asks a shop to show all of them. An empty one is left out.
 
+## Someone asks about their data (feature 006)
+
+The Privacy page promises an answer within **6 working days**. Two commands on the server do the work; whoever
+looks after the server types them (`ssh` to it, then `cd ~/casamia/deploy`).
+
+1. **Make sure it is them.** They write from the mobile on their order, or from its email. If not, write to that
+   email first. Ask which other emails they used: each one is looked up by itself.
+2. **They want to know what you keep**: `bash person.sh copy`, and type their email. It saves one file,
+   `person-<day>-<time>.json`, with their account, orders, payments, returns, consultations, reviews, wishlist, open
+   bag, newsletter and the emails sent to them. Send it to that email, then delete it from the server. A consultation
+   marked `"foundByMobileOnly": true` was booked without an email: read it first, as it may be a relative's.
+3. **They want to be forgotten**: `bash person.sh erase`, and type their email. It first shows what goes for good and
+   what stays without their name. Type the email again to do it. It can't be undone.
+
+- **What stays** is what the accounts need: their orders, payments, refunds and returns, with the pieces, the amounts
+  and the governorate. The order shows **Erased customer** and no email, mobile or address. The reports keep the same
+  figures. A review keeps its words, under "A customer".
+- **Their order's page closes**, so they can't ask for a return there any more. Tell them before, if the days for a
+  return aren't over.
+- **Not yet**: it refuses, and names the orders, while one is on its way, a return isn't settled, or money is still to
+  go back or to be paid. Finish those first. Someone of the team is never erased this way: switch them off on the Team
+  page.
+- **The nightly backups** still hold them until the last one from before is deleted, 30 days later. If you ever go back
+  to a backup, erase them again: keep a list of the days you erased someone, without their name.
+- **Paymob and the email service** keep records of their own, which these commands don't reach.
+- **Notes about other people** are searched too. If their email is in one, nothing is erased and the command says where
+  it is. Take it out of the note, then start again.
+
 ## Consultations (feature 005)
 
 The **Consultations** page in the menu, for the owner and Sales. A request sent from "Book a free

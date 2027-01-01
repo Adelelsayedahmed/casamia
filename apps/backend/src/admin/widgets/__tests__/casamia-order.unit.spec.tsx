@@ -198,6 +198,17 @@ describe("the Casamia order panel", () => {
     expect(screen.getByText("None")).toBeTruthy();
   });
 
+  it("shows only the governorate once the customer was erased", async () => {
+    const nothing = { city: "", street: "", building: "", floor: null, apartment: null };
+    open({
+      ...mona,
+      ...{ name: "Erased customer", mobile: "" },
+      address: { ...mona.address, ...nothing, landmark: null },
+    });
+    await screen.findByText("Language: Arabic");
+    expect(text()).toContain("Delivery addressErased customerAlexandriaCustom sizes");
+  });
+
   it("has no code or fee rows when the order has neither", async () => {
     open(mona);
     await screen.findByText("Language: Arabic");

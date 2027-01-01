@@ -1310,3 +1310,25 @@ way back):
   press Start when the uptime alert comes; or turn the account to Pay As You Go, which Oracle says ends this and stays free
   within the same limits (`docs/tech-spec.md`), but needs a card that could then be charged. Recommended: decide it with
   the domain; until then it stays as you decided.
+
+Phase 6, a person's data (`apps/backend/src/admin/README.md`, "Someone asks about their data"):
+
+- **`person.sh copy`** saves one file with everything the shop keeps about an email; **`person.sh erase`** forgets them. Both
+  are commands on the server, as decided in the spec; the email is asked for, not written in the command, so that the
+  server keeps no list of who asked.
+- **What goes**: the account and its sign-in, saved addresses, wishlist, open bag, consultations, newsletter sign-up, the
+  list of emails sent to them. **What stays without them**: orders, payments, refunds and returns, as the accounts need
+  them, with the pieces, the amounts and the governorate. The reports keep the same figures.
+- **An erased order reads "Erased customer"** in the back office. **A review keeps its words** under "A customer" / "عميل".
+  The other choice was to delete the review; its words alone don't say who wrote it.
+- **Their order's page closes**, and with it asking for a return there. The command says so before.
+- **Not while something is open**: an order on its way, a return not settled, money to go back or to be paid, a payment
+  being made. The command names the orders.
+- **Consultations booked without an email** are found by the mobile, and shown apart to be checked. **Orders with the same
+  mobile but another email** are named and left alone: they may be a relative's.
+- **Someone of the team** can get their copy, and is not erased by this command.
+- **No backup is made before erasing**, as it would keep the person. So it can't be undone; the email is typed twice.
+- **The last step looks for the email in every table**, and undoes everything if it is still somewhere.
+- **Addresses left on nothing go too, whoever's they were.** Medusa writes each address changed at checkout or on an order
+  as a new one and leaves the one before, with its name and mobile, where nobody sees it or can be told by it.
+- **No table or field is new** in this phase.
