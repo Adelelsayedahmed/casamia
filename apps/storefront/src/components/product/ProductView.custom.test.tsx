@@ -220,10 +220,10 @@ describe("setting the size", () => {
   it("is made to order, also when the standard size is in stock", async () => {
     await open(); // the linen one is ready to ship
     expect(row("Making")).toBe("Ready to ship");
-    expect(row("Returns")).toBe("Within 14 days, unused");
+    expect(row("Returns")).toBe("Within 14 days, unused Returns policy");
     pick("Custom size");
     expect(row("Making")).toBe("Made to order in 6 weeks");
-    expect(row("Returns")).toBe("Made for you: only if something is wrong with it");
+    expect(row("Returns")).toBe("Made for you: only if something is wrong with it Returns policy");
   });
 
   it("keeps a mattress's own height, and leaves it out when nobody has typed it", async () => {

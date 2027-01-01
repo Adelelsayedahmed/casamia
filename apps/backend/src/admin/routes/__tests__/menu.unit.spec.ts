@@ -31,7 +31,7 @@ describe("the back office's menu", () => {
     expect([...pages].sort((a, b) => a.rank - b.rank).map(({ label }) => label)).toEqual([
       ...["Consultations", "Deliveries", "Returns", "Reviews", "Workshop"],
       ...["Codes and offers", "Custom size rules", "Delivery fees", "Homepage content", "Looks"],
-      ...["Newsletter", "Reports", "Shop order", "Team"],
+      ...["Newsletter", "Pages", "Reports", "Shop order", "Team"],
     ]);
   });
 });

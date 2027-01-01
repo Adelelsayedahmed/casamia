@@ -1,9 +1,10 @@
+import { pagePaths } from "@casamia/site-content";
 import { describe, expect, it, vi } from "vitest";
 import { storeApiWith, storeCategories } from "@/test/categories";
 import { testProducts } from "@/test/products";
 import { startAgain, useTestShop } from "@/test/shop-page";
 
-// T062, FR-049, SC-009, SC-010: a language's sitemap. "Wait for the visit" needs a real request,
+// T062, FR-049, SC-009, SC-010, and feature 006 FR-024: a language's sitemap. "Wait for the visit" needs a real request,
 // which a unit test has none of.
 vi.mock("next/server", async (importOriginal) => ({
   ...(await importOriginal<typeof import("next/server")>()),
@@ -26,7 +27,7 @@ const pages = (text: string) => [...text.matchAll(/<loc>(.*?)<\/loc>/g)].map(([,
 
 describe("a language's sitemap", () => {
   it.each(["en", "ar"] as const)(
-    "lists home, all pieces, the sale, the looks, every category, shown collection and product (%s)",
+    "lists home, all pieces, the sale, the looks, the help and policy pages, every category, shown collection and product (%s)",
     async (locale) => {
       const { answer, text } = await sitemap(locale);
       expect(answer.headers.get("content-type")).toBe("application/xml; charset=utf-8");
@@ -36,6 +37,7 @@ describe("a language's sitemap", () => {
         at("/shop"),
         at("/sale"),
         at("/looks"),
+        ...Object.values(pagePaths).map(at),
         ...storeCategories(locale).map((c) => at(`/shop/${c.handle}`)),
         at("/collections/picked-for-you"),
         at("/collections/green-velvet"),

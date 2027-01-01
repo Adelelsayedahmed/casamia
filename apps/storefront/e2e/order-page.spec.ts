@@ -36,7 +36,8 @@ const words = {
     returnNote: (day: string) =>
       `If something is wrong with a piece, you can return it until ${day}. Ask to return`,
     askToReturn: "Ask to return",
-    elseNote: "For anything else about your pieces, message us on WhatsApp.",
+    elseNote:
+      "Read our returns policy. For anything else about your pieces, message us on WhatsApp.",
     whatsApp: "message us on WhatsApp",
     because: "Moving house sooner than planned",
     received: (n: string) => `We've received your request to cancel order ${n}`,
@@ -63,7 +64,7 @@ const words = {
     cancelledNote: "تم إلغاء هذا الطلب، ولا يوجد ما تدفعه.",
     returnNote: (day: string) => `إذا وجدت مشكلة في قطعة، يمكنك إرجاعها حتى ${day}. طلب إرجاع`,
     askToReturn: "طلب إرجاع",
-    elseNote: "لأي شيء آخر يخص قطعك، راسلنا على واتساب.",
+    elseNote: "اقرأ سياسة الإرجاع. لأي شيء آخر يخص قطعك، راسلنا على واتساب.",
     whatsApp: "راسلنا على واتساب",
     because: "سننتقل إلى بيت جديد قبل الموعد المخطط",
     received: (n: string) => `استلمنا طلب إلغاء طلبك رقم ${n}`,

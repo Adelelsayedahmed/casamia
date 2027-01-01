@@ -51,7 +51,7 @@ export interface OrderMoney {
 export type OnlineMethod = "card" | "apple_pay" | "wallet" | "valu" | "souhoola" | "seven";
 
 export const DEFAULT_SHARE_PERCENT = 30;
-const KEPT_CAP_PERCENT = 30n;
+export const KEPT_CAP_PERCENT = 30n;
 
 function whole(value: number, what: string): number {
   if (!Number.isSafeInteger(value) || value < 0) {

@@ -6,7 +6,7 @@ import { model } from "@medusajs/framework/utils";
  */
 export const SiteContent = model.define("site_content", {
   id: model.id({ prefix: "cont" }).primaryKey(),
-  /** One of the twelve parts of packages/site-content, such as `top_bar` or `hero`. */
+  /** One of the parts of packages/site-content, such as `hero` or `page_returns`. */
   part: model.text().unique(),
   /** The part as the storefront gets it; empty for the sale while there is none. */
   value: model.json().nullable(),

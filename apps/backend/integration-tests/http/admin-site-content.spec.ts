@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
 import {
+  homeParts,
   type Missing,
   type Part,
-  parts,
   type PartValues,
   startValues,
 } from "@casamia/site-content";
@@ -65,7 +65,7 @@ medusaIntegrationTestRunner({
         expect(data).toEqual({
           // Where the photos the site started with are, and where the page's link leads.
           site: "http://localhost:3000",
-          parts: parts.map((part) => ({
+          parts: homeParts.map((part) => ({
             part,
             value: startValues[part],
             version: 0,

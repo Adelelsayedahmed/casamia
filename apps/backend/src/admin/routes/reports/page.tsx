@@ -375,7 +375,7 @@ const ReportsPage = () => {
 
 export const config = defineRouteConfig({
   label: "Reports",
-  rank: 17,
+  rank: 18,
   permissions: ["casamia_reports:read"],
 });
 

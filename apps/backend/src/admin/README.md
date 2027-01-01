@@ -619,6 +619,26 @@ the reviews on the Reviews page.
 - **Two people at once**: when someone else saved the part while it was open, the window says who. "Open
   the new version" drops what you typed; "Save mine over it" keeps yours.
 
+## Pages and the seller's details (feature 006)
+
+**Pages** in the menu, the owner's only, lists the nine pages in the site's footer (Delivery, Returns,
+Warranty, Payment, Cancellation policy, Made-to-measure orders, Care, Terms, Privacy) and **Seller's
+details**. **Edit** opens one; **Save** puts it on the site within 5 minutes, with that day as "Last
+changed".
+
+- **A page** has a title and parts, each with a heading and a text, in both languages. Add, remove or move
+  parts with the buttons; one always stays.
+- **In a text**, an empty line starts a new paragraph, and lines that start with "- " make a list. Write a
+  link as `[Returns](/help/returns)`: the words in square brackets, then the address in round ones, with no
+  space between. An address copied from the site works too. A link that doesn't open is refused.
+- **The words the site started with are drafts.** Have the lawyer read them before the shop opens: the
+  points to check are in `specs/006-launch-prep/checklists/lawyer.md`.
+- **Keep the pages and the shop's rules the same.** The number of days for a return and the share kept of a
+  cancelled order are set in the code: a new number on a page doesn't change what the back office does.
+- **The delivery fees** under Delivery come from **Delivery fees**; nothing is typed twice.
+- **Seller's details** show at the end of Terms and Privacy; the phone and email also show under "Questions?"
+  on every page. The law asks a shop to show all of them. An empty one is left out.
+
 ## Consultations (feature 005)
 
 The **Consultations** page in the menu, for the owner and Sales. A request sent from "Book a free

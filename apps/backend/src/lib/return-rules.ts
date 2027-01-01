@@ -6,7 +6,7 @@ import type { BackBy, Reason, ReturnItem, ReturnStatus } from "../modules/return
 /** The last day of each reason, counted from the day of the delivery, which is day 0. */
 export const LAST_DAY: Record<Reason, number> = { changed_mind: 14, faulty: 30, wrong_piece: 30 };
 /** A refund is due this many days after the pieces came back (FR-040). */
-const REFUND_DUE = 7;
+export const REFUND_DUE = 7;
 
 /** "2027-01-20", 14 days after "2027-01-06". */
 export const daysAfter = (day: string, days: number): string =>

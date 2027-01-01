@@ -1,16 +1,24 @@
-// The homepage's content (feature 005, contracts/admin-api.md "Homepage content", FR-028 to
-// FR-032): each of its twelve parts as last saved, or as the site started with it. A part is saved
-// by the version it was read with; its links must open and its photos be the shop's own.
+// The site's content (feature 005, contracts/admin-api.md "Homepage content", FR-028 to FR-032;
+// feature 006, contracts/pages.md): each part of the homepage and each of the shop's pages as last
+// saved, or as the site started with it. A part is saved by the version it was read with; its links
+// must open and its photos be the shop's own.
 import {
   contentOf,
+  homeParts,
+  isPagePart,
+  linksIn,
   type Missing,
   missingAt,
+  type Page,
+  PAGES_WRITTEN,
+  pagesParts,
   type Part,
-  parts,
   type PartValues,
   readPart,
   type SavedContent,
+  type SitePages,
   startValues,
+  withLinks,
 } from "@casamia/site-content";
 import type { MedusaContainer } from "@medusajs/framework/types";
 import { Modules } from "@medusajs/framework/utils";
@@ -18,6 +26,7 @@ import { photoStorage } from "../config/modules";
 import { contentService, savePartWorkflow } from "../workflows/site-content";
 import { teamChanges } from "../workflows/team-change";
 import { addressesOf, siteInside } from "./addresses";
+import { egyptDay } from "./egypt-days";
 import { opensOnSite, sitePath, textsNamed } from "./site-links";
 import { namesOf } from "./who";
 
@@ -30,22 +39,33 @@ export interface SavedPart {
   changedAt: string | null;
 }
 
-/** Every part's value and version: as saved, or as the site started. */
-async function valuesOf(container: MedusaContainer) {
-  const rows = await contentService(container).listSiteContents({}, { take: null });
+/** These parts' values and versions: as saved, and when, or as the site started. */
+async function valuesOf(container: MedusaContainer, parts: readonly Part[]) {
+  const rows = await contentService(container).listSiteContents(
+    { part: [...parts] },
+    { take: null },
+  );
   const saved = new Map(rows.map((row) => [row.part, row]));
   return parts.map((part) => {
     const row = saved.get(part);
     return row === undefined
-      ? { part, value: startValues[part], version: 0 }
-      : // Checked by the part's own rules before it was saved.
-        { part, value: row.value as unknown as PartValues[Part], version: row.version };
+      ? { part, value: startValues[part], version: 0, savedAt: null }
+      : {
+          part,
+          // Checked by the part's own rules before it was saved.
+          value: row.value as unknown as PartValues[Part],
+          version: row.version,
+          savedAt: row.updated_at,
+        };
   });
 }
 
-/** The parts for the back office, with who saved each last. */
-export async function savedParts(container: MedusaContainer): Promise<SavedPart[]> {
-  const values = await valuesOf(container);
+/** These parts for the back office, with who saved each last. */
+export async function savedParts(
+  container: MedusaContainer,
+  parts: readonly Part[],
+): Promise<SavedPart[]> {
+  const values = await valuesOf(container, parts);
   const lines = await Promise.all(
     values.map(async ({ part, version }) => {
       if (version === 0) return undefined;
@@ -60,22 +80,44 @@ export async function savedParts(container: MedusaContainer): Promise<SavedPart[
     container,
     lines.map((line) => line?.by ?? null),
   );
-  return values.map((value, at) => {
+  return values.map(({ part, value, version }, at) => {
     const line = lines[at];
     return {
-      ...value,
+      part,
+      value,
+      version,
       changedBy: line === undefined ? null : name(line.by),
       changedAt: line === undefined ? null : line.created_at.toISOString(),
     };
   });
 }
 
-/** The whole content for the storefront. */
+/** One part as savedParts gives it. */
+export const savedPart = async (container: MedusaContainer, part: Part): Promise<SavedPart> =>
+  (await savedParts(container, [part]))[0] as SavedPart;
+
+/** The homepage's whole content for the storefront. */
 export async function siteContent(container: MedusaContainer): Promise<SavedContent> {
-  const values = await valuesOf(container);
+  const values = await valuesOf(container, homeParts);
   return contentOf(
     Object.fromEntries(values.map(({ part, value }) => [part, value])) as PartValues,
   );
+}
+
+/** The shop's pages and the seller's details for the storefront, each page with its day in Egypt. */
+export async function sitePages(container: MedusaContainer): Promise<SitePages> {
+  const values = await valuesOf(container, pagesParts);
+  const pages = values.filter(({ part }) => isPagePart(part));
+  const seller = values.find(({ part }) => part === "seller")?.value as PartValues["seller"];
+  return {
+    seller,
+    pages: Object.fromEntries(
+      pages.map(({ part, value, version, savedAt }) => {
+        const day = savedAt === null ? PAGES_WRITTEN : egyptDay(savedAt);
+        return [part, { ...(value as Page), version, day }];
+      }),
+    ) as SitePages["pages"],
+  };
 }
 
 /** The shop's WhatsApp number, digits with the country code; "" for none. */
@@ -83,10 +125,26 @@ export const shopWhatsApp = async (container: MedusaContainer): Promise<string> 
   (await siteContent(container)).site.contact.whatsapp;
 
 /** The value with a page of the shop copied from the browser turned into its path. */
-const withSitePaths = (value: unknown, shop: string): unknown =>
-  JSON.parse(JSON.stringify(value), (key: string, held: unknown) =>
-    key === "href" && typeof held === "string" ? sitePath(held, shop) : held,
-  );
+const withSitePaths = (part: Part, value: unknown, shop: string): unknown =>
+  JSON.parse(JSON.stringify(value), (key: string, held: unknown) => {
+    if (typeof held !== "string") return held;
+    // A page's links are typed in its text.
+    if (isPagePart(part)) return withLinks(held, (href) => sitePath(href, shop));
+    return key === "href" ? sitePath(held, shop) : held;
+  });
+
+/** Every link of a part, and where it is: a field of its own, or typed in a page's text. */
+const linksOf = (part: Part, value: unknown) =>
+  isPagePart(part)
+    ? (value as Page).parts.flatMap(({ text }, at) =>
+        (["en", "ar"] as const).flatMap((language) =>
+          linksIn(text[language]).map((href) => ({
+            path: ["parts", at, "text", language],
+            text: href,
+          })),
+        ),
+      )
+    : textsNamed("href", value);
 
 /** The photos that are neither in the shop's photo storage nor among those it had. */
 function strangePhotos(part: Part, value: unknown, present: unknown): Missing[] {
@@ -100,11 +158,9 @@ function strangePhotos(part: Part, value: unknown, present: unknown): Missing[] 
 }
 
 /** The new or changed links to a page of the shop that doesn't open. */
-async function closedPages(value: unknown, present: unknown, site: string) {
-  const known = new Set(textsNamed("href", present).map(({ text }) => text));
-  const fresh = textsNamed("href", value).filter(
-    ({ text }) => text.startsWith("/") && !known.has(text),
-  );
+async function closedPages(part: Part, value: unknown, present: unknown, site: string) {
+  const known = new Set(linksOf(part, present).map(({ text }) => text));
+  const fresh = linksOf(part, value).filter(({ text }) => text.startsWith("/") && !known.has(text));
   const pages = [...new Set(fresh.map(({ text }) => text))];
   const opened = await Promise.all(pages.map((page) => opensOnSite(page, site)));
   const closed = new Set(pages.filter((_, at) => opened[at] === false));
@@ -125,20 +181,19 @@ export async function savePart(
   container: MedusaContainer,
   { part, value, version, by }: { part: Part; value: unknown; version: number; by: string },
 ): Promise<NotSaved | null> {
-  const read = readPart(part, withSitePaths(value, addressesOf(container).shop));
+  const read = readPart(part, withSitePaths(part, value, addressesOf(container).shop));
   if ("missing" in read) return { refusal: "content_missing", missing: read.missing };
-  const present = async () => (await savedParts(container)).find((one) => one.part === part);
-  const before = (await present()) as SavedPart;
+  const before = await savedPart(container, part);
   if (before.version !== version) return { refusal: "changed_meanwhile", present: before };
   const strange = strangePhotos(part, read.value, before.value);
   if (strange.length > 0) return { refusal: "content_missing", missing: strange };
-  const closed = await closedPages(read.value, before.value, siteInside(container));
+  const closed = await closedPages(part, read.value, before.value, siteInside(container));
   if (closed.length > 0) return { refusal: "no_such_page", missing: closed };
   return container.resolve(Modules.LOCKING).execute(
     `casamia-content-${part}`,
     async (): Promise<NotSaved | null> => {
       // Saved by someone else while the links were opened, or in the same moment.
-      const now = (await present()) as SavedPart;
+      const now = await savedPart(container, part);
       if (now.version !== version) return { refusal: "changed_meanwhile", present: now };
       await savePartWorkflow(container).run({
         input: { part, value: read.value, version: version + 1, by },

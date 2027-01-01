@@ -1,5 +1,6 @@
-// The parts of the homepage's content as the "Homepage content" page shows them (feature 005,
-// FR-028): what each is called, where it shows, and the fields of its form. What a field may hold is
+// The parts of the site's content as the "Homepage content" page (feature 005, FR-028) and the "Pages"
+// page (feature 006, FR-003) show them: what each is called, where it shows, and the fields of its
+// form. What a field may hold is
 // checked by the backend with packages/site-content; its message comes back beside the field.
 import type { Part, PartValues } from "@casamia/site-content";
 
@@ -21,8 +22,8 @@ export type Field = { at: string } & (
       kind: "words";
       label: string;
       hint?: string;
-      /** Several lines to type in. */
-      long?: boolean;
+      /** Several lines to type in; a number is how many show at once. */
+      long?: boolean | number;
       /** Left out of the site while empty in both languages. */
       optional?: boolean;
     }
@@ -74,7 +75,41 @@ const links: Field = {
   ],
 };
 
-export const PARTS: Record<Part, { name: string; about: string; fields: Field[] }> = {
+interface PartForm {
+  name: string;
+  about: string;
+  fields: Field[];
+}
+
+/** One of the shop's pages: its title and its parts. */
+const page = (name: string, about: string): PartForm => ({
+  name,
+  about,
+  fields: [
+    { at: "title", kind: "words", label: "Title" },
+    {
+      at: "parts",
+      kind: "list",
+      one: "Part",
+      needed: true,
+      blank: { heading: words, text: words },
+      fields: [
+        { at: "heading", kind: "words", label: "Heading" },
+        {
+          at: "text",
+          kind: "words",
+          label: "Text",
+          long: 8,
+          hint: "An empty line starts a new paragraph. Lines that start with “- ” make a list. A link is written [Returns](/help/returns).",
+        },
+      ],
+    },
+  ],
+});
+
+const NOT_SHOWN = "Empty: not shown.";
+
+export const PARTS: Record<Part, PartForm> = {
   top_bar: {
     name: "Top bar",
     about: "The sale line and the lines that take turns above the menu",
@@ -240,10 +275,49 @@ export const PARTS: Record<Part, { name: string; about: string; fields: Field[] 
     about: "The ways to pay shown at the end of the footer",
     fields: [{ at: "", kind: "badges" }],
   },
+  page_delivery: page("Delivery", "Above the delivery fees, which are set in Delivery fees"),
+  page_returns: page("Returns", "What can be returned, until when, and who pays for the trip"),
+  page_warranty: page("Warranty", "What is covered, for how long, and how to ask"),
+  page_payment: page("Payment", "The ways to pay, and what the prices include"),
+  page_cancellations: page("Cancellation policy", "How to cancel, and what goes back"),
+  page_made_to_measure: page("Made-to-measure orders", "Sizes, fabrics and measuring"),
+  page_care: page("Care", "How to look after linen, leather, wood, stone and mattresses"),
+  page_privacy: page("Privacy", "What the shop keeps about a customer, why, and their rights"),
+  page_terms: page("Terms", "What a customer agrees to with an order"),
+  seller: {
+    name: "Seller's details",
+    about: "Who sells, at the end of Terms and Privacy. The law asks a shop to show all of them",
+    fields: [
+      {
+        at: "name",
+        kind: "words",
+        label: "Legal name",
+        optional: true,
+        hint: "As in the commercial register. Empty in both languages: not shown.",
+      },
+      {
+        at: "address",
+        kind: "words",
+        label: "Address",
+        long: true,
+        optional: true,
+        hint: "Empty in both languages: not shown.",
+      },
+      { at: "phone", kind: "text", label: "Phone", hint: `As it should show. ${NOT_SHOWN}` },
+      { at: "email", kind: "text", label: "Email", hint: NOT_SHOWN },
+      { at: "register", kind: "text", label: "Commercial register number", hint: NOT_SHOWN },
+      { at: "tax", kind: "text", label: "Tax card number", hint: NOT_SHOWN },
+    ],
+  },
 };
 
-/** The parts in the order a visitor meets them. */
-export const GROUPS: { title: string; parts: Part[] }[] = [
+export interface Group {
+  title: string;
+  parts: Part[];
+}
+
+/** The homepage's parts in the order a visitor meets them. */
+export const GROUPS: Group[] = [
   { title: "Top of every page", parts: ["top_bar", "header_links"] },
   {
     title: "Homepage",
@@ -253,6 +327,23 @@ export const GROUPS: { title: string; parts: Part[] }[] = [
     title: "Footer of every page",
     parts: ["newsletter", "more_links", "help_links", "contact", "payment_badges"],
   },
+];
+
+/** The shop's pages in the order of the footer. */
+export const PAGE_GROUPS: Group[] = [
+  {
+    title: "Help",
+    parts: [
+      "page_delivery",
+      "page_returns",
+      "page_warranty",
+      "page_payment",
+      "page_cancellations",
+      "page_made_to_measure",
+      "page_care",
+    ],
+  },
+  { title: "Terms and privacy", parts: ["page_terms", "page_privacy", "seller"] },
 ];
 
 /** The value at a place such as "slides.1.caption"; "" is the whole. */

@@ -1,6 +1,15 @@
 import { type APIRequestContext, type Page } from "@playwright/test";
 import { shopper } from "./account";
-import { type Admin, type Fee, feesOf, nileSofa, openPanel, setFees, signIn } from "./admin";
+import {
+  type Admin,
+  type Fee,
+  feesOf,
+  nileSofa,
+  openPanel,
+  setFees,
+  signIn,
+  slidIn,
+} from "./admin";
 import { expect, fits, type Locale, test } from "./fixtures";
 import { type Email, emailsTo, htmlOf, oneEmailAbout, textOf } from "./mailpit";
 import { placeSofa } from "./orders";
@@ -77,6 +86,7 @@ const plain = (text: string) =>
 /** Sends the open form's request, for `amount` when given. */
 async function send(team: Page, amount?: string) {
   const form = team.getByRole("dialog");
+  await slidIn(form);
   if (amount !== undefined) await form.getByLabel("Amount (EGP)").fill(amount);
   await form.getByRole("button", { name: "Send request" }).click();
   await expect(form).toBeHidden();
@@ -196,6 +206,7 @@ for (const locale of ["en", "ar"] as const satisfies Locale[]) {
     await team.getByRole("button", { name: "Record as paid" }).click();
     const form = team.getByRole("dialog");
     await expect(form).toContainText("EGP 8,650, the payment requested on");
+    await slidIn(form);
     await form.getByRole("button", { name: "Record payment" }).click();
     await expect(form).toBeHidden();
     await expect(team.getByText(/^Cash at the showroom · /)).toBeVisible();

@@ -1,0 +1,46 @@
+import { plainText, type PagePart, startValues } from "@casamia/site-content";
+import { describe, expect, it } from "@jest/globals";
+import { VAT_PERCENT } from "../bag-money";
+import { KEPT_CAP_PERCENT } from "../order-money";
+import { LAST_DAY, REFUND_DUE } from "../return-rules";
+
+// Feature 006 T005, FR-002: the days and shares the policy pages start with are the ones the shop
+// works by. Change a rule in the code, and the page that promises it fails here until it says so too.
+const words = (page: PagePart, language: "en" | "ar") =>
+  startValues[page].parts.map(({ text }) => plainText(text[language])).join(" ");
+
+describe("the policy pages' numbers", () => {
+  it("of a return are the code's", () => {
+    const { changed_mind, faulty, wrong_piece } = LAST_DAY;
+    expect(wrong_piece).toBe(faulty);
+    const en = words("page_returns", "en");
+    expect(en).toContain(`You have ${String(changed_mind)} days from the day a piece arrives`);
+    expect(en).toContain(`not what you ordered, you have ${String(faulty)} days`);
+    expect(en).toContain(`within ${String(REFUND_DUE)} days of the pieces coming back`);
+    const ar = words("page_returns", "ar");
+    expect(ar).toContain(`خلال ${String(changed_mind)} يومًا من يوم وصولها، دون استعمال`);
+    expect(ar).toContain(`فيمكنك إرجاعها خلال ${String(faulty)} يومًا`);
+    expect(ar).toContain(`خلال ${String(REFUND_DUE)} أيام من عودة القطع`);
+  });
+
+  it("of what a warranty adds to a return are the code's", () => {
+    expect(words("page_warranty", "en")).toContain(
+      `returned within ${String(LAST_DAY.faulty)} days if something is wrong`,
+    );
+    expect(words("page_warranty", "ar")).toContain(`خلال ${String(LAST_DAY.faulty)} يومًا`);
+  });
+
+  it("of the VAT in every price are the code's", () => {
+    for (const page of ["page_payment", "page_terms"] as const) {
+      for (const language of ["en", "ar"] as const) {
+        expect(words(page, language)).toContain(`${String(VAT_PERCENT)}%`);
+      }
+    }
+  });
+
+  it("of a cancelled order are the code's", () => {
+    const most = `${String(KEPT_CAP_PERCENT)}%`;
+    expect(words("page_cancellations", "en")).toContain(`we may keep up to ${most} of`);
+    expect(words("page_cancellations", "ar")).toContain(`بما لا يزيد على ${most} من`);
+  });
+});

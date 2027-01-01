@@ -78,12 +78,16 @@ describe("OrderStatus", () => {
   it("says until when a delivered order's pieces can be returned, with the way to ask", () => {
     show(deliveredOrder());
     expect(note()).toBe(
-      "You can return pieces you haven't used until 20 January, and a piece with something wrong until 5 February. Ask to returnFor anything else about your pieces, message us on WhatsApp.",
+      "You can return pieces you haven't used until 20 January, and a piece with something wrong until 5 February. Ask to returnRead our returns policy. For anything else about your pieces, message us on WhatsApp.",
     );
     expect(screen.getByRole("link", { name: "Ask to return" }).getAttribute("href")).toBe(
       `/en${RETURN}`,
     );
     expect(screen.getByRole("link", { name: "message us on WhatsApp" })).toBeTruthy();
+    // Feature 006, FR-009: the rules themselves are a link away.
+    expect(screen.getByRole("link", { name: "returns policy" }).getAttribute("href")).toBe(
+      "/en/help/returns",
+    );
   });
 
   it("says only the day for something wrong, when no piece can go back unused", () => {
@@ -97,7 +101,7 @@ describe("OrderStatus", () => {
     view.unmount();
     show(deliveredOrder({ returns: { offer: wrongOnly, requests: [] } }), "ar");
     expect(note()).toBe(
-      "إذا وجدت مشكلة في قطعة، يمكنك إرجاعها حتى 5 فبراير. طلب إرجاعلأي شيء آخر يخص قطعك، راسلنا على واتساب.",
+      "إذا وجدت مشكلة في قطعة، يمكنك إرجاعها حتى 5 فبراير. طلب إرجاعاقرأ سياسة الإرجاع. لأي شيء آخر يخص قطعك، راسلنا على واتساب.",
     );
   });
 

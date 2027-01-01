@@ -1,10 +1,13 @@
 import { isPart } from "@casamia/site-content";
 import type { AuthenticatedMedusaRequest, MedusaResponse } from "@medusajs/framework/http";
 import { refuse } from "../../../../lib/bag-answers";
-import { savedParts, savePart } from "../../../../lib/site-content";
+import { savedPart, savePart } from "../../../../lib/site-content";
 import { SavePart } from "../validators";
 
-/** Saves one part of the homepage (feature 005, contracts/admin-api.md "Homepage content"). */
+/**
+ * Saves one part of the homepage (feature 005, contracts/admin-api.md "Homepage content") or one of
+ * the shop's pages (feature 006, contracts/pages.md).
+ */
 export async function POST(req: AuthenticatedMedusaRequest, res: MedusaResponse): Promise<void> {
   const part = req.params.part as string;
   if (!isPart(part)) {
@@ -20,7 +23,7 @@ export async function POST(req: AuthenticatedMedusaRequest, res: MedusaResponse)
   const by = req.auth_context.actor_id;
   const notSaved = await savePart(req.scope, { part, value, version, by });
   if (notSaved === null) {
-    res.json((await savedParts(req.scope)).find((saved) => saved.part === part));
+    res.json(await savedPart(req.scope, part));
     return;
   }
   const { refusal, ...why } = notSaved;

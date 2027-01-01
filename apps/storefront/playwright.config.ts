@@ -51,6 +51,7 @@ export default defineConfig<SiteOptions>({
         "**/refunds.spec.ts",
         "**/staff.spec.ts",
         "**/homepage-content.spec.ts",
+        "**/admin-pages.spec.ts",
         "**/stages.spec.ts",
         "**/consultations.spec.ts",
         "**/deliveries.spec.ts",
@@ -82,6 +83,7 @@ export default defineConfig<SiteOptions>({
         "**/refunds.spec.ts",
         "**/staff.spec.ts",
         "**/homepage-content.spec.ts",
+        "**/admin-pages.spec.ts",
         "**/stages.spec.ts",
         "**/consultations.spec.ts",
         "**/deliveries.spec.ts",
@@ -153,6 +155,9 @@ export default defineConfig<SiteOptions>({
       testMatch: "**/homepage-content.spec.ts",
       dependencies: ["en", "ar"],
     },
+    // Feature 006 (T010): the owner changes the shop's pages and the seller's details in the admin, on a
+    // storefront of its own (port 3209), and puts them back; after the tests that read the pages.
+    { name: "admin-pages", testMatch: "**/admin-pages.spec.ts", dependencies: ["en", "ar"] },
     // Feature 005 (T038): the workshop and sales move orders on in the admin's own pages, and the
     // customer follows; sets Alexandria's fee, so after the refunds.
     { name: "stages", testMatch: "**/stages.spec.ts", dependencies: ["refunds"] },
@@ -193,6 +198,7 @@ export default defineConfig<SiteOptions>({
         "refunds",
         "staff",
         "homepage-content",
+        "admin-pages",
         "stages",
         "consultations",
         "deliveries",
