@@ -51,7 +51,9 @@ describe("launch-check.sh", () => {
     const lines = stdout.split("\n");
     // Nothing of Medusa's own before the first point.
     expect(lines[0]).toMatch(/^✗ Seller's details: missing: /);
-    expect(stdout).toContain("✗ Site address: it is a trial address (https://shop.localhost)\n");
+    expect(stdout).toContain(
+      "✗ Site address: the shop is at a trial address (https://shop.localhost)\n",
+    );
     expect(stdout).toContain("✗ Examples: still in the shop: ");
     expect(stdout).toContain("! Search engines: still kept out: the last step\n");
     // The backup of a moment ago was seen in the bucket, and that nobody watches them.
@@ -114,9 +116,10 @@ describe("clear-trial.sh", () => {
     const photos = await inBucket("media");
     const { code, stdout } = await typed("clear-trial", [], "clear the trial\n");
     expect({ code, stdout }).toMatchObject({ code: 0 });
-    const saved = /\nA backup is saved: (casamia-\S+\.sql\.gz)\nThe trial is cleared:\n/.exec(
-      stdout,
-    );
+    const saved =
+      /\nMaking a backup\.\.\.\nA backup is saved: (casamia-\S+\.sql\.gz)\nClearing\. .+\nThe trial is cleared:\n/.exec(
+        stdout,
+      );
     backup = saved?.[1] ?? "";
     expect(await inBucket("backups")).toContain(backup);
     expect(stdout).toMatch(/The shop is starting again\.\n$/);

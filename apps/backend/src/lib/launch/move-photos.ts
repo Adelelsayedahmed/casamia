@@ -4,6 +4,7 @@
 // every table is looked at, so a place that a later feature adds is moved too. One transaction.
 import type { MedusaContainer } from "@medusajs/framework/types";
 import { databaseOf, type Transaction } from "./clear-trial";
+import { SAVED_PHOTOS } from "./photos";
 
 /** Why nothing was moved. */
 export type NoMove = "not_https" | "same" | "no_answer";
@@ -44,9 +45,7 @@ async function columnsOf(trx: Transaction): Promise<Map<string, Column[]>> {
 /** One saved photo's address at the old storage, or null when none is left. */
 async function onePhoto(trx: Transaction, old: string): Promise<string | null> {
   const { rows } = await trx.raw(
-    `select url from (select url from image where deleted_at is null
-       union select url from category_image where deleted_at is null) a
-     where starts_with(url, ?) order by url limit 1`,
+    `select url from (${SAVED_PHOTOS}) a where starts_with(url, ?) order by url limit 1`,
     [`${old}/`],
   );
   return (rows[0]?.url as string | undefined) ?? null;
@@ -69,10 +68,10 @@ export async function movePhotos(
   if (old === next) return { refused: "same" };
   const database = databaseOf(container);
   const photo = await onePhoto(database, old);
+  // Not where the shop's photos are: what has this address is a link, and stays one.
+  if (photo === null) return { tables: [] };
   // The new address must lead to the same bucket before the shop's photos depend on it.
-  if (photo !== null && !(await opens(next + photo.slice(old.length)))) {
-    return { refused: "no_answer" };
-  }
+  if (!(await opens(next + photo.slice(old.length)))) return { refused: "no_answer" };
   return database.transaction(async (trx) => {
     const tables: Moved["tables"] = [];
     for (const [table, columns] of await columnsOf(trx)) {

@@ -17,6 +17,8 @@ describe("the addresses before the move", () => {
       const { status, headers } = await httpsGet(`${oldShop}${path}`, inject("caddyRootCa"));
       expect(status).toBe(308);
       expect(headers.location).toBe(`https://shop.localhost${path}`);
+      // No browser keeps it for ever, so there is a way back.
+      expect(headers["cache-control"]).toBe("max-age=3600");
     },
   );
 
@@ -38,6 +40,7 @@ describe("the addresses before the move", () => {
       const { status, headers } = await httpsGet(`${oldBackend}${path as string}`, ca);
       expect(status).toBe(308);
       expect(headers.location).toBe(`https://api.localhost${to as string}`);
+      expect(headers["cache-control"]).toBe("max-age=3600");
     }
   });
 

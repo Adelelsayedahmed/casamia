@@ -33,7 +33,8 @@ if [ "$words" != "clear the trial" ]; then
   exit 1
 fi
 
-# The way back: deploy/README.md "Opening the shop", "If something fails".
+# The way back: deploy/README.md "Opening the shop", "The way back".
+echo "Making a backup..."
 saved="$(docker compose exec -T backup entrypoint.sh backup.sh | sed -n 's/^backup: saved \([^;]*\);.*/\1/p')" || saved=""
 if [ -z "$saved" ]; then
   echo "Nothing was cleared: the backup could not be made." >&2
@@ -44,7 +45,11 @@ echo "A backup is saved: $saved"
 # Whatever happens next, the shop opens again.
 trap 'docker compose up -d --wait --no-recreate medusa-server medusa-worker storefront > /dev/null 2>&1 ||
   echo "clear-trial: the shop did not start again. Look at: docker compose ps" >&2' EXIT
-docker compose stop storefront medusa-worker medusa-server > /dev/null 2>&1
+echo "Clearing. The shop is closed for about a minute..."
+if ! docker compose stop storefront medusa-worker medusa-server > /dev/null 2>&1; then
+  echo "Nothing was cleared: the shop could not be stopped. Look at: docker compose ps" >&2
+  exit 1
+fi
 trial clear "$fingerprint"
 # Waiting emails, background work and copies of what is gone. The team signs in again.
 docker compose exec -T redis redis-cli FLUSHALL > /dev/null

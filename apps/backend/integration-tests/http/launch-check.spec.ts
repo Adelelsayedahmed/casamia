@@ -45,6 +45,7 @@ const READY: Env = {
   ...SECRETS,
   ...MAILPIT,
   STORE_CORS: "https://casamia.example",
+  ADMIN_CORS: "https://api.casamia.example",
   SITE_INDEXABLE: "true",
   S3_FILE_URL: MEDIA,
   EMAIL_FROM: "Casamia <orders@casamia.example>",
@@ -59,7 +60,8 @@ const READY: Env = {
 medusaIntegrationTestRunner({
   testSuite: ({ api: runnerApi, getContainer }) => {
     const api = runnerApi as HttpClient;
-    const site = { status: 200 };
+    /** What the shop's own addresses answer: a page, a photo of it, and the backend; 0 for nothing. */
+    const site = { page: 200, photo: 200, office: 200 };
     const servers: { close: () => unknown }[] = [];
     let shop: Shop;
 
@@ -118,6 +120,8 @@ medusaIntegrationTestRunner({
       await savePart("showroom", { ...showroom, address, image });
       await savePart("contact", { ...contact, instagram: "casamia.home" });
       await savePart("sale", null);
+      const saleLine = { en: "The Spring Sale", ar: "تخفيضات الربيع" };
+      await savePart("top_bar", { ...startValues.top_bar, saleLine });
       await setFees(
         api,
         shop,
@@ -142,18 +146,25 @@ medusaIntegrationTestRunner({
 
     beforeEach(async () => {
       await paymob.settings({ outage: false });
-      site.status = 200;
-      // The shop's own address, which no test owns; every other one is really asked.
+      Object.assign(site, { page: 200, photo: 200, office: 200 });
+      // The shop's own addresses, which no test owns; every other one is really asked.
       const real = globalThis.fetch;
-      jest
-        .spyOn(globalThis, "fetch")
-        .mockImplementation((input, init) =>
-          input === "https://casamia.example/en"
-            ? site.status === 0
-              ? Promise.reject(new TypeError("fetch failed"))
-              : Promise.resolve(new Response(null, { status: site.status }))
-            : real(input, init),
-        );
+      jest.spyOn(globalThis, "fetch").mockImplementation((input, init) => {
+        const address = input as string;
+        const photo = `https://casamia.example/_next/image?url=${encodeURIComponent(`${MEDIA}/`)}`;
+        const status =
+          address === "https://casamia.example/en"
+            ? site.page
+            : address === "https://api.casamia.example/health"
+              ? site.office
+              : address.startsWith(photo) && address.endsWith(".jpg&w=640&q=75")
+                ? site.photo
+                : undefined;
+        if (status === undefined) return real(input, init);
+        return status === 0
+          ? Promise.reject(new TypeError("fetch failed"))
+          : Promise.resolve(new Response(null, { status }));
+      });
       shop = await openShop(getContainer(), api);
     });
     afterEach(() => {
@@ -173,6 +184,7 @@ medusaIntegrationTestRunner({
       await placeLines(api, shop, [{ variantId: lamp.variantId }]);
       const trial: Env = {
         STORE_CORS: "https://203-0-113-7.sslip.io",
+        ADMIN_CORS: "https://api.203-0-113-7.sslip.io",
         S3_FILE_URL: "https://pub-1.r2.dev",
         LAST_BACKUP: "",
       };
@@ -190,13 +202,14 @@ medusaIntegrationTestRunner({
         // The lamp has no Arabic, and its photo no description.
         Pieces: "advised advised advised",
         Examples: "stops stops",
+        "Example photos": "advised",
         "Trial orders": "stops",
         "Homepage photos": "advised",
-        "Sale banner": "advised",
+        Sale: "advised advised",
         Emails: "stops",
         "Paying online": "stops",
         "Photo address": "stops stops",
-        "Site address": "stops",
+        "Site address": "stops stops",
         Backups: "stops advised",
         Measuring: "advised",
         Team: "advised",
@@ -248,20 +261,51 @@ medusaIntegrationTestRunner({
           (address): [Env, string, string] => [
             { STORE_CORS: address, EMAIL_FROM: `orders@${new URL(address).hostname}` },
             "stops",
-            `Site address: it is a trial address (${address})`,
+            `Site address: the shop is at a trial address (${address})`,
           ],
         ),
+        [
+          { ADMIN_CORS: "https://api.203-0-113-7.sslip.io" },
+          "stops",
+          "Site address: the back office is at a trial address (https://api.203-0-113-7.sslip.io)",
+        ],
       ];
       for (const [changes, mark, words] of faults) {
         expect(await found(changes)).toEqual([[mark, words]]);
       }
       // A sender under the shop's address, or the shop under the sender's, is its own.
       expect(await found({ EMAIL_FROM: "orders@mail.casamia.example" })).toEqual([]);
-      site.status = 502;
-      const closed = [["stops", "Site address: https://casamia.example/en does not open"]];
-      expect(await found()).toEqual(closed);
-      site.status = 0;
-      expect(await found()).toEqual(closed);
+      const wrong: [keyof typeof site, string][] = [
+        ["page", "Site address: https://casamia.example/en does not open"],
+        ["office", "Site address: https://api.casamia.example/health does not open"],
+        // Its image was built with another photo address.
+        ["photo", "Photo address: the site does not show them"],
+      ];
+      for (const [what, words] of wrong) {
+        for (const status of [400, 502, 0]) {
+          site[what] = status;
+          expect(await found()).toEqual([["stops", words]]);
+        }
+        site[what] = 200;
+      }
+    });
+
+    it("doesn't ask for a clearing that is refused: with the live keys a cash order may be real", async () => {
+      await makeReady();
+      const lamp = await addStocked(api, shop, "Siwa lamp", { stock: 0, backorder: true });
+      await placeLines(api, shop, [{ variantId: lamp.variantId }]);
+      const orders = async (env: Env) =>
+        (await found({ SITE_INDEXABLE: "false", ...env })).filter(([, words]) =>
+          words?.startsWith("Trial orders"),
+        );
+      expect(await orders({})).toEqual([
+        ["advised", "Trial orders: orders not paid online: 1; cancel those that are trials"],
+      ]);
+      expect(await orders({ PAYMOB_SECRET_KEY: "egy_sk_test_1" })).toEqual([
+        ["stops", "Trial orders: orders without a real payment: 1"],
+      ]);
+      // Open, it is an order like any other.
+      expect(await orders({ SITE_INDEXABLE: "true" })).toEqual([]);
     });
 
     it("finds a key or a password that is refused", async () => {
@@ -289,6 +333,11 @@ medusaIntegrationTestRunner({
       expect(await found(mail)).toEqual([
         ["stops", "Emails: the email service refuses the shop's name and password"],
       ]);
+      // One that takes the call and says nothing is not waited for long.
+      const silent = await listen(createServer((socket) => socket.on("error", () => undefined)));
+      expect(await found({ ...mail, SMTP_PORT: silent })).toEqual([
+        ["unchecked", "Emails: the email service did not answer"],
+      ]);
     });
 
     it("finds each fault of what the owner entered", async () => {
@@ -302,6 +351,7 @@ medusaIntegrationTestRunner({
       });
       await savePart("contact", { ...contact, whatsapp: "", instagram: "casamia.home" });
       await savePart("sale", { ...sale, photos: [], endDate: "2027-03-09" });
+      await savePart("top_bar", startValues.top_bar);
       await setFees(api, shop, { "eg-mt": null, "eg-wad": null });
       await addPiece("Dahab chair", {
         images: [{ url: `${MEDIA}/chair.PNG` }],
@@ -340,9 +390,16 @@ medusaIntegrationTestRunner({
           "advised",
           "Pieces: the first photo is a PNG, often too heavy for WhatsApp; save it as JPEG: Dahab chair",
         ],
-        ["advised", "Sale banner: its last day has passed: 2027-03-09"],
-        ["advised", "Sale banner: its words are still the starting ones"],
+        ["advised", "Sale: its last day has passed: 2027-03-09"],
+        ["advised", "Sale: its words are still the starting ones"],
+        ["advised", "Sale: the top bar's sale line is still the starting one"],
         ["stops", "Photo address: photos saved with another address: 1"],
+      ]);
+
+      // The line above the menu is a text of its own: it stays when the sale is taken off.
+      await savePart("sale", null);
+      expect((await found()).filter(([, words]) => words?.startsWith("Sale"))).toEqual([
+        ["advised", "Sale: the top bar's sale line is still the starting one"],
       ]);
 
       // More than ten are counted, and with none the shop is empty.
@@ -392,7 +449,7 @@ medusaIntegrationTestRunner({
         expect(code).toBeUndefined();
         expect(said).toMatch(/^✓ Seller's details\n✓ Showroom\n/);
         expect(said).toContain("\nThe shop is ready.\n");
-        expect(said).toMatch(/Only you can confirm these:\n( {2}- .+\n){5}$/);
+        expect(said).toMatch(/Only you can confirm these:\n( {2}- .+\n){6}$/);
       });
 
       it("never says ready of what it could not look at, and tells no secret", async () => {

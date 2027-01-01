@@ -130,6 +130,23 @@ medusaIntegrationTestRunner({
       expect(await text()).toEqual(before);
     });
 
+    it("looks for the photos on the homepage too, and leaves a link that is no photo", async () => {
+      const container = getContainer();
+      const value = {
+        slides: [{ image: { src: `${OLD}/hero.jpg` } }],
+        href: "https://example.com/static/b",
+      };
+      await contentService(container).createSiteContents({ part: "hero", value, version: 1 });
+      const before = await text();
+      // A wrong old address, which only a link has.
+      expect(await movePhotos(container, "https://example.com", NEW)).toEqual({ tables: [] });
+      expect(await text()).toEqual(before);
+      expect(await movePhotos(container, OLD, NEW)).toEqual({
+        tables: [{ table: "site_content", rows: 1 }],
+      });
+      expect(asked).toEqual([`${NEW}/hero.jpg`]);
+    });
+
     it("changes nothing when it fails half-way", async () => {
       const container = getContainer();
       const products = container.resolve(Modules.PRODUCT);

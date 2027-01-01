@@ -26,6 +26,9 @@ export const smtpTransport = ({ host, port, user, pass }: SmtpOptions): Transpor
     port,
     // Port 465 speaks TLS from the start; 587 and Mailpit's 1025 upgrade with STARTTLS.
     secure: port === 465,
+    // A service that does not answer is given up on in seconds, not in the library's two minutes.
+    connectionTimeout: 10_000,
+    greetingTimeout: 10_000,
     ...(user === undefined ? {} : { auth: { user, pass } }),
   });
 

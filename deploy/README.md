@@ -252,26 +252,28 @@ bash launch-check.sh      # ✓ done   ✗ stops the opening   ! advised   ? cou
 ```
 
 1. **Update** the server (above), then **a backup**: `docker compose run --rm backup backup.sh`.
-2. **The domain (Adel).** Buy it and add it to Cloudflare, which the photo address needs too. Under **DNS**, add two
-   **A** records with the server's IP: the domain itself, and `api`. Both **DNS only** (the grey cloud), or Caddy
+2. **The domain (Adel).** Buy it and add it to Cloudflare, which the photo address needs too. Under **DNS**, add three
+   **A** records with the server's IP: the domain itself, `api` and `www`. All **DNS only** (the grey cloud), or Caddy
    can't get their certificates. Then in `.env`, and `docker compose up -d --wait`:
 
    ```bash
    SITE_HOST=<domain>
    BACKEND_HOST=api.<domain>
-   OLD_SITE_HOST=<the SITE_HOST before>          # its pages now lead to the same ones at the domain
-   OLD_BACKEND_HOST=<the BACKEND_HOST before>    # still answers Paymob; its admin leads to the new one
+   OLD_SITE_HOST="<the SITE_HOST before>, www.<domain>"  # their pages lead to the same ones at the domain
+   OLD_BACKEND_HOST=<the BACKEND_HOST before>            # still answers Paymob; its admin leads to the new one
    ```
 
-   Everyone signs in again at the new address. Keep the two old names for as long as the server keeps its IP.
+   An old name must never be one of the two new ones, or the web front does not start and the shop is closed.
+   Everyone signs in again at the new address. Keep the old names for as long as the server keeps its IP.
 
 3. **The photo address (Adel)**: "The photo address" below, `media.<domain>`. Before the real photos are uploaded.
 4. **The emails (Adel).** In Resend, add the domain and the DNS records it shows, wait for "Verified", then set
    `EMAIL_FROM=Casamia <orders@<domain>>` in `.env` and `docker compose up -d --wait`.
 5. **What the shop says (Adel)**, in the back office: Seller's details and the nine pages (**Pages**), the showroom,
    WhatsApp, the photos and the sale (**Homepage content**), the **Delivery fees**, the team, and the real pieces with
-   photos, both languages and prices. To keep an example piece as your own, give it your photos: it is then no
-   example any more. This step takes the longest, and the shop can be tried all along.
+   photos, both languages and prices. To keep an example piece as your own, give it your photos and remove the
+   example's: it is then no example any more. Look through **Codes and offers** too: the ones made for trying stay,
+   and would still work. This step takes the longest, and the shop can be tried all along.
 6. **Clear the trial.** Before the live keys: it refuses once the shop takes real payments.
 
    ```bash
@@ -279,9 +281,11 @@ bash launch-check.sh      # ✓ done   ✗ stops the opening   ! advised   ? cou
    ```
 
    It shows what goes (orders, customers, bags, bookings, sign-ups, reviews, the example pieces with their looks and
-   collections) and what stays, with counts, and asks for the words `clear the trial`. It makes a backup, closes the
-   shop for about a minute, clears all of it or nothing, and opens the shop again. Keep the backup's name it prints.
-   The pieces that were in trial orders are named: count their stock again.
+   collections) and what stays, with counts, and asks for the words `clear the trial`. Read the names: a look whose
+   pieces all go, goes too, in your own photo as well. It makes a backup, closes the shop for about a minute, clears
+   all of it or nothing, and opens the shop again. Keep the backup's name it prints. The pieces that were in trial
+   orders are named: count their stock again. Your own photo files stay in the storage, and the orders' numbers go on
+   from the trial's.
 
 7. **Paying online (Adel)**: "Paying online" below, with the **live** keys and the live integrations' ids, each with
    the Webhook URL `https://api.<domain>/hooks/paymob`. Then order one cheap piece with a real card, see it paid in
@@ -300,9 +304,11 @@ bash launch-check.sh      # ✓ done   ✗ stops the opening   ! advised   ? cou
 
 - **The domain, the emails, the keys, search engines** (steps 2, 4, 7, 11): put the lines of `.env` back as they were
   and `docker compose up -d --wait`. For step 2, `SITE_HOST` and `BACKEND_HOST` get the old names and the two `OLD_`
-  lines are emptied. Search engines drop the pages again as they next come by.
+  lines are emptied. A browser that opened the old address in the last hour may still go to the domain: wait, or
+  try another. Search engines drop the pages again as they next come by.
 - **The photos** (step 3): the same command with the two addresses the other way round, and the old address in
-  `S3_FILE_URL` and `PHOTO_URL`. Leave the old address switched on.
+  `S3_FILE_URL` and `PHOTO_URL`, with the storefront's image built again and pulled, as there. Leave the old address
+  switched on.
 - **The clearing** (step 6): the backup it made brings everything back, apart from the example pieces' photo files.
   What was ordered or changed after it is lost:
 

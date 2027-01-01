@@ -13,6 +13,7 @@ const SIGN = { stops: "✗", advised: "!", unchecked: "?" } as const satisfies R
 const BY_HAND = [
   "The lawyer has read the pages, and the sentences of their list are settled.",
   "The alerts reach you when the shop is down, and when a backup is missed.",
+  "An order's email reached an address that is not yours.",
   "You paid an order with a real card, and its refund came back.",
   "You read every word of the site in both languages.",
   "The photos and the logo are Casamia's own.",

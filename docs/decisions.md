@@ -1271,7 +1271,7 @@ From the fresh-eye review of phase 4 (1 Jan 2027):
 Phase 5, opening the shop (`deploy/README.md`, "Opening the shop", has the steps in order, who does each, and the
 way back):
 
-- **`launch-check.sh`** reads the shop and prints a line for each of 18 points: done, stops the opening, advised, or could not
+- **`launch-check.sh`** reads the shop and prints a line for each of 19 points: done, stops the opening, advised, or could not
   be checked, and where to put it right. It changes nothing and shows no secret. It ends with what only you can confirm.
 - **What stops the opening**: an empty seller's detail, the showroom's starting words, no WhatsApp number, no
   delivery fee at all, no piece or one without photo or price, anything of the trial, no email service or another
@@ -1291,6 +1291,20 @@ way back):
 - **After the move to the domain, old links still work**: each page of the old address leads to the same page at the new one,
   and the old backend still takes Paymob's messages. These two names are settings, `OLD_SITE_HOST` and `OLD_BACKEND_HOST`.
 - **No table or field is new** in this phase.
+- From the fresh-eye review of phase 5 (1 Jan 2027):
+  - **A photo you uploaded is never deleted by the clearing**, whatever showed it, as no backup holds the photo files.
+    Only the examples' own files go. To keep an example as your own, give it your photos **and remove the example's**.
+  - **What goes is named before you type the words**: also the looks, collections and fabrics, and, apart, the pieces you
+    had already deleted in the back office. A look whose pieces all go, goes too.
+  - **Example photos that stay are named** (the categories have some), as advised. So is the top bar's sale line.
+  - **The check also opens the back office's address and one photo on the site.** The photo fails when the site was not
+    built again after the photo address changed.
+  - **After the live keys, a cash order is only advised**, no longer "stops the opening": nothing can be cleared then,
+    and it may be a real customer's.
+  - **Someone signed in while the trial is cleared is asked to sign in again**, where their account page said it
+    could not be shown.
+  - **A browser remembers the old address's redirect for an hour**, not for good, so the way back works.
+  - **`www.<domain>`** leads to the shop too, once it is in the DNS.
 - **Question for you, before the opening**: the live shop would run on the same free Oracle server, which Oracle may stop
   after 7 quiet days. You accepted that for staging (15 Dec 2026). For a shop with customers, the options are: keep it, and
   press Start when the uptime alert comes; or turn the account to Pay As You Go, which Oracle says ends this and stays free

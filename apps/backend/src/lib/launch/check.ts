@@ -25,7 +25,8 @@ import { egyptDay } from "../egypt-days";
 import { paymobNow } from "../paymob-now";
 import { savedParts } from "../site-content";
 import { staffService } from "../staff";
-import { databaseOf, examplesLeft } from "./clear-trial";
+import { databaseOf, examplesLeft, readTrial } from "./clear-trial";
+import { SAVED_PHOTOS } from "./photos";
 
 /** "stops" the opening, is only "advised", or is "unchecked" because it couldn't be looked at. */
 export interface Finding {
@@ -67,11 +68,18 @@ async function partOf<P extends HomePart | "seller">(container: MedusaContainer,
   return saved?.value as (typeof startValues)[P];
 }
 
-/** The shop's address, such as https://casamia.example. */
+/** The shop's address, such as https://casamia.example, and the back office's. */
 const siteOf = (env: Env) => given(env, "STORE_CORS").split(",")[0] as string;
+const officeOf = (env: Env) => given(env, "ADMIN_CORS").split(",")[0] as string;
 /** An address that is only for trying the shop: a server's number, sslip.io, or this computer. */
 const isTrial = (host: string) =>
   /(^|\.)(sslip\.io|nip\.io|localhost)$/.test(host) || /^[\d.]+$/.test(host) || host === "[::1]";
+
+/** What an address answers, or null when it does not open. */
+const answerOf = async (address: string): Promise<Response | null> => {
+  const answer = await fetch(address, { signal: AbortSignal.timeout(10_000) }).catch(() => null);
+  return answer?.ok === true ? answer : null;
+};
 
 /** The way each badge of the footer stands for. */
 const BADGE_WAY: Record<PaymentBadge, PaymobMethod> = {
@@ -194,7 +202,7 @@ const POINTS: { name: string; where: string; look: (shop: Shop) => Promise<Findi
     name: "Examples",
     where: "deploy/clear-trial.sh",
     look: async ({ container }) => {
-      const left = await examplesLeft(container);
+      const { examples: left } = await examplesLeft(container);
       const reviews = await container
         .resolve<ReviewModuleService>(REVIEW_MODULE)
         .listReviews({ body: PLACEHOLDER_REVIEWS.map(({ body }) => body) }, { take: null });
@@ -207,8 +215,16 @@ const POINTS: { name: string; where: string; look: (shop: Shop) => Promise<Findi
     },
   },
   {
+    name: "Example photos",
+    where: "Back office, where each has its photo",
+    look: async ({ container }) => {
+      const { photos } = await examplesLeft(container);
+      return photos.length === 0 ? [] : [advised(`still shown by: ${named(photos)}`)];
+    },
+  },
+  {
     name: "Trial orders",
-    where: "deploy/clear-trial.sh",
+    where: "deploy/clear-trial.sh, or Back office, Orders once the live keys are set",
     look: async ({ container, env }) => {
       // Once the shop is open, an order paid in cash is a real one.
       if (env.SITE_INDEXABLE === "true") return [];
@@ -219,7 +235,12 @@ const POINTS: { name: string; where: string; look: (shop: Shop) => Promise<Findi
             where l.order_id = o.id and p.data::text ~ '_live_')`,
       );
       const count = rows[0]?.n as number;
-      return count === 0 ? [] : [stops(`orders without a real payment: ${String(count)}`)];
+      if (count === 0) return [];
+      // With real payments taken nothing can be cleared any more, and a cash order may be a real one.
+      const trial = await readTrial(container, env);
+      return "refused" in trial && trial.refused.some((why) => why.startsWith("live_"))
+        ? [advised(`orders not paid online: ${String(count)}; cancel those that are trials`)]
+        : [stops(`orders without a real payment: ${String(count)}`)];
     },
   },
   {
@@ -234,11 +255,16 @@ const POINTS: { name: string; where: string; look: (shop: Shop) => Promise<Findi
     },
   },
   {
-    name: "Sale banner",
+    name: "Sale",
     where: HOMEPAGE,
     look: async ({ container, now }) => {
       const sale = await partOf(container, "sale");
-      if (sale === null) return [];
+      const { saleLine } = await partOf(container, "top_bar");
+      const line =
+        saleLine !== null && same(saleLine, startValues.top_bar.saleLine)
+          ? [advised("the top bar's sale line is still the starting one")]
+          : [];
+      if (sale === null) return line;
       return [
         ...(sale.endDate !== null && sale.endDate < egyptDay(now)
           ? [advised(`its last day has passed: ${sale.endDate}`)]
@@ -246,6 +272,7 @@ const POINTS: { name: string; where: string; look: (shop: Shop) => Promise<Findi
         ...(same(sale.title, startValues.sale?.title ?? null)
           ? [advised("its words are still the starting ones")]
           : []),
+        ...line,
       ];
     },
   },
@@ -299,16 +326,23 @@ const POINTS: { name: string; where: string; look: (shop: Shop) => Promise<Findi
   },
   {
     name: "Photo address",
-    where: "deploy/move-photos.sh",
+    where: "deploy/README.md, The photo address",
     look: async ({ container, env }) => {
       const storage = photoStorage(env);
       const { hostname } = new URL(storage);
-      const strays = await straysOf(container, storage);
+      const { strays, one } = await savedPhotos(container, storage);
+      // The site makes each photo's sizes itself, and only of the address it was built with.
+      const site = siteOf(env);
+      const shown =
+        one === null ||
+        isTrial(new URL(site).hostname) ||
+        (await answerOf(`${site}/_next/image?url=${encodeURIComponent(one)}&w=640&q=75`)) !== null;
       return [
         ...(hostname.endsWith(".r2.dev") || isTrial(hostname)
           ? [stops(`photos are still at a trial address (${hostname})`)]
           : []),
         ...(strays === 0 ? [] : [stops(`photos saved with another address: ${String(strays)}`)]),
+        ...(shown ? [] : [stops("the site does not show them")]),
       ];
     },
   },
@@ -317,11 +351,20 @@ const POINTS: { name: string; where: string; look: (shop: Shop) => Promise<Findi
     where: SETTINGS,
     look: async ({ env }) => {
       const site = siteOf(env);
-      if (isTrial(new URL(site).hostname)) return [stops(`it is a trial address (${site})`)];
-      const answer = await fetch(`${site}/en`, { signal: AbortSignal.timeout(10_000) }).catch(
-        () => null,
-      );
-      return answer?.ok === true ? [] : [stops(`${site}/en does not open`)];
+      const office = officeOf(env);
+      const found: Finding[] = [];
+      // Paymob sends the news of a payment to the second.
+      for (const [what, address, page] of [
+        ["the shop", site, "/en"],
+        ["the back office", office, "/health"],
+      ] as const) {
+        if (isTrial(new URL(address).hostname)) {
+          found.push(stops(`${what} is at a trial address (${address})`));
+        } else if ((await answerOf(address + page)) === null) {
+          found.push(stops(`${address}${page} does not open`));
+        }
+      }
+      return found;
     },
   },
   {
@@ -416,18 +459,14 @@ async function piecesOf(container: MedusaContainer): Promise<Piece[]> {
     .toSorted((a, b) => a.title.localeCompare(b.title, "en"));
 }
 
-/** How many of the shop's photos are saved with another address than its photo storage's. */
-async function straysOf(container: MedusaContainer, storage: string): Promise<number> {
+/** How many of the shop's photos are saved with another address than its storage's, and one that is not. */
+async function savedPhotos(container: MedusaContainer, storage: string) {
   const { rows } = await databaseOf(container).raw(
-    `select count(distinct url)::int as n from (
-       select url from image where deleted_at is null
-       union select thumbnail from product where deleted_at is null
-       union select url from category_image where deleted_at is null
-       union select (regexp_matches(value::text, '"src": "(http[^"]+)"', 'g'))[1] from site_content) a
-     where url is not null and left(url, length(?)) <> ?`,
+    `select count(*) filter (where not starts_with(url, ?))::int as strays,
+       min(url) filter (where starts_with(url, ?)) as one from (${SAVED_PHOTOS}) a`,
     [`${storage}/`, `${storage}/`],
   );
-  return rows[0]?.n as number;
+  return rows[0] as { strays: number; one: string | null };
 }
 
 /** Every point, in the order the command prints them. */

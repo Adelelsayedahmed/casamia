@@ -10,7 +10,12 @@ import {
 import { CLEARED, KEPT, PARTLY } from "../../src/lib/launch/trial-tables";
 import clearTrialScript, { NOTHING_TO_CLEAR } from "../../src/scripts/clear-trial";
 import { runPlaceholderCatalogue } from "../../src/scripts/placeholder-catalogue";
-import { PLACEHOLDER_PRODUCTS } from "../../src/scripts/seed-data/placeholder-products";
+import { PLACEHOLDER_CATEGORIES } from "../../src/scripts/seed-data/placeholder-catalogue";
+import {
+  PLACEHOLDER_COLLECTIONS,
+  PLACEHOLDER_FABRICS,
+  PLACEHOLDER_PRODUCTS,
+} from "../../src/scripts/seed-data/placeholder-products";
 import { signInCustomer } from "../accounts";
 import { bookOnSite } from "../consultations";
 import { type Db, everything, tablesOf, without } from "../database";
@@ -51,6 +56,7 @@ import { useShopSite } from "../shop-site";
 jest.setTimeout(400_000);
 
 const paymob = usePaymob();
+const nameOf = ({ name }: { name: { en: string } }) => name.en;
 const TEST_SHOP = { SITE_INDEXABLE: "false", PAYMOB_SECRET_KEY: "egy_sk_test_1" };
 
 medusaIntegrationTestRunner({
@@ -196,7 +202,7 @@ medusaIntegrationTestRunner({
       await signInCustomer(api, shop, "nour@example.com");
 
       const plan = await planned();
-      expect(plan.pieces).toHaveLength(PLACEHOLDER_PRODUCTS.length);
+      expect(plan.named.pieces).toHaveLength(PLACEHOLDER_PRODUCTS.length);
       expect(countIn(plan.goes)).toMatchObject({
         orders: expect.any(Number),
         "returns asked for": 1,
@@ -301,11 +307,88 @@ medusaIntegrationTestRunner({
         }
         // The swatches hold the other two fabrics, as their choices.
         const plan = await planned();
-        expect(plan.pieces).not.toContain("Fabric swatches");
+        expect(plan.named.pieces).not.toContain("Fabric swatches");
         await clear(plan);
         expect(await products.listProducts({})).toMatchObject([{ handle: "fabric-swatches" }]);
         expect(await products.listProductCollections({})).toMatchObject([{ id: linen?.id }]);
-        expect(await examplesLeft(container)).toEqual([]);
+        // The shop's own categories stay with the examples' photos until they get others, and so do
+        // the two fabrics that the swatches still hold.
+        const { examples, photos } = await examplesLeft(container);
+        expect(examples).toEqual([]);
+        expect(photos.sort()).toEqual(
+          [...PLACEHOLDER_CATEGORIES.map(nameOf), "Linen", "Velvet"].sort(),
+        );
+      });
+
+      it("keep their photo files, which no backup holds, and are named when they go", async () => {
+        const container = getContainer();
+        await runPlaceholderCatalogue(container);
+        const files = container.resolve(Modules.FILE);
+        const own: string[] = [];
+        const upload = async (filename: string) => {
+          const content = Buffer.from("a photo").toString("base64");
+          const { id, url } = await files.createFiles({
+            filename,
+            mimeType: "image/jpeg",
+            content,
+            access: "public",
+          });
+          own.push(id);
+          return { id, url };
+        };
+        // Photos added to an example that still shows its own, which so is one still.
+        const sofa = await variantOf("nile-sofa");
+        const { data } = await api.get<{ product: { images: { id: string; url: string }[] } }>(
+          `/admin/products/${sofa.productId}`,
+          shop.admin,
+        );
+        const images = data.product.images.map(({ id, url }) => ({ id, url }));
+        const added = await upload("my-sofa.jpg");
+        await api.post(
+          `/admin/products/${sofa.productId}`,
+          { images: [...images, { url: added.url }], thumbnail: added.url },
+          shop.admin,
+        );
+        // A look of example pieces, in a photo of their own room.
+        const room = await upload("my-half-linen-room.jpg");
+        const { data: made } = await api.post<{ look: { id: string } }>(
+          "/admin/looks",
+          {
+            name: "Our showroom",
+            name_ar: "",
+            category_id: null,
+            hidden: false,
+            pins: [{ x: 10, y: 10, product_id: sofa.productId }],
+          },
+          shop.admin,
+        );
+        const photo = { url: room.url, file_id: room.id, alt_en: "Ours", alt_ar: "لنا" };
+        await api.post("/admin/category-images", { look_id: made.look.id, ...photo }, shop.admin);
+        // A piece of their own, deleted in the back office.
+        const stool = await upload("my-stool.jpg");
+        const bench = await addStocked(api, shop, "Dahab stool", { stock: 0, backorder: true });
+        await api.post(
+          `/admin/products/${bench.productId}`,
+          { images: [{ url: stool.url }], thumbnail: stool.url },
+          shop.admin,
+        );
+        await api.delete(`/admin/products/${bench.productId}`, shop.admin);
+
+        const plan = await planned();
+        expect(plan.named.pieces).not.toContain("Dahab stool");
+        expect(plan.named.deleted).toEqual(["Dahab stool"]);
+        expect(plan.named.looks).toContain("Our showroom");
+        expect(plan.named.collections).toEqual(
+          PLACEHOLDER_COLLECTIONS.map(({ title }) => title.en).sort(),
+        );
+        expect(plan.named.fabrics).toEqual(PLACEHOLDER_FABRICS.map(nameOf).sort());
+        expect(await clear(plan)).toMatchObject({ left: [] });
+        expect(own).toHaveLength(3);
+        for (const id of own) expect((await files.getAsBuffer(id)).toString()).toBe("a photo");
+        // The example's own file is gone.
+        const first = images[0]?.url.split("/").at(-1) as string;
+        await expect(files.getAsBuffer(first)).rejects.toThrow();
+        await files.deleteFiles(own);
       });
 
       it("are told of their links to what went", async () => {
@@ -340,7 +423,7 @@ medusaIntegrationTestRunner({
         await place(bench.variantId);
         await told(1);
         const plan = await planned();
-        // The last table of the trial's refuses.
+        // One of the last tables refuses.
         await db.raw(
           `create function keep_it() returns trigger as $$ begin raise exception 'kept'; end $$ language plpgsql`,
         );
@@ -429,6 +512,8 @@ medusaIntegrationTestRunner({
         expect(shown.code).toBeUndefined();
         expect(shown.said).toMatch(/This goes for good[^]*\n +\d+ {2}orders\n/);
         expect(shown.said).toMatch(/The example pieces: .*Nile sofa/);
+        expect(shown.said).toMatch(/\nLooks, with no piece left: .*The lakeside living room/);
+        expect(shown.said).not.toContain("Pieces deleted in the back office before");
         expect(shown.said).toMatch(/This stays:[^]*\n +1 {2}pieces\n/);
         expect(shown.said).toContain("count their stock again: Siwa bench.");
         expect(shown.said).toContain(`  more_links: ${href}\n`);
@@ -453,6 +538,25 @@ medusaIntegrationTestRunner({
           said: "There is no trial to clear: no orders, customers or example pieces.\n",
           code: NOTHING_TO_CLEAR,
         });
+      });
+
+      it("says in words that it failed, and that nothing was cleared", async () => {
+        const bench = await addStocked(api, shop, "Siwa bench", { stock: 0, backorder: true });
+        await place(bench.variantId);
+        const code = /^Code: (\w{16})$/m.exec((await run()).said)?.[1] as string;
+        await db.raw(
+          `create function keep_it() returns trigger as $$ begin raise exception 'kept'; end $$ language plpgsql`,
+        );
+        await db.raw(
+          "create trigger keep_it before delete on customer for each row execute function keep_it()",
+        );
+        const failed = await run("clear", code);
+        await db.raw("drop function keep_it cascade");
+        expect(failed.code).toBe(1);
+        expect(failed.said).toMatch(
+          /^Nothing was cleared: it failed\. [^\n]+ the developer this:\n {2}.*kept\n$/,
+        );
+        expect(countIn((await planned()).goes)).toMatchObject({ orders: 1 });
       });
 
       it("says why it may not, in words, and no key", async () => {

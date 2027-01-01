@@ -15,6 +15,7 @@ import {
   PLACEHOLDER_TAGS,
 } from "../../scripts/seed-data/placeholder-products";
 import { FABRIC_OPTION_KEY } from "../fabric-option";
+import { EXAMPLE_PHOTO } from "./photos";
 import { CLEARED, KEPT, PARTLY } from "./trial-tables";
 
 type Env = Readonly<Record<string, string | undefined>>;
@@ -37,11 +38,14 @@ export const databaseOf = (container: MedusaContainer): Database =>
 /** Why nothing may be cleared, in words; empty when it may. */
 export type Refusal = "open" | "live_keys" | "live_payment" | "new_table";
 
+/** What goes by name: "deleted" are the pieces taken out of the shop in the back office before. */
+export type Named = "pieces" | "deleted" | "looks" | "collections" | "fabrics";
+
 export interface TrialPlan {
   /** What goes: how many of each, as the shop calls them. Those with none are left out. */
   goes: { what: string; count: number }[];
-  /** The example pieces by name. */
-  pieces: string[];
+  /** What goes by name: a look or a collection the owner made of example pieces is among them. */
+  named: Record<Named, string[]>;
   /** What stays, in the same way. */
   stays: { what: string; count: number }[];
   /** Real pieces that were in a trial order: their stock may need counting again. */
@@ -51,10 +55,6 @@ export interface TrialPlan {
   /** What was counted, to the last row; clearing does nothing when it has changed. */
   fingerprint: string;
 }
-
-/** What a photo's address has in it, wherever it was uploaded to: its file's name. */
-const namedAs = (entries: readonly { photo: { file: string } }[]) =>
-  entries.map(({ photo }) => `%${photo.file.replace(/\.\w+$/, "")}%`);
 
 /**
  * The example pieces, and what is theirs alone, as lists the transaction keeps: an option, a fabric,
@@ -72,18 +72,13 @@ async function mark(trx: Transaction): Promise<void> {
   await list(
     "product",
     `select id from product p where deleted_at is not null or (handle = any(?) and exists
-       (select 1 from image i where i.product_id = p.id and i.deleted_at is null and i.url like any(?)))`,
-    [
-      PLACEHOLDER_PRODUCTS.map(({ handle }) => handle),
-      PLACEHOLDER_PRODUCTS.flatMap(({ photo, more = [] }) =>
-        namedAs([photo, ...more].map((file) => ({ photo: file }))),
-      ),
-    ],
+       (select 1 from image i where i.product_id = p.id and i.deleted_at is null and i.url ~ ?))`,
+    [PLACEHOLDER_PRODUCTS.map(({ handle }) => handle), EXAMPLE_PHOTO.piece],
   );
-  /** Whether the row of this table, named `row`, shows one of these photos. */
+  /** Whether the row of this table, named `row`, shows an example's photo. */
   const showsOne = (table: string, column: string, row: string) =>
     `exists (select 1 from ${table} l join category_image i on i.id = l.category_image_id
-       where l.${column} = ${row}.id and i.url like any(?))`;
+       where l.${column} = ${row}.id and i.url ~ ?)`;
   const ours = (column: string) => `${column} in (select id from gone_product)`;
   await list("variant", `select id from product_variant where ${ours("product_id")}`);
   const variants = "(select id from gone_variant)";
@@ -118,7 +113,7 @@ async function mark(trx: Transaction): Promise<void> {
        and not exists (select 1 from product_product_option_value pv
          join product_product_option p on p.id = pv.product_product_option_id
          where pv.product_option_value_id = v.id and not ${ours("p.product_id")}))`,
-    [names(PLACEHOLDER_FABRICS), namedAs(PLACEHOLDER_FABRICS)],
+    [names(PLACEHOLDER_FABRICS), EXAMPLE_PHOTO.fabric],
   );
   await list(
     "tag",
@@ -130,7 +125,7 @@ async function mark(trx: Transaction): Promise<void> {
     "collection",
     `select c.id from product_collection c where c.handle = any(?) and ${showsOne("product_product_collection_category_media_category_image", "product_collection_id", "c")}
        and not exists (select 1 from product p where p.collection_id = c.id and not ${ours("p.id")})`,
-    [PLACEHOLDER_COLLECTIONS.map(({ handle }) => handle), namedAs(PLACEHOLDER_COLLECTIONS)],
+    [PLACEHOLDER_COLLECTIONS.map(({ handle }) => handle), EXAMPLE_PHOTO.collection],
   );
   // A look goes once none of its pieces is left; a real piece's look only loses the example's pin.
   const pins = `select l.look_pin_id as id, l.product_id, p.look_id from look_pin p
@@ -238,10 +233,23 @@ async function planOf(trx: Transaction): Promise<TrialPlan> {
     ...(await counted(HALF, (table) => `not (${going(table)}) and ${alive}`)),
     ...(await counted(STAYING, () => alive)),
   ];
-  const pieces = await listOf(
-    trx,
-    `select distinct title as one from product where ${going("product")} order by 1`,
-  );
+  const names = (name: string, table: string, where: string) =>
+    listOf(
+      trx,
+      `select distinct ${name} as one from ${table} where ${going(table)} and ${where} order by 1`,
+    );
+  const named = {
+    pieces: await names("title", "product", alive),
+    deleted: await names("title", "product", "deleted_at is not null"),
+    looks: await names("name", "look", alive),
+    collections: await names("title", "product_collection", alive),
+    // A size goes with its piece; a fabric is one of the shop's own list.
+    fabrics: await names(
+      "value",
+      "product_option_value",
+      "option_id not in (select id from gone_option)",
+    ),
+  };
   const recount = await listOf(
     trx,
     `select distinct p.title as one from order_line_item i join product p on p.id = i.product_id
@@ -267,10 +275,10 @@ async function planOf(trx: Transaction): Promise<TrialPlan> {
     rows.push([table, await countOf(trx, table, where)]);
   }
   const fingerprint = createHash("sha256")
-    .update(JSON.stringify([rows, pieces]))
+    .update(JSON.stringify([rows, named]))
     .digest("hex")
     .slice(0, 16);
-  return { goes, pieces, stays, recount, links, fingerprint };
+  return { goes, named, stays, recount, links, fingerprint };
 }
 
 /** Why the trial may not be cleared: the shop is open, or money in it is real. */
@@ -325,23 +333,54 @@ export function readTrial(
   });
 }
 
-/** The examples that are still in the shop, by their names; changes nothing. */
-export const examplesLeft = (container: MedusaContainer): Promise<string[]> =>
+/** What of the examples is still in the shop, by name; changes nothing. */
+export const examplesLeft = (
+  container: MedusaContainer,
+): Promise<{
+  /** The examples themselves, which clearing removes. */
+  examples: string[];
+  /** What stays when it does, and still shows one of their photos. */
+  photos: string[];
+}> =>
   lookOnly(databaseOf(container), async (trx) => {
     await mark(trx);
-    return listOf(
+    const whole = [
+      ["title", "product", "product"],
+      ["name", "look", "look"],
+      ["title", "product_collection", "collection"],
+    ] as const;
+    const examples = await listOf(
       trx,
-      [
-        ["title", "product"],
-        ["name", "look"],
-        ["title", "product_collection"],
-      ]
+      whole
         .map(
           ([name, table]) =>
-            `select ${name as string} as one from ${table as string} where ${PARTLY[table as string] as string} and ${alive}`,
+            `select ${name} as one from ${table} where ${PARTLY[table] as string} and ${alive}`,
         )
         .join(" union all "),
     );
+    const shown = [
+      ["name", "product_category", "product_category_id", "product_product_category"],
+      ["title", "product_collection", "product_collection_id", "product_product_collection"],
+      ["value", "product_option_value", "product_option_value_id", "product_product_option_value"],
+      ["name", "look", "look_id", "look_look"],
+    ] as const;
+    const { rows } = await trx.raw(
+      `select distinct one from (
+         select p.title as one, i.url from image i join product p on p.id = i.product_id
+         where i.deleted_at is null and p.deleted_at is null and p.id not in (select id from gone_product)
+         ${shown
+           .map(
+             ([name, table, column, link]) =>
+               `union all select t.${name}, i.url from ${link}_category_media_category_image l
+                join ${table} t on t.id = l.${column} join category_image i on i.id = l.category_image_id
+                where t.deleted_at is null and i.deleted_at is null and l.deleted_at is null
+                  and i.id not in (select id from gone_photo)`,
+           )
+           .join(" ")}) a
+       where url ~ ? order by 1`,
+      [EXAMPLE_PHOTO.any],
+    );
+    return { examples, photos: rows.map(({ one }) => one as string) };
   });
 
 /** How often codes were used, and what is set aside of each piece: none, with no order left. */
@@ -353,15 +392,17 @@ const RESET = [
    where reserved_quantity <> 0`,
 ];
 
-/** The photo files only the trial's rows show, by their addresses. */
+/**
+ * The examples' photo files that only the trial's rows show, by their addresses. A photo the owner
+ * uploaded stays in the storage, whatever showed it: no backup holds the files.
+ */
 async function photosOf(trx: Transaction, storage: string): Promise<string[]> {
-  return listOf(
-    trx,
-    `select distinct url as one from (
+  const { rows } = await trx.raw(
+    `select distinct url from (
        select url from image where ${PARTLY.image as string}
        union select thumbnail from product where ${PARTLY.product as string}
        union select url from category_image where ${PARTLY.category_image as string}) a
-     where url like '${storage.replaceAll("'", "''")}/%'
+     where starts_with(url, ?) and url ~ ?
        and not exists (select 1 from image i where i.url = a.url and not (${PARTLY.image as string}))
        and not exists (select 1 from product p where p.thumbnail = a.url
          and p.id not in (select id from gone_product))
@@ -369,7 +410,9 @@ async function photosOf(trx: Transaction, storage: string): Promise<string[]> {
          and c.id not in (select id from gone_photo))
        and not exists (select 1 from site_content s where s.value::text like '%' || a.url || '%')
      order by 1`,
+    [`${storage}/`, EXAMPLE_PHOTO.any],
   );
+  return rows.map(({ url }) => url as string);
 }
 
 /**
