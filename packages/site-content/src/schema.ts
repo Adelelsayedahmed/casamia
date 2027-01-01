@@ -26,7 +26,7 @@ export interface Localized {
 }
 
 /** An address that opens, without a name and password in it. */
-const opens = (address: string) => {
+export const opens = (address: string) => {
   if (!URL.canParse(address)) return false;
   const { username, password } = new URL(address);
   return username === "" && password === "";

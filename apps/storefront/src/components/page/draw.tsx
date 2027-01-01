@@ -3,10 +3,9 @@
 import { type PagePart, pageParts, pagePaths, plainText } from "@casamia/site-content";
 import type { Metadata } from "next";
 import type { ReactElement } from "react";
-import { readPages } from "@/content/pages";
+import { readListedFees, readPages } from "@/content/pages";
 import { contentSource, pick } from "@/content/source";
 import type { Locale } from "@/i18n/locales";
-import { readFees } from "@/lib/checkout/backend";
 import { alternates } from "@/lib/seo";
 import { InfoPage } from "./InfoPage";
 
@@ -20,7 +19,10 @@ export function firstWords(text: string, most = DESCRIPTION): string {
 }
 
 export async function infoMetadata(locale: Locale, part: PagePart): Promise<Metadata> {
-  const { title, parts } = (await readPages()).pages[part];
+  const page = (await readPages())?.pages[part];
+  // Its error page has the site's own title.
+  if (page === undefined) return {};
+  const { title, parts } = page;
   const [first] = parts as [(typeof parts)[number]]; // at least one
   return {
     title: pick(title, locale),
@@ -30,18 +32,23 @@ export async function infoMetadata(locale: Locale, part: PagePart): Promise<Meta
 }
 
 export async function drawInfoPage(locale: Locale, part: PagePart): Promise<ReactElement> {
-  const [{ pages, seller }, { contact }, fees] = await Promise.all([
+  const [read, { contact }, fees] = await Promise.all([
     readPages(),
     contentSource.getSiteContent(),
-    part === "page_delivery" ? readFees() : undefined,
+    part === "page_delivery" ? readListedFees() : undefined,
   ]);
+  const page = read?.pages[part];
+  // The site's error page, with "Try again" (app/[locale]/error.tsx).
+  if (read === null || page === undefined)
+    throw new Error(`The backend has not given ${part} yet.`);
+  const { pages, seller } = read;
   return (
     <InfoPage
-      page={pages[part]}
-      links={pageParts.map((one) => ({
-        label: pick(pages[one].title, locale),
-        href: pagePaths[one],
-      }))}
+      page={page}
+      links={pageParts.flatMap((one) => {
+        const title = pages[one]?.title;
+        return title === undefined ? [] : { label: pick(title, locale), href: pagePaths[one] };
+      })}
       current={pagePaths[part]}
       seller={seller}
       whatsApp={contact.whatsapp}

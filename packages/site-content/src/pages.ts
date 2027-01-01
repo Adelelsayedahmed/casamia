@@ -1,10 +1,10 @@
 // The shop's policy and help pages and the seller's details (feature 006, data-model.md D44,
 // contracts/pages.md): ten more parts of the content the owner edits. A page is a title and parts,
 // each a heading and a text. A text is plain: an empty line starts a paragraph, lines that start with
-// "- " make a list, and [words](/help/returns) makes a link. Nothing else in it is read as markup
+// "- " (or "•") make a list, and [words](/help/returns) makes a link. Nothing else in it is read as markup
 // (research R2), so what is typed can never become HTML.
 import { z } from "zod";
-import { words } from "./schema";
+import { opens, words } from "./schema";
 
 /** Each page's part, in the order of the footer, and its address on the site. */
 export const pagePaths = {
@@ -24,16 +24,31 @@ export const isPagePart = (part: string): part is PagePart => Object.hasOwn(page
 
 /** [words](address), whatever the address: as it may be typed. */
 const TYPED_LINK = /\[([^\][\n]+)\]\(([^\s()]+)\)/g;
-/** An address a link may have: a page of the shop, or https. */
-const ADDRESS = /^(\/(?!\/)|https:\/\/.)/;
+/** What a link typed wrongly leaves, such as "[words] (/address)", with the words before it. */
+const HALF_LINK = /([^\n]{0,40}\])(?:\(|\s+\((?=\/|https?:))/g;
+
+/** Whether a link may lead there: to a page of the shop, or to an https address that opens. */
+const leads = (href: string) =>
+  /^\/(?!\/)/.test(href) || (href.startsWith("https://") && opens(href));
 
 /** A page's text: each link typed in it must be one, as its brackets would show on the site. */
 const pageText = words("text", 5000).superRefine((text, context) => {
   for (const language of ["en", "ar"] as const) {
-    for (const [, , href] of text[language].matchAll(TYPED_LINK)) {
-      if (ADDRESS.test(href as string)) continue;
-      const message = `“${href as string}” is not a link: one starts with / for a page of the shop, or with https://`;
+    const refuse = (message: string) => {
       context.addIssue({ code: "custom", path: [language], message });
+    };
+    const rest = text[language].replace(TYPED_LINK, (_link, _words, href: string) => {
+      if (!leads(href)) {
+        refuse(
+          `“${href}” is not a link: one starts with / for a page of the shop, or with https://`,
+        );
+      }
+      return "·";
+    });
+    for (const [, before] of rest.matchAll(HALF_LINK)) {
+      refuse(
+        `“${before as string}” is not a link: write [words](/help/returns), with no space between the two and no space or bracket in the address`,
+      );
     }
   }
 });
@@ -75,13 +90,45 @@ export const pagesPartSchemas = {
 };
 
 /** A page as the site gets it: its words, which saving of them it is, and the day of it in Egypt. */
-export const sitePageSchema = pageSchema.extend({ version: z.number(), day: z.iso.date() });
-export type SitePage = z.infer<typeof sitePageSchema>;
-export const sitePagesSchema = z.object({
-  seller: sellerSchema,
-  pages: z.record(z.enum(pageParts as [PagePart, ...PagePart[]]), sitePageSchema),
+export interface SitePage extends Page {
+  version: number;
+  day: string;
+}
+/** The pages and the seller, as the backend answers them. */
+export interface SitePages {
+  seller: Seller;
+  pages: Record<PagePart, SitePage>;
+}
+
+/**
+ * The same as the site reads it, held to its shape only: the rules above are a save's, and a page
+ * saved before one of them was made stricter still shows. A page this site or the backend doesn't
+ * know is left out, and the others show.
+ */
+const read = z.object({ en: z.string(), ar: z.string() });
+const readPage = z.object({
+  title: read,
+  parts: z.array(z.object({ heading: read, text: read })).min(1),
+  version: z.number(),
+  day: z.iso.date(),
 });
-export type SitePages = z.infer<typeof sitePagesSchema>;
+export const sitePagesSchema = z.object({
+  seller: z.object({
+    name: read.nullable(),
+    address: read.nullable(),
+    phone: z.string(),
+    email: z.string(),
+    register: z.string(),
+    tax: z.string(),
+  }),
+  pages: z.object(
+    Object.fromEntries(pageParts.map((part) => [part, readPage.optional()])) as Record<
+      PagePart,
+      z.ZodOptional<typeof readPage>
+    >,
+  ),
+});
+export type ReadPages = z.infer<typeof sitePagesSchema>;
 
 /** Some words of a text, and where they lead when they are a link. */
 export interface Span {
@@ -95,7 +142,7 @@ function spansOf(line: string): Span[] {
   const spans: Span[] = [];
   let read = 0;
   for (const { 0: whole, 1: text, 2: href, index } of line.matchAll(TYPED_LINK)) {
-    if (!ADDRESS.test(href as string)) continue;
+    if (!leads(href as string)) continue;
     if (index > read) spans.push({ text: line.slice(read, index) });
     spans.push({ text: text as string, href });
     read = index + whole.length;
@@ -104,7 +151,8 @@ function spansOf(line: string): Span[] {
   return spans;
 }
 
-const ITEM = /^\s*-\s+/;
+/** "- " starts an item, and so do the signs Word pastes, after a mark of the writing's direction. */
+const ITEM = /^[\s\u061c\u200e\u200f]*[-•–]\s+/;
 
 /** A text of a page as its paragraphs, lists and links. */
 export function readText(text: string): Block[] {

@@ -43,6 +43,7 @@ const phoneHref = (phone: string) => `tel:${phone.replace(/[^\d+]/g, "")}`;
 
 function Fees({ fees, whatsApp }: { fees: GovernorateFee[] | null; whatsApp: string }) {
   const t = useTranslations("page");
+  const message = useTranslations("checkout");
   const locale = useLocale();
   if (fees === null) return <p>{t("noFees")}</p>;
   const cell = "border-b border-line py-2.5 font-normal";
@@ -59,28 +60,35 @@ function Fees({ fees, whatsApp }: { fees: GovernorateFee[] | null; whatsApp: str
         </tr>
       </thead>
       <tbody>
-        {fees.map(({ code, nameEn, nameAr, fee }) => (
-          <tr key={code}>
-            <th scope="row" className={`${cell} text-start`}>
-              {locale === "ar" ? nameAr : nameEn}
-            </th>
-            <td className={`${cell} text-end whitespace-nowrap`}>
-              {fee !== null ? (
-                fee === 0 ? (
-                  t("free")
+        {fees.map(({ code, nameEn, nameAr, fee }) => {
+          const governorate = locale === "ar" ? nameAr : nameEn;
+          return (
+            <tr key={code}>
+              <th scope="row" className={`${cell} text-start`}>
+                {governorate}
+              </th>
+              <td className={`${cell} text-end whitespace-nowrap`}>
+                {fee !== null ? (
+                  fee === 0 ? (
+                    t("free")
+                  ) : (
+                    formatPrice(fee, locale)
+                  )
+                ) : whatsApp === "" ? (
+                  t("askUs")
                 ) : (
-                  formatPrice(fee, locale)
-                )
-              ) : whatsApp === "" ? (
-                t("askUs")
-              ) : (
-                <a href={whatsAppHref(whatsApp)} className={TEXT_LINK}>
-                  {t("askOnWhatsApp")}
-                </a>
-              )}
-            </td>
-          </tr>
-        ))}
+                  // The chat opens with the same words as at checkout.
+                  <a
+                    href={whatsAppHref(whatsApp, message("whatsAppTo", { governorate }))}
+                    className={TEXT_LINK}
+                  >
+                    {t("askOnWhatsApp")}
+                  </a>
+                )}
+              </td>
+            </tr>
+          );
+        })}
       </tbody>
     </table>
   );

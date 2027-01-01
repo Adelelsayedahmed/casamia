@@ -69,7 +69,7 @@ describe("a help or policy page", () => {
       draw("en", { fees: testFees() });
       expect(rows()).toEqual(["AlexandriaEGP 1,500", "GizaFree", "LuxorAsk on WhatsApp"]);
       expect(screen.getByRole("link", { name: "Ask on WhatsApp" }).getAttribute("href")).toBe(
-        "https://wa.me/201234567890",
+        `https://wa.me/201234567890?text=${encodeURIComponent("Hello, I'd like to place an order with delivery to Luxor.")}`,
       );
     });
 

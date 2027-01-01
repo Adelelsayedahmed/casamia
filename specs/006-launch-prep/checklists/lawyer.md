@@ -18,14 +18,16 @@ Protection Law 151 of 2020 and its executive regulations, Decree 816 of 2025 ("P
 | A5 | Returns, "Your money" | Within 7 days of the pieces coming back, the way they paid | CPL 40 | Does the 7 days count from the return of the pieces, or from the request? |
 | A6 | Warranty, first part | 2 years on furniture and mattresses, from delivery | CPL 22 | That these are "durable goods", and that tableware, textiles and decor are not |
 | A7 | Warranty, "What it covers" | Repair, parts and transport are free; if it can't be repaired, a new one or the money | CPL 21, 22 | The order of the remedies, and who chooses |
-| A8 | Cancellation, "What you get back" | After production starts, up to 30% of the order's price may be kept | The shop's own rule | That it stands beside the 14 days of CPL 40 for a piece from stock not delivered yet |
-| A9 | Terms, "Changing your order" | 7 working days to correct or change an order | CPL 38 | How it applies once a piece made to order is being made |
+| A8 | Cancellation, "What you get back" | After production starts, up to 30% of the order's total, its delivery included, may be kept | The shop's own rule | That it stands beside the 14 days of CPL 40 for a piece from stock not delivered yet |
+| A9 | Terms, "Changing your order"; Made-to-measure, "Before you order" | 7 working days to correct or change an order, until it is delivered. Once a piece is being made, the shop says what can still change and what it costs | CPL 38 | That the right may end at delivery, and that a change may cost something once the piece is being made |
 | A10 | Terms, "If we disagree" | Egyptian law and courts; the Consumer Protection Agency; the Arabic text counts | CPL 5 | The wording |
 | A11 | Terms and Privacy, "The seller" | Legal name, address, phone, email, commercial register and tax card numbers | CPL 5 and 37 | That nothing else must be shown |
 | A12 | Privacy, "For how long" | Orders and payments for at least 5 years | Tax and trade laws | The number of years |
 | A13 | Privacy, "Your rights" | An answer within 6 working days; a complaint to the Personal Data Protection Center | PDPL | The days, and the Center's name in Arabic |
-| A14 | Privacy, "Who else receives it" | The services abroad: Oracle (Saudi Arabia), Cloudflare and Resend (American companies) | PDPL, transfers abroad | Whether the customer's consent is needed, and where to ask for it. The page only informs; nobody is asked to agree |
+| A14 | Privacy, "Who else receives it" | The services abroad: Oracle (Saudi Arabia), Cloudflare and Resend (American companies), and WhatsApp (Meta), where the team writes to customers about their orders | PDPL, transfers abroad | Whether the customer's consent is needed, and where to ask for it. The page only informs; nobody is asked to agree |
 | A15 | Privacy, "Keeping it safe" | The customer and the authorities are told of a leak in the time the law sets | PDPL | The wording |
+| A16 | Privacy, "Cookies" | The bag, the sign-in, the language and the pieces looked at last need no permission | PDPL | That what the site needs to work is exempt, the pieces looked at last too |
+| A17 | Delivery, "When it arrives" | No longest time is promised: each piece says in about how many weeks it is ready | CPL 40, 30 days to deliver when nothing else is agreed | That "about 6 weeks" on the piece's page and in the email is an agreed time, and what the customer may do when it passes |
 
 ## B. Promises and limits nobody decided before
 
@@ -35,10 +37,11 @@ They were written as is usual for a furniture shop. Adel keeps, changes or remov
 |---|---|---|
 | B1 | Warranty, "What it covers" and "What it doesn't cover" | The lists of what is and isn't covered |
 | B2 | Terms, "Your order" | An order that can't be carried out (a price plainly wrong, a piece just sold out) is refunded in full |
-| B3 | Terms, "Our pieces" | Grain, colour and texture vary; measurements may differ by a centimetre or two |
+| B3 | Terms, "Our pieces" | Much of the work is by hand and many materials are natural; grain, colour and texture vary; measurements may differ by a centimetre or two |
 | B4 | Terms, "Photos and words" | The designs, photos and words belong to Casamia |
 | B5 | Delivery, "On the day" | The team brings large pieces in, places and installs them; the customer checks that they fit |
 | B6 | Care, every part | How to look after each material |
+| B7 | Returns and Cancellation, "Your money" | 5 to 14 working days for money to show on a card or wallet, as the emails already say. To confirm with Paymob |
 
 ## C. Questions beyond the pages
 

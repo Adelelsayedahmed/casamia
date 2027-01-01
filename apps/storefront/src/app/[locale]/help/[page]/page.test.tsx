@@ -1,9 +1,9 @@
 import { type PagePart, pagePaths, pagesStart } from "@casamia/site-content";
-import { screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Locale } from "@/i18n/locales";
-import { storeApi } from "@/test/categories";
-import { alternatesOf, drawPage, isNotFound, useTestShop } from "@/test/shop-page";
+import { storeApi, storePages } from "@/test/categories";
+import { alternatesOf, drawPage, isNotFound, startAgain, useTestShop } from "@/test/shop-page";
 import PrivacyPage, { generateMetadata as privacyMetadata } from "../../privacy/page";
 import TermsPage, { generateMetadata as termsMetadata } from "../../terms/page";
 import HelpPage, { generateMetadata } from "./page";
@@ -12,6 +12,9 @@ import HelpPage, { generateMetadata } from "./page";
 // addresses, in both languages; any other help page is the 404. What a page shows is tested with its
 // component (components/page/InfoPage.test.tsx).
 useTestShop();
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 const help = (locale: Locale, path: string) => ({
   params: Promise.resolve({ locale, page: path.replace("/help/", "") }),
@@ -60,13 +63,45 @@ describe("a help page", () => {
     }
   });
 
-  it("says the fees show at checkout while the backend can't give them", async () => {
+  /** The site started again, with a backend that can't answer this address. */
+  const startWithout = async (failing: string) => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
     vi.stubGlobal("fetch", ((input, init) =>
-      new URL(input as string).pathname === "/store/delivery-fees"
+      new URL(input as string).pathname === failing
         ? Promise.resolve(new Response("{}", { status: 500 }))
         : storeApi(input, init)) satisfies typeof fetch);
-    await drawPage("en", HelpPage(help("en", "/help/delivery")));
+    const { drawPage: draw } = await startAgain();
+    return { draw, ...(await import("./page")) };
+  };
+
+  it("says the fees show at checkout while the backend can't give them", async () => {
+    const { draw, default: Page } = await startWithout("/store/delivery-fees");
+    await draw("en", Page(help("en", "/help/delivery")));
     expect(screen.queryByRole("table")).toBeNull();
     expect(screen.getByText(/You will see yours at checkout/)).toBeTruthy();
+  });
+
+  it("is the site's error page, never old words, while the backend has given none", async () => {
+    const site = await startWithout("/store/site-pages");
+    await expect(site.default(help("en", "/help/returns"))).rejects.toThrow(
+      "The backend has not given page_returns yet.",
+    );
+    expect(await site.generateMetadata(help("en", "/help/returns"))).toEqual({});
+  });
+
+  it("is the error page alone when the backend doesn't know it; the others show without it", async () => {
+    const { seller, pages } = storePages();
+    const known = Object.entries(pages).filter(([part]) => part !== "page_care");
+    vi.stubGlobal("fetch", ((input, init) =>
+      new URL(input as string).pathname === "/store/site-pages"
+        ? Promise.resolve(Response.json({ seller, pages: Object.fromEntries(known) }))
+        : storeApi(input, init)) satisfies typeof fetch);
+    const { drawPage: draw } = await startAgain();
+    const { default: Page } = await import("./page");
+    await expect(Page(help("en", "/help/care"))).rejects.toThrow("page_care");
+    await draw("en", Page(help("en", "/help/returns")));
+    const others = within(screen.getByRole("navigation", { name: "More help" }));
+    expect(others.getAllByRole("link")).toHaveLength(8);
+    expect(others.queryByRole("link", { name: "Care" })).toBeNull();
   });
 });

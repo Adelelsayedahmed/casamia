@@ -148,6 +148,25 @@ medusaIntegrationTestRunner({
         });
       });
 
+      it("keeps a page at its longest, and nothing longer", async () => {
+        const longest: Page = {
+          title: { en: "t".repeat(80), ar: "ع".repeat(80) },
+          parts: Array.from({ length: 30 }, () => ({
+            heading: { en: "h".repeat(120), ar: "ع".repeat(120) },
+            // The widest letters there are: three bytes each.
+            text: { en: "—".repeat(5_000), ar: "—".repeat(5_000) },
+          })),
+        };
+        const { data } = await save("page_terms", longest);
+        expect(data.value).toEqual(longest);
+        expect((await site()).pages.page_terms).toMatchObject(longest);
+      });
+
+      it("takes out the unseen characters of words copied from a PDF", async () => {
+        const { data } = await save("page_returns", saying("One.\u0000\n\tTwo.\u0007", "نص\u0000"));
+        expect(data.value).toEqual(saying("One.\n\tTwo.", "نص"));
+      });
+
       it("is the Owner's alone", async () => {
         for (const role of ["sales", "workshop"] as const) {
           const { as } = await hire(api, shop, role);

@@ -28,6 +28,7 @@ import { teamChanges } from "../workflows/team-change";
 import { addressesOf, siteInside } from "./addresses";
 import { egyptDay } from "./egypt-days";
 import { opensOnSite, sitePath, textsNamed } from "./site-links";
+import { keepable } from "./typed-text";
 import { namesOf } from "./who";
 
 export interface SavedPart {
@@ -124,13 +125,17 @@ export async function sitePages(container: MedusaContainer): Promise<SitePages> 
 export const shopWhatsApp = async (container: MedusaContainer): Promise<string> =>
   (await siteContent(container)).site.contact.whatsapp;
 
-/** The value with a page of the shop copied from the browser turned into its path. */
-const withSitePaths = (part: Part, value: unknown, shop: string): unknown =>
+/**
+ * The value as it is kept: without characters the database can't hold, and with a page of the shop
+ * copied from the browser turned into its path.
+ */
+const asKept = (part: Part, value: unknown, shop: string): unknown =>
   JSON.parse(JSON.stringify(value), (key: string, held: unknown) => {
     if (typeof held !== "string") return held;
+    const text = keepable(held);
     // A page's links are typed in its text.
-    if (isPagePart(part)) return withLinks(held, (href) => sitePath(href, shop));
-    return key === "href" ? sitePath(held, shop) : held;
+    if (isPagePart(part)) return withLinks(text, (href) => sitePath(href, shop));
+    return key === "href" ? sitePath(text, shop) : text;
   });
 
 /** Every link of a part, and where it is: a field of its own, or typed in a page's text. */
@@ -181,7 +186,7 @@ export async function savePart(
   container: MedusaContainer,
   { part, value, version, by }: { part: Part; value: unknown; version: number; by: string },
 ): Promise<NotSaved | null> {
-  const read = readPart(part, withSitePaths(part, value, addressesOf(container).shop));
+  const read = readPart(part, asKept(part, value, addressesOf(container).shop));
   if ("missing" in read) return { refusal: "content_missing", missing: read.missing };
   const before = await savedPart(container, part);
   if (before.version !== version) return { refusal: "changed_meanwhile", present: before };

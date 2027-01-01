@@ -1194,8 +1194,10 @@ Phase 1, the pages:
 - **Delivery lists the 27 governorates** with the fee checkout charges, or "Ask on WhatsApp".
 - **"Pages" in the back office**, for the owner only, lists the nine pages and **Seller's details**: legal name,
   address, phone, email, commercial register and tax card numbers. Terms and Privacy show those entered.
-- **Plain text, never code**: an empty line starts a paragraph, "- " makes a list, `[words](/help/returns)` makes
-  a link. A link that opens nothing is refused, as on the homepage.
+- **Plain text, never code**: an empty line starts a paragraph, "- " or "•" makes a list, `[words](/help/returns)`
+  makes a link. A link that opens nothing, or would show its brackets, is refused.
+- **A policy is never shown in old words.** If the site restarts while the backend is down, these pages say "try
+  again" until it answers. The homepage still shows the words it started with, as before.
 - **The product page and the order's page** link to the returns policy where they state its rules.
 - **Two tests of earlier features were corrected**, as they failed by chance on `main` after #53. The speed
   tests' phone had a computer's 1920 px screen, so it fetched each photo twice, the second four times too large;

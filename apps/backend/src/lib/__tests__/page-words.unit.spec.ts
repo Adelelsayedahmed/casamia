@@ -1,5 +1,6 @@
 import { plainText, type PagePart, startValues } from "@casamia/site-content";
-import { describe, expect, it } from "@jest/globals";
+import { beforeAll, describe, expect, it } from "@jest/globals";
+import { customerText, loadTexts } from "../../emails/format";
 import { VAT_PERCENT } from "../bag-money";
 import { KEPT_CAP_PERCENT } from "../order-money";
 import { LAST_DAY, REFUND_DUE } from "../return-rules";
@@ -10,6 +11,8 @@ const words = (page: PagePart, language: "en" | "ar") =>
   startValues[page].parts.map(({ text }) => plainText(text[language])).join(" ");
 
 describe("the policy pages' numbers", () => {
+  beforeAll(loadTexts);
+
   it("of a return are the code's", () => {
     const { changed_mind, faulty, wrong_piece } = LAST_DAY;
     expect(wrong_piece).toBe(faulty);
@@ -35,6 +38,17 @@ describe("the policy pages' numbers", () => {
       for (const language of ["en", "ar"] as const) {
         expect(words(page, language)).toContain(`${String(VAT_PERCENT)}%`);
       }
+    }
+  });
+
+  it("of when money shows are the emails'", () => {
+    for (const [language, days] of [
+      ["en", /\d+ to \d+ working days/],
+      ["ar", /\d+ إلى \d+ يوم عمل/],
+    ] as const) {
+      const said = days.exec(customerText(language)("refund.whenPaymob"))?.[0] as string;
+      expect(words("page_returns", language)).toContain(said);
+      expect(words("page_cancellations", language)).toContain(said);
     }
   });
 

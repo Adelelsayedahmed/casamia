@@ -12,6 +12,12 @@ export const PAGES_WRITTEN = "2027-01-01";
 const text = (...lines: string[]) => lines.join("\n\n");
 const list = (...items: string[]) => items.map((item) => `- ${item}`).join("\n");
 
+/** When money given back shows, in the words of the emails about it. */
+const MONEY_SHOWS = {
+  en: "Money sent to a card or wallet usually takes 5 to 14 working days to show on your side. A bank transfer usually arrives within a few working days.",
+  ar: "عند الرد إلى البطاقة أو المحفظة، يظهر المبلغ لديك عادةً خلال 5 إلى 14 يوم عمل. أما التحويل البنكي فيصل عادةً خلال أيام عمل قليلة.",
+};
+
 export const sellerStart: Seller = {
   name: null,
   address: null,
@@ -97,19 +103,25 @@ export const pagesStart: Record<PagePart, Page> = {
         text: {
           en: list(
             "You changed your mind: collecting the pieces costs the same as delivery to your governorate, and we take it off what you get back. Bringing them to our showroom is free. The first delivery's fee is not given back.",
-            "Something is wrong: we pay for everything, the first delivery included when the whole order comes back.",
+            "Something is wrong: we pay for everything. The first delivery's fee comes back too, when every piece of the order is returned for such a reason.",
           ),
           ar: list(
             "إذا غيّرت رأيك: تكلفة استلام القطع تساوي رسوم التوصيل إلى محافظتك، ونخصمها من المبلغ الذي ستسترده. إحضارها إلى المعرض مجاني. ولا تُرد رسوم التوصيل الأولى.",
-            "إذا كانت هناك مشكلة: نتحمل نحن كل التكاليف، ومنها رسوم التوصيل الأولى عند إرجاع الطلب كله.",
+            "إذا كانت هناك مشكلة: نتحمل نحن كل التكاليف. وتُرد رسوم التوصيل الأولى أيضًا إذا أُرجعت كل قطع الطلب لهذا السبب.",
           ),
         },
       },
       {
         heading: { en: "Your money", ar: "استرداد المبلغ" },
         text: {
-          en: "We send it within 7 days of the pieces coming back to us, the way you paid: to the same card or wallet, or by bank transfer if you paid in cash. Your bank may take a few more days to show it.",
-          ar: "نرسله خلال 7 أيام من عودة القطع إلينا، بنفس طريقة الدفع: إلى البطاقة أو المحفظة نفسها، أو بتحويل بنكي إذا دفعت نقدًا. وقد يحتاج البنك إلى بضعة أيام أخرى ليظهر المبلغ في حسابك.",
+          en: text(
+            "We send it within 7 days of the pieces coming back to us: the way you paid if you paid online, otherwise by bank transfer. Some installment payments also come back by bank transfer.",
+            MONEY_SHOWS.en,
+          ),
+          ar: text(
+            "نرسله خلال 7 أيام من عودة القطع إلينا: بنفس طريقة الدفع إذا دفعت أونلاين، وإلا فبتحويل بنكي. وتعود بعض مدفوعات التقسيط أيضًا بتحويل بنكي.",
+            MONEY_SHOWS.ar,
+          ),
         },
       },
     ],
@@ -178,11 +190,11 @@ export const pagesStart: Record<PagePart, Page> = {
         heading: { en: "Pay online", ar: "الدفع أونلاين" },
         text: {
           en: text(
-            "By card, Apple Pay or mobile wallet, or in installments. Checkout shows the ways that are open now. You pay the full price of your order on the secure page of Paymob, our payment partner. Your card's details go to Paymob only: they never reach us.",
+            "By card, Apple Pay or mobile wallet, or in installments. Checkout shows the ways that are open now. You pay the full price of your order on the secure page of Paymob, our payment partner. Your card's full number goes to Paymob and never reaches us.",
             "Your order is placed once Paymob confirms the payment. If it doesn't go through, nothing is ordered and your bag is kept.",
           ),
           ar: text(
-            "بالبطاقة أو Apple Pay أو المحفظة الإلكترونية، أو بالتقسيط. تعرض صفحة إتمام الطلب الطرق المتاحة حاليًا. تدفع ثمن طلبك كاملًا على الصفحة الآمنة لشركة Paymob، شريكنا في الدفع. بيانات بطاقتك تصل إلى Paymob وحدها ولا تصل إلينا أبدًا.",
+            "بالبطاقة أو Apple Pay أو المحفظة الإلكترونية، أو بالتقسيط. تعرض صفحة إتمام الطلب الطرق المتاحة حاليًا. تدفع ثمن طلبك كاملًا على الصفحة الآمنة لشركة Paymob، شريكنا في الدفع. رقم بطاقتك الكامل يصل إلى Paymob وحدها، ولا يصل إلينا أبدًا.",
             "يُسجَّل طلبك بعد أن تؤكد Paymob الدفع. وإذا لم تتم العملية، فلا يُسجَّل أي طلب وتبقى حقيبتك كما هي.",
           ),
         },
@@ -218,12 +230,12 @@ export const pagesStart: Record<PagePart, Page> = {
         text: {
           en: list(
             "Before we start making your order: everything you paid.",
-            "After we have started: we may keep up to 30% of the order's price for the work and materials already used, and give back the rest. We may keep less, never more.",
+            "After we have started: we may keep up to 30% of the order's total for the work and materials already used, and give back the rest. We may keep less, never more.",
             "Once your order is delivered, our [returns](/help/returns) apply instead.",
           ),
           ar: list(
             "قبل أن نبدأ في صنع طلبك: كل ما دفعته.",
-            "بعد أن نبدأ: قد نحتفظ بما لا يزيد على 30% من ثمن الطلب مقابل العمل والخامات المستخدمة، ونرد لك الباقي. قد نحتفظ بأقل من ذلك، لكن ليس بأكثر.",
+            "بعد أن نبدأ: قد نحتفظ بما لا يزيد على 30% من إجمالي الطلب مقابل العمل والخامات المستخدمة، ونرد لك الباقي. قد نحتفظ بأقل من ذلك، لكن ليس بأكثر.",
             "بعد توصيل الطلب تُطبَّق قواعد [الإرجاع](/help/returns).",
           ),
         },
@@ -231,8 +243,14 @@ export const pagesStart: Record<PagePart, Page> = {
       {
         heading: { en: "Your money", ar: "استرداد المبلغ" },
         text: {
-          en: "It goes back the way you paid: to the same card or wallet, or by bank transfer if you paid in cash. Your bank may take a few days to show it.",
-          ar: "يعود إليك بنفس طريقة الدفع: إلى البطاقة أو المحفظة نفسها، أو بتحويل بنكي إذا دفعت نقدًا. وقد يحتاج البنك إلى بضعة أيام ليظهر المبلغ في حسابك.",
+          en: text(
+            "It comes back the way you paid if you paid online, otherwise by bank transfer. Some installment payments also come back by bank transfer.",
+            MONEY_SHOWS.en,
+          ),
+          ar: text(
+            "يعود إليك بنفس طريقة الدفع إذا دفعت أونلاين، وإلا فبتحويل بنكي. وتعود بعض مدفوعات التقسيط أيضًا بتحويل بنكي.",
+            MONEY_SHOWS.ar,
+          ),
         },
       },
     ],
@@ -244,11 +262,11 @@ export const pagesStart: Record<PagePart, Page> = {
         heading: { en: "Your own size", ar: "مقاسك الخاص" },
         text: {
           en: text(
-            "Where a piece can be made in your size, its page has “Custom size” beside the standard ones. Move the sliders and the price follows. That is the price you pay, with VAT included.",
+            "Where a piece can be made in your size, its page has “Custom size” beside the standard ones. Move the sliders and the price follows. That is the price you pay, with VAT included. The page also says in about how many weeks the piece is ready.",
             "If you need a size bigger or smaller than the sliders allow, ask us on WhatsApp.",
           ),
           ar: text(
-            "إذا كان من الممكن صنع القطعة بمقاسك، فستجد في صفحتها «مقاس خاص» بجوار المقاسات القياسية. حرّك المؤشرات ليتغير السعر معها. هذا هو السعر الذي تدفعه، شاملًا ضريبة القيمة المضافة.",
+            "إذا كان من الممكن صنع القطعة بمقاسك، فستجد في صفحتها «مقاس خاص» بجوار المقاسات القياسية. حرّك المؤشرات ليتغير السعر معها. هذا هو السعر الذي تدفعه، شاملًا ضريبة القيمة المضافة. وتوضح الصفحة أيضًا خلال كم أسبوع تقريبًا تجهز القطعة.",
             "إذا احتجت إلى مقاس أكبر أو أصغر مما تسمح به المؤشرات، فاسألنا على واتساب.",
           ),
         },
@@ -270,8 +288,8 @@ export const pagesStart: Record<PagePart, Page> = {
       {
         heading: { en: "Before you order", ar: "قبل أن تطلب" },
         text: {
-          en: "A piece made for you can't be returned because of a change of mind or a wrong measurement. If something is wrong with it, our [returns](/help/returns) and [warranty](/help/warranty) cover it like any other. To change the size after ordering, write to us as soon as you can, before we start making it.",
-          ar: "القطعة المصنوعة لك لا تُرجع بسبب تغيير الرأي أو خطأ في القياس. أما إذا كانت بها مشكلة، فيشملها [الإرجاع](/help/returns) و[الضمان](/help/warranty) مثل أي قطعة أخرى. لتغيير المقاس بعد الطلب، راسلنا في أقرب وقت قبل أن نبدأ في صنعها.",
+          en: "A piece made for you can't be returned because of a change of mind or a wrong measurement. If something is wrong with it, our [returns](/help/returns) and [warranty](/help/warranty) cover it like any other. To change the size after ordering, write to us as soon as you can. Once we have started making the piece, we tell you what can still change and what it costs, as our [terms](/terms) say.",
+          ar: "القطعة المصنوعة لك لا تُرجع بسبب تغيير الرأي أو خطأ في القياس. أما إذا كانت بها مشكلة، فيشملها [الإرجاع](/help/returns) و[الضمان](/help/warranty) مثل أي قطعة أخرى. لتغيير المقاس بعد الطلب، راسلنا في أقرب وقت. فبعد أن نبدأ في صنع القطعة، نخبرك بما يمكن تعديله وبتكلفته، كما توضح [الشروط](/terms).",
         },
       },
     ],
@@ -337,18 +355,18 @@ export const pagesStart: Record<PagePart, Page> = {
         text: {
           en: list(
             "Orders: your name, mobile, email, address, what you ordered and how you paid, to carry out the order, its returns and its warranty, and because the tax law asks us to.",
-            "Payments: the amount, the day, the kind of card and its last four digits. We never receive your full card details.",
+            "Payments: the amount, the day, how you paid and, for a card, its last four digits. Your card's full number never reaches us.",
             "An account, if you open one: your email, saved addresses and wishlist, because you asked us to keep them.",
-            "Consultations: your name, mobile, email if you give it, and your notes, to hold the meeting you asked for.",
+            "Consultations: your name, mobile, email if you give it, your notes and, for a visit to your home, the address, to hold the meeting you asked for.",
             "Newsletter: your email, only if you sign up.",
             "Reviews: your name and your words, which show on the site once we approve them.",
             "Messages you send us on WhatsApp, to answer you.",
           ),
           ar: list(
             "الطلبات: اسمك وموبايلك وبريدك الإلكتروني وعنوانك وما طلبته وطريقة الدفع، لتنفيذ الطلب وإرجاعه وضمانه، ولأن قانون الضرائب يلزمنا بذلك.",
-            "المدفوعات: المبلغ واليوم ونوع البطاقة وآخر أربعة أرقام منها. لا تصلنا بيانات بطاقتك الكاملة أبدًا.",
-            "الحساب، إذا أنشأت حسابًا: بريدك الإلكتروني وعناوينك المحفوظة وقائمة أمنياتك، لأنك طلبت منا حفظها.",
-            "الاستشارات: اسمك وموبايلك وبريدك الإلكتروني إذا كتبته وملاحظاتك، لنعقد الموعد الذي طلبته.",
+            "المدفوعات: المبلغ واليوم وطريقة الدفع، وآخر أربعة أرقام من البطاقة إذا دفعت بها. لا يصل إلينا رقم بطاقتك الكامل أبدًا.",
+            "الحساب، إذا أنشأت حسابًا: بريدك الإلكتروني وعناوينك المحفوظة ومفضلتك، لأنك طلبت منا حفظها.",
+            "الاستشارات: اسمك وموبايلك وبريدك الإلكتروني إذا كتبته وملاحظاتك، والعنوان إذا كانت الزيارة في بيتك، لنعقد الموعد الذي طلبته.",
             "النشرة البريدية: بريدك الإلكتروني، فقط إذا اشتركت.",
             "التقييمات: اسمك وكلماتك، وتظهر على الموقع بعد موافقتنا عليها.",
             "الرسائل التي ترسلها إلينا على واتساب، لنرد عليك.",
@@ -372,7 +390,8 @@ export const pagesStart: Record<PagePart, Page> = {
               "The courier or freight company that brings your order: your name, mobile and address",
               "Oracle, whose servers in Saudi Arabia run the shop",
               "Cloudflare, which stores our photos and nightly copies, and Resend, which sends our emails: both are American companies",
-              "Google and Meta, only if you allow it, as said below",
+              "WhatsApp, which belongs to Meta, when you or we write there: your mobile and the messages",
+              "Google Analytics and Meta's adverts, only if you allow it, as said below",
             ),
             "Some of them keep data outside Egypt.",
           ),
@@ -383,7 +402,8 @@ export const pagesStart: Record<PagePart, Page> = {
               "شركة الشحن أو النقل التي توصّل طلبك: اسمك وموبايلك وعنوانك",
               "شركة Oracle، التي تشغّل خوادمها في السعودية المتجر",
               "شركة Cloudflare، التي تحفظ صورنا ونسخنا الاحتياطية، وشركة Resend، التي ترسل رسائلنا: وهما شركتان أمريكيتان",
-              "شركتا Google وMeta، فقط إذا سمحت بذلك، كما هو موضح أدناه",
+              "واتساب، وهو تابع لشركة Meta، عندما تراسلنا أو نراسلك عليه: موبايلك والرسائل",
+              "خدمة Google Analytics وإعلانات Meta، فقط إذا سمحت بذلك، كما هو موضح أدناه",
             ),
             "يحتفظ بعضهم بالبيانات خارج مصر.",
           ),
@@ -413,7 +433,7 @@ export const pagesStart: Record<PagePart, Page> = {
               "erase it, except what the law makes us keep",
               "stop using it for something, or take back a permission you gave",
             ),
-            "Write to us with the email you used. We answer within 6 working days. Every newsletter also has a link to unsubscribe. If our answer doesn't satisfy you, you can complain to Egypt's Personal Data Protection Center.",
+            "Write to us on WhatsApp and tell us the email you used. We answer within 6 working days. Every newsletter also has a link to unsubscribe. If our answer doesn't satisfy you, you can complain to Egypt's Personal Data Protection Center.",
           ),
           ar: text(
             "يمكنك أن تطلب منا في أي وقت:",
@@ -423,7 +443,7 @@ export const pagesStart: Record<PagePart, Page> = {
               "أن نحذفه، ما عدا ما يلزمنا القانون بالاحتفاظ به",
               "أن نتوقف عن استخدامه في غرض معين، أو أن تسحب إذنًا أعطيته",
             ),
-            "راسلنا من البريد الإلكتروني الذي استخدمته، ونرد عليك خلال 6 أيام عمل. وفي كل نشرة بريدية رابط لإلغاء الاشتراك. وإذا لم يُرضك ردنا، فيمكنك تقديم شكوى إلى مركز حماية البيانات الشخصية في مصر.",
+            "راسلنا على واتساب واذكر البريد الإلكتروني الذي استخدمته، ونرد عليك خلال 6 أيام عمل. وفي كل نشرة بريدية رابط لإلغاء الاشتراك. وإذا لم يُرضك ردنا، فيمكنك تقديم شكوى إلى مركز حماية البيانات الشخصية في مصر.",
           ),
         },
       },
@@ -462,8 +482,8 @@ export const pagesStart: Record<PagePart, Page> = {
       {
         heading: { en: "Changing your order", ar: "تعديل طلبك" },
         text: {
-          en: "You can correct or change your order within 7 working days of placing it. Write to us on WhatsApp with its number. If the change alters the price, we tell you first. To cancel it, see our [cancellation policy](/help/cancellations).",
-          ar: "يمكنك تصحيح طلبك أو تعديله خلال 7 أيام عمل من تقديمه. راسلنا على واتساب برقم الطلب. إذا غيّر التعديل السعر، نخبرك أولًا. ولإلغاء الطلب، اقرأ [سياسة الإلغاء](/help/cancellations).",
+          en: "You can correct or change your order within 7 working days of placing it, until it is delivered. Write to us on WhatsApp with its number, as soon as you can. Once we have started making a piece, we tell you what can still change and what it costs. If a change alters the price, we tell you first. To cancel it, see our [cancellation policy](/help/cancellations).",
+          ar: "يمكنك تصحيح طلبك أو تعديله خلال 7 أيام عمل من تقديمه، ما لم يصل إليك. راسلنا على واتساب برقم الطلب في أقرب وقت. فبعد أن نبدأ في صنع القطعة، نخبرك بما يمكن تعديله وبتكلفته. إذا غيّر التعديل السعر، نخبرك أولًا. ولإلغاء الطلب، اقرأ [سياسة الإلغاء](/help/cancellations).",
         },
       },
       {
@@ -476,8 +496,8 @@ export const pagesStart: Record<PagePart, Page> = {
       {
         heading: { en: "Our pieces", ar: "قطعنا" },
         text: {
-          en: "We make our pieces by hand, from natural materials. Grain, colour and texture vary a little from one to the next, and a screen can't show a colour exactly. Measurements may differ by a centimetre or two.",
-          ar: "نصنع قطعنا يدويًا من خامات طبيعية. تختلف العروق والألوان والملمس قليلًا من قطعة إلى أخرى، ولا تستطيع الشاشة إظهار اللون بدقة تامة. وقد تختلف المقاسات بسنتيمتر أو اثنين.",
+          en: "Much of our work is done by hand, and many of our materials are natural. Grain, colour and texture vary a little from one to the next, and a screen can't show a colour exactly. Measurements may differ by a centimetre or two.",
+          ar: "كثير من عملنا يدوي، وكثير من خاماتنا طبيعية. تختلف العروق والألوان والملمس قليلًا من قطعة إلى أخرى، ولا تستطيع الشاشة إظهار اللون بدقة تامة. وقد تختلف المقاسات بسنتيمتر أو اثنين.",
         },
       },
       {

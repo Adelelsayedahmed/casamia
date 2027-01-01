@@ -100,6 +100,29 @@ describe("a link typed in a page's text", () => {
     const value = typed("See [Returns](/help/returns), [x](https://a.b/c) and (a) [b] (c).");
     expect(readPart("page_care", value)).toEqual({ value });
   });
+
+  it("is refused when its two halves are apart, or its address has a space or a bracket", () => {
+    for (const [half, before] of [
+      ["See [Returns] (/help/returns).", "See [Returns]"],
+      ["[the law]  (https://example.com)", "[the law]"],
+      ["[x]()", "[x]"],
+      ["[x](/help/ returns)", "[x]"],
+      ["[oak](https://example.com/Oak_(wood))", "[oak]"],
+      ["[Care](/help/care) [a [b]](/help/care)", "· [a [b]]"],
+    ] as const) {
+      expect(messages("page_care", typed(half)), half).toEqual([
+        `parts.0.text.en: Part 1: “${before}” is not a link: write [words](/help/returns), with no space between the two and no space or bracket in the address`,
+      ]);
+    }
+  });
+
+  it("is refused when its https address can't be opened, or has a password in it", () => {
+    for (const address of ["https://?", "https://[", "https://user:pw@example.com"]) {
+      expect(messages("page_care", typed(`[x](${address})`)), address).toEqual([
+        `parts.0.text.en: Part 1: “${address}” is not a link: one starts with / for a page of the shop, or with https://`,
+      ]);
+    }
+  });
 });
 
 describe("the seller's details", () => {
@@ -158,6 +181,17 @@ describe("the text of a part", () => {
       { kind: "list", items: [[{ text: "your order" }], [{ text: "a photo" }]] },
       { kind: "paragraph", spans: [{ text: "Then we call." }] },
     ]);
+    // As Word pastes them, and after the mark that keeps an Arabic line right to left.
+    for (const typed of [
+      "•\ta\n•\tb",
+      "– a\n– b",
+      "\u200f- a\n\u200f- b",
+      " \u061c• a\n\u200e- b",
+    ]) {
+      expect(readText(typed), typed).toEqual([
+        { kind: "list", items: [[{ text: "a" }], [{ text: "b" }]] },
+      ]);
+    }
     // A dash inside words is a dash.
     expect(readText("70-300 cm -5")).toEqual([
       { kind: "paragraph", spans: [{ text: "70-300 cm -5" }] },
@@ -214,7 +248,30 @@ describe("what the site reads", () => {
     );
     const seller = { name: null, address: null, phone: "", email: "", register: "", tax: "" };
     expect(sitePagesSchema.parse({ seller, pages })).toEqual({ seller, pages });
-    const fewer = Object.fromEntries(Object.entries(pages).slice(1));
-    expect(sitePagesSchema.safeParse({ seller, pages: fewer }).success).toBe(false);
+  });
+
+  it("is still read when a page is missing, unknown, or saved before a rule was made stricter", () => {
+    const seller = {
+      name: null,
+      address: null,
+      phone: "call us",
+      email: "",
+      register: "",
+      tax: "",
+    };
+    const old = {
+      title: both("t".repeat(200)),
+      parts: [{ heading: { en: "", ar: "" }, text: both("[x](http://a.b)") }],
+      version: 3,
+      day: "2027-01-01",
+    };
+    expect(
+      sitePagesSchema.parse({ seller, pages: { page_returns: old, page_gifts: old } }),
+    ).toEqual({ seller, pages: { page_returns: old } });
+    for (const page of [{ ...old, parts: [] }, { ...old, day: "soon" }, { title: old.title }]) {
+      expect(sitePagesSchema.safeParse({ seller, pages: { page_returns: page } }).success).toBe(
+        false,
+      );
+    }
   });
 });

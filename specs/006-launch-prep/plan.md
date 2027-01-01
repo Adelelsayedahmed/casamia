@@ -85,7 +85,7 @@ packages/site-content/src/
 
 apps/backend/src/
 ├── modules/site-content/            # + site_content_version
-├── lib/site-content.ts, lib/site-pages.ts
+├── lib/site-content.ts              # the homepage's parts and the pages
 ├── api/store/site-pages/, api/admin/site-content/[part]/versions/[version]/
 ├── admin/routes/pages/, admin/lib/site-content/   # the editor of 005, used by both pages
 ├── emails/order-placed.tsx          # "Good to know" and the seller
@@ -94,7 +94,7 @@ apps/backend/src/
 
 apps/storefront/src/
 ├── app/[locale]/help/[page]/, privacy/, terms/
-├── components/page/                 # PolicyPage, Fees, Seller, Questions
+├── components/page/                 # InfoPage: the words, the fees, the seller, "Questions?"
 ├── components/consent/, lib/measure/
 └── lib/seo.ts, lib/share.ts
 

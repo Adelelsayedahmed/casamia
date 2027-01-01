@@ -6,6 +6,9 @@ import { z } from "@medusajs/framework/zod";
 export const CONTROL = /\p{Cc}/u;
 /** The same but for new lines and tabs, which belong in a note. */
 export const CONTROL_IN_NOTE = /[^\P{Cc}\n\r\t]/u;
+/** The text without those: unseen in words copied from a PDF, they are taken out, not refused. */
+export const keepable = (text: string): string =>
+  text.replace(new RegExp(CONTROL_IN_NOTE, "gu"), "");
 /** A character that shows: not a space, nor one that only steers or joins those beside it. */
 export const VISIBLE = /[^\p{C}\p{Z}\p{Default_Ignorable_Code_Point}]/u;
 
