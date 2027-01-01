@@ -49,6 +49,8 @@ const SALES: Rule[] = [
   "GET /admin/payments/:id",
   "GET /admin/deliveries",
   "GET /admin/order-stages",
+  // The terms an order was placed under, in the words of that day (feature 006, FR-012).
+  "GET /admin/site-content/versions/:id",
   // Returns, all but settling one (FR-037, FR-039).
   "GET /admin/return-requests",
   "POST /admin/return-requests/:id/accept",

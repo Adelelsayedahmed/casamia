@@ -382,6 +382,8 @@
     "together": "Your pieces arrive together, once the last one is made.",
     "togetherReady": "Your pieces arrive together.",
     "priceWas": "The price has changed. It was {price}.",
+    "agree": "By placing your order you agree to the <terms>terms</terms> and the <returns>returns policy</returns>.",
+    "newTab": "(opens in a new tab)",
     "place": "Place order",
     "placing": "Placing your order…",
     "placePay": "Place order and pay",

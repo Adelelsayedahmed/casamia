@@ -30,6 +30,7 @@ import {
 import { productionStarted } from "./order-progress";
 import { goneBack, onlinePaid, openFailures, refundsInOrder, removable } from "./order-refunds";
 import { panelReturns } from "./order-returns";
+import { agreedTo } from "./order-terms";
 import { movesOf } from "./order-stages";
 import { lateNow, timelineOf, whatItNeeds } from "./order-timeline";
 import { readStore } from "./orders-email";
@@ -75,6 +76,7 @@ export async function casamiaPanel(container: MedusaContainer, order: OrderRecor
       governorateName: (governorateOf(address.governorate) as Governorate).name,
     },
     locale: localeOf(order),
+    agreedTo: await agreedTo(container, order.metadata),
     customSizes: sized.map(({ item, size }, at) => ({
       title: item.product_title as string,
       ...size,

@@ -1176,8 +1176,8 @@ Its data (`specs/006-launch-prep/data-model.md`):
 
 - **D44, the pages and the seller's details** are ten more parts of the content the shop already keeps
   (`site_content`); no new table.
-- **D45, every wording of a page is kept** in one small table, `site_content_version` (its phase 2).
-- **D46, an order remembers** which wording of the terms and the returns policy it was placed under (phase 2).
+- **D45, the wording an order was placed under is kept** in one small table, `site_content_version` (its phase 2).
+- **D46, an order remembers** which wording of each page that was (phase 2).
 - **D47, the cookie choice** is a cookie on the visitor's own device for 6 months; the shop keeps nothing (phase 3).
 
 Phase 1, the pages:
@@ -1203,3 +1203,25 @@ Phase 1, the pages:
   tests' phone had a computer's 1920 px screen, so it fetched each photo twice, the second four times too large;
   it now has a phone's screen, with the same 2.5 s limit. And a press in a back office form waits until the form
   has slid into place.
+
+Phase 2, an order states its terms:
+
+- **Above "Place order"**: "By placing your order you agree to the terms and the returns policy." No box to
+  tick; the lawyer's list asks if one is needed (C5). The two links open in a new tab, so nothing typed is lost.
+- **"Good to know" at the end of "Order placed"**, as the law asks for a written notice at once: how long the
+  order can be changed, what can come back and until when by what was ordered, the warranty, links to the four pages
+  and the seller's details.
+- **The warranty line is on every order**, also one with textiles only: nothing in a piece says for certain
+  that it is furniture, and the line names furniture and mattresses itself.
+- **D45 changed from the plan.** The words are kept when an order is placed under them, not with each save of a
+  page. The words the site starts with are covered too, and wordings nobody ordered under are not kept.
+- **Six pages are kept with an order**: the terms, and those they say are part of them: Returns, Warranty,
+  Cancellation policy, Delivery and Made-to-measure orders. So the 2 years and the 30% of that day can be shown
+  too. The Terms page now names the cancellation policy among them.
+- **"Agreed to" on the "Casamia order" panel**, for the owner and Sales: "Terms of 3 Jan 2027", "Returns policy of
+  3 Jan 2027" and the others. Pressing one opens the words of that day, in the customer's language. An order from
+  before this has no such line.
+- **For up to 5 minutes after the owner saves a page, the site may still show the old words**, as it does for the
+  whole site. An order placed in those minutes is noted under the new ones. It is best to change the terms at a quiet hour.
+- **The email also says what a change of mind costs** (collecting the pieces, and the first delivery's fee), and
+  that a change once a piece is being made may cost something, as the pages do.

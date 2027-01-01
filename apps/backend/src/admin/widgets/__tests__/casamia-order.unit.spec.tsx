@@ -2,6 +2,7 @@
  * @jest-environment jsdom
  */
 import { beforeEach, describe, expect, it } from "@jest/globals";
+import { startValues } from "@casamia/site-content";
 import type { HttpTypes } from "@medusajs/framework/types";
 import { Toaster } from "@medusajs/ui";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -125,6 +126,7 @@ const mona: CasamiaOrder = {
   cancelRequest: null,
   coupon: null,
   waivedFee: null,
+  agreedTo: null,
 };
 // 2 February 2027, 00:30 in Egypt.
 const DELIVERED = "2027-02-01T22:30:00.000Z";
@@ -472,6 +474,102 @@ describe("the Casamia order panel", () => {
         expect(screen.queryByRole("dialog")).toBeNull();
       });
       expect(server.changes()).toEqual([]);
+    });
+  });
+
+  // Feature 006 T020, FR-012.
+  describe("Agreed to", () => {
+    const placedUnder: CasamiaOrder = {
+      ...mona,
+      agreedTo: [
+        { part: "page_terms", id: "contv_1", day: "2027-01-01" },
+        { part: "page_returns", id: "contv_2", day: "2027-02-03" },
+        { part: "page_warranty", id: "contv_3", day: "2027-01-01" },
+        { part: "page_cancellations", id: "contv_4", day: "2027-01-01" },
+        { part: "page_delivery", id: "contv_5", day: "2027-01-01" },
+        { part: "page_made_to_measure", id: "contv_6", day: "2027-01-01" },
+      ],
+    };
+    const ROUTE = "GET /admin/site-content/versions/contv_2";
+    const wording = {
+      ...startValues.page_returns,
+      parts: [
+        {
+          heading: { en: "How", ar: "كيف" },
+          text: {
+            en: "Write to us,\nor call.\n\n- See [Care](/help/care) first\n- Then call",
+            ar: "راسلنا.\n\n- اقرأ [العناية](/help/care) أولًا\n- ثم اتصل",
+          },
+        },
+      ],
+      day: "2027-02-03",
+    };
+    const openWords = async (order: CasamiaOrder, answers: Answers) => {
+      const opened = open(order, answers);
+      await opened.user.click(
+        await screen.findByRole("button", { name: "Returns policy of 3 Feb 2027" }),
+      );
+      return { ...opened, words: within(await screen.findByRole("dialog")) };
+    };
+
+    it("says under which terms, by their days", async () => {
+      open(placedUnder);
+      expect(await screen.findByText("Agreed to")).toBeTruthy();
+      expect(
+        screen.getAllByRole("button", { name: / of \d+ \w+ 2027$/ }).map((one) => one.textContent),
+      ).toEqual([
+        "Terms of 1 Jan 2027",
+        "Returns policy of 3 Feb 2027",
+        "Warranty of 1 Jan 2027",
+        "Cancellation policy of 1 Jan 2027",
+        "Delivery of 1 Jan 2027",
+        "Made-to-measure orders of 1 Jan 2027",
+      ]);
+    });
+
+    it("says nothing of an order from before this was noted", async () => {
+      open(mona);
+      expect(await screen.findByText("Language: Arabic")).toBeTruthy();
+      expect(screen.queryByText("Agreed to")).toBeNull();
+    });
+
+    it.each([
+      ["en", "ltr", "How", "Write to us,\nor call.", ["See Care first", "Then call"]],
+      ["ar", "rtl", "كيف", "راسلنا.", ["اقرأ العناية أولًا", "ثم اتصل"]],
+    ] as const)(
+      "opens that day's words in the customer's language (%s)",
+      async (locale, dir, heading, paragraph, items) => {
+        const { user, words } = await openWords(
+          { ...placedUnder, locale },
+          { [ROUTE]: { status: 200, body: wording } },
+        );
+        expect(words.getByText("Returns policy of 3 Feb 2027")).toBeTruthy();
+        const title = await words.findByRole("heading", { name: heading });
+        expect(title.closest("[lang]")?.getAttribute("lang")).toBe(locale);
+        expect(title.closest("[dir]")?.getAttribute("dir")).toBe(dir);
+        // A line's end stays one, as on the site.
+        const said = words.getByText(paragraph, { normalizer: (text) => text });
+        expect(said.className).toContain("whitespace-pre-line");
+        expect(words.getAllByRole("listitem").map((item) => item.textContent)).toEqual(items);
+        await user.keyboard("{Escape}");
+        await waitFor(() => {
+          expect(screen.queryByRole("dialog")).toBeNull();
+        });
+        // The keyboard is back where it was.
+        expect(document.activeElement).toBe(
+          screen.getByRole("button", { name: "Returns policy of 3 Feb 2027" }),
+        );
+      },
+    );
+
+    it("says so when the words can't be loaded", async () => {
+      medusaQueries = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+      const { words } = await openWords(placedUnder, {
+        [ROUTE]: { status: 404, body: { code: "not_found", message: "Gone" } },
+      });
+      expect(
+        await words.findByText("These words could not be loaded. Close this and try again"),
+      ).toBeTruthy();
     });
   });
 

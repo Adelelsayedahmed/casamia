@@ -52,6 +52,7 @@ import {
 } from "../lib/casamia-order";
 import { CancelForm, canRefund, RefundForm, RefundLine, seen } from "../lib/order-refunds";
 import { DeliveryForm, DeliveryPart } from "../lib/order-delivery";
+import { AgreedTo } from "../lib/order-terms";
 import {
   DeclineForm,
   ReceiveForm,
@@ -989,6 +990,11 @@ const CasamiaOrderWidget = ({ data }: DetailWidgetProps<HttpTypes.AdminOrder>) =
         </Row>
       )}
       <Row label="Delivery">{delivery(order)}</Row>
+      {order.agreedTo !== null && (
+        <Row label="Agreed to">
+          <AgreedTo pages={order.agreedTo} locale={order.locale} />
+        </Row>
+      )}
     </Container>
   );
 };

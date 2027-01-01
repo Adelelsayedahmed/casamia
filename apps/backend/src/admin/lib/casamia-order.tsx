@@ -5,6 +5,7 @@ import { Button, Drawer, Input, Label, Text } from "@medusajs/ui";
 import type { ReactNode } from "react";
 import type { DeliveryPlan } from "../../lib/delivery-plan";
 import type { PanelReturn, Returnable } from "../../lib/order-returns";
+import type { AgreedTo } from "../../lib/order-terms";
 import type { OnlineMethod, OnlinePaid } from "../../lib/order-money";
 import { WAY_NAMES } from "../../lib/way-names";
 import type { Progress } from "./order-stage";
@@ -87,6 +88,8 @@ export interface CasamiaOrder {
     landmark: string | null;
   };
   locale: "en" | "ar";
+  /** The terms and returns policy it was placed under (feature 006); null for an older order. */
+  agreedTo: AgreedTo[] | null;
   customSizes: {
     title: string;
     lengthCm: number;

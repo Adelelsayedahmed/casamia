@@ -47,7 +47,7 @@ frame asks for. None holds customer data.
 
 | Area | May | May not (Owner only) |
 |---|---|---|
-| Orders | Read; correct an address, email or phone (Medusa's order page: `POST /admin/orders/:id` with `email`, `shipping_address`, `billing_address` only); stages, delivery day, "Mark delivered"; cancel with nothing paid | Edit an order's pieces, its `metadata` |
+| Orders | Read, with the terms an order was placed under (`GET /admin/site-content/versions/:id`, feature 006); correct an address, email or phone (Medusa's order page: `POST /admin/orders/:id` with `email`, `shipping_address`, `billing_address` only); stages, delivery day, "Mark delivered"; cancel with nothing paid | Edit an order's pieces, its `metadata` |
 | Money | Read payments; ask for a payment; record one | Refund, try again, record a transfer as sent; remove a payment; cancel an order with money paid; accept a cancellation request on one |
 | Cancellation requests | Decline any; accept with nothing paid | Accept with money paid |
 | Customers | Read, correct | Delete, groups |

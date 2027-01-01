@@ -1,3 +1,4 @@
+import { sellerStart } from "@casamia/site-content";
 import { beforeEach, expect, it, jest } from "@jest/globals";
 import { Modules } from "@medusajs/framework/utils";
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils";
@@ -101,6 +102,22 @@ medusaIntegrationTestRunner({
       expect(theirs?.Text).toContain("+20 10 1234 5678");
       expect(theirs?.Text).toMatch(/Language\s+Arabic/);
       expect(theirs?.HTML).toContain(`href="http://localhost:9000/app/orders/${placed.orderId}"`);
+    });
+
+    // Feature 006, FR-011: good-to-know.unit.spec.tsx has the words.
+    it("ends the customer's with what is good to know, and the seller as the owner entered it", async () => {
+      const seller = {
+        ...sellerStart,
+        name: { en: "Casamia Furniture", ar: "كازاميا للأثاث" },
+        tax: "111-222-333",
+      };
+      await api.post("/admin/site-content/seller", { value: seller, version: 0 }, shop.admin);
+      const customer = freshAddress("mona");
+      await order(customer);
+      const [mine] = await waitForEmails(customer);
+      expect(mine?.Text).toContain("Your order is made for you");
+      expect(mine?.HTML).toContain('href="http://localhost:3000/en/help/warranty"');
+      expect(mine?.Text).toMatch(/the seller\s+Name Casamia Furniture\s+Tax card 111-222-333/i);
     });
 
     it("tells the customer and the team of a coupon code and a fee an offer waived", async () => {

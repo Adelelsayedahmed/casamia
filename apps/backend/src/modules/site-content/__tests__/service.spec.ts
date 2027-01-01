@@ -88,14 +88,53 @@ moduleIntegrationTestRunner<SiteContentModuleService>({
         expect(await saveAgain(id, startValues.sale)).toEqual(startValues.sale);
       });
 
-      it("rolls the table back and migrates it again (medusa db:rollback, db:migrate)", async () => {
+      // Feature 006 T019, data-model.md D45.
+      describe("a wording kept for the orders placed under it", () => {
+        const { title, parts } = startValues.page_terms;
+        const wording = {
+          part: "page_terms",
+          version: 3,
+          day: "2027-01-03",
+          value: { title, parts },
+        };
+
+        it("holds the page's words, their version and their day", async () => {
+          const { id } = await service.createSiteContentVersions(wording);
+          expect(id).toMatch(/^contv_/);
+          const [read] = await service.listSiteContentVersions({ part: "page_terms", version: 3 });
+          expect(read).toMatchObject(wording);
+        });
+
+        it("always has each of them", async () => {
+          for (const missing of ["part", "version", "day", "value"] as const) {
+            await expect(
+              service.createSiteContentVersions({ ...wording, [missing]: undefined }),
+            ).rejects.toThrow();
+          }
+        });
+      });
+
+      it("rolls the tables back and migrates them again (medusa db:rollback, db:migrate)", async () => {
         const migrator = MikroOrmWrapper.getOrm().migrator;
+        await service.createSiteContentVersions({
+          part: "page_terms",
+          version: 1,
+          day: "x",
+          value: {},
+        });
+        // The wordings alone first: the homepage's content stays.
+        await migrator.down();
+        await expect(service.listSiteContentVersions()).rejects.toThrow(
+          'relation "site_content_version" does not exist',
+        );
+        expect(await service.listSiteContents()).toEqual([]);
         await migrator.down();
         await expect(service.listSiteContents()).rejects.toThrow(
           'relation "site_content" does not exist',
         );
         await migrator.up();
         expect(await service.listSiteContents()).toEqual([]);
+        expect(await service.listSiteContentVersions()).toEqual([]);
       });
     });
   },

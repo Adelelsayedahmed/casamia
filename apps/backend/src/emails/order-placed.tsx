@@ -1,12 +1,14 @@
 // "Order placed", to the customer in the checkout's language (contracts/emails.md, FR-027, Adel's
 // pick A): the thanks, the link to the order's page, the lines with their photos, a coupon code's
-// discount, the fee (crossed out once an offer waives it), the total and its VAT, the address, cash on delivery and its note, and what happens next. Every word
-// is in messages/en.json and ar.json.
+// discount, the fee (crossed out once an offer waives it), the total and its VAT, the address, cash on
+// delivery and its note, what happens next, and what the law asks for in writing (good-to-know.tsx).
+// Every word is in messages/en.json and ar.json.
 import type { ReactNode } from "react";
 import type { OrderPaymentLine } from "../lib/order-payments";
 import type { OrderView } from "../lib/order-view";
 import { DeliveryAddress } from "./address";
 import { customerText, listOf, type Locale, money } from "./format";
+import { GoodToKnow, type GoodToKnowProps } from "./good-to-know";
 import { Button, Foot, h2, Layout, LINE, rule, SERIF, small, TILE } from "./layout";
 import { choicesOf } from "./pieces";
 import { onlineWayText } from "./way-text";
@@ -18,6 +20,10 @@ export interface OrderPlacedProps {
   governorate: string;
   /** The order's private page. */
   link: string;
+  /** The shop's address, for its pages. */
+  shop: GoodToKnowProps["shop"];
+  /** Who sells, as entered in the back office. */
+  seller: GoodToKnowProps["seller"];
 }
 
 /** What happens next for the pieces the workshop makes (FR-017). */
@@ -55,7 +61,14 @@ const row = (label: string, value: ReactNode, strong = false) => (
   </tr>
 );
 
-export function OrderPlacedEmail({ locale, order, governorate, link }: OrderPlacedProps) {
+export function OrderPlacedEmail({
+  locale,
+  order,
+  governorate,
+  link,
+  shop,
+  seller,
+}: OrderPlacedProps) {
   const t = customerText(locale);
   const m = (amount: number) => money(amount, locale);
   // Paid online (feature 004): placed only once Paymob confirmed it, so its payment is on it.
@@ -174,6 +187,8 @@ export function OrderPlacedEmail({ locale, order, governorate, link }: OrderPlac
       <p style={{ margin: 0 }}>
         {madeText({ locale, order })} {t("orderPlaced.call")}
       </p>
+      <hr style={rule} />
+      <GoodToKnow locale={locale} lines={order.lines} shop={shop} seller={seller} />
       <Foot locale={locale} text={t("common.foot")} />
     </Layout>
   );
