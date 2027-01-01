@@ -4,23 +4,29 @@
 // shows, in the words of its form ("the Arabic line is missing").
 import { z } from "zod";
 
-/** A text that can't be empty, called this on the content page. */
-const text = (name: string) => {
+/** A text that can't be empty, called this on the content page, of at most `most` characters. */
+const text = (name: string, most = Infinity) => {
   const missing = `the ${name} is missing`;
-  // Nothing more is said of a text that isn't there.
-  return z.string(missing).trim().min(1, { error: missing, abort: true });
+  return (
+    z
+      .string(missing)
+      .trim()
+      // Nothing more is said of a text that isn't there.
+      .min(1, { error: missing, abort: true })
+      .max(most, `the ${name} is longer than ${most.toLocaleString("en")} characters`)
+  );
 };
 
 /** A text in both languages. */
-const words = (name: string) =>
-  z.object({ en: text(`English ${name}`), ar: text(`Arabic ${name}`) });
+export const words = (name: string, most?: number) =>
+  z.object({ en: text(`English ${name}`, most), ar: text(`Arabic ${name}`, most) });
 export interface Localized {
   en: string;
   ar: string;
 }
 
 /** An address that opens, without a name and password in it. */
-const opens = (address: string) => {
+export const opens = (address: string) => {
   if (!URL.canParse(address)) return false;
   const { username, password } = new URL(address);
   return username === "" && password === "";

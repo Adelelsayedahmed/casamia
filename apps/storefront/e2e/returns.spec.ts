@@ -10,6 +10,7 @@ import {
   openPanel,
   setFees,
   signIn,
+  slidIn,
 } from "./admin";
 import { expect, fits, type Locale, seriousA11yIssues, test } from "./fixtures";
 import { oneEmailAbout, textOf } from "./mailpit";
@@ -274,6 +275,7 @@ test("the owner does a whole return by hand, one form after the other", async ({
   const form = team.getByRole("dialog");
   const panel = team.getByRole("list", { name: "Returns" });
   await team.getByRole("button", { name: "Start a return" }).click();
+  await slidIn(form);
   await form.getByLabel(/Rosetta glasses/).fill("1");
   await form.getByRole("radio", { name: "Faulty or damaged" }).click();
   // Something is wrong with the whole order: its delivery comes back too, and the trip is free.
@@ -284,6 +286,7 @@ test("the owner does a whole return by hand, one form after the other", async ({
 
   // Back damaged, so not sold again. Pressed while the form before it is still closing, the next opens.
   await team.getByRole("button", { name: "The pieces are back" }).click();
+  await slidIn(form.filter({ has: team.getByRole("radio", { name: "Damaged" }) }));
   await form.getByRole("radio", { name: "Damaged" }).click();
   await expect(form.getByRole("checkbox", { name: /^Sell again/ })).not.toBeChecked();
   await form.getByRole("button", { name: "Record as back" }).click();

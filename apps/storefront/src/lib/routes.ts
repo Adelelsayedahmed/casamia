@@ -32,6 +32,10 @@ export const paths = {
     `/orders/${encodeURIComponent(id)}/${encodeURIComponent(key)}/return`,
   /** A payment the team asked for (feature 004): the request's id and key are its link. */
   pay: (id: string, key: string) => `/pay/${encodeURIComponent(id)}/${encodeURIComponent(key)}`,
+  /** The help pages (feature 006); one link list with the content's `pagePaths`. */
+  help: (page: string) => `/help/${page}`,
+  /** What can be returned, and how: linked where a page states its rules (FR-009). */
+  returns: "/help/returns",
   privacy: "/privacy",
   terms: "/terms",
   sale: "/sale",
@@ -65,6 +69,11 @@ const BUILT: ReadonlySet<string> = new Set([
   paths.addresses,
   paths.wishlist,
   paths.unsubscribe,
+  ...["delivery", "returns", "warranty", "payment", "cancellations", "made-to-measure", "care"].map(
+    paths.help,
+  ),
+  paths.privacy,
+  paths.terms,
 ]);
 
 /** Pages built for any handle: a category's, a collection's or a product's. */

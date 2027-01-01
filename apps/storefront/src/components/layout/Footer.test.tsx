@@ -122,12 +122,8 @@ describe("Footer", () => {
     expect(within(badges).getAllByRole("listitem")).toHaveLength(5);
     // Every badge is a logo since Adel's pick (15 Dec 2026); meeza and valU were words before.
     expect(badges.querySelectorAll("svg")).toHaveLength(5);
-    expect(screen.getByRole("link", { name: "Privacy" }).getAttribute("href")).toBe(
-      "/en/coming-soon",
-    );
-    expect(screen.getByRole("link", { name: "Terms" }).getAttribute("href")).toBe(
-      "/en/coming-soon",
-    );
+    expect(screen.getByRole("link", { name: "Privacy" }).getAttribute("href")).toBe("/en/privacy");
+    expect(screen.getByRole("link", { name: "Terms" }).getAttribute("href")).toBe("/en/terms");
   });
 
   it("shows only the badges switched on, and none when all are off", () => {
@@ -177,11 +173,11 @@ describe("Footer", () => {
     expect(mask?.querySelectorAll('path[fill="#000"]')).toHaveLength(2);
   });
 
-  it("has no dead links: each goes to a built page, the coming-soon page or another site", () => {
+  it("has no dead links: each goes to a built page or another site, none to coming soon (feature 006, FR-007)", () => {
     renderIn("ar", <Footer {...props("ar")} />);
     for (const link of screen.getAllByRole("link")) {
       expect(link.getAttribute("href")).toMatch(
-        /^(\/ar\/coming-soon|\/ar(#[a-z-]+)?|\/ar\/shop(\/[a-z-]+)?|\/ar\/sale|\/en|https:\/\/.+)$/,
+        /^(\/ar\/(help\/[a-z-]+|privacy|terms)|\/ar(#[a-z-]+)?|\/ar\/shop(\/[a-z-]+)?|\/ar\/sale|\/en|https:\/\/.+)$/,
       );
     }
   });

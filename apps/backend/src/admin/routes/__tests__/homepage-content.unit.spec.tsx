@@ -2,10 +2,10 @@
  * @jest-environment jsdom
  */
 import {
+  homeParts,
   type Image,
   type Missing,
   type Part,
-  parts,
   photoSizes,
   startValues,
 } from "@casamia/site-content";
@@ -32,7 +32,7 @@ const missing = (...list: Missing[]): Refusal => ({
 });
 
 function backend(changes: Partial<Record<Part, unknown>> = {}) {
-  let saved: SavedPart[] = parts.map((part) => ({
+  let saved: SavedPart[] = homeParts.map((part) => ({
     part,
     value: part in changes ? changes[part] : startValues[part],
     version: part in changes ? 3 : 0,
@@ -348,7 +348,8 @@ describe("the Homepage content page", () => {
     });
 
     it("moves an entry with the keyboard, which stays on it", async () => {
-      const { user, server } = await open(backend(), "Help links");
+      const links = startValues.help_links.slice(0, 5);
+      const { user, server } = await open(backend({ help_links: links }), "Help links");
       const names = () =>
         screen
           .getAllByRole<HTMLInputElement>("textbox", { name: "Name, English" })
@@ -377,7 +378,7 @@ describe("the Homepage content page", () => {
       await save(user);
       await closed();
       expect((sent(server)[0]?.body as SavedPart).value).toEqual(
-        [0, 2, 1, 4, 3].map((i) => startValues.help_links[i]),
+        [0, 2, 1, 4, 3].map((i) => links[i]),
       );
     });
 

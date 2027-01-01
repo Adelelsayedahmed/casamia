@@ -2,7 +2,7 @@
   "name": "@casamia/site-content",
   "version": "0.0.0",
   "private": true,
-  "description": "The homepage's editable content: its rules, its twelve parts and its starting words, shared by the storefront and the backend (feature 005, research R8).",
+  "description": "The site's editable content, the homepage's and the shop's pages': its rules, its parts and its starting words, shared by the storefront and the backend (feature 005, research R8; feature 006).",
   "main": "./dist/index.js",
   "types": "./src/index.ts",
   "exports": {

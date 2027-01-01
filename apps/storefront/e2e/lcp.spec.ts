@@ -32,6 +32,9 @@ import { startStorefront } from "./storefront";
 async function phone(browser: Browser, storageState?: BrowserContextOptions["storageState"]) {
   const context = await browser.newContext({
     viewport: { width: 390, height: 844 },
+    // Its own screen too. Left out, it is the project's, a computer's 1920 px, and the browser then
+    // fetches the 3840 px copy of each photo beside the right one, as no phone does.
+    screen: { width: 390, height: 844 },
     deviceScaleFactor: 3,
     isMobile: true,
     hasTouch: true,

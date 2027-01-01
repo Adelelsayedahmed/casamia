@@ -75,13 +75,21 @@ export function WordsField(props: Omit<Of<"words">, "kind" | "at">) {
   const { form, path, label, hint, long = false, optional = false } = props;
   const words = at(form.value, path) as Localized | null;
   const id = idOf(path);
-  const Box = long ? Textarea : Input;
   const type = (language: keyof Localized, text: string) => {
     const typed = { ...(words ?? { en: "", ar: "" }), [language]: text };
     // Empty in both languages is not shown; in one only, the other is still missing.
     const none = optional && typed.en.trim() === "" && typed.ar.trim() === "";
     form.change(path, none ? null : typed);
   };
+  const box = (language: keyof Localized) => ({
+    id: `${id}-${language}`,
+    ...(language === "ar" && { dir: "rtl", lang: "ar" }),
+    ...described(form, place(path, language), hint && `${id}-hint`),
+    value: words?.[language] ?? "",
+    onChange: (event: { target: { value: string } }) => {
+      type(language, event.target.value);
+    },
+  });
   return (
     <div className="flex flex-col gap-y-2">
       <div className="grid gap-3 sm:grid-cols-2">
@@ -90,15 +98,11 @@ export function WordsField(props: Omit<Of<"words">, "kind" | "at">) {
             <Label htmlFor={`${id}-${language}`} size="small" weight="plus">
               {`${label}, ${language === "en" ? "English" : "Arabic"}`}
             </Label>
-            <Box
-              id={`${id}-${language}`}
-              {...(language === "ar" && { dir: "rtl", lang: "ar" })}
-              {...described(form, place(path, language), hint && `${id}-hint`)}
-              value={words?.[language] ?? ""}
-              onChange={(event) => {
-                type(language, event.target.value);
-              }}
-            />
+            {long === false ? (
+              <Input {...box(language)} />
+            ) : (
+              <Textarea {...box(language)} {...(typeof long === "number" && { rows: long })} />
+            )}
             <Wrong form={form} path={place(path, language)} />
           </div>
         ))}

@@ -256,3 +256,20 @@ Phase 7, reports.
 | Reports page | The days | Chosen on the page | This month, last month, or any two days; kept in the page's address, not saved | 2026-12-26 |
 | Reports page and its file | The texts, the names of the ways of paying, the file's columns and its name | Code | English, as the rest of the admin | 2026-12-26 |
 | Reports page | Ten best sellers, and the first 20 orders still to pay before "Show all" | Code | The file has every order still to pay | 2026-12-26 |
+
+## Feature 006: launch prep
+
+Phase 1, the policy and help pages. Adel was away: recommended choices, for their review.
+
+| Section | Item | Admin or code | Notes | Decided |
+|---|---|---|---|---|
+| Pages page | The nine pages: title, and parts with a heading and a text, added, moved and removed | Admin | The Owner's page only. Both languages. The site shows a change within 5 minutes | 2027-01-01 |
+| Pages page | Seller's details: legal name, address, phone, email, commercial register number, tax card number | Admin | Each may be empty; then it is not shown | 2027-01-01 |
+| Pages page | Its texts, hints and messages | Code | English, as the rest of the admin | 2027-01-01 |
+| Help and policy pages | The words they start with, and the day of them | Code | In `packages/site-content/src/pages-start.ts`, until the owner first saves a page. If the shop starts while the back office is down, the pages show the site's "try again" page instead: a policy is never shown in old words | 2027-01-01 |
+| Help and policy pages | Their addresses, and which there are | Code | In `packages/site-content/src/pages.ts` | 2027-01-01 |
+| Help and policy pages | "Last changed …" | Worked out | The day of the last save, in Egypt | 2027-01-01 |
+| Help and policy pages | "More help", "Questions?", "The seller", the names of its details, the fees table's words | Code | Both languages, `apps/storefront/src/messages/` | 2027-01-01 |
+| Delivery page | The fee of each governorate | Admin | Delivery fees (feature 003), as checkout charges them | 2027-01-01 |
+| Footer | The Help links: Returns and Warranty are new | Admin | Homepage content, "Help links" | 2027-01-01 |
+| Product page, order's page | "Returns policy" and its link | Code | Both languages | 2027-01-01 |

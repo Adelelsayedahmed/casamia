@@ -24,6 +24,9 @@ export const siteContent: SiteContent = {
   ],
   helpLinks: [
     { label: { en: "Delivery", ar: "التوصيل" }, href: "/help/delivery" },
+    // Returns and Warranty came with their pages (feature 006, contracts/pages.md).
+    { label: { en: "Returns", ar: "الإرجاع" }, href: "/help/returns" },
+    { label: { en: "Warranty", ar: "الضمان" }, href: "/help/warranty" },
     // "Payment", with the cancellation policy as its own link (Adel, 15 Dec 2026).
     { label: { en: "Payment", ar: "الدفع" }, href: "/help/payment" },
     { label: { en: "Cancellation policy", ar: "سياسة الإلغاء" }, href: "/help/cancellations" },

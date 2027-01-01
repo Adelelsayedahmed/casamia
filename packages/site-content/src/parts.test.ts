@@ -2,8 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   contentOf,
   isPart,
+  homeParts,
+  pagesParts,
   type Part,
-  parts,
   type PartValues,
   partSchemas,
   photoSizes,
@@ -11,6 +12,7 @@ import {
   savedContentSchema,
   startValues,
 } from "./parts";
+import { pageParts } from "./pages";
 import { homeContentSchema, siteContentSchema } from "./schema";
 import { homeContent, siteContent } from "./start";
 
@@ -18,8 +20,10 @@ import { homeContent, siteContent } from "./start";
 // own rules, together exactly what the storefront draws (all but the reviews, which customers
 // write); and what a part lacks, named as its form names it (FR-029).
 describe("the parts", () => {
-  it("are the twelve of the data model", () => {
-    expect(parts).toEqual([
+  it("are the homepage's twelve of the data model, and the pages' ten", () => {
+    expect(pagesParts).toEqual([...pageParts, "seller"]);
+    expect(Object.keys(partSchemas)).toEqual([...homeParts, ...pagesParts]);
+    expect(homeParts).toEqual([
       "top_bar",
       "header_links",
       "help_links",
@@ -33,12 +37,12 @@ describe("the parts", () => {
       "designer",
       "showroom",
     ]);
-    expect(isPart("hero")).toBe(true);
+    for (const part of ["hero", "page_terms", "seller"]) expect(isPart(part)).toBe(true);
     for (const other of ["reviews", "photos", "toString", ""]) expect(isPart(other)).toBe(false);
   });
 
   it("start with today's words and photos, each as its rules want it", () => {
-    for (const part of parts) {
+    for (const part of [...homeParts, ...pagesParts]) {
       expect(readPart(part, startValues[part]), part).toEqual({ value: startValues[part] });
     }
   });
@@ -74,7 +78,9 @@ describe("the parts", () => {
   });
 
   it("know the size of photo each place needs, for every part that has one", () => {
-    const withPhoto = parts.filter((part) => JSON.stringify(startValues[part]).includes('"src"'));
+    const withPhoto = homeParts.filter((part) =>
+      JSON.stringify(startValues[part]).includes('"src"'),
+    );
     expect(Object.keys(photoSizes)).toEqual(withPhoto);
   });
 });
@@ -124,7 +130,7 @@ describe("what a part lacks", () => {
     ]);
     expect(
       lacks("help_links", (links) => [
-        ...links,
+        ...links.slice(0, 5),
         { label: { en: "Care", ar: "" }, href: "" },
         { label: { en: "Care", ar: "العناية" }, href: "care" },
       ]),

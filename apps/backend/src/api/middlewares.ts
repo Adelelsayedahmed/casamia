@@ -105,6 +105,13 @@ export default defineMiddlewares({
       bodyParser: { sizeLimit: "64kb" },
       middlewares: [],
     },
+    // A page of 30 parts at their longest, in both languages: about 900 KB (feature 006, D44).
+    {
+      matcher: "/admin/site-content/:part",
+      methods: ["POST"],
+      bodyParser: { sizeLimit: "1mb" },
+      middlewares: [],
+    },
     // An account is made with the email that signed in (research R10).
     {
       matcher: "/store/customers",

@@ -1,7 +1,9 @@
 // The sitemaps (FR-049, research R13, SC-009, SC-010): /sitemap.xml lists one sitemap per language,
-// and each of those lists the homepage, every piece, the sale, the looks, every category, every shown
-// collection and every published product, each with its address in both languages. Only what the
+// and each of those lists the homepage, every piece, the sale, the looks, the help and policy pages
+// (feature 006, FR-024), every category, every shown collection and every published product, each with
+// its address in both languages. Only what the
 // shop shows is listed: hidden collections and unpublished products never reach the site.
+import { pagePaths } from "@casamia/site-content";
 import { type Locale, locales } from "@/i18n/locales";
 import type { NavCategory, NavCollection } from "@/lib/catalog/navigation";
 import type { CatalogueProduct } from "@/lib/catalog/snapshot";
@@ -34,6 +36,7 @@ export function languageSitemap(
     paths.shop,
     paths.sale,
     paths.looks,
+    ...Object.values(pagePaths),
     ...allOf(shop.tree).map((category) => paths.category(category.handle)),
     ...shop.collections.map((collection) => paths.collection(collection.handle)),
     ...shop.catalogue.map((product) => paths.product(product.handle)),

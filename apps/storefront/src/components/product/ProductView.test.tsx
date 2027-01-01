@@ -80,8 +80,12 @@ describe("what a product page shows", () => {
       ["Dimensions", "220.5 × 95 × 80 cm"],
       ["Making", "Ready to ship"],
       ["Delivery", "Delivered and installed by our team"],
-      ["Returns", "Within 14 days, unused"],
+      ["Returns", "Within 14 days, unused Returns policy"],
     ]);
+    // Feature 006, FR-009: where its rules are.
+    expect(screen.getByRole("link", { name: "Returns policy" }).getAttribute("href")).toBe(
+      "/en/help/returns",
+    );
     const about = screen.getByRole("heading", { level: 2, name: "About this piece" });
     expect(about.nextElementSibling?.textContent).toBe("A deep sofa for long evenings.");
     const care = screen.getByRole("heading", { level: 2, name: "Care" });
@@ -95,7 +99,7 @@ describe("what a product page shows", () => {
       ["الأبعاد", "260 × 95 × 80 سم"],
       ["التصنيع", "يُصنع حسب الطلب خلال 6 أسابيع"],
       ["التوصيل", "يوصّلها فريقنا ويركّبها"],
-      ["الإرجاع", "مصنوعة لك: تُرجع فقط إذا كانت بها مشكلة"],
+      ["الإرجاع", "مصنوعة لك: تُرجع فقط إذا كانت بها مشكلة سياسة الإرجاع"],
     ]);
   });
 
@@ -136,7 +140,7 @@ describe("what a product page shows", () => {
     expect(screen.queryByRole("link", { name: "Order fabric samples" })).toBeNull();
     expect(rows()).toEqual([
       ["Delivery", "Delivered and installed by our team"],
-      ["Returns", "Made for you: only if something is wrong with it"],
+      ["Returns", "Made for you: only if something is wrong with it Returns policy"],
     ]);
   });
 

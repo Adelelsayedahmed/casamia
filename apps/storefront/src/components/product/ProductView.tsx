@@ -31,6 +31,7 @@ import {
 } from "@/lib/catalog/custom-size";
 import type { Fabric } from "@/lib/catalog/fabrics";
 import type { CatalogueProduct } from "@/lib/catalog/snapshot";
+import { paths } from "@/lib/routes";
 import { whatsAppHref } from "@/lib/whatsapp";
 import { AddToBag, AskOnWhatsApp } from "./AddToBag";
 import { SaveToWishlist } from "./SaveToWishlist";
@@ -235,7 +236,13 @@ export function ProductView({ product, fabrics, path, swatches, whatsApp }: Prop
           </Row>
           {!current.soldOut && (
             <Row label={t("returns")}>
-              {custom === null && current.readyToShip ? t("returnWithin") : t("returnIfWrong")}
+              {custom === null && current.readyToShip ? t("returnWithin") : t("returnIfWrong")}{" "}
+              <Link
+                href={paths.returns}
+                className="ms-auto mt-0.5 block w-fit border-b border-current pb-px"
+              >
+                {t("returnsPolicy")}
+              </Link>
             </Row>
           )}
         </dl>

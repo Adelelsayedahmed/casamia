@@ -6,7 +6,7 @@
 // (constitution V).
 import { roundFraction } from "./money";
 
-const VAT_PERCENT = 14n;
+export const VAT_PERCENT = 14n;
 
 function pounds(value: number, what: string): number {
   if (Number.isInteger(value) && value > Number.MAX_SAFE_INTEGER) {

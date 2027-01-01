@@ -8,6 +8,7 @@ import type { ReactNode } from "react";
 import type { OrderView } from "@/lib/checkout/schema";
 import { Link } from "@/components/ui/Link";
 import { dayAndMonth, formatDay } from "@/lib/dates";
+import { paths } from "@/lib/routes";
 import { whatsAppHref } from "@/lib/whatsapp";
 import { OrderSteps } from "./OrderSteps";
 
@@ -49,7 +50,16 @@ export function OrderStatus({ order, whatsApp, returnPath }: Props) {
       <Link href={returnPath} className="border-b border-current font-medium">
         {t("returns.ask")}
       </Link>
-      <span className="mt-1.5 block">{t.rich("returns.else", { wa })}</span>
+      <span className="mt-1.5 block">
+        {t.rich("returns.else", {
+          wa,
+          policy: (words) => (
+            <Link href={paths.returns} className="border-b border-current font-medium">
+              {words}
+            </Link>
+          ),
+        })}
+      </span>
     </>
   );
   const note =

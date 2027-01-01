@@ -545,6 +545,15 @@ jobs:
         env:
           CI: "true"
 
+      # Feature 006 (T010): the owner adds a part to the Returns page and enters the seller's details;
+      # the site shows them in both languages, and a part without its Arabic is named. Puts
+      # everything back.
+      - name: Run the shop pages tests against the backend
+        if: matrix.part == 'site'
+        run: pnpm --filter @casamia/storefront test:e2e --project=admin-pages --no-deps
+        env:
+          CI: "true"
+
       # Feature 005 (T038): the workshop moves an order on from a phone and sales move it back and
       # forward; the customer's page and emails follow, in both languages. Pieces from stock go
       # straight to Ready; a request to cancel and an unpaid payment hold the start.

@@ -9,6 +9,7 @@ import {
   setFees,
   setting,
   signIn,
+  slidIn,
 } from "./admin";
 import { expect, fits, type Locale, test } from "./fixtures";
 import { emailsAbout, oneEmailAbout, textOf } from "./mailpit";
@@ -69,6 +70,7 @@ const plain = (text: string) => text.replace(/\s+/g, " ").trim();
 async function record(page: Page, amount: string) {
   await page.getByRole("button", { name: "Record payment" }).click();
   const form = page.getByRole("dialog");
+  await slidIn(form);
   await form.getByLabel("Amount (EGP)").fill(amount);
   await form.getByRole("button", { name: "Record payment" }).click();
   await expect(form).toBeHidden();

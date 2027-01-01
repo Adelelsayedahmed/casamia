@@ -2,11 +2,19 @@
 // structure A (D6), set up the way the owner does it in the admin (photo, caption, homepage
 // section). The site reads them from the backend (src/lib/catalog/navigation.ts); this is test
 // data only, moved here from the content file when phase 5 connected the backend.
-import { contentOf, startValues } from "@casamia/site-content";
+import {
+  contentOf,
+  PAGES_WRITTEN,
+  pageParts,
+  sellerStart,
+  type SitePages,
+  startValues,
+} from "@casamia/site-content";
 import type { HomeSection } from "@/content/sections";
 import type { Locale } from "@/i18n/locales";
 import { type NavCategory, toNavCategories } from "@/lib/catalog/navigation";
 import type { StoreCategory, StoreProduct, StoreReview } from "@/lib/catalog/schema";
+import { testFees } from "./order";
 import {
   storeCollections,
   storeFabrics,
@@ -268,6 +276,22 @@ export const navPieces: Record<string, string> = Object.fromEntries(
   ),
 );
 
+/** The shop's pages as the backend answers them before any is saved, with what a test changes. */
+export const storePages = (
+  changes: {
+    seller?: Partial<SitePages["seller"]>;
+    pages?: Partial<SitePages["pages"]>;
+  } = {},
+): SitePages => ({
+  seller: { ...sellerStart, ...changes.seller },
+  pages: {
+    ...(Object.fromEntries(
+      pageParts.map((part) => [part, { ...startValues[part], version: 0, day: PAGES_WRITTEN }]),
+    ) as SitePages["pages"]),
+    ...changes.pages,
+  },
+});
+
 /** Medusa's list answers carry the total and the page they show. */
 const page = (name: string, list: object[]) => ({
   [name]: list,
@@ -285,6 +309,8 @@ const storeLists = (products: (locale: Locale) => StoreProduct[]) => ({
   "/store/fabrics": (locale: Locale) => ({ fabrics: storeFabrics(locale) }),
   "/store/looks": (locale: Locale) => ({ looks: storeLooks(locale) }),
   "/store/site-content": () => contentOf(startValues),
+  "/store/site-pages": () => storePages(),
+  "/store/delivery-fees": () => ({ fees: testFees() }),
   "/store/regions": () => page("regions", [{ id: "reg_egypt", currency_code: "egp" }]),
 });
 

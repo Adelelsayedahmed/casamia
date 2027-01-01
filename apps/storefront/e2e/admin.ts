@@ -4,6 +4,7 @@ import {
   type APIRequestContext,
   type Browser,
   expect,
+  type Locator,
   type PlaywrightWorkerArgs,
 } from "@playwright/test";
 
@@ -127,4 +128,12 @@ export async function openPanel(browser: Browser, orderId: string) {
   const { office, team } = await openAdmin(browser, `/orders/${orderId}`);
   await expect(team.getByRole("heading", { name: "Casamia order" })).toBeVisible();
   return { office, team };
+}
+
+/** Waits until a form that just opened has slid into place: a press while it still moves can miss. */
+export async function slidIn(form: Locator) {
+  await expect(form).toBeVisible();
+  await form.evaluate((element) =>
+    Promise.all(element.getAnimations().map((slide) => slide.finished)),
+  );
 }

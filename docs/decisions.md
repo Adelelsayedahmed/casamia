@@ -1156,3 +1156,50 @@ answered with the recommended option: they stay as built.
 Also on 1 Jan 2027: the time limits of the tests on GitHub went up, to 40 minutes for a part of the backend's
 tests (was 25) and 50 for a part of the browser tests (was 30). On slow machines they ran out of time without
 a failing test.
+
+## Feature 006, launch prep: decided while Adel was away (from 1 Jan 2027)
+
+Adel authorised the whole feature ("go ahead with 006") and is away: in each choice the recommended option was
+taken after looking at best practice. Every one is for their review and can be changed.
+
+Its scope (`specs/006-launch-prep/spec.md`, Clarifications):
+
+- **The owner changes the policy and help pages** in the back office, in both languages, as for the homepage.
+- **The warranty** is 2 years against making faults for furniture and mattresses, the least the law allows for
+  lasting goods. Anything else can come back within 30 days when something is wrong with it.
+- **Cookies**: "Accept" and "Decline", equally easy to see, and "Choose" with one switch for measuring and one
+  for advertising.
+- **A person's data**: they write to the shop; the owner runs one command that gives a copy or erases.
+- **The trial's orders and example pieces** go with one command before the opening, after a typed yes.
+
+Its data (`specs/006-launch-prep/data-model.md`):
+
+- **D44, the pages and the seller's details** are ten more parts of the content the shop already keeps
+  (`site_content`); no new table.
+- **D45, every wording of a page is kept** in one small table, `site_content_version` (its phase 2).
+- **D46, an order remembers** which wording of the terms and the returns policy it was placed under (phase 2).
+- **D47, the cookie choice** is a cookie on the visitor's own device for 6 months; the shop keeps nothing (phase 3).
+
+Phase 1, the pages:
+
+- **Nine pages**: Delivery, Returns, Warranty, Payment, Cancellation policy, Made-to-measure orders and Care in
+  the footer's Help; Privacy and Terms beside the copyright line. Returns and Warranty are new in Help.
+  Studies of online shops advise a returns link of its own in the footer, not one hidden in "Help".
+- **The look**: the title, the day it last changed, then short parts with headings in one column of an easy
+  width; nothing folded away. The other pages are listed beside it on computers and under it on phones. Each
+  ends with "Questions?" and WhatsApp, and the phone and email once entered.
+- **The words are drafts** in both languages, from the shop's own rules above. A test compares their days and
+  percentages with the ones the code works by. The sentences that rest on the law, or promise something not
+  decided before, are in `specs/006-launch-prep/checklists/lawyer.md`.
+- **Delivery lists the 27 governorates** with the fee checkout charges, or "Ask on WhatsApp".
+- **"Pages" in the back office**, for the owner only, lists the nine pages and **Seller's details**: legal name,
+  address, phone, email, commercial register and tax card numbers. Terms and Privacy show those entered.
+- **Plain text, never code**: an empty line starts a paragraph, "- " or "•" makes a list, `[words](/help/returns)`
+  makes a link. A link that opens nothing, or would show its brackets, is refused.
+- **A policy is never shown in old words.** If the site restarts while the backend is down, these pages say "try
+  again" until it answers. The homepage still shows the words it started with, as before.
+- **The product page and the order's page** link to the returns policy where they state its rules.
+- **Two tests of earlier features were corrected**, as they failed by chance on `main` after #53. The speed
+  tests' phone had a computer's 1920 px screen, so it fetched each photo twice, the second four times too large;
+  it now has a phone's screen, with the same 2.5 s limit. And a press in a back office form waits until the form
+  has slid into place.

@@ -341,7 +341,7 @@ const TeamPage = () => {
 
 export const config = defineRouteConfig({
   label: "Team",
-  rank: 19,
+  rank: 20,
   permissions: ["casamia_team:read"],
 });
 
