@@ -1,3 +1,4 @@
+import { sellerStart } from "@casamia/site-content";
 import { beforeAll, describe, expect, it } from "@jest/globals";
 import { render } from "@react-email/render";
 import type { OrderView, OrderViewLine } from "../../lib/order-view";
@@ -16,6 +17,8 @@ const props = (changes: Partial<OrderPlacedProps> = {}, order: Partial<OrderView
   locale: "en" as const,
   governorate: "Alexandria",
   link: LINK,
+  shop: "http://localhost:3000",
+  seller: sellerStart,
   ...changes,
   order: { ...example1, ...order },
 });
@@ -122,6 +125,23 @@ describe("Order placed, in English", () => {
     expect(text).toContain(
       "Your Nile sofa is made to order in our workshop, ready in about 6 weeks. Our team may call you about your order and its delivery.",
     );
+  });
+});
+
+// Feature 006, FR-011: its words are in good-to-know.unit.spec.tsx.
+describe("what is good to know of the order", () => {
+  beforeAll(loadTexts);
+
+  it("ends the email, by the order's pieces and with the seller", async () => {
+    const seller = { ...sellerStart, name: { en: "Casamia Furniture", ar: "كازاميا للأثاث" } };
+    const text = await textOf(props({ seller }));
+    expect(text).toMatch(
+      /Our team may call you .* Good to know .*The seller Name Casamia Furniture/,
+    );
+    expect(text).toContain("Your order is made for you, so it can't be returned");
+    expect(await html(props())).toContain('href="http://localhost:3000/en/help/returns"');
+    const arabic = await textOf(props({ locale: "ar", seller }));
+    expect(arabic).toMatch(/معلومات تهمك .*البائع الاسم كازاميا للأثاث/);
   });
 });
 

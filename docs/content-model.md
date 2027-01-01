@@ -273,3 +273,12 @@ Phase 1, the policy and help pages. Adel was away: recommended choices, for thei
 | Delivery page | The fee of each governorate | Admin | Delivery fees (feature 003), as checkout charges them | 2027-01-01 |
 | Footer | The Help links: Returns and Warranty are new | Admin | Homepage content, "Help links" | 2027-01-01 |
 | Product page, order's page | "Returns policy" and its link | Code | Both languages | 2027-01-01 |
+
+Phase 2, an order states its terms.
+
+| Section | Item | Admin or code | Notes | Decided |
+|---|---|---|---|---|
+| Checkout | "By placing your order you agree to …" and its two links | Code | Both languages, `apps/storefront/src/messages/` | 2027-01-01 |
+| "Order placed" email | "Good to know": its sentences, with the 7 working days and the 2 years | Code | Both languages, `apps/backend/src/emails/messages/`. A test holds them to the words Terms and Warranty start with; the days of a return come from the return rules | 2027-01-01 |
+| "Order placed" email | "The seller" | Admin | Pages, "Seller's details"; an empty one is left out | 2027-01-01 |
+| "Casamia order" panel | "Agreed to", and the words it opens | Worked out | The wording the order was placed under, kept for good | 2027-01-01 |

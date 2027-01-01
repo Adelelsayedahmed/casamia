@@ -10,8 +10,9 @@ import {
   type Missing,
   missingAt,
   type Page,
+  type PagePart,
+  pageParts,
   PAGES_WRITTEN,
-  pagesParts,
   type Part,
   type PartValues,
   readPart,
@@ -105,19 +106,31 @@ export async function siteContent(container: MedusaContainer): Promise<SavedCont
   );
 }
 
-/** The shop's pages and the seller's details for the storefront, each page with its day in Egypt. */
+/** A page as it is now: its words, which version, and the day in Egypt they are from. */
+export type PageNow = SitePages["pages"][PagePart] & { part: PagePart };
+
+/** These pages as they are now. */
+export const pagesNow = async (
+  container: MedusaContainer,
+  parts: readonly PagePart[],
+): Promise<PageNow[]> =>
+  (await valuesOf(container, parts)).map(({ part, value, version, savedAt }) => ({
+    ...(value as Page),
+    part: part as PagePart,
+    version,
+    day: savedAt === null ? PAGES_WRITTEN : egyptDay(savedAt),
+  }));
+
+/** Who sells: the details entered so far. */
+export const sellerNow = async (container: MedusaContainer): Promise<PartValues["seller"]> =>
+  (await valuesOf(container, ["seller"]))[0]?.value as PartValues["seller"];
+
+/** The shop's pages and the seller's details for the storefront. */
 export async function sitePages(container: MedusaContainer): Promise<SitePages> {
-  const values = await valuesOf(container, pagesParts);
-  const pages = values.filter(({ part }) => isPagePart(part));
-  const seller = values.find(({ part }) => part === "seller")?.value as PartValues["seller"];
+  const [seller, pages] = await Promise.all([sellerNow(container), pagesNow(container, pageParts)]);
   return {
     seller,
-    pages: Object.fromEntries(
-      pages.map(({ part, value, version, savedAt }) => {
-        const day = savedAt === null ? PAGES_WRITTEN : egyptDay(savedAt);
-        return [part, { ...(value as Page), version, day }];
-      }),
-    ) as SitePages["pages"],
+    pages: Object.fromEntries(pages.map(({ part, ...page }) => [part, page])) as SitePages["pages"],
   };
 }
 

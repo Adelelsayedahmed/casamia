@@ -194,8 +194,38 @@ describe("Place", () => {
     );
   });
 
+  // Feature 006 T022, FR-010.
+  it.each([
+    [
+      "en",
+      "By placing your order you agree to the terms (opens in a new tab) and the returns policy (opens in a new tab).",
+      "Place order",
+    ],
+    [
+      "ar",
+      "بتأكيد الطلب، توافق على الشروط (تفتح في نافذة جديدة) وسياسة الإرجاع (تفتح في نافذة جديدة).",
+      "تأكيد الطلب",
+    ],
+  ] as const)(
+    "says above the button what placing the order agrees to, to read in a new tab (%s)",
+    (locale, line, name) => {
+      draw(locale);
+      const links = screen.getAllByRole("link").filter((link) => link.hasAttribute("target"));
+      expect(links.map((link) => [link.getAttribute("href"), link.getAttribute("target")])).toEqual(
+        [
+          [`/${locale}/terms`, "_blank"],
+          [`/${locale}/help/returns`, "_blank"],
+        ],
+      );
+      const said = links[0]?.closest("p") as HTMLElement;
+      expect(said.textContent).toBe(line);
+      expect(said.nextElementSibling).toBe(screen.getByRole("button", { name }));
+    },
+  );
+
   it("holds Place order when delivery can't be booked online", () => {
     draw("en", { canPlace: false });
     expect(screen.queryByRole("button")).toBeNull();
+    expect(screen.queryByText(/you agree to/)).toBeNull();
   });
 });

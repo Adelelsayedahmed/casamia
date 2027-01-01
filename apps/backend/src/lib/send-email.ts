@@ -84,7 +84,7 @@ import { openFailures } from "./order-refunds";
 import { type PanelReturn, panelReturns, type ReturnView } from "./order-returns";
 import { type PaymentRequestRecord, requestService, statusNow } from "./payment-requests";
 import { requestedProps } from "./requested-props";
-import { shopWhatsApp } from "./site-content";
+import { sellerNow, shopWhatsApp } from "./site-content";
 import { sendOnce } from "./send-once";
 import {
   CONSULTATION_TEMPLATES,
@@ -378,6 +378,8 @@ export async function orderEmail(
           order: await view(),
           governorate: governorateHere,
           link: pageLink,
+          shop: originOf(http.storeCors),
+          seller: await sellerNow(container),
         };
         return { subject: orderPlacedSubject(props), element: OrderPlacedEmail(props) };
       }

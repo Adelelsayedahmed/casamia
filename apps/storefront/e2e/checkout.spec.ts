@@ -38,6 +38,9 @@ const words = {
     egp: (amount: string) => `EGP ${amount}`,
     vat: "Includes EGP 8,535 VAT (14%)",
     whatsApp: "Order on WhatsApp",
+    terms: "terms (opens in a new tab)",
+    returns: "returns policy (opens in a new tab)",
+    goodToKnow: "Good to know",
     errors: {
       mobile: "Please enter a valid mobile number.",
       email: "Please enter a valid email address, like name@example.com.",
@@ -74,6 +77,9 @@ const words = {
     egp: (amount: string) => `${amount} ج.م`,
     vat: "شامل ضريبة القيمة المضافة 8,535 ج.م (14%)",
     whatsApp: "اطلب على واتساب",
+    terms: "الشروط (تفتح في نافذة جديدة)",
+    returns: "سياسة الإرجاع (تفتح في نافذة جديدة)",
+    goodToKnow: "معلومات تهمك",
     errors: {
       mobile: "من فضلك اكتب رقم موبايل صحيحًا.",
       email: "من فضلك اكتب بريدًا إلكترونيًا صحيحًا، مثل name@example.com.",
@@ -208,6 +214,21 @@ for (const locale of ["en", "ar"] as const) {
     expect(await summary(page)).toContainEqual([t.delivery, t.egp("1,500")]);
     await expect(page.getByText(t.vat)).toBeVisible();
 
+    // What the order agrees to, above the button (feature 006, FR-010): each page opens in a tab of
+    // its own, and nothing typed here is lost.
+    for (const [name, path] of [
+      [t.terms, "/terms"],
+      [t.returns, "/help/returns"],
+    ] as const) {
+      const opened = page.context().waitForEvent("page");
+      await page.getByRole("main").getByRole("link", { name, exact: true }).click();
+      const read = await opened;
+      await expect(read).toHaveURL(new RegExp(`/${locale}${path}$`));
+      await read.close();
+    }
+    await expect(field(page, t.street)).toHaveValue("Fawzy Moaz Street");
+    expect(await summary(page)).toContainEqual([t.total, t.egp("69,500")]);
+
     // Pressed twice: one order, then its page with the thank-you.
     const placedAt = Date.now();
     await page.getByRole("button", { name: t.place, exact: true }).dblclick();
@@ -228,9 +249,11 @@ for (const locale of ["en", "ar"] as const) {
     const sent = await oneEmailAbout(mail, t.subject(number), { since: started, to: email });
     expect(sent.To.map((to) => to.Address)).toEqual([email]);
     expect((Date.parse(sent.Created) - placedAt) / 1_000).toBeLessThan(120);
-    const link = /href="[^"]*?(\/(?:en|ar)\/orders\/[^/"]+\/[^"?]+)"/.exec(
-      await htmlOf(mail, sent),
-    )?.[1];
+    const html = await htmlOf(mail, sent);
+    // What the law asks to give in writing, to keep (feature 006, FR-011).
+    expect(html).toContain(t.goodToKnow);
+    expect(html).toContain(`/${locale}/help/returns"`);
+    const link = /href="[^"]*?(\/(?:en|ar)\/orders\/[^/"]+\/[^"?]+)"/.exec(html)?.[1];
     expect(link).toMatch(new RegExp(`^/${locale}/orders/`));
     await page.goto(link ?? "");
     await expect(page.getByRole("heading", { level: 1, name: t.order(number) })).toBeVisible();

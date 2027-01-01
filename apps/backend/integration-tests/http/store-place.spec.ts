@@ -149,9 +149,14 @@ medusaIntegrationTestRunner({
             landmark: "Opposite Smouha Club",
           },
         });
-        // D25 and D21: the checkout's language, and only the SHA-256 of the page's key.
+        // D25 and D21: the checkout's language, and only the SHA-256 of the page's key. Feature 006,
+        // D46: the wording of the terms and returns policy it was placed under.
         expect(record.metadata).toEqual({
           locale: "ar",
+          terms: {
+            page_terms: expect.stringMatching(/^contv_/),
+            page_returns: expect.stringMatching(/^contv_/),
+          },
           page_key_hash: createHash("sha256").update(answer.pageKey).digest("hex"),
         });
         expect(answer.pageKey).toMatch(/^[A-Za-z0-9_-]{43}$/);
@@ -551,7 +556,11 @@ medusaIntegrationTestRunner({
         const record = await order(placedOrder.orderId);
         expect(record.total).toBe(62_700);
         // The bag's own code (D27) stays with the bag: the order keeps its discount.
-        expect(Object.keys(record.metadata ?? {}).sort()).toEqual(["locale", "page_key_hash"]);
+        expect(Object.keys(record.metadata ?? {}).sort()).toEqual([
+          "locale",
+          "page_key_hash",
+          "terms",
+        ]);
         expect(await orderPage(api, shop, placedOrder)).toMatchObject({
           pieces: 68_000,
           coupon: { code: "SHOWROOM10", discount: 6_800 },

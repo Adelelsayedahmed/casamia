@@ -42,6 +42,27 @@
     "prepared": "Our team prepares your order for delivery.",
     "call": "Our team may call you about your order and its delivery."
   },
+  "goodToKnow": {
+    "title": "Good to know",
+    "change": "You can correct or change your order within 7 working days of placing it, until it is delivered. Write to us on WhatsApp with its number, as soon as you can.",
+    "returnStock": "If you change your mind, you can return your order within {days} days of its delivery, unused and as it came.",
+    "returnMade": "Your order is made for you, so it can't be returned because of a change of mind.",
+    "returnBoth": "If you change your mind, you can return what is ready to ship within {days} days of its delivery, unused and as it came. What we make for you can't be returned for that reason: {names}.",
+    "returnWrong": "If something is faulty, damaged or not what you ordered, you can return it within {days} days of its delivery, at no cost to you.",
+    "warranty": "Our furniture and mattresses have a warranty of 2 years against making faults, from the day we deliver and install them.",
+    "full": "In full:",
+    "terms": "Terms",
+    "returns": "Returns",
+    "warrantyPage": "Warranty",
+    "cancellations": "Cancellation policy",
+    "seller": "The seller",
+    "name": "Name",
+    "address": "Address",
+    "phone": "Phone",
+    "email": "Email",
+    "register": "Commercial register",
+    "tax": "Tax card"
+  },
   "orderInProduction": {
     "subject": "We are making your order {number}",
     "hello": "Your pieces are being made, {name}",

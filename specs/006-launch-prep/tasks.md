@@ -84,15 +84,15 @@ touches staging.
 
 **Independent Test**: quickstart Phase 2.
 
-- [ ] T019 [P] [US2] Module test `apps/backend/src/modules/site-content/__tests__/service.spec.ts` (extend): data-model.md D45 `site_content_version.part`, `site_content_version.version`, `site_content_version.value`, unique together; kept with each save of a page, version 0 with the first; taken back when the save fails
-- [ ] T020 [P] [US2] Integration tests: `apps/backend/integration-tests/http/store-place.spec.ts` and `store-place-online.spec.ts` (extend): data-model.md D46 `Order.metadata.terms` on a cash and an online order, the versions of the moment the button was pressed; an older order has none; `GET /admin/site-content/:part/versions/:version` for the Owner and Sales, not the Workshop
-- [ ] T021 [P] [US2] Email test `apps/backend/src/emails/__tests__/order-placed.unit.spec.tsx` (extend): "Good to know" for stock, made to order, both; the warranty; the seller with something missing; links in the order's language
-- [ ] T022 [P] [US2] Storefront tests: the line at checkout, its links in a new tab; Playwright `apps/storefront/e2e/checkout.spec.ts` (extend)
-- [ ] T023 [US2] `site_content_version` (data-model.md D45 `site_content_version.part`, `site_content_version.version`, `site_content_version.value`): model, migration, the saving step, its route
-- [ ] T024 [US2] Write D46 `Order.metadata.terms` when the order is placed (`apps/backend/src/api/store/carts/[id]/place/route.ts` and the workflows under it)
-- [ ] T025 [US2] The email's "Good to know" and the seller in `apps/backend/src/emails/order-placed.tsx`
-- [ ] T026 [US2] The line at checkout; "Agreed to…" on the "Casamia order" panel with its words
-- [ ] T027 [US2] Run quickstart Phase 2 by hand; screenshots for the PR
+- [x] T019 [P] [US2] Module test `apps/backend/src/modules/site-content/__tests__/service.spec.ts` (extend): data-model.md D45 `site_content_version.part`, `site_content_version.version`, `site_content_version.day`, `site_content_version.value`; rolled back and migrated again
+- [x] T020 [P] [US2] Integration tests `apps/backend/integration-tests/http/order-terms.spec.ts`, and `store-place.spec.ts` (extend): data-model.md D46 `Order.metadata.terms` on a cash and an online order, the wording of the moment the button was pressed; each wording kept once, two orders at the same moment too; the starting words changed in the code; an older order has none; `GET /admin/site-content/versions/:id` for the Owner and Sales, not the Workshop
+- [x] T021 [P] [US2] Email test `apps/backend/src/emails/__tests__/order-placed.unit.spec.tsx` (extend): "Good to know" for stock, made to order, both; the warranty; the seller with something missing; links in the order's language
+- [x] T022 [P] [US2] Storefront tests: the line at checkout, its links in a new tab; Playwright `apps/storefront/e2e/checkout.spec.ts` (extend)
+- [x] T023 [US2] `site_content_version` (data-model.md D45 `site_content_version.part`, `site_content_version.version`, `site_content_version.day`, `site_content_version.value`): model, migration, keeping it when an order is placed (`apps/backend/src/lib/order-terms.ts`), its route
+- [x] T024 [US2] Write D46 `Order.metadata.terms` when the order is placed (`apps/backend/src/api/store/carts/[id]/place/route.ts` and the workflows under it)
+- [x] T025 [US2] The email's "Good to know" and the seller in `apps/backend/src/emails/order-placed.tsx`
+- [x] T026 [US2] The line at checkout; "Agreed to…" on the "Casamia order" panel with its words
+- [x] T027 [US2] Run quickstart Phase 2 by hand; screenshots for the PR
 
 ---
 

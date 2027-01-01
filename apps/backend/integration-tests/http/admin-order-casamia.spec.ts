@@ -1,3 +1,4 @@
+import { PAGES_WRITTEN } from "@casamia/site-content";
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils";
 import {
@@ -78,6 +79,11 @@ medusaIntegrationTestRunner({
           landmark: "Opposite Smouha Club",
         },
         locale: "ar",
+        // Feature 006, FR-012: order-terms.spec.ts has the rest.
+        agreedTo: [
+          { part: "page_terms", id: expect.any(String), day: PAGES_WRITTEN },
+          { part: "page_returns", id: expect.any(String), day: PAGES_WRITTEN },
+        ],
         customSizes: [
           {
             title: "Sahel outdoor sofa",

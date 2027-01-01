@@ -52,6 +52,15 @@ describe("the policy pages' numbers", () => {
     }
   });
 
+  // FR-011: the email an order's customer keeps says the same as the pages it links to.
+  it('of a change to an order and of the warranty are the ones "Order placed" says', () => {
+    for (const language of ["en", "ar"] as const) {
+      const t = customerText(language);
+      expect(words("page_terms", language)).toContain(t("goodToKnow.change"));
+      expect(words("page_warranty", language)).toContain(t("goodToKnow.warranty"));
+    }
+  });
+
   it("of a cancelled order are the code's", () => {
     const most = `${String(KEPT_CAP_PERCENT)}%`;
     expect(words("page_cancellations", "en")).toContain(`we may keep up to ${most} of`);

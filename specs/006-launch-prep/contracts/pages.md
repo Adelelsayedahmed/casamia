@@ -65,7 +65,7 @@ page is the site's error page with "Try again", never the starting words.
 `/app/pages`, the Owner only (what 005's `contracts/access.md` gives no other role is):
 the nine pages and "Seller's details", each with who saved it last, in the editor of 005. The routes are 005's
 `/admin/site-content` (now with `?of=pages`) and `/admin/site-content/:part`, and
-`GET /admin/site-content/:part/versions/:version` (the Owner and Sales) → `{ title, parts, day }`.
+`GET /admin/site-content/versions/:id` (the Owner and Sales; `not_found` for another id) → `{ title, parts, day }`.
 
 A save may be 1 MB, a page at its longest in both languages. Refusals are 005's: `content_missing`,
 `changed_meanwhile`, `no_such_page`.
@@ -74,11 +74,13 @@ A save may be 1 MB, a page at its longest in both languages. Refusals are 005's:
 
 - Checkout, above the button: "By placing your order you agree to the [terms] and the [returns policy]." The
   links open in a new tab.
-- `POST /store/carts/:id/place` writes D46 on the bag before anything else of the placing.
-- "Order placed" ends with **Good to know**: change or correct the order within 7 working days; what can be
+- `POST /store/carts/:id/place` keeps the two wordings (D45) and notes them on the bag (D46), once the bag is
+  checked and before the order is made or the payment page opens.
+- "Order placed" ends with **Good to know**: change or correct the order within 7 working days, until it is
+  delivered; what can be
   returned and until when, by what the order holds; the warranty of furniture and mattresses, in the same words on
   every order, as nothing in a piece says for certain that it is furniture; links to Terms, Returns, Warranty and
   Cancellation; then the seller's details, those entered.
-- The "Casamia order" panel: "Agreed to the terms of 3 Jan 2027 and the returns policy of 1 Jan 2027"; each
-  opens its words.
+- The "Casamia order" panel: "Agreed to", with "Terms of 3 Jan 2027" and "Returns policy of 1 Jan 2027"; each
+  opens its words, in the customer's language.
 - The product page's and the order's page's return lines link to `/help/returns`.

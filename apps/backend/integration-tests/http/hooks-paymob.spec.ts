@@ -172,7 +172,11 @@ medusaIntegrationTestRunner({
         const [order] = await ordersOf(getContainer(), cartId);
         // As 003 places it: the checkout's language and the page key's hash; the bag's code (D27)
         // stays with the bag.
-        expect(Object.keys(order?.metadata ?? {}).sort()).toEqual(["locale", "page_key_hash"]);
+        expect(Object.keys(order?.metadata ?? {}).sort()).toEqual([
+          "locale",
+          "page_key_hash",
+          "terms",
+        ]);
         expect(order?.metadata?.locale).toBe("ar");
         expect(order?.metadata?.page_key_hash).toEqual(expect.any(String));
         expect(captured(order as PlacedOrder)).toBe(62_700);

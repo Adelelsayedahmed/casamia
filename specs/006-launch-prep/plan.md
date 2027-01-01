@@ -13,7 +13,7 @@ commands check, clear and move the shop. Approach (`research.md`):
 
 - **Pages are parts** of the content 005 already keeps, with its editor, versions and saved copies (R1);
   their words are plain text with paragraphs, lists and links, never HTML (R2).
-- **Every wording is kept** and an order remembers which one it was placed under (R3, D45, D46).
+- **The wording an order was placed under is kept**, and the order remembers which it was (R3, D45, D46).
 - **The law's list** is met where the customer meets it: Terms, checkout and the order's email (R4, R5).
 - **Google and Meta load only after a yes**, through one small module that keeps them silent on every page
   for one customer; a purchase is counted where the order is placed (R6, R7).
@@ -86,7 +86,7 @@ packages/site-content/src/
 apps/backend/src/
 ├── modules/site-content/            # + site_content_version
 ├── lib/site-content.ts              # the homepage's parts and the pages
-├── api/store/site-pages/, api/admin/site-content/[part]/versions/[version]/
+├── api/store/site-pages/, api/admin/site-content/versions/[id]/
 ├── admin/routes/pages/, admin/lib/site-content/   # the editor of 005, used by both pages
 ├── emails/order-placed.tsx          # "Good to know" and the seller
 └── scripts/  launch-check.ts, clear-trial.ts, move-photos.ts, person.ts

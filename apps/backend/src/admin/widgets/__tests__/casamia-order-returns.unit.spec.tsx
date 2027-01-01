@@ -75,7 +75,7 @@ const order: CasamiaOrder = {
   progress: {
     ...{ stage: "delivered", dueDay: null, late: false, next: null, back: [], timeline: [] },
   },
-  ...{ delivery: null, cancelRequest: null, coupon: null, waivedFee: null },
+  ...{ delivery: null, cancelRequest: null, coupon: null, waivedFee: null, agreedTo: null },
   returns: [sent],
   returnable: [],
   money: {

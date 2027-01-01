@@ -22,19 +22,22 @@ words were written (`PAGES_WRITTEN`, a constant beside them).
 
 Other option: a table `page` with a row per part. More to build, with nothing gained at nine pages.
 
-## D45. Every wording of a page
+## D45. The wordings orders were placed under
 
 | Option | How | Good | Less good |
 |---|---|---|---|
-| **A (chosen)** | Table `site_content_version` in the same module: `id` (prefix `contv`), `part`, `version`, `value` (json), timestamps; unique (`part`, `version`). Written with each save of a `page_*` part, in the same step | The words an order was placed under can be read for good | One small migration |
+| **A (chosen)** | Table `site_content_version` in the same module: `id` (prefix `contv`), `part`, `version`, `day`, `value` (json: title and parts), timestamps; an index on (`part`, `version`). Written when an order is placed under a wording that is not kept yet | The words an order was placed under can be read for good, those the site started with too | One small migration |
+| A2 | The same table, written with each save of a page | No write while an order is placed | Keeps wordings nobody ordered under. The words the site starts with are version 0 and are never saved, so an order under them would have none |
 | B | Nothing; only the day is known | No migration | Nobody can say what the customer agreed to |
 
-Version 0 is the code's starting words; the first save keeps them too, as version 0, so they stay readable
-after the code changes.
+Version 0 is the words the site starts with. The code can change them, so two wordings may both be version 0: a
+wording is the same only with the same words and the same day. One is never changed or deleted. Two orders placed
+in the same moment wait for each other (`casamia-order-terms`), so each wording is kept once.
 
 ## D46. What the customer agreed to, on the order
 
-`Order.metadata.terms`: `{ "page_terms": <version>, "page_returns": <version> }`. Written on the bag when
+`Order.metadata.terms`: `{ "page_terms": "contv_…", "page_returns": "contv_…" }`, the two wordings of D45 by
+their ids. Written on the bag when
 "Place order" is pressed, and carried to the order with the bag's other notes (as `locale` and `code` are,
 003 D27). An order placed before this feature has none, and the panel says nothing.
 

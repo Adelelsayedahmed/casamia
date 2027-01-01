@@ -635,6 +635,11 @@ changed".
   points to check are in `specs/006-launch-prep/checklists/lawyer.md`.
 - **Keep the pages and the shop's rules the same.** The number of days for a return and the share kept of a
   cancelled order are set in the code: a new number on a page doesn't change what the back office does.
+  The email "Order placed" also says 7 working days to change an order and a warranty of 2 years: tell the
+  developer if you change either on a page.
+- **What a customer agreed to** is kept with the order. On the order's page, the "Casamia order" panel says
+  **Agreed to**: "Terms of 3 Jan 2027" and "Returns policy of 3 Jan 2027". Press one to read the words of
+  that day, in the customer's language, also after you changed the page. Sales see it too.
 - **The delivery fees** under Delivery come from **Delivery fees**; nothing is typed twice.
 - **Seller's details** show at the end of Terms and Privacy; the phone and email also show under "Questions?"
   on every page. The law asks a shop to show all of them. An empty one is left out.

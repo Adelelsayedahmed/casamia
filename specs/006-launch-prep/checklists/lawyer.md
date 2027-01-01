@@ -52,3 +52,5 @@ They were written as is usual for a furniture shop. Adel keeps, changes or remov
 - C3. Does a visitor's "Accept" on the cookie notice meet the explicit consent the data law asks for, with a
   separate yes for measuring and for advertising?
 - C4. Is anything needed for selling in installments through Paymob (valU, souhoola, seven)?
+- C5. Is the line above "Place order" ("By placing your order you agree to the terms and the returns policy", with
+  links) enough, or must the customer tick a box?

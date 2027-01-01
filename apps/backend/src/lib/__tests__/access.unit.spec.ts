@@ -38,6 +38,8 @@ describe("who may do what", () => {
       "GET /admin/customers/cus_01J/addresses/cuaddr_01J",
       "GET /admin/products/prod_01J/variants/variant_01J",
       "POST /admin/reviews/rev_01J",
+      // The terms an order was placed under (feature 006); changing a page is the Owner's.
+      "GET /admin/site-content/versions/contv_01J",
     ]) {
       expect(all(line)).toEqual(SALES_TOO);
     }
@@ -49,6 +51,8 @@ describe("who may do what", () => {
       "DELETE /admin/orders/order_01J/payments/pay_col_01J",
       "POST /admin/products/prod_01J",
       "GET /admin/newsletter",
+      "GET /admin/site-content",
+      "POST /admin/site-content/page_terms",
       "GET /admin/team",
       "GET /admin/a-route-made-tomorrow",
       "DELETE /admin/orders/order_01J",

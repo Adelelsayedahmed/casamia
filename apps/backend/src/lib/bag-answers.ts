@@ -326,6 +326,8 @@ export const REFUSALS = {
   // The homepage's content (feature 005, contracts/admin-api.md "Homepage content"). The route
   // names each thing in its own message.
   no_part: { status: 404, code: "not_found", message: "The homepage has no such part" },
+  // What an order was placed under (feature 006, contracts/pages.md).
+  no_wording: { status: 404, code: "not_found", message: "No order was placed under these words" },
   content_missing: { status: 400, code: "invalid", message: "Something is missing or wrong" },
   no_such_page: { status: 400, code: "no_such_page", message: "A link doesn't open on the site" },
   delivery_changed: {
