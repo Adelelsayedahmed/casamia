@@ -513,7 +513,8 @@ The backup's `pg_dump` adds a little for the minute it runs each night.
 ## Logs
 
 `docker compose logs --since 1h medusa-server` shows the last hour of a service. Each keeps its last 100 MB, so that no
-log fills the disk.
+log fills the disk. The first update with this limit (feature 006) makes every container anew: the shop is away for a
+minute or two, and the logs from before are gone.
 
 ## Security
 

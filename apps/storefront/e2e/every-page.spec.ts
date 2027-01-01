@@ -2,7 +2,7 @@ import { readdirSync } from "node:fs";
 import type { Page } from "@playwright/test";
 import { type Admin, type Fee, feesOf, setFees, signIn } from "./admin";
 import { EVERY_PAGE, everyPage, type OpenPage } from "./every-page";
-import { expect, seriousA11yIssues, test } from "./fixtures";
+import { expect, seriousA11yIssues, test, settled } from "./fixtures";
 import { BASE_URL } from "./site";
 
 // Feature 006 T063 and T065, US6, FR-033, SC-009: every kind of public page, in both languages: no
@@ -84,7 +84,12 @@ test.describe("each kind of page", () => {
   for (const { route } of EVERY_PAGE) {
     test(`/${route}`, async ({ browser }) => {
       const { path, state } = pages.find((one) => one.route === route) as OpenPage;
-      const context = await browser.newContext({ baseURL: BASE_URL, storageState: state });
+      // With less motion, so every word stands where it stays: none still to slide or fade in.
+      const context = await browser.newContext({
+        baseURL: BASE_URL,
+        storageState: state,
+        reducedMotion: "reduce",
+      });
       const page = await context.newPage();
       const answer = await page.goto(path);
       expect(answer?.status()).toBe(route === "not-found" ? 404 : 200);
@@ -99,6 +104,7 @@ test.describe("each kind of page", () => {
         [720, 450],
       ] as const) {
         await page.setViewportSize({ width, height });
+        await settled(page);
         expect(await cutAt(page), `at ${String(width)} px`).toEqual({ off: 0, cut: [] });
       }
       // It opened the page it is about, not one it led to.

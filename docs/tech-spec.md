@@ -113,7 +113,7 @@ Large furniture and small items need two different delivery methods, so each pro
 - **Shared links and search (feature 006):** every public page has its own title, line and photo for WhatsApp, Facebook and the like, and tells search engines what it shows: the piece with its price, the shop and its showroom, and where a page stands in the shop. Until `SITE_INDEXABLE=true` the whole site stays out of search engines.
 - **Speed targets:** Largest Contentful Paint under 2.5 s on a mid-range phone over 4G, images served as WebP at the right size (AVIF saved little and took the server four times longer), and the hero slideshow loading only its first photo up front.
 - **Accessibility:** keyboard use, visible focus, alt text on every product photo, and reduced motion for people who turn animations off.
-- **Checked on every kind of page:** `apps/storefront/e2e/every-page.ts` lists them all, and a page left out of the list fails. Each is checked in both languages for speed on a slow phone, for accessibility, and for anything cut off at 320 px or with the text at 200%. Any browser test fails when a page logs an error.
+- **Checked on every kind of page:** `apps/storefront/e2e/every-page.ts` lists them all, and a page left out of the list fails. Each is checked in both languages for speed on a slow phone, for accessibility, and for anything cut off at 320 px or with the text at 200%. Any browser test fails when a page throws an error.
 
 ## Admin and back office
 

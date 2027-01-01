@@ -129,5 +129,9 @@ it("is written by the command, where it is asked to", async () => {
   said.mockRestore();
   const page = readFileSync(file, "utf8");
   for (const { name } of all) expect(page).toContain(`<td class="name">${name}</td>`);
+  // The few words that are in the code are said at the top.
+  for (const word of ["EGP", "ج.م", "صباحًا", "مساءً", "A customer", "عميل"]) {
+    expect(page.slice(0, page.indexOf("<nav>"))).toContain(word);
+  }
   expect(page).toMatch(/Made from the shop itself on \d{1,2} [A-Z][a-z]+ \d{4}\./);
 });

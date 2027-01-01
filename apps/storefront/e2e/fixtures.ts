@@ -54,6 +54,20 @@ export const cashOnDelivery = (page: Page, locale: Locale) =>
     .getByRole("radio", { name: locale === "en" ? /^Cash on delivery/ : /^الدفع عند الاستلام/ });
 
 /**
+ * Every change of style already begun has run to its end. With "less motion" too: each then takes a
+ * moment too short to see, but a page measured right after its width changed still has sizes of before.
+ */
+export const settled = (page: Page) =>
+  page.evaluate(() =>
+    Promise.allSettled(
+      document
+        .getAnimations()
+        .filter((animation) => animation instanceof CSSTransition)
+        .map((transition) => transition.finished),
+    ),
+  );
+
+/**
  * Serious or critical accessibility problems axe finds on the page. The page stands still while axe
  * looks (the visitor's "less motion" setting), so it measures colours as they stay, not the top
  * bar's lines half-way through a fade. A fade that had already begun runs on to its end first: "less
@@ -67,14 +81,7 @@ export async function seriousA11yIssues(page: Page, within = "html") {
     () => !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
   if (moving) await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.evaluate(() =>
-    Promise.allSettled(
-      document
-        .getAnimations()
-        .filter((animation) => animation instanceof CSSTransition)
-        .map((transition) => transition.finished),
-    ),
-  );
+  await settled(page);
   const { violations } = await new AxeBuilder({ page }).include(within).analyze();
   if (moving) await page.emulateMedia({ reducedMotion: "no-preference" });
   return violations

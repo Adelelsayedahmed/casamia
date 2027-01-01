@@ -117,6 +117,7 @@ td[dir] { padding: 10px 0 10px 14px; font-size: 17px; }
 <li>${filled("name")} is filled in by the shop. <u>Underlined words</u> are a link.</li>
 <li>A word that changes with a number shows each form: <span class="forms"><span><i>1</i> piece</span><span><i>others</i> pieces</span></span></li>
 <li>Parts marked “yours to change in the back office” are the words the shop started with. What you saved there since is not here.</li>
+<li>A few more words are not in the tables: EGP (<span lang="ar">ج.م</span>) beside a price, am and pm (<span lang="ar">صباحًا، مساءً</span>) after a time, and A customer (<span lang="ar">عميل</span>) instead of the name on a review whose writer asked to be forgotten.</li>
 </ul>
 <nav>${groups.map(({ title }) => `<a href="#${anchor(title)}">${safe(title)}</a>`).join("")}</nav>
 ${groups

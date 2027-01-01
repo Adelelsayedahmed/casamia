@@ -1,4 +1,5 @@
-import { type APIRequestContext, expect, type Page, test } from "@playwright/test";
+import type { APIRequestContext, Page } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import { backendLink, type Storefront, startStorefront } from "./storefront";
 
 // T144, FR-041, FR-042: the categories come from the backend. A room made in the admin reaches

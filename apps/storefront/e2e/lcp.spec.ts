@@ -328,7 +328,9 @@ test.describe("every kind of page's largest paint is under 2.5 s on a throttled 
   test("with the cookie notice showing", async ({ browser }) => {
     const took = await times(browser, [], async (page, route) => {
       const shows = !/^(account|orders|pay|newsletter|not-found)\b/.test(route);
-      await expect(page.locator("section.needs-script"), route).toHaveCount(shows ? 1 : 0);
+      const notice = page.locator("section.needs-script");
+      if (shows) await expect(notice, route).toBeVisible();
+      else await expect(notice, route).toHaveCount(0);
     });
     expect(slow(took)).toEqual([]);
   });

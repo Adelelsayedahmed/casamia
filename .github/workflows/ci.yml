@@ -245,15 +245,15 @@ jobs:
         run: node scripts/backend-coverage.mjs
 
   # The storefront in a real browser (T066 to T068): built, then served with `next start`, in
-  # English and Arabic at 375, 768, 1440 and 2560 px, with axe accessibility checks. Since phase 5
+  # English and Arabic at 320, 375, 768, 1440 and 2560 px, with axe accessibility checks. Since phase 5
   # the categories come from the backend (T157), so the job runs a seeded backend with the
   # placeholder catalogue, and the catalogue tests add a room through its Admin API. Since phase 7
   # the backend is built too (FR-051): both run as they ship.
   # In two parts side by side, each with a shop of its own (feature 005: one after the other they took
-  # over 30 minutes): "site" has the pages, their speed, the team and what is around the shop;
-  # "orders" everything that places orders. A step says its part; one that says none runs in both.
-  # A part takes 17 to 33 minutes: the limit is 50 (Adel, 1 Jan 2027). `site` is the longer one, as the
-  # speed tests and both languages take most of it.
+  # over 30 minutes): "site" has the pages, their speed and what is around the shop;
+  # "orders" everything that places orders, the team and the consultations. A step says its part; one that says none runs in both.
+  # The last full run took 33 minutes for "site" and 17 for "orders", before the team and the
+  # consultations moved over: the limit is 50 (Adel, 1 Jan 2027).
   browser:
     name: browser (${{ matrix.part }})
     runs-on: ubuntu-24.04

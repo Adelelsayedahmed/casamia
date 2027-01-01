@@ -3,7 +3,7 @@ import type { SiteOptions } from "./e2e/fixtures";
 import { BASE_URL } from "./e2e/site";
 
 // End-to-end tests against the built site (research R5): `next build`, then `next start`.
-// Each spec runs once per language (the en and ar projects) at the four widths of SC-002.
+// Each spec runs once per language (the en and ar projects) at the widths of e2e/fixtures.ts.
 const { port } = new URL(BASE_URL);
 
 export default defineConfig<SiteOptions>({

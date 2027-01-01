@@ -217,7 +217,7 @@ export function SaleBanner({ label, title, linkText, href, photos, until }: Prop
           <span>{until}</span>
           {count > 1 && (
             <span className="me-16 flex items-center gap-4 desktop:me-[72px]">
-              <span aria-hidden>
+              <span aria-hidden className="whitespace-nowrap">
                 {twoDigits(shown + 1)} / {twoDigits(count)}
               </span>
               <span className="flex gap-1.5">

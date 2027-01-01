@@ -13,7 +13,9 @@
 // online" first and picked when the shop takes payments online, and "Place order and pay" goes to
 // Paymob's page. Paying online off, or a payment that didn't go through, is said at the top with
 // cash on delivery picked. While a payment is open, the details, the code and placing are locked
-// until "Pay on delivery instead" lets go of it.
+// until "Pay on delivery instead" lets go of it. One found open on pressing (an answer lost on its way,
+// or another tab) draws checkout again from the bag as it is being paid: what was typed since is not
+// on it, so it must not look as if it were.
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
@@ -21,7 +23,7 @@ import { CouponField } from "@/components/bag/CouponField";
 import { Link } from "@/components/ui/Link";
 import { mobileParts } from "@/lib/account/mobile";
 import type { SavedAddress } from "@/lib/account/schema";
-import { applyCode, type BagAnswer, removeCode } from "@/lib/bag/client";
+import { applyCode, type BagAnswer, readBag, removeCode } from "@/lib/bag/client";
 import type { Address, BagView } from "@/lib/bag/schema";
 import {
   countPlaced,
@@ -84,13 +86,37 @@ const sameAs = (saved: SavedAddress[], address: Address) =>
     (["governorate", ...PARTS] as const).every((part) => one[part] === (address[part] ?? "")),
   );
 
-export function CheckoutScreen({
+export function CheckoutScreen(props: Props) {
+  const [drawn, setDrawn] = useState({ bag: props.bag, again: 0 });
+  const found = drawn.again > 0;
+  return (
+    <Screen
+      {...props}
+      key={drawn.again}
+      bag={drawn.bag}
+      found={found}
+      paymentFailed={!found && props.paymentFailed === true}
+      onHeld={(bag) => {
+        setDrawn({ bag, again: drawn.again + 1 });
+      }}
+    />
+  );
+}
+
+function Screen({
   bag: first,
   fees,
   whatsApp,
   account,
-  paymentFailed = false,
-}: Props) {
+  paymentFailed,
+  found,
+  onHeld,
+}: Props & {
+  /** The payment was found open on pressing, not on opening the page. */
+  found: boolean;
+  /** Draws checkout again from the bag as it is being paid. */
+  onHeld: (bag: BagView) => void;
+}) {
   const t = useTranslations("checkout");
   const bagText = useTranslations("bag");
   const locale = useLocale();
@@ -170,7 +196,9 @@ export function CheckoutScreen({
     setGovernorate(code);
     const turn = ++asked.current;
     const answer = await save(read(dial).then((details) => ({ ...details, governorate: code })));
-    if (turn === asked.current && "bag" in answer) setBag(answer.bag);
+    if (turn !== asked.current) return;
+    if ("bag" in answer) setBag(answer.bag);
+    else if (answer.error === "payment_open") await openPlaced();
   }
 
   // A saved address picked before the bag had one: the shop sets its fee once the page is shown.
@@ -209,15 +237,12 @@ export function CheckoutScreen({
     if (wrong.length > 0) return;
     const shown = bag;
     const saved = await save(Promise.resolve(details));
-    // A payment already open locks the details; placing then answers its page, or its bag below.
-    if ("error" in saved && saved.error !== "payment_open") {
-      await openPlacedOr(() => {
-        if (saved.error === "no_bag") router.push(toBag);
-        else setProblem(t("problems.failed"));
-      });
+    if ("error" in saved) {
+      if (await openPlaced()) return;
+      if (saved.error === "no_bag") router.push(toBag);
+      else setProblem(t("problems.failed"));
       return;
     }
-    const savedBag = "bag" in saved ? saved.bag : shown;
     const keep = (form.current as HTMLFormElement).elements.namedItem("keep");
     const address = Object.fromEntries(
       Object.entries(details).filter(([field]) => field !== "email"),
@@ -240,7 +265,7 @@ export function CheckoutScreen({
     }
     // A payment already open: its bag shows the note, and locks it.
     if (answer.error === "payment_open" && answer.bag !== undefined) {
-      setBag(answer.bag);
+      onHeld(answer.bag);
       return;
     }
     switch (answer.error) {
@@ -252,8 +277,8 @@ export function CheckoutScreen({
         // Saving the details checked the bag, and a code it took off was said there, once.
         const now =
           answer.bag === undefined
-            ? savedBag
-            : { ...answer.bag, codeRemoved: answer.bag.codeRemoved ?? savedBag.codeRemoved };
+            ? saved.bag
+            : { ...answer.bag, codeRemoved: answer.bag.codeRemoved ?? saved.bag.codeRemoved };
         const before = new Map(shown.lines.map((line) => [line.id, line.unitPrice]));
         const moved = now.lines.filter(
           (line) => before.has(line.id) && before.get(line.id) !== line.unitPrice,
@@ -285,20 +310,25 @@ export function CheckoutScreen({
         setProblem(t("problems.tooMany"));
         return;
       default:
-        await openPlacedOr(() => {
-          setProblem(t("problems.failed"));
-        });
+        if (!(await openPlaced())) setProblem(t("problems.failed"));
     }
   }
 
   /**
-   * The order may have been placed though its answer was lost on the way back, and a bag that became
-   * one takes no more details: its page opens then. Otherwise `say` tells why it couldn't be.
+   * The order may have been placed, or Paymob's page opened, though the answer was lost on its way
+   * back: the order's page opens, or the payment is shown with the bag it is for. False for neither.
    */
-  async function openPlacedOr(say: () => void) {
+  async function openPlaced(): Promise<boolean> {
     const now = await paymentState(locale);
-    if ("address" in now) router.push(await countPlaced(now));
-    else say();
+    if ("address" in now) {
+      router.push(await countPlaced(now));
+      return true;
+    }
+    if (!("state" in now) || now.state !== "pending") return false;
+    const answer = await readBag(locale);
+    if (!("bag" in answer)) return false;
+    onHeld(answer.bag);
+    return true;
   }
 
   /** "Pay on delivery instead": the bag back, free to change, cash picked; or the order, paid. */
@@ -339,7 +369,7 @@ export function CheckoutScreen({
           {notice}
         </p>
       )}
-      {bag.payment.open && <OpenPayment payment={bag.payment} onRelease={release} />}
+      {bag.payment.open && <OpenPayment payment={bag.payment} found={found} onRelease={release} />}
       {account === null && (
         <p className="mt-6 bg-paper2 px-4 py-3 text-[14px]">
           {t.rich("guest", {

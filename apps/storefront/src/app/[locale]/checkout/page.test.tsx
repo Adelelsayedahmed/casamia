@@ -608,16 +608,104 @@ describe("the checkout page", () => {
       expect(screen.queryByRole("button", { name: /Place order/ })).toBeNull();
     });
 
-    it("goes to Paymob's page when that answer was lost and it is pressed again", async () => {
-      const { push, user } = await open();
+    /** The bag as it was when its payment was opened: another street, in Alexandria. */
+    const heldBag = openBag({
+      email: "mona@example.com",
+      name: "Mona Hassan",
+      mobile: "+201012345678",
+      address: {
+        governorate: "eg-alx",
+        city: "Smouha",
+        street: "The first street",
+        building: "12",
+        floor: null,
+        apartment: null,
+        landmark: null,
+      },
+      delivery: { governorate: "eg-alx", fee: 1_500, waivedBy: null },
+      total: 69_500,
+      vat: 8_535,
+    });
+    const openDetails =
+      "The details below are the ones you went to pay with. To change them, choose “Pay on delivery instead” first.";
+    /** Checkout shows the open payment with the address it is for, and nothing can be placed. */
+    async function expectHeld() {
+      const note = await screen.findByText(openDetails);
+      expect(document.activeElement).toBe(note.parentElement);
+      const m = messages.en.checkout;
+      const street = screen.getByLabelText<HTMLInputElement>(m.street);
+      expect(street.value).toBe("The first street");
+      expect(locked(street)).toBe(true);
+      expect(screen.getByLabelText<HTMLSelectElement>(m.governorate).value).toBe("eg-alx");
+      expect(rows().at(-1)).toEqual(["Total", "EGP 69,500"]);
+      expect(screen.getByRole("link", { name: "Return to payment" }).getAttribute("href")).toBe(
+        paymobUrl,
+      );
+      expect(screen.queryByRole("button", { name: /Place order/ })).toBeNull();
+    }
+
+    it.each([
+      // Its answer was lost the first time, or another tab went to pay.
+      ["on pressing", () => screen.getByRole("button", { name: "Place order and pay" })],
+      ["on picking a governorate", null],
+    ])(
+      "shows the address being paid for, not the one typed since, when a payment is found open %s",
+      async (_, button) => {
+        const { push, user } = await open("en", { payment: "failed" });
+        await fill(user, onlineAlexandria);
+        routes.set("/api/checkout/details", { status: 409, body: { error: "payment_open" } });
+        routes.set("/api/checkout/payment?", { status: 200, body: { state: "pending" } });
+        routes.set("/api/bag?", { status: 200, body: heldBag });
+        if (button === null) {
+          await user.selectOptions(
+            screen.getByLabelText(messages.en.checkout.governorate),
+            "eg-gz",
+          );
+        } else await user.click(button());
+        await expectHeld();
+        expect(screen.queryByText(/didn't go through/)).toBeNull();
+        expect(sentTo("/api/checkout/place")).toEqual([]);
+        expect(push).not.toHaveBeenCalled();
+      },
+    );
+
+    it("lets go of a payment found open, and shows the next one found with its own address", async () => {
+      const { user } = await open();
       await fill(user, onlineAlexandria);
-      // The bag is held for the payment already, so it takes no details.
-      routes.set("/api/checkout/details", { status: 409, body: { error: "payment_open" } });
-      routes.set("/api/checkout/place", { status: 200, body: { paymobUrl } });
+      routes.set("/api/checkout/place", { status: 503, body: { error: "try_again" } });
+      routes.set("/api/checkout/payment?", { status: 200, body: { state: "pending" } });
+      routes.set("/api/bag?", { status: 200, body: heldBag });
       await user.click(screen.getByRole("button", { name: "Place order and pay" }));
-      await waitFor(() => {
-        expect(push).toHaveBeenCalledWith(paymobUrl);
+      await expectHeld();
+      routes.set("/api/checkout/payment/release", {
+        status: 200,
+        body: { ...heldBag, payment: onlineAlexandria.payment },
       });
+      await user.click(screen.getByRole("button", { name: "Pay on delivery instead" }));
+      await waitFor(() => {
+        expect(screen.queryByText(openDetails)).toBeNull();
+      });
+      const street = screen.getByLabelText<HTMLInputElement>("Street");
+      expect(locked(street)).toBe(false);
+      await user.clear(street);
+      await user.type(street, "A second street");
+      routes.set("/api/checkout/details", { status: 409, body: { error: "payment_open" } });
+      await press(user);
+      await expectHeld();
+    });
+
+    it("says it couldn't place the order when the bag being paid can't be read", async () => {
+      const { user } = await open();
+      await fill(user, onlineAlexandria);
+      routes.set("/api/checkout/details", { status: 409, body: { error: "payment_open" } });
+      routes.set("/api/checkout/payment?", { status: 200, body: { state: "pending" } });
+      routes.set("/api/bag?", { status: 503, body: { error: "try_again" } });
+      await user.click(screen.getByRole("button", { name: "Place order and pay" }));
+      expect(
+        await screen.findByText(
+          "We couldn't place your order. Your details are still here; please try again.",
+        ),
+      ).toBeTruthy();
     });
 
     it("says it couldn't place the order when an open payment comes without its bag", async () => {
