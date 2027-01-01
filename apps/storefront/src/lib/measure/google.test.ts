@@ -24,10 +24,13 @@ const items = [
 const off = () => (window as unknown as Record<string, boolean>)[OFF];
 
 let service: Service;
+/** A yes, and a public page. */
+let mayHear = true;
 beforeEach(() => {
   holdGoogleScript();
   vi.useFakeTimers();
-  service = google(ID);
+  mayHear = true;
+  service = google(ID, () => mayHear);
 });
 afterEach(() => {
   vi.useRealTimers();
@@ -95,34 +98,24 @@ describe("Google's script", () => {
     expect(googleScript()).not.toBeNull();
   });
 
-  it("is not added when the yes was taken back first, nor on a page for one customer", () => {
+  it("is not added when it may not hear any more by then: a no, or a page for one customer", () => {
     const rest = vi.fn<(work: () => void) => void>();
     vi.stubGlobal("requestIdleCallback", rest);
     service.on();
     void service.send({ kind: "page" }, where);
-    service.off();
-    rest.mock.calls[0]?.[0]();
-    expect(googleScript()).toBeNull();
-    service.on();
-    window.history.replaceState(null, "", "/en/account");
+    mayHear = false;
     rest.mock.calls[0]?.[0]();
     expect(googleScript()).toBeNull();
   });
 });
 
 describe("Google's off switch", () => {
-  it("answers at that moment: on a public page with a yes it may send, else never", () => {
+  it("answers as it is at that moment", () => {
     service.on();
-    window.history.replaceState(null, "", "/en/shop");
-    expect(off()).toBe(false);
-    window.history.replaceState(null, "", "/en/orders/order_1/k3y");
-    expect(off()).toBe(true);
-    window.history.replaceState(null, "", "/en/shop");
-    expect(off()).toBe(false);
-    service.off();
-    expect(off()).toBe(true);
-    service.on();
-    expect(off()).toBe(false);
+    for (const now of [true, false, true]) {
+      mayHear = now;
+      expect(off()).toBe(!now);
+    }
   });
 });
 

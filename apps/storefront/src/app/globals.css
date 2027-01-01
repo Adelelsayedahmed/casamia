@@ -625,6 +625,18 @@
   inset-inline-start: 23px;
   background: var(--color-paper);
 }
+/* With the visitor's own colours, a dot drawn by its background alone would not show. */
+@media (forced-colors: active) {
+  .cookie-switch::after {
+    background: ButtonText;
+  }
+  .cookie-switch:checked {
+    background: Highlight;
+  }
+  .cookie-switch:checked::after {
+    background: HighlightText;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .cookie-switch,
   .cookie-switch::after {

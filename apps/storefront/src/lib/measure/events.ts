@@ -56,7 +56,7 @@ export interface Service {
   on: () => void;
   /** No yes, or one taken back: silent at once, and its cookies go. */
   off: () => void;
-  /** Settles when it has gone out, or could not within a moment. */
+  /** Settles when the service has it, or could not have it within a moment. */
   send: (happening: Happening, where: Where) => Promise<void>;
 }
 

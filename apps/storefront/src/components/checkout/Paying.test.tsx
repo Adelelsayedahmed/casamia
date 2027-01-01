@@ -52,6 +52,7 @@ describe("Paying", () => {
     vi.stubGlobal("Image", images.Image);
     document.cookie = "casamia_consent=1.01.2027-01-15; Path=/";
     window.history.replaceState(null, "", "/en/checkout/paying");
+    document.title = "Confirming your payment";
     startMeasuring({ google: "", meta: "1234567890" });
     await tell({ kind: "page" });
     const pieces = [{ id: "nile-sofa", name: "Nile sofa", price: 68_000, quantity: 1 }];

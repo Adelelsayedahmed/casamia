@@ -3,9 +3,10 @@
 // notice"; the look is a pick taken while Adel was away, docs/decisions.md): a quiet strip at the
 // foot of the screen, and the page behind it stays usable. "Accept" and "Decline" look the same;
 // "Choose" opens one switch for each service, both off until the visitor turns them on. It is a
-// named region, not a dialog, right after "Skip to content" in the order of Tab. Drawn in the
-// browser only, so it never flashes for someone who chose before, and not on a page for one
-// customer unless they ask for it. It is also what starts the measuring and tells each page seen.
+// named region, not a dialog, right after "Skip to content" in the order of Tab. The server draws it
+// with the page, by the choice that came with the visit: drawn later by the script, its words were
+// the last large thing on the bag and checkout, a second after the rest. It shows on public pages
+// only, unless the visitor asks for it. It also starts the measuring and tells each page seen.
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import {
@@ -17,9 +18,17 @@ import {
   useSyncExternalStore,
 } from "react";
 import { Link } from "@/components/ui/Link";
-import { choose, startMeasuring, tell } from "@/lib/measure";
-import { isQuiet } from "@/lib/measure/address";
-import { type Choice, choiceOf, onChoice, readChoice } from "@/lib/measure/consent";
+import { startMeasuring, tell } from "@/lib/measure";
+import { isPublic } from "@/lib/measure/address";
+import {
+  type Accounts,
+  type Choice,
+  choiceOf,
+  keepChoice,
+  onChoice,
+  readChoice,
+  toAsk,
+} from "@/lib/measure/consent";
 import { paths } from "@/lib/routes";
 import { useConsent } from "./ConsentProvider";
 
@@ -31,12 +40,11 @@ export function CookieNotice() {
   return consent === null ? null : <Notice {...consent} />;
 }
 
-function Notice({ accounts, choosing, setChoosing }: NonNullable<ReturnType<typeof useConsent>>) {
+function Notice({ accounts, kept, pressed, close }: NonNullable<ReturnType<typeof useConsent>>) {
   const path = usePathname();
   const { google, meta } = accounts;
-  // Nothing is known before the browser draws: the server never says there was no choice.
-  const value = useSyncExternalStore(onChoice, readChoice, () => null);
-  const [onSwitches, setOnSwitches] = useState(false);
+  const choice = choiceOf(useSyncExternalStore(onChoice, readChoice, () => kept));
+  const [choosing, setChoosing] = useState(false);
   const started = useRef(false);
 
   useEffect(() => {
@@ -46,43 +54,49 @@ function Notice({ accounts, choosing, setChoosing }: NonNullable<ReturnType<type
     // Once for each page: opening the notice is no new page.
   }, [google, meta, path]);
 
-  if (value === null) return null;
-  const choice = choiceOf(value);
-  if (!choosing && (choice !== null || isQuiet(path))) return null;
+  if (pressed === 0 && !(toAsk(choice, accounts) && isPublic(path))) return null;
 
-  const answer = (next: Choice) => {
-    choose(next);
-    setOnSwitches(false);
+  const closed = () => {
     setChoosing(false);
-    // What was pressed is gone: the focus goes to the page, which stays where it is.
-    document.getElementById("main")?.focus({ preventScroll: true });
+    close();
   };
   return (
     <Strip
       accounts={accounts}
       choice={choice}
-      switches={choosing || onSwitches}
-      asked={choosing}
+      switches={pressed > 0 || choosing}
+      pressed={pressed}
       onSwitches={() => {
-        setOnSwitches(true);
+        setChoosing(true);
       }}
-      onAnswer={answer}
+      onAnswer={(answer) => {
+        keepChoice({
+          measuring: google === "" ? null : answer.measuring,
+          adverts: meta === "" ? null : answer.adverts,
+        });
+        closed();
+      }}
+      onLeave={() => {
+        if (pressed > 0) closed();
+      }}
     />
   );
 }
 
 interface StripProps {
-  accounts: { google: string; meta: string };
+  accounts: Accounts;
   choice: Choice | null;
   /** The switches show, in place of "Accept" and "Decline". */
   switches: boolean;
-  /** Opened by "Cookie choices": the focus goes to it. */
-  asked: boolean;
+  /** Each press of "Cookie choices" brings the focus to them. */
+  pressed: number;
   onSwitches: () => void;
-  onAnswer: (choice: Choice) => void;
+  onAnswer: (answer: { measuring: boolean; adverts: boolean }) => void;
+  /** Escape: closes what "Cookie choices" opened, changing nothing. */
+  onLeave: () => void;
 }
 
-function Strip({ accounts, choice, switches, asked, onSwitches, onAnswer }: StripProps) {
+function Strip({ accounts, choice, switches, pressed, onSwitches, onAnswer, onLeave }: StripProps) {
   const t = useTranslations("cookies");
   const id = useId();
   const strip = useRef<HTMLElement>(null);
@@ -106,7 +120,7 @@ function Strip({ accounts, choice, switches, asked, onSwitches, onAnswer }: Stri
   // "Choose" and "Cookie choices" lead to the first switch.
   useEffect(() => {
     if (switches) strip.current?.querySelector("input")?.focus();
-  }, [switches, asked]);
+  }, [switches, pressed]);
 
   const save = (event: SyntheticEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -118,7 +132,10 @@ function Strip({ accounts, choice, switches, asked, onSwitches, onAnswer }: Stri
     <section
       ref={strip}
       aria-labelledby={`${id}-title`}
-      className="fixed inset-x-0 bottom-0 z-40 max-h-[70vh] overflow-y-auto border-t border-ink bg-paper px-gutter-mobile py-5 desktop:px-gutter"
+      onKeyDown={(event) => {
+        if (event.key === "Escape") onLeave();
+      }}
+      className="needs-script fixed inset-x-0 bottom-0 z-40 max-h-[70vh] overflow-y-auto border-t border-ink bg-paper px-gutter-mobile py-5 desktop:px-gutter"
     >
       <div className="mx-auto max-w-content items-center gap-x-16 gap-y-5 desktop:flex desktop:justify-between">
         <div className="max-w-[72ch]">
@@ -164,7 +181,7 @@ function Strip({ accounts, choice, switches, asked, onSwitches, onAnswer }: Stri
               type="button"
               className={BUTTON}
               onClick={() => {
-                onAnswer(uses);
+                onAnswer({ measuring: true, adverts: true });
               }}
             >
               {t("accept")}

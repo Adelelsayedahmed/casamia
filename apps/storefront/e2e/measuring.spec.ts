@@ -7,9 +7,10 @@ import { type Storefront, startStorefront } from "./storefront";
 
 // Feature 006 T032, US4, quickstart Phase 3, SC-004, SC-005, FR-013 to FR-019: what leaves the
 // browser for Google and Meta by each choice, on a storefront of its own with test numbers. Both are
-// answered here, so nothing reaches them. In place of Google's script, one that does what Google
-// documents of it: it reads its list, asks its off switch before each event, sends it with the
-// address and the referrer it was given, and then calls back. The real one was tried by hand (T038).
+// answered here, so nothing reaches them. In place of Google's script, one that does what the real
+// one was seen to do (T038): it reads its list, asks its off switch before it takes each event, calls
+// back once it has it, and sends what it took a while later, or as the page goes, with the address
+// and the referrer it was given.
 test.describe.configure({ mode: "serial", timeout: 120_000 });
 
 const GA = "G-TEST12345";
@@ -25,9 +26,18 @@ const GOOGLE_SCRIPT = `(() => {
     const sent = { en: name, dl: said.page_location, dr: said.page_referrer, dt: document.title };
     for (const [key, value] of Object.entries(rest)) sent["ep." + key] = String(value);
     if (items) sent.items = JSON.stringify(items);
-    fetch("https://www.google-analytics.com/g/collect?" + new URLSearchParams(sent), { mode: "no-cors" });
+    taken.push(sent);
+    setTimeout(send, 1000);
     done?.();
   };
+  const taken = [];
+  const send = () => {
+    for (const sent of taken.splice(0)) {
+      const address = "https://www.google-analytics.com/g/collect?" + new URLSearchParams(sent);
+      fetch(address, { mode: "no-cors", keepalive: true });
+    }
+  };
+  addEventListener("pagehide", send);
   const list = window.dataLayer;
   list.forEach(read);
   list.push = (call) => { read(call); return Array.prototype.push.call(list, call); };
@@ -167,6 +177,38 @@ test("each yes alone is for its own service, and taken back it stops at once", a
   await karim.context.close();
 });
 
+test("a no given in one tab holds in the others, and a yes given later says what brought her", async ({
+  browser,
+}) => {
+  const nour = await visitor(browser);
+  const { page } = nour;
+  await page.goto("/en?utm_source=ig&fbclid=abc");
+  await page.getByRole("contentinfo").getByRole("link", { name: "Returns" }).click();
+  await expect(page).toHaveURL(/\/en\/help\/returns$/);
+  await press(page, "Accept");
+  await expect.poll(nour.meta).toEqual(["PageView"]);
+  await expect.poll(nour.google).toEqual(["page_view"]);
+  const landed = `${storefront.url}/en/help/returns?utm_source=ig&fbclid=abc`;
+  for (const url of nour.asked.filter(({ pathname }) => pathname !== "/gtag/js")) {
+    expect(url.searchParams.get("dl")).toBe(landed);
+  }
+
+  const other = await nour.context.newPage();
+  await other.goto("/en/help/care");
+  await expect.poll(nour.meta).toHaveLength(2);
+  await press(other, "Cookie choices");
+  for (const one of await other.getByRole("switch").all()) await one.uncheck();
+  await press(other, "Save");
+  await rest(other);
+  const before = nour.asked.length;
+  await page.getByRole("contentinfo").getByRole("link", { name: "Warranty" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Warranty" })).toBeVisible();
+  await rest(page);
+  expect(nour.asked.length).toBe(before);
+  expect((await nour.cookies()).filter((name) => THEIRS.test(name))).toEqual([]);
+  await nour.context.close();
+});
+
 /** Mona with a yes to both, the sofa in the bag and her details saved, on checkout. */
 async function mona(browser: Parameters<typeof visitor>[0], step: string) {
   const shopper = await visitor(browser);
@@ -205,9 +247,14 @@ async function countedOnce({ page, asked, google, meta }: Visitor) {
     (await page.getByRole("heading", { level: 2, name: /^Order \d+$/ }).textContent()) ?? "",
   )?.[0];
   await rest(page);
+  // What Google's script took at checkout has left by now.
   const before = asked.length;
   await page.reload();
-  await page.goto(page.url().replace("?placed=1", ""));
+  const address = page.url().replace("?placed=1", "");
+  await page.goto(address);
+  // The same order, its address spelled otherwise, and one that is none.
+  await page.goto(address.replace("/orders/", "/%6Frders/"));
+  await page.goto(address.replace("/en/", "/fr/"));
   await rest(page);
   expect(asked.length, "the order's page is silent").toBe(before);
   // The next public page is told, and doesn't say where she was.

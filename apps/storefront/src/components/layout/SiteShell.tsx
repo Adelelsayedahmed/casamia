@@ -12,7 +12,7 @@ import { direction, type Locale } from "@/i18n/locales";
 import { pick, pickLinks } from "@/content/source";
 import type { MenuCategory } from "@/lib/catalog/navigation";
 import type { SearchRoom } from "@/lib/catalog/search";
-import type { Accounts } from "@/lib/measure";
+import type { Accounts } from "@/lib/measure/consent";
 import type { SiteContent } from "@casamia/site-content";
 import { Footer } from "./Footer";
 import { Header } from "./Header";
@@ -32,6 +32,8 @@ export interface SiteShellProps {
   year: number;
   /** What is measured, and only with the visitor's yes (feature 006). */
   accounts: Accounts;
+  /** The visitor's choice about it, as their cookie has it; "" for none. */
+  cookieChoice: string;
   children: ReactNode;
 }
 
@@ -46,6 +48,7 @@ export function SiteShell({
   skipLabel,
   year,
   accounts,
+  cookieChoice,
   children,
 }: SiteShellProps) {
   const saleLine = site.topBar.saleLine && pick(site.topBar.saleLine, locale);
@@ -54,7 +57,7 @@ export function SiteShell({
     <html lang={locale} dir={direction(locale)} className={fontClasses}>
       <body>
         <NextIntlClientProvider locale={locale} messages={messages} timeZone="Africa/Cairo">
-          <ConsentProvider accounts={accounts}>
+          <ConsentProvider accounts={accounts} kept={cookieChoice}>
             <BookingProvider whatsApp={site.contact.whatsapp}>
               <BagProvider>
                 <a

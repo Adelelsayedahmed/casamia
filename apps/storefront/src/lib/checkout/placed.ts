@@ -23,7 +23,7 @@ async function counted(
   { orderId, pageKey }: PlacedPage,
 ): Promise<CountedOrder | undefined> {
   const choice = choiceOf(request.cookies.get(CHOICE_COOKIE)?.value);
-  if (choice === null || (!choice.measuring && !choice.adverts)) return undefined;
+  if (choice?.measuring !== true && choice?.adverts !== true) return undefined;
   const order = await readOrderPage(orderId, pageKey, locale);
   if (order === null || order === "not_found") return undefined;
   const { number, lines, total } = order;

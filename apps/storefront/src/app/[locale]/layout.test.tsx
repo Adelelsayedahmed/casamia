@@ -19,6 +19,18 @@ vi.mock("next/server", async (importOriginal) => ({
   connection,
 }));
 
+/** The visitor's choice about measuring, as their cookie has it. */
+const cookie = vi.hoisted((): { value: string | undefined } => ({ value: undefined }));
+vi.mock("next/headers", () => ({
+  cookies: () =>
+    Promise.resolve({
+      get: (name: string) =>
+        name === "casamia_consent" && cookie.value !== undefined
+          ? { value: cookie.value }
+          : undefined,
+    }),
+}));
+
 async function renderPage(locale: string, page: ReactElement, pathname = `/${locale}`) {
   const layout = await LocaleLayout({ children: page, ...params(locale) });
   return renderToStaticMarkup(
@@ -66,6 +78,20 @@ describe("language layout", () => {
       expect(html).toMatch(/© \d{4}/);
     },
   );
+
+  // Feature 006, FR-013, FR-020: with the page itself, so it is not the last thing drawn.
+  it("has the cookie notice for who is still to be asked, once something is measured", async () => {
+    const asks = async () => (await renderPage("en", <p>page</p>)).includes("With your permission");
+    expect(await asks()).toBe(false);
+    vi.stubEnv("META_PIXEL_ID", "1234567890");
+    expect(await asks()).toBe(true);
+    vi.stubEnv("GA_MEASUREMENT_ID", "G-TEST12345");
+    cookie.value = "1.-1.2027-01-15";
+    expect(await asks()).toBe(true);
+    cookie.value = "1.01.2027-01-15";
+    expect(await asks()).toBe(false);
+    cookie.value = undefined;
+  });
 
   it("gives the header's menu the first piece of each room (menu A, 16 Dec 2026)", async () => {
     const shell = await LocaleLayout({ children: <p>page</p>, ...params("en") });

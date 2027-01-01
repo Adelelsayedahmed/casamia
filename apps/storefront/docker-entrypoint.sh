@@ -15,10 +15,10 @@ fi
 
 # Measuring is optional (feature 006); a number typed wrong would measure nothing and say nothing.
 wrong=""
-if ! printf '%s' "${GA_MEASUREMENT_ID:-}" | grep -Eq '^(G-[A-Z0-9]+)?$'; then
+if ! printf '%s\n' "${GA_MEASUREMENT_ID:-}" | grep -Eq '^(G-[A-Z0-9]+)?$'; then
   wrong="$wrong GA_MEASUREMENT_ID"
 fi
-if ! printf '%s' "${META_PIXEL_ID:-}" | grep -Eq '^[0-9]*$'; then wrong="$wrong META_PIXEL_ID"; fi
+if ! printf '%s\n' "${META_PIXEL_ID:-}" | grep -Eq '^[0-9]*$'; then wrong="$wrong META_PIXEL_ID"; fi
 if [ -n "$wrong" ]; then
   echo "casamia storefront: settings with a wrong value:$wrong. See deploy/.env.example." >&2
   exit 1

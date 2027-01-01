@@ -11,7 +11,6 @@ const glasses = { id: "rosetta-glasses", name: "Rosetta glasses", price: 1_200, 
 const sofaGoods = {
   "cd[content_type]": "product",
   "cd[content_ids]": '["nile-sofa"]',
-  "cd[contents]": '[{"id":"nile-sofa","quantity":1,"item_price":68000}]',
   "cd[num_items]": "1",
   "cd[value]": "68000",
   "cd[currency]": "EGP",
@@ -19,8 +18,6 @@ const sofaGoods = {
 const both = {
   "cd[content_type]": "product",
   "cd[content_ids]": '["nile-sofa","rosetta-glasses"]',
-  "cd[contents]":
-    '[{"id":"nile-sofa","quantity":1,"item_price":68000},{"id":"rosetta-glasses","quantity":2,"item_price":1200}]',
   "cd[num_items]": "3",
   "cd[value]": "71900",
   "cd[currency]": "EGP",
@@ -62,7 +59,7 @@ describe("what Meta is told", () => {
       { ...both, eid: "1042" },
     ],
     [{ kind: "consultation" }, "Lead", {}],
-    [{ kind: "newsletter" }, "Subscribe", {}],
+    [{ kind: "newsletter" }, "CompleteRegistration", {}],
     [{ kind: "search", words: "linen sofa" }, "Search", { "cd[search_string]": "linen sofa" }],
     [{ kind: "search", words: "010 1234 5678" }, "Search", {}],
   ])("of %o", async (happening, name, more) => {
@@ -77,54 +74,53 @@ describe("what Meta is told", () => {
       rl: "https://www.instagram.com/",
       if: "false",
       ts: String(Date.now()),
+      // Written with a page; those of an earlier page go with the rest.
+      ...(happening.kind === "page" ? { fbp: cookie("_fbp"), fbc: "fb.1.1800007200000.ab_1" } : {}),
       ...more,
     });
   });
 });
 
 describe("Meta's two cookies", () => {
-  it("are written with a yes: this browser's number, and the advert it came from", async () => {
-    window.history.replaceState(null, "", "/en/sale?fbclid=IwAR2-b_1&utm_source=ig");
+  const at = (address: string) =>
+    service.send({ kind: "page" }, { address: `https://casamia.example/en${address}`, from: "" });
+  /** What the last image said of them. */
+  const sent = () => {
+    const said = images.asked.at(-1)?.searchParams;
+    return [said?.get("fbp"), said?.get("fbc")];
+  };
+
+  it("are written with the first page told: this browser's number, and the advert it came from", async () => {
     service.on();
+    expect(document.cookie).toBe("");
+    await at("/sale?fbclid=IwAR2-b_1&utm_source=ig");
     const [fbp, fbc] = [cookie("_fbp"), cookie("_fbc")];
     expect(fbp).toMatch(/^fb\.1\.1800007200000\.\d+$/);
     expect(fbc).toBe("fb.1.1800007200000.IwAR2-b_1");
-    await service.send({ kind: "page" }, where);
-    const sent = images.asked[0]?.searchParams;
-    expect([sent?.get("fbp"), sent?.get("fbc")]).toEqual([fbp, fbc]);
+    expect(sent()).toEqual([fbp, fbc]);
 
-    // The same browser later, from no advert, then from another.
+    // The same browser later, from no advert, then from the same, then from another.
     vi.setSystemTime(new Date("2027-01-16T10:00:00Z"));
-    window.history.replaceState(null, "", "/en");
-    service.on();
-    expect([cookie("_fbp"), cookie("_fbc")]).toEqual([fbp, fbc]);
-    window.history.replaceState(null, "", "/en?fbclid=IwAR2-b_1");
-    service.on();
-    expect(cookie("_fbc")).toBe(fbc);
-    window.history.replaceState(null, "", "/en?fbclid=other");
-    service.on();
-    expect([cookie("_fbp"), cookie("_fbc")]).toEqual([fbp, "fb.1.1800093600000.other"]);
+    for (const address of ["", "?fbclid=IwAR2-b_1"]) {
+      await at(address);
+      expect(sent()).toEqual([fbp, fbc]);
+    }
+    await at("?fbclid=other");
+    expect(sent()).toEqual([fbp, "fb.1.1800093600000.other"]);
   });
 
-  it("take nothing but an advert's letters from the address", () => {
-    window.history.replaceState(null, "", "/en?fbclid=a%3B%20Domain%3Dx");
-    service.on();
-    expect(cookie("_fbc")).toBeUndefined();
-  });
-
-  it("are kept over https alone where the site is", () => {
+  it("are kept over https alone where the site is", async () => {
     const written = vi.spyOn(document, "cookie", "set");
-    vi.stubGlobal("location", { protocol: "https:", search: "" });
-    service.on();
+    vi.stubGlobal("location", { protocol: "https:" });
+    await at("");
     expect(written).toHaveBeenCalledWith(
       expect.stringMatching(/^_fbp=.+; Path=\/; Max-Age=7776000; SameSite=lax; Secure$/),
     );
   });
 
-  it("go when the yes is taken back, and nothing else does", () => {
-    window.history.replaceState(null, "", "/en?fbclid=ab");
+  it("go when the yes is taken back, and nothing else does", async () => {
     document.cookie = "casamia_count=2; Path=/";
-    service.on();
+    await at("?fbclid=ab");
     service.off();
     expect(document.cookie).toBe("casamia_count=2");
   });

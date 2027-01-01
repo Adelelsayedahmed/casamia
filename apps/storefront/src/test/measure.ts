@@ -41,4 +41,5 @@ export function forgetMeasuring() {
     document.cookie = `${name as string}=; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT`;
   }
   window.history.replaceState(null, "", "/");
+  document.title = "";
 }

@@ -1232,9 +1232,13 @@ Phase 3, measuring only with permission:
   it. "Accept" and "Decline" look the same; "Choose" opens one switch for measuring and one for adverts, both off.
   It does not show on an order's page, a payment's or in the account.
 - **"Cookie choices"** is beside Privacy and Terms in the footer, and on the Privacy page. Both, and the notice, are
-  there only once an account is set up.
+  there only once an account is set up. An account added later is asked about then.
+- **Only the public pages are ever told of**, each written down by name; any other address is not, whatever it is.
+- **What was told in the last 5 seconds before a no may still reach Google**, as its script sends a little later what
+  it has. Nothing after the no is told, and never a private page.
 - **Meta's script is not used.** Tried out, it sent the private address of an order's page to Meta. Each event is
-  one image asked of Meta instead, with only the words we write. Its 440 KB of script is not loaded either. What is lost:
+  one image asked of Meta instead, with only the words we write. It has to be tried with the real account before the
+  opening (`deploy/README.md`). Its 440 KB of script is not loaded either. What is lost:
   Meta can't match a visitor by what they type in forms, which the shop would not allow anyway.
 - **An order is counted just before its page opens**, which may wait up to 2 seconds for Google, for visitors who
   allowed it only. An order whose customer never comes back from Paymob's page is not counted there; the back

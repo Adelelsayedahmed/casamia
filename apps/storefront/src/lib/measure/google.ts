@@ -1,8 +1,10 @@
 // Google Analytics (feature 006, research R6): its own script, added only after a yes, once a public
 // page is at rest. Two things keep it quiet: the address it may tell is always given by us, and its off
-// switch (`window["ga-disable-<id>"]`, which it reads before each thing it sends) answers "off"
-// without a yes and on every page for one customer. So nothing it does by itself goes out from there.
-import { isQuiet, searchable } from "./address";
+// switch (`window["ga-disable-<id>"]`, which it reads before it takes anything) answers "off" without
+// a yes and on every page but the public ones. So nothing it does by itself is taken there. It sends
+// what it took within 5 seconds: what was told just before a no, or before an order's page opened,
+// may still leave then, with the address of the public page it happened on.
+import { searchable } from "./address";
 import { forget, type Happening, type Piece, type Service, worth } from "./events";
 
 declare global {
@@ -11,7 +13,7 @@ declare global {
   }
 }
 
-/** How long the next page waits for Google to take an order, should its script be held up. */
+/** How long the next page waits for Google's script to take an order, should it be held up. */
 export const ORDER_WAIT_MS = 2_000;
 
 const items = (pieces: Piece[]) =>
@@ -65,13 +67,13 @@ const atRest = (work: () => void) => {
   else setTimeout(work, 1_000);
 };
 
-export function google(id: string): Service {
-  let allowed = false;
+/** `mayHear` is asked each time: a yes, as it is now, and a public page. */
+export function google(id: string, mayHear: () => boolean): Service {
   let script: HTMLScriptElement | undefined;
   let failed = false;
 
   const load = () => {
-    if (script !== undefined || !allowed || isQuiet(location.pathname)) return;
+    if (script !== undefined || !mayHear()) return;
     script = document.createElement("script");
     script.async = true;
     script.src = `https://www.googletagmanager.com/gtag/js?id=${id}`;
@@ -84,7 +86,7 @@ export function google(id: string): Service {
   const begin = () => {
     window.dataLayer = [];
     Object.defineProperty(window, `ga-disable-${id}`, {
-      get: () => !allowed || isQuiet(location.pathname),
+      get: () => !mayHear(),
       configurable: true,
     });
     // Measuring was asked for, not adverts: Google is told so, whatever its own settings say.
@@ -104,11 +106,9 @@ export function google(id: string): Service {
 
   return {
     on() {
-      allowed = true;
       if (window.dataLayer === undefined) begin();
     },
     off() {
-      allowed = false;
       forget(/^(_ga|_gcl_)/);
     },
     send(happening, { address, from }) {
@@ -119,7 +119,7 @@ export function google(id: string): Service {
         gtag("event", name, more);
         return Promise.resolve();
       }
-      // The order's page comes next, and is silent: it opens once Google says it has the order.
+      // The order's page comes next, and is silent: it opens once Google's script has the order.
       load();
       return new Promise((resolve) => {
         const done = () => {

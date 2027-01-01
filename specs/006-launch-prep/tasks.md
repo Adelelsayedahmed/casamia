@@ -192,6 +192,9 @@ touches staging.
 - [ ] T073 Run quickstart whole
 - [ ] T074 ⏸ Adel: his review on his phone and his 2560 px screen, in both languages
 - [ ] T075 Measure on the built backend how long saving the address takes at checkout (`POST /store/carts/:id`, then `/check`; on the development backend 2.3–2.5 s, whatever the number of pieces) against the storefront's 2.5 s limit for a request (`apps/storefront/src/lib/catalog/pages.ts`); when it uses more than half of it, find what is slow or let changes of the bag wait longer, as placing does
+- [ ] T076 [P] The answer to "Place order" lost on its way (found in the review of PR #56): the order is placed, but checkout says it couldn't, and pressing again fails at saving the details. `apps/storefront/src/components/checkout/CheckoutScreen.tsx`: a bag that became an order opens the order's page; its tests, and Playwright with the answer cut off
+- [ ] T077 [P] From the homepage to `/en/looks` the browser logs "Cannot read properties of null (reading 'style')" (same review): find it, fix it, with a test that fails on any error a page logs
+- [ ] T078 [P] At 320 px the shop page is 9 px too wide (same review): add 320 px to the widths the tests check (WCAG 1.4.10)
 
 ---
 

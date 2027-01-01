@@ -64,10 +64,12 @@ describe("an image without one of its settings", () => {
 // Feature 006 T033, FR-020: a number typed wrong would measure nothing and say nothing.
 describe("the storefront's measuring numbers", () => {
   const image = "casamia-storefront:test";
+  /** The image's own start script, for 3 seconds at most: once all is well its server goes on. */
   const start = (settings: Record<string, string>) => {
     const all = { ...Object.fromEntries(images[image].map((name) => [name, "x"])), ...settings };
     const env = Object.entries(all).flatMap(([name, value]) => ["-e", `${name}=${value}`]);
-    return run("docker", ["run", "--rm", "--network", "none", ...env, image]);
+    const options = ["--rm", "--network", "none", "--entrypoint", "timeout", ...env];
+    return run("docker", ["run", ...options, image, "3", "docker-entrypoint.sh"]);
   };
 
   it.each([
@@ -78,6 +80,17 @@ describe("the storefront's measuring numbers", () => {
     const result = await start(settings);
     expect(result.code).toBe(1);
     expect(result.stderr).toContain(`settings with a wrong value: ${named}.`);
+  });
+
+  it.each([
+    {},
+    { GA_MEASUREMENT_ID: "", META_PIXEL_ID: "" },
+    { GA_MEASUREMENT_ID: "G-ABC123DEF4", META_PIXEL_ID: "1234567890123456" },
+  ])("let it start, empty or as the two services write them (%o)", async (settings) => {
+    const result = await start(settings);
+    // Stopped by the 3 seconds, not by a setting.
+    expect(result.stderr).not.toContain("casamia storefront:");
+    expect(result.code).not.toBe(1);
   });
 });
 

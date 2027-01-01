@@ -144,7 +144,7 @@ export function Footer(props: FooterProps) {
         <span>
           <Link href={paths.privacy}>{t("privacy")}</Link> ·{" "}
           <Link href={paths.terms}>{t("terms")}</Link>
-          <CookieChoices before=" · " />
+          <CookieChoices before=" · " className="" />
         </span>
       </div>
     </footer>

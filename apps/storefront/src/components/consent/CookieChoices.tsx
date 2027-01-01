@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import { useConsent } from "./ConsentProvider";
 
 interface Props {
-  className?: string;
+  className: string;
   /** What comes before it where it shows, such as a dot. */
   before?: ReactNode;
 }
@@ -17,12 +17,12 @@ export function CookieChoices({ className, before }: Props) {
   if (consent === null) return null;
   return (
     <>
-      {before}
+      {before !== undefined && <span className="needs-script">{before}</span>}
       <button
         type="button"
-        className={className}
-        onClick={() => {
-          consent.setChoosing(true);
+        className={`needs-script ${className}`}
+        onClick={(event) => {
+          consent.open(event.currentTarget);
         }}
       >
         {t("choices")}
