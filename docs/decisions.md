@@ -1324,11 +1324,19 @@ Phase 6, a person's data (`apps/backend/src/admin/README.md`, "Someone asks abou
 - **Their order's page closes**, and with it asking for a return there. The command says so before.
 - **Not while something is open**: an order on its way, a return not settled, money to go back or to be paid, a payment
   being made. The command names the orders.
-- **Consultations booked without an email** are found by the mobile, and shown apart to be checked. **Orders with the same
-  mobile but another email** are named and left alone: they may be a relative's.
-- **Someone of the team** can get their copy, and is not erased by this command.
+- **Consultations booked without an email** are found by the mobile, and shown apart. They are erased only on a "yes" to
+  "Are those consultations theirs?", as they may be a relative's. **Orders with the same mobile but another email** are
+  named and left alone.
+- **An order made in someone else's account with this email** stays that person's, and gets the account's own email. The
+  copy says only that such an order is there. The other choice, treating it as theirs, would hand over or erase another
+  person's order.
+- **Not while a confirmed consultation is to come, or a payment may still arrive**: someone would visit an address nobody
+  has any more, or money would come for a bag that is gone. Should it come all the same, it is given back in full.
+- **Someone who works or once worked for the shop** can get their copy, and is not erased by this command.
 - **No backup is made before erasing**, as it would keep the person. So it can't be undone; the email is typed twice.
-- **The last step looks for the email in every table**, and undoes everything if it is still somewhere.
-- **Addresses left on nothing go too, whoever's they were.** Medusa writes each address changed at checkout or on an order
-  as a new one and leaves the one before, with its name and mobile, where nobody sees it or can be told by it.
+- **The last step looks for the email in every table.** In what people wrote (notes, reviews) only the email is taken out
+  and reads "[erased]"; the rest of someone else's note isn't ours to delete. Anywhere else, everything is undone and the
+  command says where it is.
+- **Addresses left on nothing are emptied too, whoever's they were.** Medusa writes each address changed at checkout or on
+  an order as a new one and leaves the one before, with its name and mobile, where nobody sees it or can be told by it.
 - **No table or field is new** in this phase.

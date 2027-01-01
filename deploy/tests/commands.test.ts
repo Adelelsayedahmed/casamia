@@ -96,15 +96,37 @@ describe("person.sh", () => {
     );
     expect(answer.status).toBe(200);
   };
+  /** Two consultations with one mobile: theirs, and one booked without an email. */
+  const book = async () => {
+    const ca = inject("caddyRootCa");
+    const answer = await httpsGet(`${backend}/store/consultations/times`, ca, {
+      "x-publishable-api-key": inject("publishableKey"),
+    });
+    const { days } = JSON.parse(answer.body) as {
+      days: { day: string; times: { time: string }[] }[];
+    };
+    const mobile = `+2010${String(Date.now()).slice(-8)}`;
+    for (const [email, name, day] of [
+      [EMAIL, "Laila Adel", days[0]],
+      ["", "Nour Adel", days[1]],
+    ] as const) {
+      const booked = await httpsPost(`${shop}/api/booking?locale=en`, ca, {
+        ...{ place: "showroom", plan: "piece", day: day?.day, time: day?.times[0]?.time },
+        ...{ name, mobile, email, note: "" },
+      });
+      expect(booked.status).toBe(201);
+    }
+  };
+  const SAVED = (name: string) =>
+    `Saved in deploy/${name}. Read it first: the team's own notes about them are in it.\n`;
+  const SEND = "Send it to them at that email, then delete it here.\n";
 
   it("saves their copy in a file only its maker can read", async () => {
     await signUp();
     const { code, stdout } = await typed("person", ["copy"], `${EMAIL}\n`);
     expect(code).toBe(0);
     const [name = ""] = files();
-    expect(stdout).toBe(
-      `Saved in deploy/${name}. Send it to them at that email, then delete it here.\n`,
-    );
+    expect(stdout).toBe(`${SAVED(name)}${SEND}`);
     const mode = statSync(`${folder}${name}`).mode & 0o777;
     const copy = JSON.parse(readFileSync(`${folder}${name}`, "utf8")) as object;
     rmSync(`${folder}${name}`);
@@ -120,11 +142,44 @@ describe("person.sh", () => {
       expect(stdout).not.toContain("Code:");
       expect(stdout).toMatch(/Nobody was erased\.\n$/);
     }
-    const { code, stdout } = await typed("person", ["erase"], `${EMAIL}\n${EMAIL}\n`);
+    // Typed on a phone, which starts it with a capital.
+    const { code, stdout } = await typed("person", ["erase"], `${EMAIL}\nLaila@example.com\n`);
     expect({ code, stdout }).toMatchObject({
       code: 0,
-      stdout: expect.stringContaining("\nThey are erased.\n") as string,
+      stdout: expect.stringContaining(
+        "\nErasing them. This can take a minute.\nThey are erased.\n",
+      ) as string,
     });
+  });
+
+  it("asks whether a consultation with their mobile and no email is theirs", async () => {
+    await book();
+    const copied = await typed("person", ["copy"], `${EMAIL}\n`);
+    const [name = ""] = files();
+    rmSync(`${folder}${name}`);
+    expect(copied.stdout).toBe(
+      `${SAVED(name)}It has consultations with their mobile and no email, which may be a relative's: take those out.\n${SEND}`,
+    );
+
+    // Neither yes nor no: nobody. No: Nour's stays, and is nobody's now. Yes: hers goes too.
+    const erase = (answer: string) => typed("person", ["erase"], `${EMAIL}\n${answer}\n${EMAIL}\n`);
+    expect(await erase("maybe")).toMatchObject({
+      code: 1,
+      stdout: expect.stringMatching(/Nour Adel\n[^]*Nobody was erased\.\n$/) as string,
+    });
+    const names = async () =>
+      (
+        await composeOk([
+          ...["exec", "-T", "postgres", "sh", "-c"],
+          `psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tA -c "select name from consultation where name like '% Adel' order by 1"`,
+        ])
+      ).trim();
+    expect(await names()).toBe("Laila Adel\nNour Adel");
+    expect((await erase("no")).code).toBe(0);
+    expect(await names()).toBe("Nour Adel");
+    await book();
+    expect((await erase("yes")).code).toBe(0);
+    expect(await names()).toBe("Nour Adel");
   });
 
   it("leaves no file for someone the shop doesn't know, and says how it is used", async () => {

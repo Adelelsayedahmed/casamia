@@ -71,11 +71,12 @@ Every table of the database is in exactly one list, and a test holds the lists t
 
 ### Erasing a person
 
-Removed: account, sign-in, saved addresses, wishlist, open bags, bookings, newsletter sign-up, emails sent to
-them, finished background work that names them. Made nameless on orders, payments, returns and requests: name,
-email, mobile, address (the governorate stays, for the reports), notes they wrote, and what Paymob's session
-kept of them. A review keeps its words and loses its name. Where a name has to be, it reads "Erased customer" (an
-order's address) or "A customer" / "عميل" (a review). The links to the order's page and to a payment asked for stop
-working. An order is theirs by its email, or by the account it was placed from; a guest's order whose email the team
-corrected is the new email's. Addresses on no order or bag, which Medusa leaves behind when one is changed, are deleted
-whoever's they were.
+Removed: account, sign-in, saved addresses, wishlist, open bags, bookings, newsletter sign-up, emails sent to them,
+finished background work that names them. Made nameless on orders, payments, returns and requests: name, email,
+mobile, address (the governorate stays, for the reports), notes they wrote, and what Paymob's session kept of them. A
+review keeps its words and loses its name. Where a name has to be, it reads "Erased customer" (an order's address) or
+"A customer" / "عميل" (a review). In notes about others only the email is replaced, by `[erased]`. The links to the
+order's page and to a payment asked for stop working. An order or a bag is theirs by the account it was placed from,
+or by its email when it is in no account; a guest's order whose email the team corrected is the new email's. One in
+someone else's account with their email stays, with the account's own email. Addresses on no order or bag, which
+Medusa leaves behind when one is changed, are emptied whoever's they were.

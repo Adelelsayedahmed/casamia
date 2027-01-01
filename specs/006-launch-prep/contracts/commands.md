@@ -67,16 +67,19 @@ Both ask for the email, so that it is in no list of typed commands or running pr
 
 - **copy** writes `person-<day>-<time>.json` (mode 600) with everything of data-model.md "Erasing a person", under plain
   names. Everything is found by the email; a booking without an email is added when it has the mobile of the account,
-  an order or another booking of theirs, and marked `foundByMobileOnly`.
-- **erase** refuses while an order is neither delivered nor cancelled, a return is not settled, a refund has not
-  gone, or money is still to pay. It shows what goes, what stays nameless and why, lists what was found by mobile
-  apart, names orders with the same mobile and another email, which are left alone, and asks for the email to be typed
-  again. A backup is not made: it would keep the person for 30 days; it says that the nightly ones do, until they are
-  30 days old.
-- It is all or nothing, and ends by looking for the email in every table: found anywhere, nothing is erased, and it
-  says where.
-- A team member's email is not erased; their copy can be made.
-- Unknown email: says so, code 1.
+  an order or another booking of theirs, and marked `foundByMobileOnly`. It asks for the file to be read before it is
+  sent: the team's notes are in it. Stopped half-way, it leaves no file.
+- **erase** refuses while an order is neither delivered nor cancelled, a return is not settled, a refund has not gone,
+  money is still to pay, a payment may still arrive, or a confirmed consultation is to come; it looks again at the
+  moment of erasing, when no payment can start. It shows what goes, what stays nameless and why, lists what was found
+  by mobile apart and erases it only on "yes" (`and-by-mobile`), names orders with the same mobile and another email,
+  and orders in someone else's account with this email, which both stay, and asks for the email to be typed again. A
+  backup is not made: it would keep the person for 30 days; it says that the nightly ones do, until they are 30 days
+  old.
+- It is all or nothing, and ends by looking for the whole email in every table: taken out of what people wrote as
+  `[erased]`; found anywhere else, nothing is erased, and it says where.
+- The email of someone who works or once worked for the shop is not erased; their copy can be made.
+- Unknown email, or less than a whole one: says that nothing is kept, code 1.
 
 ## `Caddyfile`
 

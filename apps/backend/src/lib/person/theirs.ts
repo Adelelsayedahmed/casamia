@@ -7,27 +7,53 @@ import type { Transaction } from "../launch/clear-trial";
 export const theirs = (column: string, list: string) =>
   `${column} in (select id from their_${list})`;
 
+/** Nothing, or only a part of an email, would be found in everyone's notes. */
+export const isEmail = (email: string): boolean => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email);
+
+/**
+ * Matches the email as a whole, never as the end or the beginning of another. In JSON a line break is
+ * written as a letter after a backslash, which is no part of an address.
+ */
+const wholeEmail = (email: string) =>
+  `(?:(?<![a-z0-9._%+-])|(?<=\\\\[bfnrt]))${email.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![a-z0-9-]|\\.[a-z0-9])`;
+
+/** Whether the text of a column, or of a whole row, holds their email. */
+export const mentions = (what: string) =>
+  `(case when strpos(lower(${what}::text), (select email from their_email)) > 0
+    then lower(${what}::text) ~ (select whole from their_email) else false end)`;
+
+/** An order or a bag made in the account of someone else, whatever email was typed on it. */
+const ofAnother = (table: string) => `exists (select 1 from customer c
+  where c.id = "${table}".customer_id and c.has_account and not ${theirs("c.id", "customer")})`;
+
 /** Finds them; `email` is in lower case. */
 export async function findTheirs(trx: Transaction, email: string): Promise<void> {
   const list = (name: string, sql: string, values: readonly unknown[] = []) =>
     trx.raw(`create temporary table their_${name} on commit drop as ${sql}`, values);
-  await list("email", "select ?::text as email", [email]);
+  await list("email", "select ?::text as email, ?::text as whole", [email, wholeEmail(email)]);
   await list("customer", "select id from customer where lower(email) = ?", [email]);
-  // What an account was used for is its owner's. A guest's customer is only the email first typed: once
-  // the team corrected the order's email, the order is someone else's.
+  // What an account was used for is its owner's, also when they typed this person's email. A guest's
+  // customer is only the email first typed: once the team corrected the order's email, the order is
+  // someone else's.
   await list(
     "account",
     `select id from customer where has_account and ${theirs("id", "customer")}`,
   );
   await list(
     "order",
-    `select id from "order" where lower(email) = ? or ${theirs("customer_id", "account")}`,
+    `select id from "order" where (lower(email) = ? and not ${ofAnother("order")})
+     or ${theirs("customer_id", "account")}`,
+    [email],
+  );
+  await list(
+    "email_on",
+    `select id from "order" where lower(email) = ? and not ${theirs("id", "order")}`,
     [email],
   );
   await list(
     "cart",
-    `select id from cart where lower(email) = ? or ${theirs("customer_id", "account")}
-     or id in (select cart_id from order_cart where ${theirs("order_id", "order")})`,
+    `select id from cart where (lower(email) = ? and not ${ofAnother("cart")})
+     or ${theirs("customer_id", "account")} or id in (select cart_id from order_cart where ${theirs("order_id", "order")})`,
     [email],
   );
   await list(

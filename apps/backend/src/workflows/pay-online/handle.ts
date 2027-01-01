@@ -262,8 +262,12 @@ export async function handleTransaction(
   if (payee.payment_request) {
     return handleRequested(container, paymob, transaction, session.id, payee.payment_request.id);
   }
-  // Every other attempt is a bag's.
-  const cartId = (payee.cart as { id: string }).id;
+  // Every other attempt is a bag's. One closed since, as its shopper was erased, can't be placed.
+  if (!payee.cart) {
+    if (outcome !== "paid") return "ignored";
+    return refundInFull(container, paymob, transaction, logger, "its bag is gone");
+  }
+  const cartId = payee.cart.id;
   return container.resolve(Modules.LOCKING).execute(
     cartId,
     async (): Promise<Handled> => {

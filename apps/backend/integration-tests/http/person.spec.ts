@@ -9,6 +9,10 @@ import { bookOnSite, dayAhead, kept } from "../consultations";
 import { type Db, everything } from "../database";
 import {
   addLine,
+  whileRefused,
+  ruleIds,
+  addSized,
+  addOffer,
   addStocked,
   askReturn,
   askToCancel,
@@ -118,6 +122,8 @@ medusaIntegrationTestRunner({
       const { rows } = await db.raw("select id from return_request order by created_at desc");
       return { id: rows[0]?.id as string, lineId: line?.id as string, offered };
     };
+    const describePiece = (description: string) =>
+      api.post(`/admin/products/${armchair.productId}`, { description }, shop.admin);
     const newsletter = (email: string) =>
       api.post(
         "/store/newsletter",
@@ -130,8 +136,8 @@ medusaIntegrationTestRunner({
         },
       );
     const plan = () => readPerson(getContainer(), monas);
-    const erase = async () =>
-      erasePerson(getContainer(), monas, ((await plan()) as PersonPlan).fingerprint);
+    const erase = async (byMobileToo = false) =>
+      erasePerson(getContainer(), monas, ((await plan()) as PersonPlan).fingerprint, byMobileToo);
     const notYet = async () => ((await plan()) as PersonPlan).notYet;
     const countIn = (list: PersonPlan["goes"]) =>
       Object.fromEntries(list.map(({ what, count }) => [what, count]));
@@ -279,6 +285,7 @@ medusaIntegrationTestRunner({
               before: { address_1: HERS.oldStreet },
             },
           ],
+          emailOnOrdersOfOthers: [],
           team: [],
           orders: [
             {
@@ -292,10 +299,16 @@ medusaIntegrationTestRunner({
               deliveryFee: 1_500,
               total: 69_500,
               payments: [{ way: "cash_on_delivery", card: null, amount: 69_500 }],
+              paymentsAskedFor: [{ amount: 5_000 }],
               delivery: { day: dayAhead(2), note: HERS.courierNote, courier: HERS.courier },
               cancelRequests: [{ reason: HERS.cancelReason, status: "declined" }],
               returns: [
-                { status: "declined", explanation: HERS.explanation, answer: HERS.answer },
+                {
+                  status: "declined",
+                  pieces: [{ piece: "Aswan armchair", quantity: 1, reason: "changed_mind" }],
+                  explanation: HERS.explanation,
+                  answer: HERS.answer,
+                },
                 { status: "refunded", explanation: HERS.explanation, answer: null },
               ],
             },
@@ -324,16 +337,20 @@ medusaIntegrationTestRunner({
         const shown = (await plan()) as PersonPlan;
         expect(shown).toMatchObject({
           notYet: [],
+          orders: [back.number, online.number],
           byMobile: [{ day: dayAhead(3), name: HERS.name }],
+          emailOn: [],
           sameMobile: [nours.number],
         });
         expect(countIn(shown.goes)).toMatchObject({
           ...{ accounts: 1, "saved addresses": 1, "wishlist pieces": 1, "open bags": 1 },
-          ...{ consultations: 2, "newsletter sign-ups": 1 },
+          ...{ consultations: 1, "newsletter sign-ups": 1 },
         });
         expect(countIn(shown.stays)).toEqual({ orders: 2, returns: 2, reviews: 1 });
 
-        expect(await erasePerson(container, monas, shown.fingerprint)).toEqual({ erased: shown });
+        expect(await erasePerson(container, monas, shown.fingerprint, true)).toEqual({
+          erased: shown,
+        });
 
         const after = await everything(db);
         // A review keeps its words, and loses who wrote it (data-model.md).
@@ -346,6 +363,18 @@ medusaIntegrationTestRunner({
           // The mobile is still Nour's.
           const withMobile = rows.filter((row) => /10 ?1234 ?5678/.test(row));
           expect([table, before.get(table)]).toEqual([table, expect.arrayContaining(withMobile)]);
+        }
+        // Paymob's own number of the payment stays; the key to its page and the card's digits go.
+        const { rows: paid } = await db.raw(
+          `select data, null as context from payment where provider_id = 'pp_paymob_paymob'
+           union all select data, context from payment_session where provider_id = 'pp_paymob_paymob'`,
+        );
+        expect(paid).toHaveLength(2);
+        for (const { data, context } of paid) {
+          expect(data).toMatchObject({
+            ...{ client_secret: "erased", card_last4: "", transaction_id: expect.any(Number) },
+          });
+          expect(context ?? {}).toEqual({});
         }
         expect(await report()).toEqual(figures);
         expect(await plan()).toBeNull();
@@ -369,7 +398,7 @@ medusaIntegrationTestRunner({
       });
 
       it("leaves everyone else as they were", async () => {
-        await erase();
+        await erase(true);
 
         expect(await orderPage(api, shop, nours)).toMatchObject({
           contact: { name: "Nour Adel", email: nour.email, mobile: MOBILE },
@@ -382,7 +411,7 @@ medusaIntegrationTestRunner({
       });
 
       it("they can come back as someone new", async () => {
-        await erase();
+        await erase(true);
 
         const again = await signInCustomer(api, shop, monas);
         const { data } = await api.get<unknown[]>("/store/customers/me/wishlist", again.store());
@@ -445,7 +474,7 @@ medusaIntegrationTestRunner({
         const { rows } = await db.raw(
           "select details from order_change_action where details->>'type' = 'email'",
         );
-        expect(rows).toEqual([{ details: { type: "email" } }]);
+        expect(rows).toEqual([{ details: { type: "email", old: "[erased]", new: nour.email } }]);
         expect(await orderPage(api, shop, order)).toMatchObject({
           contact: { name: HOME.first_name, email: nour.email },
         });
@@ -479,10 +508,10 @@ medusaIntegrationTestRunner({
         await quiet();
 
         const reasons = [
-          { why: "on_its_way", orders: [onItsWay.number] },
-          { why: "return", orders: [returning.number] },
-          { why: "refund", orders: [owed.number] },
-          { why: "to_pay", orders: [unpaid.number] },
+          { why: "on_its_way", which: [onItsWay.number] },
+          { why: "return", which: [returning.number] },
+          { why: "refund", which: [owed.number] },
+          { why: "to_pay", which: [unpaid.number] },
         ];
         expect(await notYet()).toEqual(reasons);
         expect(await unchanged(erase)).toEqual({ notYet: reasons });
@@ -492,14 +521,14 @@ medusaIntegrationTestRunner({
         const { cartId, bag } = await readyBag(api, shop, armchair.variantId, { email: monas });
         await placeOnline(api, shop, cartId, bag.total);
 
-        expect(await notYet()).toEqual([{ why: "paying", orders: [] }]);
+        expect(await notYet()).toEqual([{ why: "paying", which: [] }]);
       });
 
       it("who is of the team, though they can have their copy", async () => {
         const { email } = await hire(api, shop, "workshop");
 
         expect(await readPerson(getContainer(), email)).toMatchObject({
-          notYet: [{ why: "team", orders: [] }],
+          notYet: [{ why: "team", which: [] }],
         });
         expect(await copyPerson(getContainer(), email)).toMatchObject({
           team: [{ role: "workshop" }],
@@ -517,22 +546,72 @@ medusaIntegrationTestRunner({
         ).toBeNull();
       });
 
-      it("while their email would stay in a note about someone else", async () => {
+      it("while their email would stay in the shop's own words", async () => {
         await delivered();
-        await bookOnSite(api, shop, {
-          name: "Nour Adel",
-          mobile: "+201112345678",
-          email: nour.email,
-          note: `Like my sister's, ${monas.toUpperCase()}.`,
-        });
+        await describePiece(`Made with Mona.\n${monas.toUpperCase()}`);
         await quiet();
 
-        expect(await unchanged(erase)).toEqual({ stillIn: ["consultation"] });
+        expect(await unchanged(erase)).toEqual({ stillIn: ["product"] });
       });
 
       it("whom the shop doesn't know", async () => {
         expect(await plan()).toBeNull();
         expect(await erasePerson(getContainer(), monas, "")).toBeNull();
+      });
+
+      it("by less than a whole email, which would be found in everyone's words", async () => {
+        await delivered();
+        for (const part of ["", "@", "example.com", "mona"]) {
+          expect(await readPerson(getContainer(), part)).toBeNull();
+          expect(await copyPerson(getContainer(), part)).toBeNull();
+        }
+      });
+
+      it("when it fails half-way", async () => {
+        await delivered();
+        await bookOnSite(api, shop, { ...{ name: "Nour", mobile: "+201112345678" }, note: monas });
+        await quiet();
+
+        // Its last step, which takes the email out of someone's note.
+        await unchanged(() =>
+          whileRefused(getContainer(), { table: "consultation", on: "UPDATE" }, async () => {
+            await expect(erase()).rejects.toThrow("The database refused it");
+          }),
+        );
+      });
+    });
+
+    it("copies an order with a custom size, free delivery and no delivery planned", async () => {
+      const siwa = await addSized(api, shop, "Siwa sofa", [
+        {
+          options: { Size: "220 cm" },
+          sides: { length: 220, width: 95, height: 80 },
+          price: 68_000,
+        },
+      ]);
+      const { Sofa: rule_id } = await ruleIds(api, shop);
+      await api.post(`/admin/products/${siwa.id}/custom-size-rule`, { rule_id }, shop.admin);
+      await addOffer(api, shop, { name: "Alexandria delivers free", governorates: ["eg-alx"] });
+      const cartId = await openBag(api, shop);
+      await addLine(api, shop, cartId, siwa.variants["220 cm"] as string, {
+        custom_size: { length_cm: 242, width_cm: 100, height_cm: 85 },
+      });
+      await fillDetails(api, shop, cartId, { email: monas });
+      await placeBag(api, shop, cartId, 83_658, "en");
+      // As an order from before the back office had stages.
+      await db.raw("delete from order_order_order_progress_order_progress");
+
+      expect(await copyPerson(getContainer(), monas)).toMatchObject({
+        orders: [
+          {
+            pieces: [
+              { piece: "Siwa sofa", customSize: { lengthCm: 242, widthCm: 100, heightCm: 85 } },
+            ],
+            deliveryFee: 0,
+            total: 83_658,
+            delivery: null,
+          },
+        ],
       });
     });
 
@@ -563,23 +642,38 @@ medusaIntegrationTestRunner({
         expect(JSON.parse(said)).toMatchObject({ email: monas, newsletter: [{ email: monas }] });
       });
 
+      it("knows nobody when no email came", async () => {
+        const write = jest.spyOn(process.stdout, "write").mockImplementation(() => true);
+        delete process.env.PERSON_EMAIL;
+        await personScript({ container: getContainer(), args: ["copy"] });
+        expect(write.mock.calls).toEqual([["The shop keeps nothing under this email.\n"]]);
+        write.mockRestore();
+        expect(process.exitCode).toBe(1);
+        process.exitCode = undefined;
+      });
+
       it("shows what goes and what stays, then erases by the code", async () => {
         await delivered(nour);
-        await delivered();
+        const order = await delivered();
         await bookOnSite(api, shop);
+        await bookOnSite(api, shop, { email: monas });
         await quiet();
 
         const shown = await run("erase");
         expect(shown.code).toBeUndefined();
         expect(shown.said).toMatch(/^This goes for good:\n {6}1 {2}consultations\n/);
         expect(shown.said).toMatch(/and notes:\n {6}1 {2}orders\n/);
-        expect(shown.said).toContain(`with no email. Make sure these consultations are theirs:\n`);
+        expect(shown.said).toContain(`\n  Their orders: ${String(order.number)}.\n`);
+        expect(shown.said).toContain(
+          "with their mobile and no email, which may be a relative's:\n",
+        );
         expect(shown.said).toContain(`  ${dayAhead(2)}, ${HERS.name}\n`);
         expect(shown.said).toMatch(/the same mobile and another email, and are left alone: \d+\./);
         expect(shown.said).toContain("The pages of their orders close");
+        expect(shown.said).toContain("the emails about them in the team's own inbox");
         expect(shown.said).toContain("after 30 days");
 
-        expect(await run("erase", codeIn(shown.said))).toMatchObject({
+        expect(await run("erase", codeIn(shown.said), "and-by-mobile")).toMatchObject({
           said: expect.stringMatching(/^They are erased\.\n/),
           code: undefined,
         });
@@ -616,12 +710,12 @@ medusaIntegrationTestRunner({
         expect(await run("erase", fingerprint)).toEqual(first);
 
         await deliver(api, shop, order.orderId);
-        await bookOnSite(api, shop, { ...{ name: "Nour", mobile: "+201112345678" }, note: monas });
+        await describePiece(monas);
         await toldPanel(api, shop, order.orderId);
         await quiet();
         const { said } = await run("erase");
         expect(await run("erase", codeIn(said))).toEqual({
-          said: expect.stringMatching(/^Nobody was erased: .* still be in consultation\.\n/),
+          said: expect.stringMatching(/^Nobody was erased: .* still be in product\.\n/),
           code: 1,
         });
       });
@@ -631,7 +725,7 @@ medusaIntegrationTestRunner({
         await api.post("/admin/team", invited, shop.admin);
 
         expect(await run("erase")).toEqual({
-          said: "Nobody was erased. First:\n  This is someone of the team, whom the Team page is for.\n",
+          said: "Nobody was erased. First:\n  This is someone who works or has worked for the shop, whose name stays on what they did.\n",
           code: 1,
         });
       });

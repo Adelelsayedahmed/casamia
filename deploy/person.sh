@@ -23,12 +23,19 @@ if [ "$action" = copy ]; then
   # Only the one who runs this can read it.
   umask 077
   file="person-$(date +%F-%H%M%S).json"
+  # Stopped half-way, it leaves no file behind.
+  trap 'rm -f "$file"' EXIT
+  trap 'exit 130' INT TERM
   if ! person copy > "$file"; then
     cat "$file" >&2
-    rm -f "$file"
     exit 1
   fi
-  echo "Saved in deploy/$file. Send it to them at that email, then delete it here."
+  trap - EXIT
+  echo "Saved in deploy/$file. Read it first: the team's own notes about them are in it."
+  if grep -q '"foundByMobileOnly": true' "$file"; then
+    echo "It has consultations with their mobile and no email, which may be a relative's: take those out."
+  fi
+  echo "Send it to them at that email, then delete it here."
   exit 0
 fi
 
@@ -36,10 +43,26 @@ code=0
 shown="$(person erase)" || code=$?
 printf '%s\n' "$shown" | sed '/^Code: /d'
 if [ "$code" != 0 ]; then exit "$code"; fi
+also=()
+if [[ "$shown" == *"Consultations with their mobile and no email"* ]]; then
+  answer=""
+  read -rp "Are those consultations theirs, to be erased too? Type yes or no: " answer || true
+  case "$answer" in
+    yes) also=(and-by-mobile) ;;
+    no) ;;
+    *)
+      echo "Nobody was erased."
+      exit 1
+      ;;
+  esac
+fi
 again=""
 read -rp 'To erase them, type their email again: ' again || true
-if [ "$again" != "$PERSON_EMAIL" ] || [ -z "$again" ]; then
+if [ "${again,,}" != "${PERSON_EMAIL,,}" ] || [ -z "$again" ]; then
   echo "Nobody was erased."
   exit 1
 fi
-person erase "$(printf '%s\n' "$shown" | sed -n 's/^Code: //p')"
+# From here Ctrl+C does nothing: it would stop these words, not the work on the server.
+trap '' INT
+echo "Erasing them. This can take a minute."
+person erase "$(printf '%s\n' "$shown" | sed -n 's/^Code: //p')" "${also[@]}"

@@ -6,7 +6,7 @@ import { databaseOf, type Transaction } from "../launch/clear-trial";
 import { paymentsOf } from "../order-payments";
 import { returnsOf } from "../order-returns";
 import { type OrderRecord, orderView, readOrders } from "../order-view";
-import { findTheirs, theirs } from "./theirs";
+import { findTheirs, isEmail, theirs } from "./theirs";
 
 type Row = Record<string, unknown>;
 
@@ -44,14 +44,19 @@ const PARTS = {
     where ${theirs("r.id", "review")} order by r.created_at, r.id`,
   emailsSent: `select template as email, created_at as sent from notification
     where lower("to") = (select email from their_email) order by created_at, id`,
-  // The back office keeps an email or address it changed on an order, as it was before.
+  // The back office keeps an email or address it changed on an order, as it was before. An email that
+  // is not theirs is the one of whoever had the order before them.
   changedOnOrders: `select o.display_id as order, a.details->>'type' as what, a.details->'old' as before,
       a.created_at as changed
     from order_change_action a join order_change c on c.id = a.order_change_id
       join "order" o on o.id = a.order_id
     where ${theirs("a.order_id", "order")} and c.change_type = 'update_order'
-      and a.details->>'type' in ('email', 'shipping_address', 'billing_address')
+      and (a.details->>'type' in ('shipping_address', 'billing_address')
+        or (a.details->>'type' = 'email' and lower(a.details->>'old') = (select email from their_email)))
     order by a.created_at, a.id`,
+  // Orders made in someone else's account with this email: only that it is on them.
+  emailOnOrdersOfOthers: `select o.display_id as order, o.created_at as placed from "order" o
+    where ${theirs("o.id", "email_on")} order by 1`,
   team: `select role, status, created_at as since from staff_member
     where lower(email) = (select email from their_email)`,
 } as const;
@@ -60,6 +65,7 @@ const PARTS = {
 async function orderCopy(container: MedusaContainer, order: OrderRecord) {
   const view = await orderView(container, order, undefined);
   const plan = order.order_progress;
+  const titles = new Map(view.lines.map(({ id, title }) => [id, title]));
   return {
     number: view.number,
     placed: view.placedAt,
@@ -106,9 +112,18 @@ async function orderCopy(container: MedusaContainer, order: OrderRecord) {
       reason,
       status,
     })),
-    returns: returnsOf(order).map(({ created_at, status, explanation, answer, amount }) => ({
+    paymentsAskedFor: order.payment_requests.map(({ created_at, amount }) => ({
+      asked: created_at,
+      amount,
+    })),
+    returns: returnsOf(order).map(({ created_at, status, items, explanation, answer, amount }) => ({
       asked: created_at,
       status,
+      pieces: items.map(({ lineId, quantity, reason }) => ({
+        piece: titles.get(lineId),
+        quantity,
+        reason,
+      })),
       explanation,
       answer,
       amount,
@@ -118,6 +133,7 @@ async function orderCopy(container: MedusaContainer, order: OrderRecord) {
 
 /** Everything the shop keeps about the person with this email; null when it knows nobody by it. */
 export async function copyPerson(container: MedusaContainer, email: string): Promise<Row | null> {
+  if (!isEmail(email)) return null;
   const { parts, orderIds } = await databaseOf(container).transaction(async (trx: Transaction) => {
     await findTheirs(trx, email);
     const parts: Record<string, Row[]> = {};

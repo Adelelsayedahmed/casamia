@@ -14,7 +14,7 @@ import {
 } from "@medusajs/framework/utils";
 import { BAG_WAIT } from "../lib/bag-wait";
 import { underOrderLock } from "../lib/order-lock";
-import { attemptStart, holdOf, stillOpen } from "../lib/payment-hold";
+import { attemptStart, holdOf, LATE_MS, stillOpen } from "../lib/payment-hold";
 import { type Attempt, attemptOf } from "../modules/paymob/attempt";
 import { PaymobUnavailable } from "../modules/paymob/client";
 import { askAbout } from "../workflows/pay-online/ask";
@@ -25,8 +25,6 @@ import { askAboutRefunds } from "../workflows/refund/paymob";
 import { PAYMOB } from "../workflows/seed/ensure-region";
 
 const ASK_AFTER_MS = 2 * 60_000;
-/** How long after its page's end an attempt already answered is still asked about: three runs. */
-const LATE_MS = 15 * 60_000;
 /** How far back attempts already answered are looked at: a payment cut off is found by then. */
 const ANSWERED_MS = 2 * 24 * 3_600_000;
 
@@ -80,7 +78,7 @@ async function endOverdueBag(container: MedusaContainer, cartId: string): Promis
   await container.resolve(Modules.LOCKING).execute(
     cartId,
     async () => {
-      // A bag is never deleted.
+      // The bag is there: a person isn't erased while Paymob may still answer about it.
       const cart = (await readHoldCart(container, cartId)) as HoldCart;
       const hold = holdOf(cart.metadata);
       if (hold === null) await endOverdue(container, paymobSessions(cart));
