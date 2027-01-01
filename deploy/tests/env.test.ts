@@ -82,7 +82,7 @@ describe("the storefront's measuring numbers", () => {
     expect(result.stderr).toContain(`settings with a wrong value: ${named}.`);
   });
 
-  it.each([
+  it.each<Record<string, string>>([
     {},
     { GA_MEASUREMENT_ID: "", META_PIXEL_ID: "" },
     { GA_MEASUREMENT_ID: "G-ABC123DEF4", META_PIXEL_ID: "1234567890123456" },
