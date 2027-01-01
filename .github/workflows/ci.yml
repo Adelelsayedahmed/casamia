@@ -100,13 +100,13 @@ jobs:
 
   # The backend's tests in six parts, side by side: Jest divides the test files between them
   # (--shard). A part checks no coverage limit, since it runs only some of the tests; it keeps its
-  # coverage for the `ci` job, which joins them. All the tests take about an hour (feature 004), the
-  # longest of six parts about 15 minutes on a slow machine; the longest of four reached 24. For
+  # coverage for the `ci` job, which joins them. Since feature 005 a part takes 11 to 18 minutes, and
+  # over 25 on a slow machine: the limit of 40 stops only a part that hangs (Adel, 1 Jan 2027). For
   # another part, add its number to the matrix.
   backend:
     name: backend (${{ matrix.part }}/${{ strategy.job-total }})
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
@@ -252,10 +252,11 @@ jobs:
   # In two parts side by side, each with a shop of its own (feature 005: one after the other they took
   # over 30 minutes): "site" has the pages, their speed, the team and what is around the shop;
   # "orders" everything that places orders. A step says its part; one that says none runs in both.
+  # A part takes 14 to 23 minutes, and over 30 on a slow machine: the limit is 50 (Adel, 1 Jan 2027).
   browser:
     name: browser (${{ matrix.part }})
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 50
     strategy:
       fail-fast: false
       matrix:
