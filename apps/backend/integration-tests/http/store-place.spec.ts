@@ -7,6 +7,7 @@ import {
 } from "@medusajs/framework/utils";
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils";
 import { egyptDay } from "../../src/lib/egypt-days";
+import { ORDER_TERMS } from "../../src/lib/order-terms";
 import {
   addCode,
   addLine,
@@ -153,10 +154,9 @@ medusaIntegrationTestRunner({
         // D46: the wording of the terms and returns policy it was placed under.
         expect(record.metadata).toEqual({
           locale: "ar",
-          terms: {
-            page_terms: expect.stringMatching(/^contv_/),
-            page_returns: expect.stringMatching(/^contv_/),
-          },
+          terms: Object.fromEntries(
+            ORDER_TERMS.map((part) => [part, expect.stringMatching(/^contv_/)]),
+          ),
           page_key_hash: createHash("sha256").update(answer.pageKey).digest("hex"),
         });
         expect(answer.pageKey).toMatch(/^[A-Za-z0-9_-]{43}$/);

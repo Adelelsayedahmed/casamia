@@ -1,8 +1,17 @@
-import { type Page, type PagePart, PAGES_WRITTEN, startValues } from "@casamia/site-content";
+import {
+  linksIn,
+  type Page,
+  type PagePart,
+  PAGES_WRITTEN,
+  pagePaths,
+  pageParts,
+  startValues,
+} from "@casamia/site-content";
 import { beforeEach, expect, it, jest } from "@jest/globals";
 import { Modules } from "@medusajs/framework/utils";
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils";
 import { egyptDay } from "../../src/lib/egypt-days";
+import { ORDER_TERMS } from "../../src/lib/order-terms";
 import { contentService } from "../../src/workflows/site-content";
 import { hire } from "../accounts";
 import {
@@ -87,28 +96,44 @@ medusaIntegrationTestRunner({
       expect(await kept()).toEqual([]);
       const first = await place();
       const second = await place();
-      const [returns, terms, ...more] = await kept();
-      expect(more).toEqual([]);
-      expect(returns).toMatchObject({ part: "page_returns", version: 0, day: PAGES_WRITTEN });
-      expect(terms).toMatchObject({ part: "page_terms", version: 0, day: PAGES_WRITTEN });
+      const rows = await kept();
+      expect(rows.map(({ part }) => part)).toEqual([...ORDER_TERMS].sort());
+      const agreement = ORDER_TERMS.map((part) => {
+        const row = rows.find((one) => one.part === part);
+        expect(row).toMatchObject({ version: 0, day: PAGES_WRITTEN });
+        return { part, id: row?.id, day: PAGES_WRITTEN };
+      });
       for (const orderId of [first, second]) {
-        expect(await noted(orderId)).toEqual({ page_terms: terms?.id, page_returns: returns?.id });
-        expect(await agreed(orderId)).toEqual([
-          { part: "page_terms", id: terms?.id, day: PAGES_WRITTEN },
-          { part: "page_returns", id: returns?.id, day: PAGES_WRITTEN },
-        ]);
+        expect(await noted(orderId)).toEqual(
+          Object.fromEntries(agreement.map(({ part, id }) => [part, id])),
+        );
+        expect(await agreed(orderId)).toEqual(agreement);
       }
-      expect(await wordsOf(first)).toEqual([starting("page_terms"), starting("page_returns")]);
+      expect(await wordsOf(first)).toEqual(ORDER_TERMS.map(starting));
     });
 
-    it("keeps one of each for two first orders placed at the same moment", async () => {
+    it("keeps the words of each page the terms say are part of them", () => {
+      const links = startValues.page_terms.parts.flatMap(({ text }) => linksIn(text.en));
+      // Payment says how to pay, and Privacy is no term of an order.
+      const others: PagePart[] = ["page_payment", "page_privacy"];
+      const named = pageParts.filter((part) => links.includes(pagePaths[part]));
+      expect(["page_terms", ...named.filter((part) => !others.includes(part))].sort()).toEqual(
+        [...ORDER_TERMS].sort(),
+      );
+    });
+
+    it("gives each of two first orders placed at the same moment its words", async () => {
       const bags = [await readyBag(api, shop, sofa), await readyBag(api, shop, sofa)];
-      const [first, second] = await Promise.all(
+      const placed = await Promise.all(
         bags.map(async ({ cartId }) => (await placeBag(api, shop, cartId, TOTAL)).data.orderId),
       );
-      expect(await kept()).toHaveLength(2);
-      expect(await agreed(first as string)).toHaveLength(2);
-      expect(await noted(first as string)).toEqual(await noted(second as string));
+      for (const orderId of placed) {
+        expect(await wordsOf(orderId)).toEqual(ORDER_TERMS.map(starting));
+      }
+      // The next order finds them kept.
+      const before = (await kept()).length;
+      await place();
+      expect(await kept()).toHaveLength(before);
     });
 
     it("shows the words of that day after the owner changed the page", async () => {
@@ -116,10 +141,13 @@ medusaIntegrationTestRunner({
       const terms = await change("page_terms", "New terms.", 0);
       const after = await place();
       await change("page_terms", "Newer terms.", 1);
-      expect(await wordsOf(before)).toEqual([starting("page_terms"), starting("page_returns")]);
-      expect(await wordsOf(after)).toEqual([{ ...terms, day: today() }, starting("page_returns")]);
-      // The returns policy did not change: both orders have the same.
-      expect((await agreed(after))[1]).toEqual((await agreed(before))[1]);
+      expect(await wordsOf(before)).toEqual(ORDER_TERMS.map(starting));
+      expect(await wordsOf(after)).toEqual([
+        { ...terms, day: today() },
+        ...ORDER_TERMS.slice(1).map(starting),
+      ]);
+      // The other pages did not change: both orders have the same.
+      expect((await agreed(after)).slice(1)).toEqual((await agreed(before)).slice(1));
     });
 
     it("keeps the words the site starts with anew when the code changed them", async () => {
@@ -142,10 +170,10 @@ medusaIntegrationTestRunner({
       await change("page_returns", "Changed while they paid.", 0);
       await paymob.pay(api, paymobUrl);
       const { orderId } = (await cartPayment(api, shop, cartId)) as { orderId: string };
-      expect(await wordsOf(orderId)).toEqual([starting("page_terms"), starting("page_returns")]);
+      expect(await wordsOf(orderId)).toEqual(ORDER_TERMS.map(starting));
     });
 
-    it("says nothing of an order from before this was noted", async () => {
+    it("says nothing of an order from before this was noted, or whose words are gone", async () => {
       const orderId = await place();
       // Medusa takes a key away for an empty value.
       await getContainer()
@@ -153,6 +181,11 @@ medusaIntegrationTestRunner({
         .updateOrders(orderId, { metadata: { terms: "" } });
       expect(await noted(orderId)).toBeUndefined();
       expect(await agreed(orderId)).toBeNull();
+      const other = await place();
+      await contentService(getContainer()).deleteSiteContentVersions(
+        (await kept()).map(({ id }) => id),
+      );
+      expect(await agreed(other)).toBeNull();
     });
 
     it("gives the words to the Owner and Sales, not to the Workshop, and by no other id", async () => {

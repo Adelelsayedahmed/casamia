@@ -1177,7 +1177,7 @@ Its data (`specs/006-launch-prep/data-model.md`):
 - **D44, the pages and the seller's details** are ten more parts of the content the shop already keeps
   (`site_content`); no new table.
 - **D45, the wording an order was placed under is kept** in one small table, `site_content_version` (its phase 2).
-- **D46, an order remembers** which wording of the terms and the returns policy that was (phase 2).
+- **D46, an order remembers** which wording of each page that was (phase 2).
 - **D47, the cookie choice** is a cookie on the visitor's own device for 6 months; the shop keeps nothing (phase 3).
 
 Phase 1, the pages:
@@ -1215,6 +1215,13 @@ Phase 2, an order states its terms:
   that it is furniture, and the line names furniture and mattresses itself.
 - **D45 changed from the plan.** The words are kept when an order is placed under them, not with each save of a
   page. The words the site starts with are covered too, and wordings nobody ordered under are not kept.
-- **"Agreed to" on the "Casamia order" panel**, for the owner and Sales: "Terms of 3 Jan 2027" and "Returns policy
-  of 3 Jan 2027". Pressing one opens the words of that day, in the customer's language. An order from before this has
-  no such line.
+- **Six pages are kept with an order**: the terms, and those they say are part of them: Returns, Warranty,
+  Cancellation policy, Delivery and Made-to-measure orders. So the 2 years and the 30% of that day can be shown
+  too. The Terms page now names the cancellation policy among them.
+- **"Agreed to" on the "Casamia order" panel**, for the owner and Sales: "Terms of 3 Jan 2027", "Returns policy of
+  3 Jan 2027" and the others. Pressing one opens the words of that day, in the customer's language. An order from
+  before this has no such line.
+- **For up to 5 minutes after the owner saves a page, the site may still show the old words**, as it does for the
+  whole site. An order placed in those minutes is noted under the new ones. It is best to change the terms at a quiet hour.
+- **The email also says what a change of mind costs** (collecting the pieces, and the first delivery's fee), and
+  that a change once a piece is being made may cost something, as the pages do.

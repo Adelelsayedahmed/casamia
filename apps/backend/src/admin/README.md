@@ -638,8 +638,10 @@ changed".
   The email "Order placed" also says 7 working days to change an order and a warranty of 2 years: tell the
   developer if you change either on a page.
 - **What a customer agreed to** is kept with the order. On the order's page, the "Casamia order" panel says
-  **Agreed to**: "Terms of 3 Jan 2027" and "Returns policy of 3 Jan 2027". Press one to read the words of
-  that day, in the customer's language, also after you changed the page. Sales see it too.
+  **Agreed to**: "Terms of 3 Jan 2027", "Returns policy of 3 Jan 2027" and the other pages that are part of
+  the terms. Press one to read the words of that day, in the customer's language, also after you changed
+  the page. Sales see it too. Change these pages at a quiet hour: the site shows the new words within 5
+  minutes, and an order placed in between is noted under them.
 - **The delivery fees** under Delivery come from **Delivery fees**; nothing is typed twice.
 - **Seller's details** show at the end of Terms and Privacy; the phone and email also show under "Questions?"
   on every page. The law asks a shop to show all of them. An empty one is left out.

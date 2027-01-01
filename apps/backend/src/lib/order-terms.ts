@@ -1,7 +1,7 @@
 // What a customer agreed to with an order (feature 006, FR-012, data-model.md D45 and D46): the
-// wording of the terms and of the returns policy at the moment "Place order" was pressed. The bag
-// notes the two and Medusa copies the note to the order; the words themselves are kept once, in
-// site_content_version, as the pages change and the words the site starts with do too.
+// wording of the terms, and of the pages that are part of them, at the moment "Place order" was
+// pressed. The bag notes each and Medusa copies the note to the order; the words themselves are kept
+// in site_content_version, as the pages change and the words the site starts with do too.
 import { isDeepStrictEqual } from "node:util";
 import { type Page, type PagePart } from "@casamia/site-content";
 import type { MedusaContainer } from "@medusajs/framework/types";
@@ -9,8 +9,15 @@ import { Modules } from "@medusajs/framework/utils";
 import { contentService } from "../workflows/site-content";
 import { pagesNow, type PageNow } from "./site-content";
 
-/** The pages an order is placed under. */
-export const ORDER_TERMS = ["page_terms", "page_returns"] as const satisfies readonly PagePart[];
+/** The pages an order is placed under: the terms, and those the terms say are part of them. */
+export const ORDER_TERMS = [
+  "page_terms",
+  "page_returns",
+  "page_warranty",
+  "page_cancellations",
+  "page_delivery",
+  "page_made_to_measure",
+] as const satisfies readonly PagePart[];
 type OrderTerm = (typeof ORDER_TERMS)[number];
 
 /** What an order notes: which wording of each page, by its id in site_content_version. */
@@ -33,26 +40,27 @@ async function amongKept(container: MedusaContainer, pages: readonly PageNow[]) 
   }));
 }
 
-/** The ids of these pages' wordings; one that no order was placed under before is kept now. */
+/**
+ * The ids of these pages' wordings; one that no order was placed under before is kept now. Two first
+ * orders in the same moment may each keep it, which harms neither: an order points at its own. So
+ * placing never waits here.
+ */
 async function keep(container: MedusaContainer, pages: readonly PageNow[]): Promise<Noted> {
-  const noted = (rows: { page: PageNow; id?: string }[]) =>
-    Object.fromEntries(rows.map(({ page, id }) => [page.part, id])) as Noted;
   const found = await amongKept(container, pages);
-  if (found.every(({ id }) => id !== undefined)) return noted(found);
-  // The first order under a new wording keeps it; another placed in the same moment waits here.
-  return container.resolve(Modules.LOCKING).execute("casamia-order-terms", async () => {
-    const now = await amongKept(container, pages);
-    const fresh = now.filter(({ id }) => id === undefined);
-    const rows = await contentService(container).createSiteContentVersions(
-      fresh.map(({ page: { part, version, day, title, parts } }) => ({
+  const rows = await contentService(container).createSiteContentVersions(
+    found
+      .filter(({ id }) => id === undefined)
+      .map(({ page: { part, version, day, title, parts } }) => ({
         part,
         version,
         day,
         value: { title, parts },
       })),
-    );
-    return { ...noted(now), ...Object.fromEntries(rows.map(({ part, id }) => [part, id])) };
-  });
+  );
+  return Object.fromEntries([
+    ...found.map(({ page, id }) => [page.part, id]),
+    ...rows.map(({ part, id }) => [part, id]),
+  ]) as Noted;
 }
 
 /** Notes on the bag which wording its shopper agrees to by placing it, and keeps those words. */
@@ -68,7 +76,7 @@ export interface AgreedTo {
   day: string;
 }
 
-/** What the order was placed under, or null for one placed before this was noted. */
+/** What the order was placed under, or null when nothing is known, as before this was noted. */
 export async function agreedTo(
   container: MedusaContainer,
   metadata: Record<string, unknown> | null,
@@ -79,9 +87,10 @@ export async function agreedTo(
     { id: Object.values(terms) },
     { select: ["id", "part", "day"] },
   );
-  return ORDER_TERMS.flatMap((part) =>
+  const agreed = ORDER_TERMS.flatMap((part) =>
     kept.flatMap(({ id, day }) => (id === terms[part] ? { part, id, day } : [])),
   );
+  return agreed.length === 0 ? null : agreed;
 }
 
 /** One wording that was kept, with its day; null when there is none with this id. */

@@ -26,10 +26,10 @@ Phase 0 of `/speckit-plan`, 2027-01-01. Each entry: what was chosen, why, and wh
 
 ## R3. Keeping the wording a customer agreed to
 
-- **Decision**: when an order is placed, the terms and the returns policy of that moment are kept once in
-  `site_content_version` (D45), and the order keeps the two ids (D46).
+- **Decision**: when an order is placed, the terms of that moment, and the pages the terms say are part of
+  them, are kept in `site_content_version` (D45), and the order keeps their ids (D46).
 - **Rationale**: a day alone proves nothing once the words have changed. Kept with the order, not with the
-  save of a page, the words the site starts with are covered too, and only wordings somebody agreed to are kept.
+  save of a page, the words the site starts with are covered too, and wordings nobody ordered under are not.
 - **Alternatives**: the full text on each order (about 10 KB an order, the same words again and again); the
   git history (the words are not in the code any more).
 

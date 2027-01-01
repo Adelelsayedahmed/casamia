@@ -427,7 +427,8 @@ for (const locale of ["en", "ar"] as const) {
     await context.close();
   });
 
-  test(`checkout with "Pay online", the open payment, the paying page and the paid order pass axe and fit at every width (${locale})`, async ({
+  // Two tests, each with its own time: 16 checks took one of them to its limit on a slow machine.
+  test(`checkout with "Pay online" and with the open payment pass axe and fit at every width (${locale})`, async ({
     browser,
   }) => {
     const { context, page } = await atCheckout(browser, locale, emailOf("axe", locale));
@@ -437,6 +438,15 @@ for (const locale of ["en", "ar"] as const) {
     await open.goto(`/${locale}/checkout`);
     await expect(open.getByRole("main").getByText(t.open)).toBeVisible();
     await fits(open, "checkout with the payment open");
+    await context.close();
+  });
+
+  test(`the paying page and the paid order pass axe and fit at every width (${locale})`, async ({
+    browser,
+  }) => {
+    const { context, page } = await atCheckout(browser, locale, emailOf("axe-paid", locale));
+    await toPaymob(page, locale);
+    const open = await context.newPage();
     await open.goto(`/${locale}/checkout/paying`);
     await expect(open.getByRole("heading", { level: 1 })).toHaveText(t.confirming);
     await fits(open, "the paying page");

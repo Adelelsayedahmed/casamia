@@ -484,6 +484,10 @@ describe("the Casamia order panel", () => {
       agreedTo: [
         { part: "page_terms", id: "contv_1", day: "2027-01-01" },
         { part: "page_returns", id: "contv_2", day: "2027-02-03" },
+        { part: "page_warranty", id: "contv_3", day: "2027-01-01" },
+        { part: "page_cancellations", id: "contv_4", day: "2027-01-01" },
+        { part: "page_delivery", id: "contv_5", day: "2027-01-01" },
+        { part: "page_made_to_measure", id: "contv_6", day: "2027-01-01" },
       ],
     };
     const ROUTE = "GET /admin/site-content/versions/contv_2";
@@ -493,7 +497,7 @@ describe("the Casamia order panel", () => {
         {
           heading: { en: "How", ar: "كيف" },
           text: {
-            en: "Write to us.\n\n- See [Care](/help/care) first\n- Then call",
+            en: "Write to us,\nor call.\n\n- See [Care](/help/care) first\n- Then call",
             ar: "راسلنا.\n\n- اقرأ [العناية](/help/care) أولًا\n- ثم اتصل",
           },
         },
@@ -508,11 +512,19 @@ describe("the Casamia order panel", () => {
       return { ...opened, words: within(await screen.findByRole("dialog")) };
     };
 
-    it("says under which terms and returns policy, by their days", async () => {
+    it("says under which terms, by their days", async () => {
       open(placedUnder);
       expect(await screen.findByText("Agreed to")).toBeTruthy();
-      expect(screen.getByRole("button", { name: "Terms of 1 Jan 2027" })).toBeTruthy();
-      expect(screen.getByRole("button", { name: "Returns policy of 3 Feb 2027" })).toBeTruthy();
+      expect(
+        screen.getAllByRole("button", { name: / of \d+ \w+ 2027$/ }).map((one) => one.textContent),
+      ).toEqual([
+        "Terms of 1 Jan 2027",
+        "Returns policy of 3 Feb 2027",
+        "Warranty of 1 Jan 2027",
+        "Cancellation policy of 1 Jan 2027",
+        "Delivery of 1 Jan 2027",
+        "Made-to-measure orders of 1 Jan 2027",
+      ]);
     });
 
     it("says nothing of an order from before this was noted", async () => {
@@ -522,7 +534,7 @@ describe("the Casamia order panel", () => {
     });
 
     it.each([
-      ["en", "ltr", "How", "Write to us.", ["See Care first", "Then call"]],
+      ["en", "ltr", "How", "Write to us,\nor call.", ["See Care first", "Then call"]],
       ["ar", "rtl", "كيف", "راسلنا.", ["اقرأ العناية أولًا", "ثم اتصل"]],
     ] as const)(
       "opens that day's words in the customer's language (%s)",
@@ -535,12 +547,18 @@ describe("the Casamia order panel", () => {
         const title = await words.findByRole("heading", { name: heading });
         expect(title.closest("[lang]")?.getAttribute("lang")).toBe(locale);
         expect(title.closest("[dir]")?.getAttribute("dir")).toBe(dir);
-        expect(words.getByText(paragraph)).toBeTruthy();
+        // A line's end stays one, as on the site.
+        const said = words.getByText(paragraph, { normalizer: (text) => text });
+        expect(said.className).toContain("whitespace-pre-line");
         expect(words.getAllByRole("listitem").map((item) => item.textContent)).toEqual(items);
         await user.keyboard("{Escape}");
         await waitFor(() => {
           expect(screen.queryByRole("dialog")).toBeNull();
         });
+        // The keyboard is back where it was.
+        expect(document.activeElement).toBe(
+          screen.getByRole("button", { name: "Returns policy of 3 Feb 2027" }),
+        );
       },
     );
 

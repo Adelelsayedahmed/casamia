@@ -12,7 +12,7 @@ const throwReady = { ...sofa, title: "Akhmim throw", madeToOrder: false, leadTim
 const seller: Seller = {
   ...sellerStart,
   name: { en: "Casamia Furniture", ar: "كازاميا للأثاث" },
-  address: { en: "12 Workshop Road, Damietta", ar: "12 طريق الورش، دمياط" },
+  address: { en: "12 Workshop Road\nDamietta", ar: "12 طريق الورش، دمياط" },
   phone: "+201012345678",
   email: "hello@casamia.example",
   register: "123456",
@@ -52,13 +52,13 @@ describe("Good to know", () => {
       "en",
       "If you change your mind, you can return your order within 14 days of its delivery",
       "Your order is made for you, so it can't be returned because of a change of mind.",
-      "you can return what is ready to ship within 14 days of its delivery, unused and as it came. What we make for you can't be returned for that reason: Nile sofa and Siwa bench.",
+      "you can return what is ready to ship within 14 days of its delivery, unused and as it came. We take the cost of collecting it off what you get back, and the first delivery's fee is not given back. What we make for you can't be returned for that reason: Nile sofa and Siwa bench.",
     ],
     [
       "ar",
       "يمكنك إرجاع طلبك خلال 14 يومًا من وصوله",
       "طلبك مصنوع لك، لذلك لا يمكن إرجاعه بسبب تغيير الرأي.",
-      "يمكنك إرجاع القطع الجاهزة للشحن خلال 14 يومًا من وصولها، دون استعمال وكما استلمتها. أما ما نصنعه لك فلا يمكن إرجاعه لهذا السبب: Nile sofa وSiwa bench.",
+      "يمكنك إرجاع القطع الجاهزة للشحن خلال 14 يومًا من وصولها، دون استعمال وكما استلمتها. نخصم تكلفة استلامها منك من المبلغ الذي ستسترده، ولا تُرد رسوم التوصيل الأولى. أما ما نصنعه لك فلا يمكن إرجاعه لهذا السبب: Nile sofa وSiwa bench.",
     ],
   ] as const)("says what a change of mind allows (%s)", async (locale, stock, made, both) => {
     const bench = { ...sofa, title: "Siwa bench" };
@@ -76,6 +76,30 @@ describe("Good to know", () => {
     ] as const) {
       for (const other of others) expect(text).not.toContain(other);
     }
+  });
+
+  it("names a piece ordered both ready and made for the customer by the choices of the one made", async () => {
+    const custom = {
+      ...sofa,
+      options: [],
+      customSize: { lengthCm: 242, widthCm: 100, heightCm: 85 },
+    };
+    const both = [{ ...sofa, madeToOrder: false, leadTimeWeeks: null }, sofa, custom];
+    expect(await textOf({ lines: both })).toContain(
+      "can't be returned for that reason: Nile sofa (220 cm, Linen) and Nile sofa (Custom size 242 × 100 × 85 cm).",
+    );
+    expect(await textOf({ locale: "ar", lines: both })).toContain(
+      "لهذا السبب: Nile sofa (220 cm، Linen)",
+    );
+  });
+
+  it("says what a change of mind costs, and nothing of it when there can be none", async () => {
+    for (const lines of [[throwReady], [sofa, throwReady]]) {
+      expect(await textOf({ lines })).toContain(
+        "We take the cost of collecting it off what you get back, and the first delivery's fee is not given back.",
+      );
+    }
+    expect(await textOf({ lines: [sofa] })).not.toContain("collecting");
   });
 
   it.each(["en", "ar"] as const)(
@@ -96,8 +120,9 @@ describe("Good to know", () => {
   it("names the seller, its numbers left to right", async () => {
     const text = await textOf();
     expect(text).toContain(
-      "The seller Name Casamia Furniture Address 12 Workshop Road, Damietta Phone +201012345678 Email hello@casamia.example Commercial register 123456 Tax card 111-222-333",
+      "The seller Name Casamia Furniture Address 12 Workshop Road Damietta Phone +201012345678 Email hello@casamia.example Commercial register 123456 Tax card 111-222-333",
     );
+    expect(await html()).toMatch(/12 Workshop Road<\/span><span><br\/>Damietta/);
     const arabic = await html({ locale: "ar" });
     expect(arabic).toContain("كازاميا للأثاث");
     expect(arabic).toContain('<span dir="ltr">111-222-333</span>');

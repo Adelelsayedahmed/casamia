@@ -1,10 +1,10 @@
 // "Agreed to" on the "Casamia order" panel (feature 006, FR-012, contracts/pages.md "The order's
-// terms"): the terms and the returns policy the order was placed under, by their days. Pressing one
+// terms"): the terms, and the pages that are part of them, the order was placed under, by their days. Pressing one
 // opens its words of that day, in the customer's language, also after the page has changed.
 import { type Page, readText } from "@casamia/site-content";
 import { Drawer, Heading, Text } from "@medusajs/ui";
 import { useQuery } from "@tanstack/react-query";
-import { Fragment, useState } from "react";
+import { Fragment, useRef, useState } from "react";
 import type { AgreedTo as Agreed } from "../../lib/order-terms";
 import { day } from "./casamia-order";
 import { call } from "./request";
@@ -12,6 +12,10 @@ import { call } from "./request";
 const NAMES: Record<Agreed["part"], string> = {
   page_terms: "Terms",
   page_returns: "Returns policy",
+  page_warranty: "Warranty",
+  page_cancellations: "Cancellation policy",
+  page_delivery: "Delivery",
+  page_made_to_measure: "Made-to-measure orders",
 };
 const named = (page: Agreed) => `${NAMES[page.part]} of ${day(page.day)}`;
 
@@ -46,7 +50,7 @@ const Words = ({ id, locale }: { id: string; locale: "en" | "ar" }) => {
                 ))}
               </ul>
             ) : (
-              <Text key={place} size="small">
+              <Text key={place} size="small" className="whitespace-pre-line">
                 {block.spans.map((span) => span.text).join("")}
               </Text>
             ),
@@ -58,7 +62,10 @@ const Words = ({ id, locale }: { id: string; locale: "en" | "ar" }) => {
 };
 
 export const AgreedTo = ({ pages, locale }: { pages: Agreed[]; locale: "en" | "ar" }) => {
+  /** The page opened last: its words stay while the drawer slides away. */
   const [shown, setShown] = useState<Agreed | null>(null);
+  const [open, setOpen] = useState(false);
+  const pressed = useRef<HTMLButtonElement>(null);
   return (
     <>
       {pages.map((page, at) => (
@@ -67,21 +74,25 @@ export const AgreedTo = ({ pages, locale }: { pages: Agreed[]; locale: "en" | "a
           <button
             type="button"
             className="text-ui-fg-interactive hover:text-ui-fg-interactive-hover"
-            onClick={() => {
+            onClick={(event) => {
+              pressed.current = event.currentTarget;
               setShown(page);
+              setOpen(true);
             }}
           >
             {named(page)}
           </button>
         </Fragment>
       ))}
-      <Drawer
-        open={shown !== null}
-        onOpenChange={() => {
-          setShown(null);
-        }}
-      >
-        <Drawer.Content aria-describedby={undefined}>
+      <Drawer open={open} onOpenChange={setOpen}>
+        <Drawer.Content
+          aria-describedby={undefined}
+          // Back to the button that opened it, for the keyboard: Medusa's drawer knows only its own.
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            pressed.current?.focus();
+          }}
+        >
           <Drawer.Header>
             <Drawer.Title>{shown === null ? "" : named(shown)}</Drawer.Title>
           </Drawer.Header>

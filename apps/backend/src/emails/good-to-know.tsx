@@ -8,6 +8,7 @@ import { LAST_DAY } from "../lib/return-rules";
 import { customerText, listOf, type Locale } from "./format";
 import { h2, MUTE, small } from "./layout";
 import { Linked } from "./linked";
+import { choicesOf } from "./pieces";
 
 export interface GoodToKnowProps {
   locale: Locale;
@@ -28,7 +29,13 @@ const FULL = [
 function changedMind({ locale, lines }: Pick<GoodToKnowProps, "locale" | "lines">): string {
   const t = customerText(locale);
   const days = LAST_DAY.changed_mind;
-  const made = [...new Set(lines.filter((line) => line.madeToOrder).map((line) => line.title))];
+  const ready = new Set(lines.filter((line) => !line.madeToOrder).map((line) => line.title));
+  // A piece ordered both ready and made for the customer is named with the choices of the one made.
+  const named = (line: OrderViewLine) =>
+    ready.has(line.title)
+      ? `${line.title} (${choicesOf(locale, line).join(t("orderPlaced.comma"))})`
+      : line.title;
+  const made = [...new Set(lines.filter((line) => line.madeToOrder).map(named))];
   if (made.length === 0) return t("goodToKnow.returnStock", { days });
   if (lines.every((line) => line.madeToOrder)) return t("goodToKnow.returnMade");
   return t("goodToKnow.returnBoth", { days, names: listOf(made, locale) });
@@ -37,9 +44,18 @@ function changedMind({ locale, lines }: Pick<GoodToKnowProps, "locale" | "lines"
 export function GoodToKnow({ locale, lines, shop, seller }: GoodToKnowProps) {
   const t = customerText(locale);
   const ltr = (text: string) => (text === "" ? "" : <span dir="ltr">{text}</span>);
+  const inLines = (text = "") =>
+    text === ""
+      ? ""
+      : text.split("\n").map((line, at) => (
+          <span key={at}>
+            {at > 0 && <br />}
+            {line}
+          </span>
+        ));
   const details: [label: string, value: ReactNode][] = [
     [t("goodToKnow.name"), seller.name?.[locale] ?? ""],
-    [t("goodToKnow.address"), seller.address?.[locale] ?? ""],
+    [t("goodToKnow.address"), inLines(seller.address?.[locale])],
     [t("goodToKnow.phone"), ltr(seller.phone)],
     [t("goodToKnow.email"), ltr(seller.email)],
     [t("goodToKnow.register"), ltr(seller.register)],

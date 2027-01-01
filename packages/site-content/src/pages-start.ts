@@ -506,8 +506,8 @@ export const pagesStart: Record<PagePart, Page> = {
           ar: "التوصيل والإرجاع والضمان",
         },
         text: {
-          en: "They are part of these terms: [Delivery](/help/delivery), [Returns](/help/returns), [Warranty](/help/warranty) and [Made-to-measure orders](/help/made-to-measure). Our [privacy](/privacy) page says what we do with your details. Nothing here takes away a right the law gives you.",
-          ar: "هي جزء من هذه الشروط: [التوصيل](/help/delivery) و[الإرجاع](/help/returns) و[الضمان](/help/warranty) و[طلبات المقاسات الخاصة](/help/made-to-measure). وتوضح صفحة [الخصوصية](/privacy) ما نفعله ببياناتك. ولا ينتقص أي شيء هنا من حق يمنحه لك القانون.",
+          en: "They are part of these terms: [Delivery](/help/delivery), [Returns](/help/returns), [Warranty](/help/warranty), [Cancellation policy](/help/cancellations) and [Made-to-measure orders](/help/made-to-measure). Our [privacy](/privacy) page says what we do with your details. Nothing here takes away a right the law gives you.",
+          ar: "هي جزء من هذه الشروط: [التوصيل](/help/delivery) و[الإرجاع](/help/returns) و[الضمان](/help/warranty) و[سياسة الإلغاء](/help/cancellations) و[طلبات المقاسات الخاصة](/help/made-to-measure). وتوضح صفحة [الخصوصية](/privacy) ما نفعله ببياناتك. ولا ينتقص أي شيء هنا من حق يمنحه لك القانون.",
         },
       },
       {

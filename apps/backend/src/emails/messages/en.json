@@ -44,10 +44,10 @@
   },
   "goodToKnow": {
     "title": "Good to know",
-    "change": "You can correct or change your order within 7 working days of placing it, until it is delivered. Write to us on WhatsApp with its number, as soon as you can.",
-    "returnStock": "If you change your mind, you can return your order within {days} days of its delivery, unused and as it came.",
+    "change": "You can correct or change your order within 7 working days of placing it, until it is delivered. Write to us on WhatsApp with its number, as soon as you can. Once we have started making a piece, we tell you what can still change and what it costs.",
+    "returnStock": "If you change your mind, you can return your order within {days} days of its delivery, unused and as it came. We take the cost of collecting it off what you get back, and the first delivery's fee is not given back.",
     "returnMade": "Your order is made for you, so it can't be returned because of a change of mind.",
-    "returnBoth": "If you change your mind, you can return what is ready to ship within {days} days of its delivery, unused and as it came. What we make for you can't be returned for that reason: {names}.",
+    "returnBoth": "If you change your mind, you can return what is ready to ship within {days} days of its delivery, unused and as it came. We take the cost of collecting it off what you get back, and the first delivery's fee is not given back. What we make for you can't be returned for that reason: {names}.",
     "returnWrong": "If something is faulty, damaged or not what you ordered, you can return it within {days} days of its delivery, at no cost to you.",
     "warranty": "Our furniture and mattresses have a warranty of 2 years against making faults, from the day we deliver and install them.",
     "full": "In full:",

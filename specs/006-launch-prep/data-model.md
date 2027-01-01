@@ -31,13 +31,15 @@ Other option: a table `page` with a row per part. More to build, with nothing ga
 | B | Nothing; only the day is known | No migration | Nobody can say what the customer agreed to |
 
 Version 0 is the words the site starts with. The code can change them, so two wordings may both be version 0: a
-wording is the same only with the same words and the same day. One is never changed or deleted. Two orders placed
-in the same moment wait for each other (`casamia-order-terms`), so each wording is kept once.
+wording is the same only with the same words, version and day. One is never changed or deleted. It is kept as an
+order is being placed, so a payment started and never finished may leave one that no order points at, and two first
+orders in the same moment may each keep it. Neither does harm: an order points at its own, and placing never waits.
 
 ## D46. What the customer agreed to, on the order
 
-`Order.metadata.terms`: `{ "page_terms": "contv_…", "page_returns": "contv_…" }`, the two wordings of D45 by
-their ids. Written on the bag when
+`Order.metadata.terms`: `{ "page_terms": "contv_…", "page_returns": "contv_…", … }`: the terms and the pages
+they say are part of them (Returns, Warranty, Cancellation policy, Delivery, Made-to-measure orders), each wording of
+D45 by its id. Written on the bag when
 "Place order" is pressed, and carried to the order with the bag's other notes (as `locale` and `code` are,
 003 D27). An order placed before this feature has none, and the panel says nothing.
 
