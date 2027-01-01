@@ -106,8 +106,8 @@ and refusing as easy as accepting.
 
 ## R8. What search engines and shared links read
 
-- **Decision**: schema.org data as Google documents it: the shop (`FurnitureStore` with its contact, hours
-  and return rules) on the homepage, `BreadcrumbList` on category, collection and product pages, and on a
+- **Decision**: schema.org data as Google documents it: the shop (`OnlineStore` with its contact and return
+  rules, and `FurnitureStore` for the showroom) on the homepage, `BreadcrumbList` on category, collection and product pages, and on a
   piece's offer `shippingDetails` (the highest fee, as Google allows "at most") and `hasMerchantReturnPolicy`
   ([return policy](https://developers.google.com/search/docs/appearance/structured-data/return-policy),
   [shipping](https://developers.google.com/search/docs/appearance/structured-data/shipping-policy)).

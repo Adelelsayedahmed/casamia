@@ -1,7 +1,7 @@
 import { screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { storeApiWith } from "@/test/categories";
-import { alternatesOf, drawPage, pageProps, startAgain, useTestShop } from "@/test/shop-page";
+import { drawPage, metadataOf, pageProps, startAgain, useTestShop } from "@/test/shop-page";
 import LooksPage, { generateMetadata } from "./page";
 
 // T122, FR-042: every look on a page of its own (Adel, 17 Dec 2026, option 1).
@@ -46,11 +46,36 @@ describe("the looks page", () => {
   });
 
   it("has its own title, line and links in both languages", async () => {
-    expect(await generateMetadata(pageProps("en"))).toEqual({
-      title: "Shop the look",
-      description: "Whole rooms, put together by us. Choose a pin to see the piece.",
-      alternates: alternatesOf("en", "/looks"),
-    });
+    expect(await generateMetadata(pageProps("en"))).toEqual(
+      metadataOf(
+        "en",
+        "/looks",
+        {
+          title: "Shop the look",
+          description: "Whole rooms, put together by us. Choose a pin to see the piece.",
+        },
+        // The first look's.
+        {
+          src: "http://localhost:9000/static/lk-green.jpg",
+          alt: "A green room in the evening",
+        },
+      ),
+    );
+  });
+
+  it("is shared with the homepage's first photo while there is no look to show", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const { images } = metadataOf("en", "/looks", { title: "", description: "" }).openGraph;
+    for (const answer of [
+      storeApiWith([]),
+      () => Promise.reject(new TypeError("fetch failed")),
+    ] satisfies (typeof fetch)[]) {
+      await startAgain();
+      vi.stubGlobal("fetch", answer);
+      const { generateMetadata: read } = await import("./page");
+      expect((await read(pageProps("en"))).openGraph?.images).toEqual(images);
+    }
+    vi.restoreAllMocks();
   });
 
   it("is the error page while the looks have never been read (FR-050)", async () => {

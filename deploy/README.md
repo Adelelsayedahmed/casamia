@@ -307,6 +307,22 @@ back office's **Reports** are the ones to trust for money.
 
 To stop measuring, empty the number and start again.
 
+## Google Search (Adel)
+
+At the opening, once `SITE_INDEXABLE=true` and the shop is at its own address:
+
+1. In [Google Search Console](https://search.google.com/search-console), add a **Domain** property for the
+   address. It gives a TXT record: add it where the domain's DNS is, and press **Verify**.
+2. Under **Sitemaps**, add `https://<SITE_HOST>/sitemap.xml`. It lists every public page in both languages and is
+   always up to date.
+3. Paste a piece's address in the [Rich Results Test](https://search.google.com/test/rich-results): it should find a
+   product and a breadcrumb with no error. Then **URL inspection** → **Request indexing** for the homepage in each
+   language; the rest follows by itself over some days.
+4. Send a piece's link to yourself on WhatsApp: its photo, name and a line show. A link shared before the opening may
+   keep its old preview for a while.
+
+Until then nothing is needed: with `SITE_INDEXABLE` empty or `false`, search engines are asked to stay out.
+
 ## Moving to another server (SC-010)
 
 Everything lives in the database backup, the R2 buckets and `.env`, so a move takes under an hour:

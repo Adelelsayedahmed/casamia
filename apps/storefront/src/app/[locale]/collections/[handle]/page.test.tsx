@@ -2,7 +2,7 @@ import { screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { contentSource } from "@/content/source";
 import {
-  alternatesOf,
+  metadataOf,
   drawPage,
   isNotFound,
   pageProps,
@@ -36,12 +36,25 @@ describe("a collection's page", () => {
   });
 
   it("has its own title, description and links in both languages", async () => {
-    expect(await generateMetadata(pageProps("en", "picked-for-you"))).toEqual({
-      title: "Picked for you",
-      description:
-        "Picked for you by Casamia, made in our own workshop and delivered anywhere in Egypt.",
-      alternates: alternatesOf("en", "/collections/picked-for-you"),
-    });
+    expect(await generateMetadata(pageProps("en", "picked-for-you"))).toEqual(
+      metadataOf(
+        "en",
+        "/collections/picked-for-you",
+        {
+          title: "Picked for you",
+          description:
+            "Picked for you by Casamia, made in our own workshop and delivered anywhere in Egypt.",
+        },
+        { src: "http://localhost:9000/static/picked.jpg", alt: "An armchair in soft light" },
+      ),
+    );
+  });
+
+  it("is shared with the homepage's first photo when it has none", async () => {
+    const { openGraph } = await generateMetadata(pageProps("en", "new-in"));
+    expect(openGraph?.images).toEqual(
+      metadataOf("en", "/collections/new-in", { title: "", description: "" }).openGraph.images,
+    );
   });
 
   it.each(["summer", "next-season"])(

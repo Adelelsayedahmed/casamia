@@ -1,10 +1,11 @@
 import { cleanup, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { contentSource } from "@/content/source";
+import { photoUrl } from "@/test/categories";
 import {
-  alternatesOf,
   drawPage,
   isNotFound,
+  metadataOf,
   pageProps,
   pieceNames,
   rowLinks,
@@ -84,16 +85,27 @@ describe("a category's page", () => {
   });
 
   it("has its own title, its caption or a line of its own, and links in both languages", async () => {
-    expect(await generateMetadata(pageProps("en", "living"))).toEqual({
-      title: "Living",
-      description: "Sofas, armchairs, TV units, bookcases",
-      alternates: alternatesOf("en", "/shop/living"),
-    });
-    expect(await generateMetadata(pageProps("ar", "furniture"))).toEqual({
-      title: "الأثاث",
-      description: "الأثاث من كازاميا، مصنوعة في ورشتنا ونوصّلها إلى أي مكان في مصر.",
-      alternates: alternatesOf("ar", "/shop/furniture"),
-    });
+    const living = photoUrl("v4-living");
+    expect(await generateMetadata(pageProps("en", "living"))).toEqual(
+      metadataOf(
+        "en",
+        "/shop/living",
+        { title: "Living", description: "Sofas, armchairs, TV units, bookcases" },
+        { src: living, alt: "A living room in soft daylight" },
+      ),
+    );
+    expect(await generateMetadata(pageProps("ar", "furniture"))).toEqual(
+      metadataOf(
+        "ar",
+        "/shop/furniture",
+        {
+          title: "الأثاث",
+          description: "الأثاث من كازاميا، مصنوعة في ورشتنا ونوصّلها إلى أي مكان في مصر.",
+        },
+        // It has none of its own: its first room's.
+        { src: living, alt: "غرفة معيشة في ضوء النهار الهادئ" },
+      ),
+    );
   });
 
   it("is a 404 for a category the backend does not show: unknown or inactive", async () => {

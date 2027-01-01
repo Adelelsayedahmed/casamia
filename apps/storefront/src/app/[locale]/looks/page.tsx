@@ -6,10 +6,11 @@ import { getTranslations } from "next-intl/server";
 import { EmptyState } from "@/components/catalogue/EmptyState";
 import { Look } from "@/components/look/Look";
 import { toLookView } from "@/components/look/view";
+import { Breadcrumbs } from "@/components/seo/Breadcrumbs";
 import { pageLocale } from "@/i18n/segment";
 import { getLooks } from "@/lib/catalog/looks";
 import { localHref, paths } from "@/lib/routes";
-import { alternates } from "@/lib/seo";
+import { pageMetadata } from "@/lib/share";
 
 interface Props {
   params: Promise<{ locale: string }>;
@@ -17,8 +18,17 @@ interface Props {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const locale = pageLocale((await params).locale);
-  const t = await getTranslations({ locale, namespace: "looks" });
-  return { title: t("title"), description: t("line"), alternates: alternates(paths.looks, locale) };
+  const [t, looks] = await Promise.all([
+    getTranslations({ locale, namespace: "looks" }),
+    getLooks(locale),
+  ]);
+  const first = looks === "unavailable" ? undefined : looks[0];
+  return pageMetadata(locale, {
+    path: paths.looks,
+    title: t("title"),
+    description: t("line"),
+    photo: first === undefined ? null : { src: first.photo.url, alt: first.photo.alt },
+  });
 }
 
 export default async function LooksPage({ params }: Props) {
@@ -33,6 +43,7 @@ export default async function LooksPage({ params }: Props) {
   }
   return (
     <>
+      <Breadcrumbs path={[{ name: t("title"), href: paths.looks }]} />
       <div className="px-gutter-mobile pt-11 pb-10 text-center desktop:px-gutter desktop:pt-[84px] desktop:pb-[72px]">
         <h1 className="font-serif text-[46px] leading-none font-light text-balance desktop:text-[84px] large:text-[96px]">
           {t("title")}

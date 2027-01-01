@@ -1,7 +1,7 @@
 import { screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import {
-  alternatesOf,
+  metadataOf,
   drawPage,
   pageProps,
   pieceNames,
@@ -93,8 +93,10 @@ describe("the search page", () => {
 
   it("has its title and links in both languages, and stays out of search engines", async () => {
     expect(await generateMetadata(pageProps("ar"))).toEqual({
-      title: "بحث",
-      alternates: alternatesOf("ar", "/search"),
+      ...metadataOf("ar", "/search", {
+        title: "بحث",
+        description: "أثاث مصنوع يدويًا في ورشتنا، نوصّله ونركّبه في أي مكان في مصر.",
+      }),
       robots: { index: false },
     });
   });

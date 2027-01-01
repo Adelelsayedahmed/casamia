@@ -20,7 +20,9 @@ import { Reviews } from "@/components/home/Reviews";
 import { RoomRail } from "@/components/home/RoomRail";
 import { SaleBanner } from "@/components/home/SaleBanner";
 import { Showroom } from "@/components/home/Showroom";
-import { contentSource, currentSale, pick, pickPhoto } from "@/content/source";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { readPages } from "@/content/pages";
+import { contentSource, currentSale, heroPhoto, pick, pickPhoto } from "@/content/source";
 import { pageLocale } from "@/i18n/segment";
 import { firstPieces, largePhotos, pickedForYou, withCounts } from "@/lib/catalog/listing";
 import { getLooks } from "@/lib/catalog/looks";
@@ -28,8 +30,10 @@ import { getNavCategories, getNavCollections, sectionCards } from "@/lib/catalog
 import { getHomepageReviews, homeReviews } from "@/lib/catalog/reviews";
 import { getCatalogue } from "@/lib/catalog/snapshot";
 import { formatDay } from "@/lib/dates";
+import { readEnv } from "@/lib/env";
 import { paths } from "@/lib/routes";
-import { alternates } from "@/lib/seo";
+import { shopJsonLd } from "@/lib/seo";
+import { pageMetadata, previewPhoto } from "@/lib/share";
 
 interface Props {
   params: Promise<{ locale: string }>;
@@ -37,7 +41,7 @@ interface Props {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const locale = pageLocale((await params).locale);
-  return { alternates: alternates("/", locale) };
+  return pageMetadata(locale, { path: "/" });
 }
 
 export default async function HomePage({ params }: Props) {
@@ -46,19 +50,35 @@ export default async function HomePage({ params }: Props) {
   // an ended sale is gone from 00:00 the next day, Egypt time (FR-029), never served from a copy
   // drawn before.
   await connection();
-  const [home, site, categories, collections, catalogue, looks, approved, t, header, look] =
-    await Promise.all([
-      contentSource.getHomeContent(),
-      contentSource.getSiteContent(),
-      getNavCategories(locale),
-      getNavCollections(locale),
-      getCatalogue(locale),
-      getLooks(locale),
-      getHomepageReviews(),
-      getTranslations({ locale, namespace: "home" }),
-      getTranslations({ locale, namespace: "header" }),
-      getTranslations({ locale, namespace: "looks" }),
-    ]);
+  const { siteUrl } = readEnv(process.env);
+  const [
+    home,
+    site,
+    categories,
+    collections,
+    catalogue,
+    looks,
+    approved,
+    pages,
+    t,
+    header,
+    look,
+    meta,
+  ] = await Promise.all([
+    contentSource.getHomeContent(),
+    contentSource.getSiteContent(),
+    getNavCategories(locale),
+    getNavCollections(locale),
+    getCatalogue(locale),
+    getLooks(locale),
+    getHomepageReviews(),
+    readPages(),
+    getTranslations({ locale, namespace: "home" }),
+    getTranslations({ locale, namespace: "header" }),
+    getTranslations({ locale, namespace: "looks" }),
+    getTranslations({ locale, namespace: "meta" }),
+  ]);
+  const seller = pages?.seller;
   // The first look's photo leads to all of them; with none to show, the banner is left out.
   const [firstLook] = looks === "unavailable" ? [] : looks;
   const sale = currentSale(home, new Date());
@@ -72,6 +92,19 @@ export default async function HomePage({ params }: Props) {
 
   return (
     <>
+      <JsonLd
+        data={shopJsonLd(siteUrl, locale, {
+          name: meta("title"),
+          phone: seller?.phone ?? "",
+          email: seller?.email ?? "",
+          instagram: site.contact.instagram,
+          photo: `${siteUrl}${previewPhoto(heroPhoto(home, locale).src)}`,
+          showroom: {
+            address: site.showroom.address && pick(site.showroom.address, locale),
+            hours: site.showroom.hours && pick(site.showroom.hours, locale),
+          },
+        })}
+      />
       <Hero
         slides={home.hero.slides.map((slide) => ({
           ...pickPhoto(slide.image, locale),

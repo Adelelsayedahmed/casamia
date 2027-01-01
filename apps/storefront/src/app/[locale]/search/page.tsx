@@ -13,7 +13,7 @@ import { readWords, type SearchParams } from "@/lib/catalog/listing";
 import { getNavCategories } from "@/lib/catalog/navigation";
 import { findPieces, searchRooms, wordsOf } from "@/lib/catalog/search";
 import { paths } from "@/lib/routes";
-import { alternates } from "@/lib/seo";
+import { pageMetadata } from "@/lib/share";
 
 interface Props {
   params: Promise<{ locale: string }>;
@@ -24,8 +24,7 @@ export async function generateMetadata({ params }: Omit<Props, "searchParams">):
   const locale = pageLocale((await params).locale);
   const t = await getTranslations({ locale, namespace: "header" });
   return {
-    title: t("search"),
-    alternates: alternates(paths.search, locale),
+    ...(await pageMetadata(locale, { path: paths.search, title: t("search") })),
     robots: { index: false },
   };
 }

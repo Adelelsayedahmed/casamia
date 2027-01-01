@@ -4,7 +4,7 @@ import { contentSource } from "@/content/source";
 import { storeApiWith } from "@/test/categories";
 import { testProducts } from "@/test/products";
 import {
-  alternatesOf,
+  metadataOf,
   drawPage,
   pageProps,
   pieceNames,
@@ -63,10 +63,11 @@ describe("the sale page", () => {
   });
 
   it("has its own title, description and links in both languages", async () => {
-    expect(await generateMetadata(pageProps("ar"))).toEqual({
-      title: "التخفيضات",
-      description: "قطع كازاميا المخفّضة الآن، مصنوعة في ورشتنا.",
-      alternates: alternatesOf("ar", "/sale"),
-    });
+    expect(await generateMetadata(pageProps("ar"))).toEqual(
+      metadataOf("ar", "/sale", {
+        title: "التخفيضات",
+        description: "قطع كازاميا المخفّضة الآن، مصنوعة في ورشتنا.",
+      }),
+    );
   });
 });

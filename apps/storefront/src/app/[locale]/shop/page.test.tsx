@@ -6,6 +6,7 @@ import { storeApiWith } from "@/test/categories";
 import { type TestProduct, testProducts } from "@/test/products";
 import {
   alternatesOf,
+  metadataOf,
   drawPage,
   isNotFound,
   pageProps,
@@ -70,11 +71,13 @@ describe("all pieces", () => {
   });
 
   it("has its title, description and links in both languages", async () => {
-    expect(await generateMetadata(pageProps("en"))).toEqual({
-      title: "All pieces",
-      description: "Every Casamia piece, made in our own workshop and delivered anywhere in Egypt.",
-      alternates: alternatesOf("en", "/shop"),
-    });
+    expect(await generateMetadata(pageProps("en"))).toEqual(
+      metadataOf("en", "/shop", {
+        title: "All pieces",
+        description:
+          "Every Casamia piece, made in our own workshop and delivered anywhere in Egypt.",
+      }),
+    );
     expect((await generateMetadata(pageProps("ar"))).alternates).toEqual(
       alternatesOf("ar", "/shop"),
     );
