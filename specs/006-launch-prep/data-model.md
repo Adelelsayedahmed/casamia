@@ -47,7 +47,7 @@ D45 by its id. Written on the bag when
 
 A first-party cookie on the visitor's device, `casamia_consent`: `<what was asked>.<measuring 0|1><advertising
 0|1>.<day>`, such as `1.10.2027-01-15`. For 6 months, `SameSite=Lax`, `Secure` on https. Nothing is kept on the
-server. Another "what was asked" number means it is asked again (FR-016).
+server; the shop's answer writes the cookie once more, as Safari forgets within a week one a script wrote. Another "what was asked" number means it is asked again (FR-016).
 
 ## Kept nowhere
 

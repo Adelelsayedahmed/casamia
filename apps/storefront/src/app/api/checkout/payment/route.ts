@@ -18,6 +18,6 @@ export async function GET(request: NextRequest): Promise<Response> {
   if ("refused" in result) {
     return NextResponse.json({ error: result.refused }, { status: result.status, headers });
   }
-  if (result.state === "placed") return placedAnswer(locale, result, { state: "placed" });
+  if (result.state === "placed") return placedAnswer(request, locale, result, { state: "placed" });
   return NextResponse.json({ state: result.state }, { headers });
 }

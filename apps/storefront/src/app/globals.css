@@ -53,8 +53,11 @@
   html {
     background: var(--color-paper);
     color: var(--color-ink);
+    /* The cookie notice, while it shows (feature 006): what the keyboard reaches stops above it. */
+    scroll-padding-bottom: var(--cookie-notice, 0px);
   }
   body {
+    padding-bottom: var(--cookie-notice, 0px);
     font-family: var(--font-sans);
     font-size: var(--text-body);
     font-weight: 400;
@@ -589,5 +592,42 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* The switches of the cookie notice (feature 006): a real checkbox, drawn as a switch. */
+.cookie-switch {
+  position: relative;
+  flex: none;
+  appearance: none;
+  width: 46px;
+  height: 26px;
+  border: 1px solid var(--color-ink);
+  border-radius: 13px;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+.cookie-switch::after {
+  position: absolute;
+  inset-block-start: 3px;
+  inset-inline-start: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--color-ink);
+  content: "";
+  transition: inset-inline-start 0.2s;
+}
+.cookie-switch:checked {
+  background: var(--color-ink);
+}
+.cookie-switch:checked::after {
+  inset-inline-start: 23px;
+  background: var(--color-paper);
+}
+@media (prefers-reduced-motion: reduce) {
+  .cookie-switch,
+  .cookie-switch::after {
+    transition: none;
   }
 }

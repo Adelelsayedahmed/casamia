@@ -554,6 +554,16 @@ jobs:
         env:
           CI: "true"
 
+      # Feature 006 (T032): what leaves the browser for Google and Meta by each choice on the cookie
+      # notice, both answered by the test, and an order counted once: to pay on delivery, and paid
+      # on the Paymob stand-in.
+      - name: Run the measuring tests against the backend
+        if: matrix.part == 'orders'
+        run: pnpm --filter @casamia/storefront test:e2e --project=measuring --no-deps
+        env:
+          CI: "true"
+          PAYMOB_STAND_IN_URL: http://localhost:8030
+
       # Feature 005 (T038): the workshop moves an order on from a phone and sales move it back and
       # forward; the customer's page and emails follow, in both languages. Pieces from stock go
       # straight to Ready; a request to cancel and an unpaid payment hold the start.

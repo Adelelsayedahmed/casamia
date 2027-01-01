@@ -46,5 +46,5 @@ export async function POST(request: NextRequest): Promise<Response> {
     if (saved !== "saved") console.error(`The address was not saved: ${saved.refused}`);
   }
   if ("online" in result) return NextResponse.json(result.online, { headers });
-  return placedAnswer(locale, result.placed);
+  return placedAnswer(request, locale, result.placed);
 }

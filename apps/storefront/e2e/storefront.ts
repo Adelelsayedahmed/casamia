@@ -12,8 +12,12 @@ export interface Storefront {
   errors: () => string;
 }
 
-/** `next start` on the built site, reading the categories through `backend`. */
-export async function startStorefront(port: number, backend: string): Promise<Storefront> {
+/** `next start` on the built site, reading the categories through `backend`, with more settings. */
+export async function startStorefront(
+  port: number,
+  backend: string,
+  settings: Record<string, string> = {},
+): Promise<Storefront> {
   const url = `http://localhost:${String(port)}`;
   const child = spawn(
     process.execPath,
@@ -25,6 +29,7 @@ export async function startStorefront(port: number, backend: string): Promise<St
         SITE_INDEXABLE: "false",
         MEDUSA_BACKEND_URL: backend,
         CATALOG_CACHE_SECONDS: "2",
+        ...settings,
       },
       stdio: ["ignore", "ignore", "pipe"],
     },

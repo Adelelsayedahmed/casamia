@@ -320,7 +320,8 @@ Phase 5 reads categories only; collections join this reader in feature 002 (Adel
   suite's placeholder catalogue and its photos are a development tool kept out of the image (T210).
 - **Images workflow**: `images.yml` on push to `main`: `docker/setup-qemu-action`,
   `docker/setup-buildx-action`, `docker/build-push-action` with `platforms:
-  linux/amd64,linux/arm64`, tags `sha-<short>` and `main`, GHCR login with `GITHUB_TOKEN`.
+  linux/amd64,linux/arm64`, tags `sha-<short>` and `main`, GHCR login with `GITHUB_TOKEN`. Each image on a
+  machine of its own since feature 006: one machine ran out of disk building both.
   Checked by actionlint in CI.
 - **Alternative**: native arm64 runners with a manifest merge (faster builds); kept for later if
   QEMU builds are too slow.

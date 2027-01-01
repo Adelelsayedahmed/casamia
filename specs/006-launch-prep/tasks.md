@@ -102,17 +102,17 @@ touches staging.
 
 **Independent Test**: quickstart Phase 3.
 
-- [ ] T028 [P] [US4] Tests `apps/storefront/src/lib/measure/consent.test.ts`: data-model.md D47 read, written, 6 months, another question asked again, broken cookies read as no choice
-- [ ] T029 [P] [US4] Tests `apps/storefront/src/lib/measure/address.test.ts`: contracts/measuring.md: which pages are silent; `page_location` and `page_referrer` keep only what is listed; a search that looks like an email or a number
-- [ ] T030 [P] [US4] Tests `apps/storefront/src/lib/measure/google.test.ts` and `meta.test.ts`: nothing before a yes; each event's words, pieces and money; the switch that answers live; taking back removes their cookies
-- [ ] T031 [P] [US4] Component tests `apps/storefront/src/components/consent/`: the notice, "Choose", "Cookie choices", both languages, keyboard, no account set up
-- [ ] T032 [P] [US4] Playwright `apps/storefront/e2e/measuring.spec.ts`: SC-004 and SC-005 with Google and Meta answered by the test: first visit, decline, each yes alone, taking back, a cash and an online order counted once, the order's page silent, no private address or personal detail in anything sent, axe on the notice
-- [ ] T033 [US4] Settings `GA_MEASUREMENT_ID` and `META_PIXEL_ID` in `apps/storefront/src/lib/env.ts`, `.env.example` files, `deploy/docker-compose.yml` and the storefront's entrypoint check
-- [ ] T034 [US4] `apps/storefront/src/lib/measure/` (consent, address, google, meta, events)
-- [ ] T035 [US4] `apps/storefront/src/components/consent/` in the frame, "Cookie choices" in the footer and on Privacy
-- [ ] T036 [US4] The events where they happen: pages, piece, bag, checkout, order placed, booking, newsletter, search; the paying page drops its query; `Referrer-Policy: no-referrer` on the pages for one customer (`apps/storefront/src/headers.ts`)
-- [ ] T037 [P] [US4] `deploy/README.md` "Measuring (Adel)": making both accounts, which of their own switches to turn off, the two settings
-- [ ] T038 [US4] Run quickstart Phase 3 by hand; screenshots for the PR
+- [x] T028 [P] [US4] Tests `apps/storefront/src/lib/measure/consent.test.ts`: data-model.md D47 read, written, 6 months, another question asked again, broken cookies read as no choice
+- [x] T029 [P] [US4] Tests `apps/storefront/src/lib/measure/address.test.ts`: contracts/measuring.md: which pages are silent; `page_location` and `page_referrer` keep only what is listed; a search that looks like an email or a number
+- [x] T030 [P] [US4] Tests `apps/storefront/src/lib/measure/google.test.ts` and `meta.test.ts`: nothing before a yes; each event's words, pieces and money; the switch that answers live; taking back removes their cookies
+- [x] T031 [P] [US4] Component tests `apps/storefront/src/components/consent/`: the notice, "Choose", "Cookie choices", both languages, keyboard, no account set up
+- [x] T032 [P] [US4] Playwright `apps/storefront/e2e/measuring.spec.ts`: SC-004 and SC-005 with Google and Meta answered by the test: first visit, decline, each yes alone, taking back, a cash and an online order counted once, the order's page silent, no private address or personal detail in anything sent, axe on the notice
+- [x] T033 [US4] Settings `GA_MEASUREMENT_ID` and `META_PIXEL_ID` in `apps/storefront/src/lib/env.ts`, `.env.example` files, `deploy/docker-compose.yml` and the storefront's entrypoint check
+- [x] T034 [US4] `apps/storefront/src/lib/measure/` (consent, address, google, meta, events)
+- [x] T035 [US4] `apps/storefront/src/components/consent/` in the frame, "Cookie choices" in the footer and on Privacy
+- [x] T036 [US4] The events where they happen: pages, piece, bag, checkout, order placed, booking, newsletter, search; the paying page drops its query; `Referrer-Policy: no-referrer` on the pages for one customer (`apps/storefront/src/headers.ts`)
+- [x] T037 [P] [US4] `deploy/README.md` "Measuring (Adel)": making both accounts, which of their own switches to turn off, the two settings
+- [x] T038 [US4] Run quickstart Phase 3 by hand; screenshots for the PR
 
 ---
 

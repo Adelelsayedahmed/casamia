@@ -278,6 +278,32 @@ the key is back; one already on its way is asked about again then. A customer wh
 at that moment can still pay, and the shop does not hear of it: afterwards look in Paymob's
 dashboard for payments made around then that have no order, and refund them there.
 
+## Measuring (Adel)
+
+How many people come, what they look at and buy (Google Analytics), and showing adverts to people who
+have been on the site (Meta). Each only for visitors who say yes on the cookie notice, which shows once
+one of the two numbers is set. Use accounts of their own for a trial server, or none.
+
+1. **Google Analytics** ([analytics.google.com](https://analytics.google.com)): make an account and a
+   property (Egypt, EGP), then a **web data stream** with the site's address. In the stream, turn
+   **Enhanced measurement** off: the site itself says what happened, and Google would count pages twice and
+   read addresses by itself. The **Measurement ID** (`G-…`) is the number.
+2. **Meta** ([Events Manager](https://business.facebook.com/events_manager)): connect a **web** data source
+   and give it a name; its number is the **Pixel ID**. Close the steps about adding code to the site: nothing
+   else is needed, and the site never loads Meta's script.
+3. On the server, in `casamia/deploy`, put them in `.env` as `GA_MEASUREMENT_ID` and `META_PIXEL_ID`, then
+   `docker compose up -d --wait`. A number typed wrong stops the storefront and is named.
+4. Check it: open the site in a private window, press **Accept**, open a piece. It shows within a minute in
+   Google's **Realtime** and in Meta's **Test events** or **Overview**.
+
+What is counted: public pages, a piece seen, added to the bag, checkout opened, an order placed (its number,
+pieces and total), a consultation asked for, a newsletter sign-up, a search. Never a name, an email, a mobile,
+an address, or the page of an order. An order paid online is counted when the customer comes back to the
+site: one whose browser was closed on Paymob's page is in the back office and not in these figures, so the
+back office's **Reports** are the ones to trust for money.
+
+To stop measuring, empty the number and start again.
+
 ## Moving to another server (SC-010)
 
 Everything lives in the database backup, the R2 buckets and `.env`, so a move takes under an hour:

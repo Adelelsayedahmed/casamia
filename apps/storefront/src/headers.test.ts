@@ -22,9 +22,29 @@ describe("security headers", () => {
       source: "/:path*",
       headers: securityHeaders,
     });
-    for (const url of ["/en", "/ar/shop", "/en/bag", "/robots.txt"]) {
+    for (const url of ["/en", "/ar/shop", "/en/bag", "/en/checkout/paying", "/robots.txt"]) {
       const { headers } = await answerTo({ url: `https://casamia.example${url}`, nextConfig });
       for (const { key, value } of securityHeaders) expect(headers.get(key)).toBe(value);
+    }
+  });
+});
+
+// Feature 006 T036, FR-019: the address of these pages is their key.
+describe("pages whose address is told to nobody", () => {
+  it.each(["en", "ar"])("tell neither the next site nor the next page (%s)", async (locale) => {
+    for (const path of [
+      "/orders/order_01/k3y",
+      "/orders/order_01/k3y/return",
+      "/pay/preq_01/k3y/done",
+      "/account",
+      "/account/sign-in/link",
+      "/newsletter/unsubscribe",
+    ]) {
+      const url = `https://casamia.example/${locale}${path}`;
+      const { headers } = await answerTo({ url, nextConfig });
+      expect(headers.get("referrer-policy"), path).toBe("no-referrer");
+      // The other four stay.
+      expect(headers.get("x-frame-options"), path).toBe("SAMEORIGIN");
     }
   });
 });

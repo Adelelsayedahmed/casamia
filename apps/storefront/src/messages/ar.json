@@ -40,6 +40,21 @@
     "terms": "الشروط",
     "payments": "نقبل {methods}"
   },
+  "cookies": {
+    "title": "ملفات تعريف الارتباط",
+    "both": "بعد إذنك، توضح لنا Google Analytics كيف يُستخدم الموقع، وتعرض Meta إعلاناتنا على فيسبوك وإنستجرام لمن زاروه. التفاصيل في صفحة <privacy>الخصوصية</privacy>.",
+    "measuring": "بعد إذنك، توضح لنا Google Analytics كيف يُستخدم الموقع. التفاصيل في صفحة <privacy>الخصوصية</privacy>.",
+    "adverts": "بعد إذنك، تعرض Meta إعلاناتنا على فيسبوك وإنستجرام لمن زاروا الموقع. التفاصيل في صفحة <privacy>الخصوصية</privacy>.",
+    "accept": "موافق",
+    "decline": "رفض",
+    "choose": "اختيار",
+    "switch": {
+      "measuring": "قياس الزيارات (Google Analytics)",
+      "adverts": "عرض إعلاناتنا (Meta)"
+    },
+    "save": "حفظ",
+    "choices": "خيارات ملفات تعريف الارتباط"
+  },
   "newsletter": {
     "email": "البريد الإلكتروني",
     "subscribe": "اشترك",

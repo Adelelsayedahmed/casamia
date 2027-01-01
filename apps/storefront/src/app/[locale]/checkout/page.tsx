@@ -9,6 +9,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { CheckoutScreen } from "@/components/checkout/CheckoutScreen";
+import { Telling } from "@/components/consent/Telling";
 import { contentSource } from "@/content/source";
 import { pageLocale } from "@/i18n/segment";
 import { readAddresses, readEmail } from "@/lib/account/backend";
@@ -16,6 +17,7 @@ import { SESSION_COOKIE } from "@/lib/account/session";
 import { checkBag } from "@/lib/bag/backend";
 import { BAG_COOKIE } from "@/lib/bag/count";
 import { readFees } from "@/lib/checkout/backend";
+import { countedPiece } from "@/lib/measure/events";
 import { paths } from "@/lib/routes";
 import { privatePage } from "@/lib/seo";
 
@@ -57,13 +59,17 @@ export default async function CheckoutPage({ params, searchParams }: Props) {
     email !== null && email !== "signed_out" && Array.isArray(addresses)
       ? { email, addresses }
       : null;
+  const { lines, total } = result.bag;
   return (
-    <CheckoutScreen
-      bag={result.bag}
-      fees={fees}
-      whatsApp={contact.whatsapp}
-      account={account}
-      paymentFailed={paymentFailed}
-    />
+    <>
+      <Telling what={{ kind: "checkout", pieces: lines.map(countedPiece), total }} />
+      <CheckoutScreen
+        bag={result.bag}
+        fees={fees}
+        whatsApp={contact.whatsapp}
+        account={account}
+        paymentFailed={paymentFailed}
+      />
+    </>
   );
 }

@@ -5,18 +5,22 @@
 // 2. An address whose "%" letters cannot be read (a garbled link) goes to the same address without
 //    its "%", an unknown page's 404: Next itself would answer with a bare server error, even when
 //    it is served as another address.
-// 3. Everything else goes to next-intl: the root and addresses without a language redirect to the
+// 3. The page Paymob sends the shopper back to (/checkout/paying) opens without what Paymob put in its
+//    address: none of it is read, and with it gone it can't be told to anyone (feature 006, FR-019).
+// 4. Everything else goes to next-intl: the root and addresses without a language redirect to the
 //    visitor's language; /en/... and /ar/... are served.
-// 4. Unless SITE_INDEXABLE is true (staging), every answer says `X-Robots-Tag: noindex, nofollow`
+// 5. Unless SITE_INDEXABLE is true (staging), every answer says `X-Robots-Tag: noindex, nofollow`
 //    (FR-054, research R16). Read here for each visit, not in next.config.ts, whose headers are
 //    fixed when the site is built: one image serves staging and the live shop.
 import createMiddleware from "next-intl/middleware";
 import { NextResponse, type NextRequest } from "next/server";
-import { isLocale } from "./i18n/locales";
+import { isLocale, locales } from "./i18n/locales";
 import { routing } from "./i18n/routing";
 import { siteIndexable } from "./lib/env";
+import { paths } from "./lib/routes";
 
 const languageCode = /^[a-z]{2}(-[a-z]{2})?$/i;
+const PAYING = new RegExp(`^/(${locales.join("|")})${paths.paying}$`);
 const intl = createMiddleware(routing);
 
 /** The address asked for, with another path. */
@@ -42,6 +46,13 @@ function route(request: NextRequest): NextResponse {
     return NextResponse.rewrite(at(request, `/en${pathname}`));
   }
   if (!readable(pathname)) return NextResponse.redirect(at(request, pathname.replaceAll("%", "")));
+  // Next's own reads of a page for its links carry a query of Next's.
+  const ofPaymob = request.nextUrl.search !== "" && !request.headers.has("rsc");
+  if (ofPaymob && PAYING.test(pathname)) {
+    const url = at(request, pathname);
+    url.search = "";
+    return NextResponse.redirect(url);
+  }
   return intl(request);
 }
 

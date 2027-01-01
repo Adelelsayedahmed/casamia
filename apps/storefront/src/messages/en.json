@@ -40,6 +40,21 @@
     "terms": "Terms",
     "payments": "We accept {methods}"
   },
+  "cookies": {
+    "title": "Cookies",
+    "both": "With your permission, Google Analytics tells us how the site is used, and Meta shows our adverts on Facebook and Instagram to people who have been here. More in <privacy>Privacy</privacy>.",
+    "measuring": "With your permission, Google Analytics tells us how the site is used. More in <privacy>Privacy</privacy>.",
+    "adverts": "With your permission, Meta shows our adverts on Facebook and Instagram to people who have been here. More in <privacy>Privacy</privacy>.",
+    "accept": "Accept",
+    "decline": "Decline",
+    "choose": "Choose",
+    "switch": {
+      "measuring": "Measure visits (Google Analytics)",
+      "adverts": "Show our adverts (Meta)"
+    },
+    "save": "Save",
+    "choices": "Cookie choices"
+  },
   "newsletter": {
     "email": "Email address",
     "subscribe": "Subscribe",

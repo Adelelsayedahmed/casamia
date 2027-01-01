@@ -55,6 +55,7 @@ export async function localeFrame(locale: Locale, children: ReactNode): Promise<
       fontClasses={fontVariables}
       skipLabel={t("skipToContent")}
       year={now.getFullYear()}
+      accounts={readEnv(process.env).measuring}
     >
       {children}
     </SiteShell>

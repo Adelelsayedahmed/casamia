@@ -2,7 +2,7 @@
 
 ## Settings (storefront)
 
-`GA_MEASUREMENT_ID` (`G-` and letters or digits) and `META_PIXEL_ID` (digits), each empty for "not used". A wrong
+`GA_MEASUREMENT_ID` (`G-` and capital letters or digits) and `META_PIXEL_ID` (digits), each empty for "not used". A wrong
 one stops the container's start, naming it. With both empty there is no notice, no footer link and no code loaded.
 
 ## The notice
@@ -23,15 +23,17 @@ D47. Read before anything is drawn in the browser, so the notice never flashes f
 
 ## What is sent
 
-Only through `src/lib/measure/`, and only after a yes to that service.
+Only through `src/lib/measure/`, and only after a yes to that service. Google hears it from its own script, added
+once a public page is at rest; Meta from one image for each event (`https://www.facebook.com/tr/`), and its script
+is never loaded (research R6). A yes given on a page counts that page too, not what was done on it before.
 
-| When | Google (`gtag event`) | Meta (`fbq track`) |
+| When | Google (`gtag event`) | Meta (image, `ev`) |
 |---|---|---|
 | a public page opens | `page_view` | `PageView` |
 | a piece's page opens | `view_item` | `ViewContent` |
 | added to the bag | `add_to_cart` | `AddToCart` |
 | checkout opens | `begin_checkout` | `InitiateCheckout` |
-| an order is placed | `purchase`, `transaction_id` = order number | `Purchase`, `eventID` = order number |
+| an order is placed | `purchase`, `transaction_id` = order number | `Purchase`, `eid` = order number |
 | a consultation is sent | `generate_lead` | `Lead` |
 | newsletter sign-up | `sign_up` | `Subscribe` |
 | a search | `search` (the words) | `Search` |
@@ -39,15 +41,20 @@ Only through `src/lib/measure/`, and only after a yes to that service.
 Pieces go as `item_id` (the web address), `item_name`, `price`, `quantity`; money as whole pounds with
 `currency: "EGP"`. A search that looks like an email or a number of 7 digits or more is sent without its words.
 
-`page_location` is the site's address, the path and only these from the query: `utm_*`, `gclid`, `fbclid`,
-`gbraid`, `wbraid`. `page_referrer` is another site's address without its path, or a public page of ours.
+The page's address (`page_location`, `dl`) is the site's, the path and only these from the query: `utm_*`, `gclid`,
+`fbclid`, `gbraid`, `wbraid`. The one before (`page_referrer`, `rl`) is another site's without its path, or a public
+page of ours; on the page back from Paymob it is empty, so the sale is the advert's that brought the customer.
+
+An order is counted before its page opens, which waits for Google to have it, 2 seconds at most. What is counted
+of it comes with the shop's answer, only for a visitor with a yes.
 
 ## Where nothing is sent
 
-`/account…`, `/orders/…`, `/pay/…`, `/newsletter/…`: no event, Google's switch off, and
-`Referrer-Policy: no-referrer` on the page. `/checkout/paying` drops its query once read.
+`/account…`, `/orders/…`, `/pay/…`, `/newsletter/…`: no event, no script added, Google's switch off, and
+`Referrer-Policy: no-referrer` on the page. `/checkout/paying` with a query goes to the same page without it
+(`src/proxy.ts`): nothing in it is read.
 
 ## Taking it back
 
 The switch goes off at once; `_ga`, `_ga_*`, `_gcl_*`, `_fbp` and `_fbc` are removed for the host and its parent;
-the page's loaded scripts stay silent until it is opened again, and are then not loaded.
+Google's script, if it was loaded, stays silent until the page is opened again, and is then not loaded.

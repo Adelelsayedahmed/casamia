@@ -23,7 +23,13 @@ import { mobileParts } from "@/lib/account/mobile";
 import type { SavedAddress } from "@/lib/account/schema";
 import { applyCode, type BagAnswer, removeCode } from "@/lib/bag/client";
 import type { Address, BagView } from "@/lib/bag/schema";
-import { type DetailsAnswer, placeOrder, releasePayment, saveDetails } from "@/lib/checkout/client";
+import {
+  countPlaced,
+  type DetailsAnswer,
+  placeOrder,
+  releasePayment,
+  saveDetails,
+} from "@/lib/checkout/client";
 import {
   DETAIL_FIELDS,
   type DetailField,
@@ -219,7 +225,7 @@ export function CheckoutScreen({
       payment: pay === "online" ? "online" : undefined,
     });
     if ("address" in answer) {
-      router.push(answer.address);
+      router.push(await countPlaced(answer));
       return;
     }
     // Paymob's own page, to pay; the bag stays until Paymob confirms.
@@ -283,7 +289,7 @@ export function CheckoutScreen({
     setProblem(null);
     const answer = await releasePayment(locale);
     if ("address" in answer) {
-      router.push(answer.address);
+      router.push(await countPlaced(answer));
       return;
     }
     if ("bag" in answer) {

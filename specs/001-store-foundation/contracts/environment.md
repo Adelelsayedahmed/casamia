@@ -30,6 +30,8 @@ missing variable.
 | `CATALOG_CACHE_SECONDS` | no | how long a copy of the categories stays fresh (research R11); empty → 300 |
 | `SITE_URL` | yes (deploy) | used for canonical and hreflang URLs |
 | `SITE_INDEXABLE` | no | `false` on staging (default `false` until launch) |
+| `GA_MEASUREMENT_ID` | no | `G-ABC123DEF4`: Google Analytics, for visitors who allow it (feature 006); empty for none |
+| `META_PIXEL_ID` | no | The Meta Pixel's digits, for visitors who allow adverts (feature 006); empty for none |
 
 The showroom's address and opening hours were settings here until Adel made them admin content
 (11 Dec 2026, `docs/content-model.md`); they sit with the WhatsApp number in the site's content.

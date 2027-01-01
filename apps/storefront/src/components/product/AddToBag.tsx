@@ -9,6 +9,8 @@ import { useShowAdded } from "@/components/bag/BagProvider";
 import { addLine, problemOf } from "@/lib/bag/client";
 import type { BagLine } from "@/lib/bag/schema";
 import type { CustomSize } from "@/lib/catalog/custom-size";
+import { tell } from "@/lib/measure";
+import { countedPiece } from "@/lib/measure/events";
 
 const BUTTON =
   "mt-[30px] block w-full py-[18px] text-center text-[13px] tracking-[.14em] uppercase";
@@ -56,7 +58,9 @@ export function AddToBag({ variantId, customSize, soldOut }: Props) {
       return;
     }
     const line = answer.bag.lines.find((l) => l.variantId === variantId && sameSize(l, customSize));
-    if (line !== undefined) showAdded({ line, bag: answer.bag });
+    if (line === undefined) return;
+    void tell({ kind: "bag", piece: { ...countedPiece(line), quantity: 1 } });
+    showAdded({ line, bag: answer.bag });
   };
 
   return (

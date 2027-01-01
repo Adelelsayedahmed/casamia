@@ -282,3 +282,11 @@ Phase 2, an order states its terms.
 | "Order placed" email | "Good to know": its sentences, with the 7 working days and the 2 years | Code | Both languages, `apps/backend/src/emails/messages/`. A test holds them to the words Terms and Warranty start with; the days of a return come from the return rules | 2027-01-01 |
 | "Order placed" email | "The seller" | Admin | Pages, "Seller's details"; an empty one is left out | 2027-01-01 |
 | "Casamia order" panel | "Agreed to", and the words it opens | Worked out | The wording of the six pages the order was placed under, kept for good | 2027-01-01 |
+
+Phase 3, measuring only with permission.
+
+| Section | Item | Admin or code | Notes | Decided |
+|---|---|---|---|---|
+| Cookie notice | Its words, its buttons and its two switches | Code | Both languages, `apps/storefront/src/messages/`, `cookies`. A change of what is asked raises `ASKED` in `src/lib/measure/consent.ts`, and everyone is asked again | 2027-01-01 |
+| Footer, Privacy page | "Cookie choices" | Code | Shows while an account is set up | 2027-01-01 |
+| Measuring | The numbers of Google Analytics and Meta Pixel | Code | Settings of the server, `deploy/.env` | 2027-01-01 |

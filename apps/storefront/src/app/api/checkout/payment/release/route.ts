@@ -12,6 +12,6 @@ export async function POST(request: NextRequest): Promise<Response> {
   if (id === undefined) return answer({ refused: "no_bag", status: 404 });
   const locale = localeOf(request);
   const result = await releasePayment(id, locale);
-  if ("placed" in result) return placedAnswer(locale, result.placed, { state: "placed" });
+  if ("placed" in result) return placedAnswer(request, locale, result.placed, { state: "placed" });
   return answer(result);
 }
