@@ -1121,8 +1121,8 @@ Phase 8 of feature 005, polish. Adel was away: these are picks for their review.
   by its name in either language. Before, a governorate typed by hand broke the order's own page.
 - **The form's box "Apartment, suite, etc." changes the order's apartment.** It was kept where nobody saw it,
   so the driver had the old one.
-- **The building can't be changed there**, as Medusa's form has no box for it: write it with the street. Open
-  for Adel: a form of our own on the "Casamia order" panel, if the team corrects addresses often.
+- **The building can't be changed there**, as Medusa's form has no box for it: write it with the street.
+  Adel kept it so (1 Jan 2027).
 - **An order that keeps no language is in English**, on its page, its panel and in its emails.
 - **"WhatsApp" in every email to a customer opens a chat** with the shop's number, as the homepage's content
   has it. Without a number it is a plain word.
@@ -1136,3 +1136,23 @@ Phase 8 of feature 005, polish. Adel was away: these are picks for their review.
   by itself, so nothing pasted is lost and nobody is stopped at checkout.
 - **The limits per hour are close, not exact**: two requests at the very same moment can count as one. They are
   there against misuse, so one more or less changes nothing.
+
+## Adel's answers on the back office (1 Jan 2027)
+
+The five open points of the review page (https://claude.ai/artifact/SWF9gS67T2eNPBWvkDkr8L), each
+answered with the recommended option: they stay as built.
+
+- **The line above the menu** shows without a sale too. When a sale is switched off its old line comes back
+  until "Top bar" is emptied, and the Sale window says so.
+- **Five wrong passwords** pause signing in for 15 minutes, by the email address. A new password by email
+  always lets the person in.
+- **Orders by phone**: Medusa's draft orders stay closed. The team places the order on the site with the
+  customer's details.
+- **Correcting an address** stays in Medusa's form, checked as at checkout. A changed building is written with
+  the street.
+- **The data model's additions are confirmed**: what was paid for each returned piece and the first delivery's
+  fee; a consultation's address or link (500 characters), its team note (1,000) and the calendar's index.
+
+Also on 1 Jan 2027: the time limits of the tests on GitHub went up, to 40 minutes for a part of the backend's
+tests (was 25) and 50 for a part of the browser tests (was 30). On slow machines they ran out of time without
+a failing test.
