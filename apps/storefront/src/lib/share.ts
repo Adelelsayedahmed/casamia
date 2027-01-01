@@ -13,18 +13,21 @@ const DESCRIPTION = 155;
 /** The text's first words, whole, with "…" when there are more. */
 export function firstWords(text: string, most = DESCRIPTION): string {
   if (text.length <= most) return text;
-  return `${text.slice(0, text.lastIndexOf(" ", most - 1))}…`;
+  const end = text.lastIndexOf(" ", most - 1);
+  // One word that is longer by itself, such as an address, is cut where it must be.
+  return `${text.slice(0, end > 0 ? end : most - 1)}…`;
 }
 
 /**
  * A photo as a shared link shows it: 1200 px wide, by the site's own image service, which answers a
- * JPEG to a reader that asks for nothing newer. WhatsApp leaves out a large file.
+ * JPEG to a reader that asks for nothing newer. WhatsApp leaves out a large file, which a photo kept as
+ * PNG can be: it stays one.
  */
 export const previewPhoto = (src: string): string =>
   `/_next/image?url=${encodeURIComponent(src)}&w=1200&q=75`;
 
-/** Open Graph's names of the two languages. */
-const OPEN_GRAPH = { en: "en_US", ar: "ar_EG" } as const satisfies Record<Locale, string>;
+/** Facebook's names of the two languages; it has one Arabic. */
+const OPEN_GRAPH = { en: "en_US", ar: "ar_AR" } as const satisfies Record<Locale, string>;
 
 export interface SharedPage {
   /** The page's path without the language, "/" for the homepage. */

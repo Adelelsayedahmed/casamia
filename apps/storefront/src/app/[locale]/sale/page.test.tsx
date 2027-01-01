@@ -62,12 +62,18 @@ describe("the sale page", () => {
     );
   });
 
-  it("has its own title, description and links in both languages", async () => {
+  it("has its own title, description, links and photo in both languages", async () => {
+    const words = {
+      title: "التخفيضات",
+      description: "قطع كازاميا المخفّضة الآن، مصنوعة في ورشتنا.",
+    };
+    const home = await contentSource.getHomeContent();
+    const photo = home.sale?.photos[0];
     expect(await generateMetadata(pageProps("ar"))).toEqual(
-      metadataOf("ar", "/sale", {
-        title: "التخفيضات",
-        description: "قطع كازاميا المخفّضة الآن، مصنوعة في ورشتنا.",
-      }),
+      metadataOf("ar", "/sale", words, { src: photo?.src as string, alt: photo?.alt.ar as string }),
     );
+    // Without a banner, the photo it opens with is the hero's.
+    vi.spyOn(contentSource, "getHomeContent").mockResolvedValue({ ...home, sale: null });
+    expect(await generateMetadata(pageProps("ar"))).toEqual(metadataOf("ar", "/sale", words));
   });
 });

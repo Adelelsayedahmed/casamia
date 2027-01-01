@@ -104,13 +104,19 @@ describe("a product's page", () => {
   });
 
   it.each([
-    ["none", undefined, "57000", "InStock"],
-    ["one", "variant_260_velvet", "71000", "BackOrder"],
-    ["the first of several", ["variant_260_velvet", "x"], "71000", "BackOrder"],
-    ["an unknown one", "gone", "57000", "InStock"],
+    ["none", undefined, "57000", "InStock", ""],
+    ["one", "variant_260_velvet", "71000", "BackOrder", "?v=variant_260_velvet"],
+    [
+      "the first of several",
+      ["variant_260_velvet", "x"],
+      "71000",
+      "BackOrder",
+      "?v=variant_260_velvet",
+    ],
+    ["an unknown one", "gone", "57000", "InStock", ""],
   ])(
     "gives search engines the data of the choice in the address: %s",
-    async (_, v, price, stock) => {
+    async (_, v, price, stock, query) => {
       await drawPage(
         "en",
         ProductPage(pageProps("en", "delta-sofa", v === undefined ? {} : search(v))),
@@ -119,7 +125,8 @@ describe("a product's page", () => {
         "@type": "Product",
         name: "Delta sofa",
         offers: {
-          url: "https://staging.casamia.example/en/products/delta-sofa",
+          // The price is that address's: Google compares the two.
+          url: `https://staging.casamia.example/en/products/delta-sofa${query}`,
           price,
           priceCurrency: "EGP",
           availability: `https://schema.org/${stock}`,

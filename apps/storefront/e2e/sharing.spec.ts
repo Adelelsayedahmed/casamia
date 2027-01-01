@@ -84,7 +84,7 @@ test("every kind of public page has its own title, line and photo for a shared l
     seen.set(path, line);
     expect(page.meta("og:url"), what).toBe(`${BASE_URL}${what}`);
     expect([page.meta("og:locale"), page.meta("og:locale:alternate")], what).toEqual(
-      siteLocale === "en" ? ["en_US", "ar_EG"] : ["ar_EG", "en_US"],
+      siteLocale === "en" ? ["en_US", "ar_AR"] : ["ar_AR", "en_US"],
     );
     expect(page.meta("twitter:card"), what).toBe("summary_large_image");
 
@@ -101,22 +101,44 @@ test("every kind of public page has its own title, line and photo for a shared l
 
 const price = (locale: Locale) => (locale === "en" ? /EGP ([\d,]+)/ : /([\d,]+) ج\.م/);
 
+/** What a piece's page says of returning it, as its data says it: from stock, and made to order. */
+const RETURNS = {
+  en: { stock: /Within (14) days/, made: /only if something is wrong/ },
+  ar: { stock: /خلال (14) يوم/, made: /فقط إذا كانت بها مشكلة/ },
+};
+
 test("a piece's data says the price, the delivery and the returns its page shows", async ({
   page,
   request,
   siteLocale,
 }) => {
   const path = `/${siteLocale}/products/nile-sofa`;
-  const offer = (await read(request, path)).data("Product")?.offers as Record<string, unknown>;
-  await page.goto(path);
-  const shown = price(siteLocale).exec(await page.getByRole("main").innerText())?.[1];
-  expect(offer.price).toBe(shown?.replace(",", ""));
-  expect(offer).toMatchObject({
-    url: `${BASE_URL}${path}`,
-    priceCurrency: "EGP",
-    itemCondition: "https://schema.org/NewCondition",
-    hasMerchantReturnPolicy: { merchantReturnLink: `${BASE_URL}/${siteLocale}/help/returns` },
-  });
+  const offers: Record<string, unknown>[] = [];
+  for (const [handle, kind] of [
+    ["nile-sofa", "made"],
+    ["rosetta-glasses", "stock"],
+  ] as const) {
+    const address = `/${siteLocale}/products/${handle}`;
+    const data = (await read(request, address)).data("Product")?.offers as Record<string, unknown>;
+    await page.goto(address);
+    const main = await page.getByRole("main").innerText();
+    expect(data.price, handle).toBe(price(siteLocale).exec(main)?.[1]?.replace(",", ""));
+    const days = RETURNS[siteLocale][kind].exec(main)?.[1];
+    expect(main, handle).toMatch(RETURNS[siteLocale][kind]);
+    expect(data, handle).toMatchObject({
+      url: `${BASE_URL}${address}`,
+      priceCurrency: "EGP",
+      itemCondition: "https://schema.org/NewCondition",
+      availability: `https://schema.org/${kind === "stock" ? "InStock" : "BackOrder"}`,
+      hasMerchantReturnPolicy: {
+        merchantReturnLink: `${BASE_URL}/${siteLocale}/help/returns`,
+        ...(kind === "stock"
+          ? { merchantReturnDays: Number(days) }
+          : { returnPolicyCategory: "https://schema.org/MerchantReturnNotPermitted" }),
+      },
+    });
+    offers.push(data);
+  }
 
   // The highest of the fees on the delivery page, or nothing while none is set.
   await page.goto(`/${siteLocale}/help/delivery`);
@@ -124,8 +146,11 @@ test("a piece's data says the price, the delivery and the returns its page shows
     .split("\n")
     .flatMap((line) => price(siteLocale).exec(line)?.[1] ?? [])
     .map((fee) => Number(fee.replace(",", "")));
-  const shipping = offer.shippingDetails as { shippingRate: { maxValue: number } } | undefined;
-  expect(shipping?.shippingRate.maxValue ?? 0).toBe(Math.max(0, ...fees));
+  for (const { shippingDetails } of offers) {
+    const shipping = shippingDetails as { shippingRate: { maxValue: number } } | undefined;
+    const highest = fees.length === 0 ? undefined : Math.max(...fees);
+    expect(shipping?.shippingRate.maxValue).toBe(highest);
+  }
 
   const way = (await read(request, path)).data("BreadcrumbList")?.itemListElement as {
     name: string;
@@ -139,8 +164,10 @@ test("the homepage says who the shop is", async ({ request, siteLocale }) => {
   const [store] = (await read(request, `/${siteLocale}`)).graph();
   expect(store).toMatchObject({
     "@type": "OnlineStore",
-    name: PAGES[siteLocale][""],
-    url: `${BASE_URL}/${siteLocale}`,
+    // One name and one address for the domain, the same in both languages.
+    name: PAGES.en[""],
+    alternateName: PAGES.ar[""],
+    url: `${BASE_URL}/`,
   });
   const logo = await request.get(String(store?.logo));
   expect(logo.headers()["content-type"]).toBe("image/png");

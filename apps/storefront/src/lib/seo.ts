@@ -3,7 +3,7 @@
 // shop, and a page's place in it (feature 006, contracts/search.md).
 import type { Metadata } from "next";
 import { type Locale, locales } from "@/i18n/locales";
-import type { Choice } from "@/lib/catalog/choice";
+import { type Choice, chosen } from "@/lib/catalog/choice";
 import type { CatalogueProduct } from "@/lib/catalog/snapshot";
 import { localHref, paths } from "@/lib/routes";
 import { instagramHref } from "@/lib/instagram";
@@ -49,10 +49,9 @@ const returnPolicy = (siteUrl: string, locale: Locale, fromStock: boolean) => ({
   ...(fromStock
     ? {
         returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow",
+        // No word on how and at what cost: collected for the governorate's fee, or brought to the
+        // showroom for nothing, which schema.org has no words for.
         merchantReturnDays: RETURN_DAYS,
-        // Collected at the customer's cost, or brought to the showroom.
-        returnMethod: ["https://schema.org/ReturnByMail", "https://schema.org/ReturnInStore"],
-        returnFees: "https://schema.org/ReturnFeesCustomerResponsibility",
       }
     : // Made for the order: back only when something is wrong with it.
       { returnPolicyCategory: "https://schema.org/MerchantReturnNotPermitted" }),
@@ -72,8 +71,9 @@ const shippingDetails = (fee: number, { madeInWeeks }: { madeInWeeks: number | n
           "@type": "ShippingDeliveryTime",
           handlingTime: {
             "@type": "QuantitativeValue",
-            minValue: 0,
-            maxValue: madeInWeeks * 7,
+            // 0 is "less than a week"; 6 is the sixth week.
+            minValue: Math.max(madeInWeeks - 1, 0) * 7,
+            maxValue: Math.max(madeInWeeks, 1) * 7,
             unitCode: "DAY",
           },
         },
@@ -103,6 +103,9 @@ export function productJsonLd(
   },
 ) {
   const made = !choice.readyToShip && !choice.soldOut;
+  const own = addressOf(siteUrl, locale, paths.product(product.handle));
+  // The piece's own address opens with its first choice; another has its own price.
+  const first = chosen(product, null).id === choice.id;
   return {
     "@context": "https://schema.org",
     "@type": "Product",
@@ -112,7 +115,7 @@ export function productJsonLd(
     brand: { "@type": "Brand", name: "Casamia" },
     offers: {
       "@type": "Offer",
-      url: addressOf(siteUrl, locale, paths.product(product.handle)),
+      url: first ? own : `${own}?v=${choice.id}`,
       priceCurrency: "EGP",
       price: String(choice.priceEgp),
       availability: `https://schema.org/${availability(choice)}`,
@@ -129,9 +132,19 @@ export function productJsonLd(
   };
 }
 
+/** Lines typed one under the other, as one: a comma between them, unless the line has its own. */
+const oneLine = (text: string) =>
+  text
+    .replace(/\s*\n\s*/g, "\n")
+    .replace(/([,،.;؛:])?\n/g, (_, mark?: string) => `${mark ?? ","} `);
+
+/** A phone for readers outside Egypt too: with its country's code. A short number has none. */
+const withCountry = (phone: string) => phone.replace(/^00/, "+").replace(/^(\(?)0/, "+20 $1");
+
 /** What is known of the shop, in the page's language; "" or null for what is not entered. */
 export interface Shop {
-  name: string;
+  /** Its name in each language. */
+  names: Record<Locale, string>;
   phone: string;
   email: string;
   instagram: string;
@@ -141,13 +154,14 @@ export interface Shop {
 
 /**
  * Who the shop is, for search engines (feature 006, FR-023): the online store, its showroom once it
- * has an address, and the site.
+ * has an address, and the site. The store and the site are one in both languages, at the domain's
+ * own address: Google shows one name per domain, and takes none for a page under it.
  */
 export function shopJsonLd(siteUrl: string, locale: Locale, shop: Shop) {
-  const home = addressOf(siteUrl, locale, "/");
   const store = { "@id": `${siteUrl}/#store` };
+  const named = { name: shop.names.en, alternateName: shop.names.ar, url: `${siteUrl}/` };
   const contact = {
-    ...(shop.phone === "" ? {} : { telephone: shop.phone }),
+    ...(shop.phone === "" ? {} : { telephone: withCountry(shop.phone) }),
     ...(shop.email === "" ? {} : { email: shop.email }),
   };
   const { address, hours } = shop.showroom;
@@ -157,8 +171,7 @@ export function shopJsonLd(siteUrl: string, locale: Locale, shop: Shop) {
       {
         "@type": "OnlineStore",
         ...store,
-        name: shop.name,
-        url: home,
+        ...named,
         logo: `${siteUrl}/apple-icon.png`,
         image: shop.photo,
         ...contact,
@@ -170,26 +183,24 @@ export function shopJsonLd(siteUrl: string, locale: Locale, shop: Shop) {
         : [
             {
               "@type": "FurnitureStore",
-              "@id": `${siteUrl}/#showroom`,
-              name: shop.name,
-              url: home,
+              name: shop.names[locale],
+              url: addressOf(siteUrl, locale, "/"),
               image: shop.photo,
               ...contact,
               address: {
                 "@type": "PostalAddress",
-                streetAddress: address.replace(/\s*\n\s*/g, ", "),
+                streetAddress: oneLine(address),
                 addressCountry: "EG",
               },
-              ...(hours === null ? {} : { openingHours: hours.replace(/\s*\n\s*/g, ", ") }),
+              ...(hours === null ? {} : { openingHours: oneLine(hours) }),
               parentOrganization: store,
             },
           ]),
       {
         "@type": "WebSite",
         "@id": `${siteUrl}/#site`,
-        name: shop.name,
-        url: home,
-        inLanguage: locale,
+        ...named,
+        inLanguage: locales,
         publisher: store,
       },
     ],

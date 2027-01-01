@@ -44,6 +44,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return pageMetadata(locale, { path: "/" });
 }
 
+/** The shop's name in each language. */
+async function siteNames() {
+  const [en, ar] = await Promise.all([
+    getTranslations({ locale: "en", namespace: "meta" }),
+    getTranslations({ locale: "ar", namespace: "meta" }),
+  ]);
+  return { en: en("title"), ar: ar("title") };
+}
+
 export default async function HomePage({ params }: Props) {
   const locale = pageLocale((await params).locale);
   // Drawn for each visit (research R11), so the sale's end date is checked as the page is shown:
@@ -63,7 +72,7 @@ export default async function HomePage({ params }: Props) {
     t,
     header,
     look,
-    meta,
+    names,
   ] = await Promise.all([
     contentSource.getHomeContent(),
     contentSource.getSiteContent(),
@@ -76,7 +85,7 @@ export default async function HomePage({ params }: Props) {
     getTranslations({ locale, namespace: "home" }),
     getTranslations({ locale, namespace: "header" }),
     getTranslations({ locale, namespace: "looks" }),
-    getTranslations({ locale, namespace: "meta" }),
+    siteNames(),
   ]);
   const seller = pages?.seller;
   // The first look's photo leads to all of them; with none to show, the banner is left out.
@@ -94,7 +103,7 @@ export default async function HomePage({ params }: Props) {
     <>
       <JsonLd
         data={shopJsonLd(siteUrl, locale, {
-          name: meta("title"),
+          names,
           phone: seller?.phone ?? "",
           email: seller?.email ?? "",
           instagram: site.contact.instagram,

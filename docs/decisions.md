@@ -1258,3 +1258,12 @@ Phase 4, found and shared:
 - **The showroom is given once it has an address** in Homepage content; its hours go in the owner's own words.
 - **Reviews are not given to Google**: they have no stars (your decision of 19 Dec 2026), and Google shows no others.
 - "Coming soon" is kept out of search engines, as the search page is.
+
+From the fresh-eye review of phase 4 (1 Jan 2027):
+
+- **How a piece comes back, and at what cost, is not told to Google**: it has no words for "we collect it for the
+  delivery fee, or bring it to the showroom for nothing". The 14 days and the link to the returns page are.
+- **One name for the whole site in Google**: "Casamia", with "كازاميا" beside it. Google shows one name per domain.
+- **The Sale page is shared with the sale banner's photo** while the banner shows, as the page opens with it.
+- **Question for Adel**: within how many days is a piece that is ready to ship delivered? With that, Google can show
+  the delivery fee beside those pieces. Until then the shop promises nothing.

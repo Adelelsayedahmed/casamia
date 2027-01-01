@@ -87,7 +87,12 @@ describe("the homepage", () => {
     const [data, ...more] = read();
     expect(more).toEqual([]);
     const [store] = data?.["@graph"] ?? [];
-    expect(store).toMatchObject({ "@type": "OnlineStore", name: "Casamia", url: `${SITE}/en` });
+    expect(store).toMatchObject({
+      "@type": "OnlineStore",
+      name: "Casamia",
+      alternateName: "كازاميا",
+      url: `${SITE}/`,
+    });
     expect(store?.image).toMatch(/^https:\/\/staging\.casamia\.example\/_next\/image\?url=/);
   });
 });

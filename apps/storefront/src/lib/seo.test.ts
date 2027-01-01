@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CatalogueProduct } from "@/lib/catalog/snapshot";
-import { pagesStart } from "@casamia/site-content";
+import { pagesStart, siteContent } from "@casamia/site-content";
 import {
   alternates,
   breadcrumbsJsonLd,
@@ -17,12 +17,15 @@ const sofa = {
   name: "Nile sofa",
   leadTimeWeeks: 6,
   description: "A curved three-seat sofa.",
+  options: [],
+  variants: [{ id: "first", priceEgp: 68_000 }],
   photos: [
     { url: "https://files.example.test/front.jpg", alt: "Front", variantIds: [] },
     { url: "https://files.example.test/room.jpg", alt: "Room", variantIds: [] },
   ],
 } as unknown as CatalogueProduct;
 const choice = {
+  id: "first",
   priceEgp: 68_000,
   readyToShip: false,
   soldOut: false,
@@ -36,8 +39,6 @@ const within14Days = {
   applicableCountry: "EG",
   returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow",
   merchantReturnDays: 14,
-  returnMethod: ["https://schema.org/ReturnByMail", "https://schema.org/ReturnInStore"],
-  returnFees: "https://schema.org/ReturnFeesCustomerResponsibility",
   merchantReturnLink: RETURNS,
 };
 
@@ -72,7 +73,7 @@ describe("productJsonLd", () => {
             "@type": "ShippingDeliveryTime",
             handlingTime: {
               "@type": "QuantitativeValue",
-              minValue: 0,
+              minValue: 35,
               maxValue: 42,
               unitCode: "DAY",
             },
@@ -92,6 +93,20 @@ describe("productJsonLd", () => {
     expect(data.offers.hasMerchantReturnPolicy).toEqual(within14Days);
     expect(data.offers.shippingDetails).not.toHaveProperty("deliveryTime");
     expect("description" in data).toBe(false);
+  });
+
+  it("gives a piece made in less than a week a week at most, never the same day", () => {
+    const quick = productJsonLd({ ...sofa, leadTimeWeeks: 0 }, choice, at).offers.shippingDetails;
+    expect(quick?.deliveryTime?.handlingTime).toMatchObject({ minValue: 0, maxValue: 7 });
+    const next = productJsonLd({ ...sofa, leadTimeWeeks: 1 }, choice, at).offers.shippingDetails;
+    expect(next?.deliveryTime?.handlingTime).toMatchObject({ minValue: 0, maxValue: 7 });
+  });
+
+  it("gives another choice's price at that choice's own address", () => {
+    const other = { ...choice, id: "second", priceEgp: 75_000 };
+    const { offers } = productJsonLd({ ...sofa, variants: [choice, other] }, other, at);
+    expect(offers.price).toBe("75000");
+    expect(offers.url).toBe(`${SITE}/en/products/nile-sofa?v=second`);
   });
 
   it("promises no time to make while the piece says none, and no delivery while no fee is set", () => {
@@ -135,14 +150,16 @@ describe("breadcrumbsJsonLd", () => {
 
 describe("shopJsonLd", () => {
   const shop = {
-    name: "Casamia",
-    phone: "+20 3 123 4567",
+    names: { en: "Casamia", ar: "كازاميا" },
+    phone: "03 123 4567",
     email: "hello@casamia.example",
     instagram: "casamia.home",
     photo: `${SITE}/hero.jpg`,
     showroom: { address: "1 Example Street\nAlexandria", hours: "Every day\n12 to 10 pm" },
   };
   const store = { "@id": `${SITE}/#store` };
+  /** One name and one address for the domain, the same on both languages' homepages. */
+  const named = { name: "Casamia", alternateName: "كازاميا", url: `${SITE}/` };
 
   it("says who the shop is, its showroom and its site", () => {
     expect(shopJsonLd(SITE, "en", shop)).toEqual({
@@ -151,8 +168,7 @@ describe("shopJsonLd", () => {
         {
           "@type": "OnlineStore",
           ...store,
-          name: "Casamia",
-          url: `${SITE}/en`,
+          ...named,
           logo: `${SITE}/apple-icon.png`,
           image: `${SITE}/hero.jpg`,
           telephone: "+20 3 123 4567",
@@ -162,7 +178,6 @@ describe("shopJsonLd", () => {
         },
         {
           "@type": "FurnitureStore",
-          "@id": `${SITE}/#showroom`,
           name: "Casamia",
           url: `${SITE}/en`,
           image: `${SITE}/hero.jpg`,
@@ -179,13 +194,45 @@ describe("shopJsonLd", () => {
         {
           "@type": "WebSite",
           "@id": `${SITE}/#site`,
-          name: "Casamia",
-          url: `${SITE}/en`,
-          inLanguage: "en",
+          ...named,
+          inLanguage: ["en", "ar"],
           publisher: store,
         },
       ],
     });
+  });
+
+  it("says the same name and address of the site in Arabic, and the showroom's in Arabic", () => {
+    const [store, showroom, site] = shopJsonLd(SITE, "ar", shop)["@graph"];
+    expect(store).toMatchObject(named);
+    expect(site).toMatchObject(named);
+    expect(showroom).toMatchObject({ name: "كازاميا", url: `${SITE}/ar` });
+  });
+
+  it("joins the lines of an address and of the hours as they are written", () => {
+    const { hours } = siteContent.showroom;
+    const typed = (words: string | null | undefined) =>
+      shopJsonLd(SITE, "en", {
+        ...shop,
+        showroom: { address: "1 Example Street", hours: words ?? null },
+      })["@graph"][1];
+    expect(typed(hours?.en)).toMatchObject({ openingHours: "Seven days a week, 11 am to 9 pm" });
+    expect(typed(hours?.ar)).toMatchObject({
+      openingHours: "طوال أيام الأسبوع، 11 صباحًا حتى 9 مساءً",
+    });
+    expect(typed("Every day \n\n 12 to 10 pm.\nFridays from 2")).toMatchObject({
+      openingHours: "Every day, 12 to 10 pm. Fridays from 2",
+    });
+  });
+
+  it("gives a phone its country's code, and leaves a short number as it is", () => {
+    const phone = (typed: string) =>
+      (shopJsonLd(SITE, "en", { ...shop, phone: typed })["@graph"][0] as { telephone?: string })
+        .telephone;
+    expect(phone("+971 50 123 4567")).toBe("+971 50 123 4567");
+    expect(phone("0020 3 123 4567")).toBe("+20 3 123 4567");
+    expect(phone("(03) 123 4567")).toBe("+20 (3) 123 4567");
+    expect(phone("19123")).toBe("19123");
   });
 
   it("leaves out what is not entered, and a showroom without an address", () => {

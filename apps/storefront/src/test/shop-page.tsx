@@ -88,7 +88,7 @@ export function metadataOf(
 ) {
   const alternates = alternatesOf(locale, path);
   const images = [{ url: preview(src), alt }];
-  const [here, other] = locale === "en" ? ["en_US", "ar_EG"] : ["ar_EG", "en_US"];
+  const [here, other] = locale === "en" ? ["en_US", "ar_AR"] : ["ar_AR", "en_US"];
   return {
     ...words,
     alternates,

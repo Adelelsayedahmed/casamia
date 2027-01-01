@@ -16,6 +16,10 @@ describe("the first words", () => {
     expect(firstWords("Anywhere in Egypt.", 12)).toBe("Anywhere in…");
     expect(firstWords("Anywhere in Egypt.", 11)).toBe("Anywhere…");
   });
+
+  it("cut a word that is longer than the line by itself", () => {
+    expect(firstWords("https://casamia.example/a-long-address", 17)).toBe("https://casamia.…");
+  });
 });
 
 describe("a page's metadata", () => {
@@ -51,7 +55,7 @@ describe("a page's metadata", () => {
         type: "website",
         siteName: "كازاميا",
         url: "/ar/products/nile-sofa",
-        locale: "ar_EG",
+        locale: "ar_AR",
         alternateLocale: ["en_US"],
         images,
       },
@@ -68,7 +72,7 @@ describe("a page's metadata", () => {
     expect(home.openGraph).toMatchObject({
       url: "/en",
       locale: "en_US",
-      alternateLocale: ["ar_EG"],
+      alternateLocale: ["ar_AR"],
       images: [{ url: previewPhoto("/img/v5-living.jpg") }],
     });
   });
