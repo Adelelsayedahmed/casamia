@@ -78,6 +78,7 @@ export const SALES = `
 /admin/consultations/:id/confirm POST
 /admin/consultations/:id/done POST
 /admin/sales-channels GET
+/admin/site-content/versions/:id GET
 /admin/stock-locations GET`;
 
 /** The Owner only. */
