@@ -168,6 +168,8 @@ Picked from samples: https://claude.ai/artifact/EKspR6uBd9UWcmfbfwnEMB.
   Always Free resources. Staging runs in the home region, Saudi Arabia West (Jeddah), with the
   full 2 OCPU / 12 GB. Adel keeps the 12 GB and accepts that Oracle may stop the quiet staging
   server as idle; he then presses Start in the console, and nothing is lost.
+- Free services only, for now (Adel, 2 Jan 2027). The repository stays public, as its checks are free only then. The live
+  shop is planned on a free Oracle server too, as staging is (for Adel's review).
 
 ## Orders and money
 
@@ -1305,11 +1307,10 @@ way back):
     could not be shown.
   - **A browser remembers the old address's redirect for an hour**, not for good, so the way back works.
   - **`www.<domain>`** leads to the shop too, once it is in the DNS.
-- **Question for you, before the opening**: the live shop would run on the same free Oracle server, which Oracle may stop
-  after 7 quiet days. You accepted that for staging (15 Dec 2026). For a shop with customers, the options are: keep it, and
-  press Start when the uptime alert comes; or turn the account to Pay As You Go, which Oracle says ends this and stays free
-  within the same limits (`docs/tech-spec.md`), but needs a card that could then be charged. Recommended: decide it with
-  the domain; until then it stays as you decided.
+- **The live shop's server**: the same free Oracle server, which Oracle may stop after 7 quiet days. Only free
+  services are used for now (Adel, 2 Jan 2027), so it stays so: when the uptime alert comes, press Start in the console. Pay
+  As You Go, which Oracle says ends this and stays free within the same limits (`docs/tech-spec.md`), needs a card that could
+  then be charged. To look at again with the domain.
 
 Phase 6, a person's data (`apps/backend/src/admin/README.md`, "Someone asks about their data"):
 
