@@ -57,6 +57,7 @@ export default defineConfig<SiteOptions>({
         "**/deliveries.spec.ts",
         "**/returns.spec.ts",
         "**/reports.spec.ts",
+        "**/measuring.spec.ts",
       ],
       use: { siteLocale: "en" },
       dependencies: ["speed-ar"],
@@ -89,6 +90,7 @@ export default defineConfig<SiteOptions>({
         "**/deliveries.spec.ts",
         "**/returns.spec.ts",
         "**/reports.spec.ts",
+        "**/measuring.spec.ts",
       ],
       use: { siteLocale: "ar" },
       dependencies: ["speed-ar"],
@@ -158,9 +160,12 @@ export default defineConfig<SiteOptions>({
     // Feature 006 (T010): the owner changes the shop's pages and the seller's details in the admin, on a
     // storefront of its own (port 3209), and puts them back; after the tests that read the pages.
     { name: "admin-pages", testMatch: "**/admin-pages.spec.ts", dependencies: ["en", "ar"] },
+    // Feature 006 (T032): what leaves the browser for Google and Meta by each choice, on a storefront
+    // of its own with test numbers (port 3210); sets Alexandria's fee, so after the refunds.
+    { name: "measuring", testMatch: "**/measuring.spec.ts", dependencies: ["refunds"] },
     // Feature 005 (T038): the workshop and sales move orders on in the admin's own pages, and the
     // customer follows; sets Alexandria's fee, so after the refunds.
-    { name: "stages", testMatch: "**/stages.spec.ts", dependencies: ["refunds"] },
+    { name: "stages", testMatch: "**/stages.spec.ts", dependencies: ["measuring"] },
     // Feature 005 (T072): consultations booked in the drawer, confirmed and moved in the admin's own
     // page, the emails read in Mailpit; sets how many are held at the same time, and puts it back.
     { name: "consultations", testMatch: "**/consultations.spec.ts", dependencies: ["en", "ar"] },
@@ -199,6 +204,7 @@ export default defineConfig<SiteOptions>({
         "staff",
         "homepage-content",
         "admin-pages",
+        "measuring",
         "stages",
         "consultations",
         "deliveries",

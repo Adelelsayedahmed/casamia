@@ -6,7 +6,7 @@
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback } from "react";
-import { paymentState } from "@/lib/checkout/client";
+import { countPlaced, paymentState } from "@/lib/checkout/client";
 import { paths } from "@/lib/routes";
 import { Confirming } from "./Confirming";
 
@@ -18,7 +18,7 @@ export function Paying() {
   const ask = useCallback(async () => {
     const answer = await paymentState(locale);
     if (!("state" in answer)) return answer.error === "no_bag" ? `/${locale}${paths.bag}` : null;
-    if (answer.state === "placed") return answer.address;
+    if (answer.state === "placed") return countPlaced(answer);
     if (answer.state === "failed") return `/${locale}${paths.checkout}?payment=failed`;
     if (answer.state === "none") return `/${locale}${paths.checkout}`;
     return null;

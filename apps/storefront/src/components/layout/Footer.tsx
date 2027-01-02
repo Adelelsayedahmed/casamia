@@ -7,6 +7,7 @@
 // beside them, at most 7 to a row, with any more on a second row under the links.
 import { useLocale, useTranslations } from "next-intl";
 import type { CSSProperties } from "react";
+import { CookieChoices } from "@/components/consent/CookieChoices";
 import { Link } from "@/components/ui/Link";
 import type { PaymentBadge } from "@casamia/site-content";
 import type { SiteLink } from "@/content/source";
@@ -143,6 +144,7 @@ export function Footer(props: FooterProps) {
         <span>
           <Link href={paths.privacy}>{t("privacy")}</Link> ·{" "}
           <Link href={paths.terms}>{t("terms")}</Link>
+          <CookieChoices before=" · " className="" />
         </span>
       </div>
     </footer>

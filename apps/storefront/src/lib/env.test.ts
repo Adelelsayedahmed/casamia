@@ -18,6 +18,8 @@ describe("readEnv", () => {
         MEDUSA_BACKEND_URL: "https://api.casamia.example",
         MEDUSA_PUBLISHABLE_KEY: "pk_live",
         CATALOG_CACHE_SECONDS: "60",
+        GA_MEASUREMENT_ID: " G-ABC123DEF4 ",
+        META_PIXEL_ID: "1234567890123456",
       }),
     ).toEqual({
       siteUrl: "https://casamia.example",
@@ -25,7 +27,19 @@ describe("readEnv", () => {
       medusaBackendUrl: "https://api.casamia.example",
       medusaPublishableKey: "pk_live",
       catalogCacheSeconds: 60,
+      measuring: { google: "G-ABC123DEF4", meta: "1234567890123456" },
     });
+  });
+
+  // Feature 006 T033, FR-020.
+  it("measures nothing unless a number is set, and names one typed wrong", () => {
+    for (const none of [{}, { GA_MEASUREMENT_ID: "", META_PIXEL_ID: "" }]) {
+      expect(readEnv({ ...site, ...none }).measuring).toEqual({ google: "", meta: "" });
+    }
+    for (const id of ["UA-123-4", "G-", "g-abc", "GTM-ABC"]) {
+      expect(() => readEnv({ ...site, GA_MEASUREMENT_ID: id }), id).toThrow("GA_MEASUREMENT_ID");
+    }
+    expect(() => readEnv({ ...site, META_PIXEL_ID: "12a" })).toThrow("META_PIXEL_ID");
   });
 
   it("drops a trailing slash from SITE_URL and MEDUSA_BACKEND_URL", () => {

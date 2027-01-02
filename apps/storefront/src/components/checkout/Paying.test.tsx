@@ -1,6 +1,8 @@
 import { act, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { startMeasuring, tell } from "@/lib/measure";
 import { renderIn, testRouter } from "@/test/intl";
+import { forgetMeasuring, metaImages } from "@/test/measure";
 import { ASK_EVERY_MS, WAIT_MS } from "./Confirming";
 import { Paying } from "./Paying";
 
@@ -42,6 +44,31 @@ describe("Paying", () => {
     await draw(locale);
     expect(screen.getByRole("heading", { level: 1, name: title })).toBeTruthy();
     expect(screen.getByText(note)).toBeTruthy();
+  });
+
+  // Feature 006 T036, FR-018: an online order is counted here, before its own page opens.
+  it("counts the order for a visitor who allowed it, and then opens its page", async () => {
+    const images = metaImages();
+    vi.stubGlobal("Image", images.Image);
+    document.cookie = "casamia_consent=1.01.2027-01-15; Path=/";
+    window.history.replaceState(null, "", "/en/checkout/paying");
+    document.title = "Confirming your payment";
+    startMeasuring({ google: "", meta: "1234567890" });
+    await tell({ kind: "page" });
+    const pieces = [{ id: "nile-sofa", name: "Nile sofa", price: 68_000, quantity: 1 }];
+    fetchMock.mockImplementation(() =>
+      reply(200, {
+        state: "placed",
+        address: "/en/orders/o_1/k_1?placed=1",
+        order: { number: "1043", pieces, total: 69_500 },
+      }),
+    );
+    const push = await draw();
+    expect(push).toHaveBeenCalledWith("/en/orders/o_1/k_1?placed=1");
+    expect(images.names()).toEqual(["PageView", "Purchase"]);
+    const sent = images.asked[1]?.searchParams;
+    expect([sent?.get("eid"), sent?.get("cd[value]")]).toEqual(["1043", "69500"]);
+    forgetMeasuring();
   });
 
   it("asks every 2 seconds, and opens the order's page once placed", async () => {

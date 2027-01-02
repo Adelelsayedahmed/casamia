@@ -54,6 +54,7 @@ export async function drawInfoPage(locale: Locale, part: PagePart): Promise<Reac
       whatsApp={contact.whatsapp}
       fees={fees}
       showSeller={part === "page_terms" || part === "page_privacy"}
+      cookieChoices={part === "page_privacy"}
     />
   );
 }

@@ -7,17 +7,24 @@ import type { Locale } from "@/i18n/locales";
 import type { AddressInputWithDefault } from "@/lib/account/schema";
 import { bagChanged } from "@/lib/bag/count";
 import type { BagView } from "@/lib/bag/schema";
+import { tell } from "@/lib/measure";
+import type { CountedOrder } from "@/lib/measure/events";
 import type { Details } from "./details";
 import type { QuoteBody, ReturnBody, ReturnQuote } from "./schema";
 
 export type DetailsAnswer = { bag: BagView } | { error: string };
+/** Placed: its page's address, and the order as it is counted when the visitor allowed it. */
+export interface PlacedOrder {
+  address: string;
+  order?: CountedOrder;
+}
 export type PlaceAnswer =
-  { address: string } | { paymobUrl: string } | { error: string; bag?: BagView; fields?: string[] };
+  PlacedOrder | { paymobUrl: string } | { error: string; bag?: BagView; fields?: string[] };
 export type PaymentAnswer =
-  | { state: "placed"; address: string }
+  | ({ state: "placed" } & PlacedOrder)
   | { state: "pending" | "failed" | "none" }
   | { error: string };
-export type ReleaseAnswer = { bag: BagView } | { address: string } | { error: string };
+export type ReleaseAnswer = { bag: BagView } | PlacedOrder | { error: string };
 
 async function call<T>(
   path: string,
@@ -73,7 +80,7 @@ export async function paymentState(locale: Locale): Promise<PaymentAnswer> {
 
 /** "Pay on delivery instead": the bag back, free to change; or the order, paid after all. */
 export async function releasePayment(locale: Locale): Promise<ReleaseAnswer> {
-  const answer = await post<BagView | { state: "placed"; address: string }>(
+  const answer = await post<BagView | ({ state: "placed" } & PlacedOrder)>(
     "/api/checkout/payment/release",
     locale,
     {},
@@ -82,9 +89,18 @@ export async function releasePayment(locale: Locale): Promise<ReleaseAnswer> {
   // A bag has an address of its own: a placed order says so.
   if ("state" in answer) {
     bagChanged();
-    return { address: answer.address };
+    return { address: answer.address, order: answer.order };
   }
   return { bag: answer };
+}
+
+/**
+ * Counts an order just placed, for a visitor who allowed it (feature 006, FR-018), before its page
+ * opens: that page is the customer's own, and nothing is sent from there. Its address, to go to.
+ */
+export async function countPlaced({ address, order }: PlacedOrder): Promise<string> {
+  if (order !== undefined) await tell({ kind: "order", ...order });
+  return address;
 }
 
 /**

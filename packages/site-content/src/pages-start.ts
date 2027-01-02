@@ -413,11 +413,11 @@ export const pagesStart: Record<PagePart, Page> = {
         heading: { en: "Cookies", ar: "ملفات تعريف الارتباط" },
         text: {
           en: text(
-            "The site keeps a few small files in your browser so that it works: your bag, your sign-in, your language, and the pieces you looked at last. These need no permission.",
+            "The site keeps a few small files in your browser so that it works: your bag, your sign-in, your language, the pieces you looked at last and, for 6 months, your answer about the two below. These need no permission.",
             "With your permission only, Google Analytics tells us how the site is used, and Meta helps us show our adverts to people who have been here. Nothing is sent to them before you say yes. You can say no, or change your mind, at any time.",
           ),
           ar: text(
-            "يحفظ الموقع ملفات صغيرة قليلة في متصفحك ليعمل: حقيبتك وتسجيل دخولك ولغتك وآخر القطع التي شاهدتها. هذه لا تحتاج إلى إذن.",
+            "يحفظ الموقع ملفات صغيرة قليلة في متصفحك ليعمل: حقيبتك وتسجيل دخولك ولغتك وآخر القطع التي شاهدتها، وإجابتك عما يلي لمدة 6 أشهر. هذه لا تحتاج إلى إذن.",
             "وبإذنك فقط، توضح لنا Google Analytics كيف يُستخدم الموقع، وتساعدنا Meta في عرض إعلاناتنا لمن زاروه. لا يُرسَل إليهما شيء قبل موافقتك. ويمكنك الرفض أو تغيير رأيك في أي وقت.",
           ),
         },

@@ -61,6 +61,39 @@ describe("an image without one of its settings", () => {
   );
 });
 
+// Feature 006 T033, FR-020: a number typed wrong would measure nothing and say nothing.
+describe("the storefront's measuring numbers", () => {
+  const image = "casamia-storefront:test";
+  /** The image's own start script, for 3 seconds at most: once all is well its server goes on. */
+  const start = (settings: Record<string, string>) => {
+    const all = { ...Object.fromEntries(images[image].map((name) => [name, "x"])), ...settings };
+    const env = Object.entries(all).flatMap(([name, value]) => ["-e", `${name}=${value}`]);
+    const options = ["--rm", "--network", "none", "--entrypoint", "timeout", ...env];
+    return run("docker", ["run", ...options, image, "3", "docker-entrypoint.sh"]);
+  };
+
+  it.each([
+    [{ GA_MEASUREMENT_ID: "UA-12345-1" }, "GA_MEASUREMENT_ID"],
+    [{ META_PIXEL_ID: "12345x" }, "META_PIXEL_ID"],
+    [{ GA_MEASUREMENT_ID: "G-", META_PIXEL_ID: "G-ABC" }, "GA_MEASUREMENT_ID META_PIXEL_ID"],
+  ])("stop it at once when typed wrong, naming each (%o)", async (settings, named) => {
+    const result = await start(settings);
+    expect(result.code).toBe(1);
+    expect(result.stderr).toContain(`settings with a wrong value: ${named}.`);
+  });
+
+  it.each<Record<string, string>>([
+    {},
+    { GA_MEASUREMENT_ID: "", META_PIXEL_ID: "" },
+    { GA_MEASUREMENT_ID: "G-ABC123DEF4", META_PIXEL_ID: "1234567890123456" },
+  ])("let it start, empty or as the two services write them (%o)", async (settings) => {
+    const result = await start(settings);
+    // Stopped by the 3 seconds, not by a setting.
+    expect(result.stderr).not.toContain("casamia storefront:");
+    expect(result.code).not.toBe(1);
+  });
+});
+
 // The settings stack.env gives that every deploy needs: those docker-compose.yml requires
 // (`${NAME:?…}`). The others have defaults, are optional like the email settings, or, like the
 // publishable key, are checked by the storefront's entrypoint (the first start runs without it).

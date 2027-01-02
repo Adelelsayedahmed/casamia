@@ -6,6 +6,7 @@ import type { Localized, Seller, SitePage } from "@casamia/site-content";
 import { useLocale, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { PART_TITLE, TEXT_LINK, TITLE } from "@/components/account/styles";
+import { CookieChoices } from "@/components/consent/CookieChoices";
 import { Link } from "@/components/ui/Link";
 import type { SiteLink } from "@/content/source";
 import type { GovernorateFee } from "@/lib/checkout/schema";
@@ -26,6 +27,8 @@ export interface InfoPageProps {
   fees?: GovernorateFee[] | null;
   /** On Terms and Privacy. */
   showSeller?: boolean;
+  /** On Privacy: "Cookie choices", while anything is measured. */
+  cookieChoices?: boolean;
 }
 
 /** A part of the page under its own heading. */
@@ -137,6 +140,7 @@ export function InfoPage({
   whatsApp,
   fees,
   showSeller = false,
+  cookieChoices = false,
 }: InfoPageProps) {
   const t = useTranslations("page");
   const locale = useLocale();
@@ -176,6 +180,7 @@ export function InfoPage({
               </dl>
             </Section>
           )}
+          {cookieChoices && <CookieChoices className={`mt-10 block ${TEXT_LINK}`} />}
           {ways.length > 0 && (
             <section className="mt-12 border-t border-ink pt-5 desktop:mt-16">
               <h2 className={PART_TITLE}>{t("questions")}</h2>

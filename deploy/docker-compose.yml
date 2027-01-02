@@ -108,6 +108,9 @@ services:
       # Printed by the seed, so the first start runs without it (deploy/README.md).
       MEDUSA_PUBLISHABLE_KEY: ${MEDUSA_PUBLISHABLE_KEY:-}
       CATALOG_CACHE_SECONDS: ${CATALOG_CACHE_SECONDS:-}
+      # Measuring, each only for visitors who allow it (feature 006); empty: not used.
+      GA_MEASUREMENT_ID: ${GA_MEASUREMENT_ID:-}
+      META_PIXEL_ID: ${META_PIXEL_ID:-}
     depends_on:
       medusa-server:
         condition: service_healthy

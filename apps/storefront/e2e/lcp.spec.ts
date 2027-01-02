@@ -240,6 +240,40 @@ for (const path of ["/bag", "/checkout"]) {
   });
 }
 
+// Feature 006 (SC-009): the same on a first visit to a shop that measures, with the cookie notice
+// showing. Its words are on every page; drawn by the script, they were the largest paint of the bag
+// and checkout, at 2.6 to 3.2 s (1 Jan 2027). Drawn with the page, they come with the rest.
+test("with the cookie notice showing, each page's largest paint is still under 2.5 s", async ({
+  browser,
+  siteLocale,
+}) => {
+  test.setTimeout(180_000);
+  const site = await startStorefront(3212, setting("MEDUSA_BACKEND_URL"), {
+    GA_MEASUREMENT_ID: "G-TEST12345",
+    META_PIXEL_ID: "1234567890123456",
+  });
+  try {
+    const bag = await fullBag(browser, siteLocale);
+    for (const path of ["", "/shop", "/products/nile-sofa", "/help/returns", "/bag", "/checkout"]) {
+      const url = `${site.url}/${siteLocale}${path}`;
+      const warm = await browser.newPage({ viewport: { width: 390, height: 844 } });
+      await warm.goto(url, { waitUntil: "networkidle" });
+      await warm.close();
+      const { context, page } = await phone(browser, bag);
+      await page.goto(url, { waitUntil: "load" });
+      await expect(page.locator("section.needs-script")).toBeVisible();
+      const lcp = await largestPaint(page, "main");
+      await context.close();
+      test
+        .info()
+        .annotations.push({ type: path, description: `${String(lcp.time)} ms, ${lcp.tag}` });
+      expect(lcp.time, path).toBeLessThan(2500);
+    }
+  } finally {
+    site.process.kill();
+  }
+});
+
 let admin: Admin;
 let feesBefore: Fee[];
 

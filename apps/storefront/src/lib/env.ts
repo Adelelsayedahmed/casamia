@@ -25,6 +25,16 @@ const schema = z.object({
     .regex(/^\d*$/, "must be a whole number of seconds")
     .optional()
     .transform((value) => (value ? Number(value) : 300)),
+  GA_MEASUREMENT_ID: z
+    .string()
+    .trim()
+    .regex(/^(G-[A-Z0-9]+)?$/, "must be a Google Analytics number, such as G-ABC123DEF4, or empty")
+    .default(""),
+  META_PIXEL_ID: z
+    .string()
+    .trim()
+    .regex(/^\d*$/, "must be the digits of a Meta Pixel, or empty")
+    .default(""),
 });
 
 export interface Env {
@@ -38,6 +48,8 @@ export interface Env {
   medusaPublishableKey: string;
   /** How long a copy of the categories stays fresh (research R11): 300 unless set. */
   catalogCacheSeconds: number;
+  /** Google Analytics' and Meta Pixel's numbers (feature 006, FR-020); "" for one not used. */
+  measuring: { google: string; meta: string };
 }
 
 export function readEnv(source: Readonly<Record<string, string | undefined>>): Env {
@@ -54,6 +66,7 @@ export function readEnv(source: Readonly<Record<string, string | undefined>>): E
     medusaBackendUrl: result.data.MEDUSA_BACKEND_URL,
     medusaPublishableKey: result.data.MEDUSA_PUBLISHABLE_KEY,
     catalogCacheSeconds: result.data.CATALOG_CACHE_SECONDS,
+    measuring: { google: result.data.GA_MEASUREMENT_ID, meta: result.data.META_PIXEL_ID },
   };
 }
 

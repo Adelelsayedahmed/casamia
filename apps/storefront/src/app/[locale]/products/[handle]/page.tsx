@@ -6,6 +6,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
+import { Telling } from "@/components/consent/Telling";
 import { ProductLooks } from "@/components/look/ProductLooks";
 import { ProductView } from "@/components/product/ProductView";
 import { Reviews } from "@/components/product/Reviews";
@@ -78,6 +79,13 @@ export default async function ProductPage({ params, searchParams }: Props) {
     <>
       {/* The product's data for search engines (FR-049); "<" is escaped so no text ends the tag. */}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: data }} />
+      <Telling
+        key={`told-${product.id}`}
+        what={{
+          kind: "piece",
+          piece: { id: product.handle, name: product.name, price: choice.priceEgp, quantity: 1 },
+        }}
+      />
       <ProductView
         product={product}
         fabrics={fabrics}

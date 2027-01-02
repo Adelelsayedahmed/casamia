@@ -3,6 +3,7 @@
 // each page and by the 404 for addresses no page matches (app/global-not-found.tsx).
 import type { Metadata } from "next";
 import { getMessages, getTranslations } from "next-intl/server";
+import { cookies } from "next/headers";
 import { connection } from "next/server";
 import type { ReactElement, ReactNode } from "react";
 import { fontVariables } from "@/app/fonts";
@@ -13,6 +14,7 @@ import { getNavCategories, toMenu } from "@/lib/catalog/navigation";
 import { searchRooms } from "@/lib/catalog/search";
 import { getCatalogue } from "@/lib/catalog/snapshot";
 import { readEnv } from "@/lib/env";
+import { CHOICE_COOKIE } from "@/lib/measure/consent";
 import { SiteShell } from "./SiteShell";
 
 /** The site's name, description and search-engine setting in one language. */
@@ -41,6 +43,10 @@ export async function localeFrame(locale: Locale, children: ReactNode): Promise<
     getCatalogue(locale),
   ]);
   const now = new Date();
+  // Read only when there is something to ask about.
+  const accounts = readEnv(process.env).measuring;
+  const measured = accounts.google !== "" || accounts.meta !== "";
+  const cookieChoice = measured ? ((await cookies()).get(CHOICE_COOKIE)?.value ?? "") : "";
   return (
     <SiteShell
       locale={locale}
@@ -55,6 +61,8 @@ export async function localeFrame(locale: Locale, children: ReactNode): Promise<
       fontClasses={fontVariables}
       skipLabel={t("skipToContent")}
       year={now.getFullYear()}
+      accounts={accounts}
+      cookieChoice={cookieChoice}
     >
       {children}
     </SiteShell>

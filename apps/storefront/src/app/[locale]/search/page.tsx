@@ -5,6 +5,7 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { Pieces } from "@/components/catalogue/Pieces";
+import { Telling } from "@/components/consent/Telling";
 import { SearchField } from "@/components/search/SearchField";
 import { SearchRooms } from "@/components/search/SearchRooms";
 import { pageLocale } from "@/i18n/segment";
@@ -41,6 +42,7 @@ export default async function SearchPage({ params, searchParams }: Props) {
   ]);
   return (
     <>
+      {words !== "" && <Telling key={`told-${words}`} what={{ kind: "search", words }} />}
       <div className="mx-auto max-w-content px-gutter-mobile pt-6 desktop:px-gutter desktop:pt-12">
         <h1 className="sr-only">{header("search")}</h1>
         <div className="border-b border-ink">

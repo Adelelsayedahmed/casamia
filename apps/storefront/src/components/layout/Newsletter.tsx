@@ -6,6 +6,7 @@
 import { useLocale, useTranslations } from "next-intl";
 import { type SyntheticEvent, useId, useState } from "react";
 import { isEmail } from "@/lib/email";
+import { tell } from "@/lib/measure";
 import { subscribe } from "@/lib/newsletter/client";
 
 type State = "idle" | "busy" | "empty" | "invalid" | "failed" | "tooMany" | "thanks";
@@ -35,6 +36,7 @@ export function Newsletter({ line }: { line: string }) {
     }
     setState("busy");
     const answer = await subscribe(locale, email);
+    if (answer === "done") void tell({ kind: "newsletter" });
     setState(
       answer === "done"
         ? "thanks"

@@ -71,17 +71,25 @@ and refusing as easy as accepting.
 ## R6. Google Analytics and Meta Pixel in the browser
 
 - **Decision**: Google's "basic" consent mode: its script is added to the page only after a yes
-  ([Google](https://developers.google.com/tag-platform/security/concepts/consent-mode)). Meta's likewise. Both
-  are loaded after the page is idle. Each event is sent by one small module of ours, `lib/measure/`, which
-  also keeps them quiet:
-  - Google's off switch, `window["ga-disable-<id>"]`, is a live answer: off without a yes, and on every page
-    for one customer. So nothing Google does by itself can go out from there;
+  ([Google](https://developers.google.com/tag-platform/security/concepts/consent-mode)), once the page is idle.
+  Meta's script is not used: each event is one image asked of Meta. Meta documents the image, with its event and its
+  values, for a page without the script, once a page
+  ([Meta](https://developers.facebook.com/documentation/meta-pixel/advanced)); more than one a page, and the words for
+  the address and the order's number, are as the script itself sends them. So it is tried with a real pixel before the
+  opening (`deploy/README.md`). Each event is sent by one small
+  module of ours, `lib/measure/`, which also keeps them quiet:
+  - Google's off switch, `window["ga-disable-<id>"]`, is a live answer: off without a yes, and on every page but
+    the public ones. So nothing Google does by itself is taken there;
   - `page_location` and `page_referrer` are always given by us: path and campaign words only;
-  - Meta's own listening is off (`autoConfig` false, `disablePushState` true), and it is called only on
-    public pages and the two checkout pages;
+  - everything Meta hears is written by us, its two cookies (`_fbp`, `_fbc`) too, in the form it documents
+    ([Meta](https://developers.facebook.com/documentation/ads-commerce/conversions-api/parameters/fbp-and-fbc));
   - the pages for one customer send `Referrer-Policy: no-referrer`, so the next page cannot know them;
   - the paying page takes Paymob's words off its address before anything is counted.
-- **Rationale**: the order's private address is its key (003, D17). It must not reach anyone.
+- **Rationale**: the order's private address is its key (003, D17). It must not reach anyone. Meta's script was
+  tried on 1 Jan 2027 with its requests stopped: it reads the address when it sends, not when it is told, so an
+  order counted just before its page opened went out with that page's private address. With Google's, the same
+  trial showed that leaving as soon as its script has loaded loses the order, and that its `event_callback` does
+  not: so the order's page waits for that.
 - **Alternatives**: Google Tag Manager (anyone with its password can add any script to checkout); sending
   from the server (loses which advert brought the visit, and the spec keeps it out); a consent service
   (paid, another script before consent).
@@ -90,7 +98,7 @@ and refusing as easy as accepting.
 
 - **Decision**: in the browser, when the shop answers that the order is placed: on checkout for cash on
   delivery, on the paying page for an online payment; then the order's page opens. Google gets the order
-  number as `transaction_id` and Meta as `eventID`, which both use to drop a repeat.
+  number as `transaction_id` and Meta as `eid`, which both use to drop a repeat.
 - **Rationale**: these two addresses hold nothing private, and each happens once. The order's page can then
   stay silent.
 - **Alternatives**: on the order's page with a "counted" mark (its address is private, and another device

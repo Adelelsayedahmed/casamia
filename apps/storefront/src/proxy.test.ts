@@ -18,6 +18,26 @@ function redirectTarget(response: Response): string | null {
   return url.pathname + url.search;
 }
 
+// Feature 006 T036, FR-019: what Paymob puts in the address is read by nobody and told to nobody.
+describe("proxy: the page back from Paymob", () => {
+  it.each(["en", "ar"])("opens without what Paymob put in its address (%s)", (locale) => {
+    const response = request(`/${locale}/checkout/paying?success=true&id=192837&hmac=abc`);
+    expect(response.status).toBe(307);
+    expect(redirectTarget(response)).toBe(`/${locale}/checkout/paying`);
+  });
+
+  it("is served as it is without them, and for Next's own reads", () => {
+    for (const response of [
+      request("/en/checkout/paying"),
+      request("/en/checkout/paying?x=1", { rsc: "1" }),
+      request("/en/checkout?payment=failed"),
+      request("/en/search?q=sofa"),
+    ]) {
+      expect(redirectTarget(response)).toBeNull();
+    }
+  });
+});
+
 describe("proxy: the root address", () => {
   it.each(["ar", "en"])("goes to the saved language (cookie NEXT_LOCALE=%s)", (saved) => {
     const response = request("/", { cookie: `NEXT_LOCALE=${saved}`, "accept-language": "fr-FR" });

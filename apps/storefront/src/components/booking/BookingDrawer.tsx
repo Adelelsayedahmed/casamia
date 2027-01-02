@@ -20,6 +20,7 @@ import type { Booking, BookingDay, Place } from "@/lib/booking/schema";
 import { isFull, openAt, type Slot, startWith } from "@/lib/booking/slots";
 import { formatDay, formatTime, formatWeekday } from "@/lib/dates";
 import { isEmail } from "@/lib/email";
+import { tell } from "@/lib/measure";
 import { whatsAppHref } from "@/lib/whatsapp";
 import { readable } from "@/lib/typed";
 import {
@@ -212,6 +213,7 @@ export function BookingDrawer({ place: startPlace, whatsApp, onClose }: Props) {
     });
     setSending(false);
     if (sent.code === "done") {
+      void tell({ kind: "consultation" });
       setRequest({
         firstName: name.replace(/\s[\s\S]*$/, ""),
         place,
