@@ -3,7 +3,7 @@ import type { SiteOptions } from "./e2e/fixtures";
 import { BASE_URL } from "./e2e/site";
 
 // End-to-end tests against the built site (research R5): `next build`, then `next start`.
-// Each spec runs once per language (the en and ar projects) at the four widths of SC-002.
+// Each spec runs once per language (the en and ar projects) at the widths of e2e/fixtures.ts.
 const { port } = new URL(BASE_URL);
 
 export default defineConfig<SiteOptions>({
@@ -58,6 +58,7 @@ export default defineConfig<SiteOptions>({
         "**/returns.spec.ts",
         "**/reports.spec.ts",
         "**/measuring.spec.ts",
+        "**/every-page.spec.ts",
       ],
       use: { siteLocale: "en" },
       dependencies: ["speed-ar"],
@@ -91,6 +92,7 @@ export default defineConfig<SiteOptions>({
         "**/returns.spec.ts",
         "**/reports.spec.ts",
         "**/measuring.spec.ts",
+        "**/every-page.spec.ts",
       ],
       use: { siteLocale: "ar" },
       dependencies: ["speed-ar"],
@@ -176,9 +178,23 @@ export default defineConfig<SiteOptions>({
     // them back in the admin's own pages, and the owner refunds; sets Alexandria's fee, so after the
     // deliveries.
     { name: "returns", testMatch: "**/returns.spec.ts", dependencies: ["deliveries"] },
+    // Feature 006 (T063, T065): every kind of public page, once per language; places orders, asks for
+    // payments and sets Alexandria's fee, so one after the other and after the returns.
+    {
+      name: "every-page-en",
+      testMatch: "**/every-page.spec.ts",
+      use: { siteLocale: "en" },
+      dependencies: ["returns"],
+    },
+    {
+      name: "every-page-ar",
+      testMatch: "**/every-page.spec.ts",
+      use: { siteLocale: "ar" },
+      dependencies: ["every-page-en"],
+    },
     // Feature 005 (T118): how much the owner's figures move with three orders of its own. No other
     // test may place an order or pay meanwhile, so after every one that does.
-    { name: "reports", testMatch: "**/reports.spec.ts", dependencies: ["returns"] },
+    { name: "reports", testMatch: "**/reports.spec.ts", dependencies: ["every-page-ar"] },
     // T144: adds a room through the backend's Admin API and starts storefronts of its own, then
     // stops the backend, so it runs last.
     {
@@ -209,6 +225,8 @@ export default defineConfig<SiteOptions>({
         "consultations",
         "deliveries",
         "returns",
+        "every-page-en",
+        "every-page-ar",
         "reports",
       ],
     },

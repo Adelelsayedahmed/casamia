@@ -181,9 +181,13 @@ export function SaleBanner({ label, title, linkText, href, photos, until }: Prop
           >
             {label}
           </p>
-          <h2 className="mt-[18px] mb-[26px] font-serif text-[46px] leading-[1.02] font-light desktop:mt-6 desktop:mb-[34px] desktop:text-[86px] large:text-[104px]">
+          <h2 className="mt-[18px] mb-[26px] font-serif text-[min(46px,13.5vw)] leading-[1.02] font-light desktop:mt-6 desktop:mb-[34px] desktop:text-[86px] large:text-[104px]">
             {title.split("\n").map((part, i) => (
-              <span key={i} className="block overflow-hidden px-[.05em] pb-[.1em]">
+              // Room above and below for the tallest letters and marks, which the strip would cut.
+              <span
+                key={i}
+                className="-mt-[.12em] block overflow-hidden px-[.05em] pt-[.12em] pb-[.1em]"
+              >
                 {i > 0 && <span className="sr-only"> </span>}
                 <span
                   style={{ transitionDelay: `${String(350 + i * 200)}ms` }}
@@ -213,7 +217,7 @@ export function SaleBanner({ label, title, linkText, href, photos, until }: Prop
           <span>{until}</span>
           {count > 1 && (
             <span className="me-16 flex items-center gap-4 desktop:me-[72px]">
-              <span aria-hidden>
+              <span aria-hidden className="whitespace-nowrap">
                 {twoDigits(shown + 1)} / {twoDigits(count)}
               </span>
               <span className="flex gap-1.5">

@@ -1,5 +1,5 @@
 import { type Locator, type Page } from "@playwright/test";
-import { shopper } from "./account";
+import { ownAddress, shopper } from "./account";
 import {
   type Admin,
   type Fee,
@@ -8,11 +8,13 @@ import {
   nileSofa,
   onlyVariant,
   setFees,
+  setting,
   signIn,
 } from "./admin";
 import { cashOnDelivery, expect, type Locale, test } from "./fixtures";
 import { addToBag, askFor, placeBag, placeSofa } from "./orders";
 import { standInUrl } from "./paymob";
+import { startStorefront } from "./storefront";
 
 // T145, SC-010: a whole purchase with the keyboard alone, in both languages: from a product page
 // (a size picked with the arrow keys), "Add to bag", the bag, checkout's fields and governorate,
@@ -23,6 +25,9 @@ import { standInUrl } from "./paymob";
 // the stand-in's is pressed by keyboard so the whole way is.
 // Feature 005 (T123): a consultation booked in the homepage's drawer, and glasses returned from the
 // order's page.
+// Feature 006 (T065): the whole way from the homepage, with the cookie notice open to the end, on a
+// storefront of its own (port 3213) that measures. Nothing that gets the focus may be hidden behind
+// the notice, or anything else (WCAG 2.4.11).
 test.describe.configure({ mode: "serial", timeout: 180_000 });
 
 const words = {
@@ -59,6 +64,7 @@ const words = {
     back: ["You get back", "EGP 1,200"],
     send: "Send request",
     asked: "Waiting for our answer",
+    cookies: "Cookies",
   },
   ar: {
     size: "220 سم",
@@ -93,6 +99,7 @@ const words = {
     back: ["المبلغ الذي تسترده", "1,200 ج.م"],
     send: "إرسال الطلب",
     asked: "في انتظار ردنا",
+    cookies: "ملفات تعريف الارتباط",
   },
 } as const;
 
@@ -136,7 +143,27 @@ const focusMarkShows = (page: Page) =>
     return marked(focused) || marked(focused?.closest("label")) || marked(focused?.parentElement);
   });
 
-/** Presses Tab until `target` has the focus (at most `most` times), and checks its focus mark. */
+/** Whether any of the focused element, or of the label around it, can be seen: nothing lies over it. */
+const focusIsSeen = (page: Page) =>
+  page.evaluate(() => {
+    const focused = document.activeElement;
+    const drawn = focused?.closest("label") ?? focused;
+    if (drawn == null) return false;
+    const across = [0.1, 0.5, 0.9];
+    return [...drawn.getClientRects()].some(({ left, top, width, height }) =>
+      across.some((x) =>
+        across.some((y) => {
+          const hit = document.elementFromPoint(left + width * x, top + height * y);
+          return hit !== null && (drawn.contains(hit) || hit.contains(drawn));
+        }),
+      ),
+    );
+  });
+
+/**
+ * Presses Tab until `target` has the focus (at most `most` times), and checks that it can be seen
+ * and shows a focus mark.
+ */
 async function tabTo(page: Page, target: Locator, most = 120) {
   await expect(target).toBeAttached();
   for (let presses = 0; presses < most; presses += 1) {
@@ -145,15 +172,15 @@ async function tabTo(page: Page, target: Locator, most = 120) {
   }
   await expect(target).toBeFocused();
   expect(await focusMarkShows(page), `a focus mark on ${String(target)}`).toBe(true);
+  await expect.poll(() => focusIsSeen(page), `${String(target)} can be seen`).toBe(true);
 }
 
-/** From a product's page to checkout's ways to pay, its fields typed and the total read. */
+/** From the sofa's page to checkout's ways to pay, its fields typed and the total read. */
 async function toThePayment(page: Page, locale: Locale) {
   const t = words[locale];
   const field = (label: string) => page.getByRole("main").getByLabel(label, { exact: true });
 
   // The product page: the size with the arrow keys, then "Add to bag".
-  await page.goto(`/${locale}/products/nile-sofa`);
   const size = page.getByRole("radio", { name: t.size, exact: true });
   // Tab stops on the group's chosen size; the arrow keys move the choice.
   const group = await size.getAttribute("name");
@@ -227,10 +254,8 @@ for (const locale of ["en", "ar"] as const satisfies readonly Locale[]) {
     await expect(page.getByRole("heading", { level: 1, name: t.thanks })).toBeVisible();
   };
 
-  test(`buys a sofa with the keyboard alone (${locale})`, async ({ browser }) => {
-    const { context, page } = await shopper(browser);
-    await toThePayment(page, locale);
-
+  /** From checkout's ways to pay to the confirmation, to pay on delivery. */
+  const placeWithCash = async (page: Page) => {
     // "Cash on delivery": paying online comes first and picked (feature 004); the arrow key moves
     // to cash in both languages.
     await tabTo(page, page.getByRole("main").getByRole("radio", { checked: true }));
@@ -241,11 +266,62 @@ for (const locale of ["en", "ar"] as const satisfies readonly Locale[]) {
     await tabTo(page, page.getByRole("button", { name: t.place, exact: true }));
     await page.keyboard.press("Enter");
     await confirmed(page);
+  };
+
+  test(`buys a sofa with the keyboard alone (${locale})`, async ({ browser }) => {
+    const { context, page } = await shopper(browser);
+    await page.goto(`/${locale}/products/nile-sofa`);
+    await toThePayment(page, locale);
+    await placeWithCash(page);
     await context.close();
+  });
+
+  test(`buys a sofa from the homepage with the notice open (${locale})`, async ({ browser }) => {
+    const site = await startStorefront(3213, setting("MEDUSA_BACKEND_URL"), {
+      GA_MEASUREMENT_ID: "G-TEST12345",
+      META_PIXEL_ID: "1234567890123456",
+    });
+    try {
+      // A phone's width, where the notice covers the most.
+      const context = await browser.newContext({
+        baseURL: site.url,
+        extraHTTPHeaders: ownAddress(),
+        viewport: { width: 375, height: 812 },
+      });
+      const page = await context.newPage();
+      const notice = page.getByRole("region", { name: t.cookies });
+      await page.goto(`/${locale}`);
+      await expect(notice).toBeVisible();
+
+      // Every stop on the way down the homepage can be seen, past the notice's own buttons.
+      const sofa = page.getByRole("main").locator(`a[href="/${locale}/products/nile-sofa"]`);
+      const hidden: string[] = [];
+      for (let presses = 0; presses < 300; presses += 1) {
+        await page.keyboard.press("Tab");
+        if (!(await focusIsSeen(page))) {
+          // The page may still be sliding to it.
+          await page.waitForTimeout(600);
+          if (!(await focusIsSeen(page))) hidden.push(await page.locator(":focus").innerText());
+        }
+        if (await sofa.evaluate((element) => element === document.activeElement)) break;
+      }
+      await expect(sofa).toBeFocused();
+      expect(hidden).toEqual([]);
+      await page.keyboard.press("Enter");
+      await expect(page).toHaveURL(new RegExp(`/${locale}/products/nile-sofa$`));
+
+      await toThePayment(page, locale);
+      await expect(notice).toBeVisible();
+      await placeWithCash(page);
+      await context.close();
+    } finally {
+      site.process.kill();
+    }
   });
 
   test(`buys a sofa and pays online with the keyboard alone (${locale})`, async ({ browser }) => {
     const { context, page } = await shopper(browser);
+    await page.goto(`/${locale}/products/nile-sofa`);
     await toThePayment(page, locale);
     // "Pay online" is picked already: Tab stops on it, then on "Place order and pay".
     await tabTo(page, page.getByRole("main").getByRole("radio", { checked: true }));

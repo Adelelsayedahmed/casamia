@@ -404,6 +404,7 @@
     "placing": "Placing your order…",
     "placePay": "Place order and pay",
     "open": "Your payment is open on Paymob's page. Your bag is kept as it is until {time}.",
+    "openDetails": "The details below are the ones you went to pay with. To change them, choose “Pay on delivery instead” first.",
     "returnToPayment": "Return to payment",
     "payOnDelivery": "Pay on delivery instead",
     "errors": {

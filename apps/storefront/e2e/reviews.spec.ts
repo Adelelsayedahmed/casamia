@@ -1,5 +1,5 @@
-import { type APIRequestContext, expect, type Page, test } from "@playwright/test";
-import { seriousA11yIssues } from "./fixtures";
+import type { APIRequestContext, Page } from "@playwright/test";
+import { expect, seriousA11yIssues, test } from "./fixtures";
 import { type Storefront, startStorefront } from "./storefront";
 
 // T135, US9, FR-044 to FR-047, SC-010: the test catalogue's reviews of the Nile sofa (three

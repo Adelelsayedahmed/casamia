@@ -1,0 +1,27 @@
+{
+  "name": "@casamia/words",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The sheet of words: every text a customer can meet, English beside Arabic (feature 006, FR-037).",
+  "type": "module",
+  "scripts": {
+    "lint": "eslint . --max-warnings 0",
+    "typecheck": "tsc -p tsconfig.json",
+    "build": "node --input-type=module -e \"await import('./src/words.ts')\"",
+    "test": "vitest run --coverage"
+  },
+  "dependencies": {
+    "@casamia/site-content": "workspace:0.0.0",
+    "@formatjs/icu-messageformat-parser": "3.5.23"
+  },
+  "devDependencies": {
+    "@casamia/eslint-config": "workspace:0.0.0",
+    "@casamia/tsconfig": "workspace:0.0.0",
+    "@types/node": "24.19.4",
+    "@vitest/coverage-v8": "5.1.2",
+    "eslint": "10.16.0",
+    "typescript": "6.0.3",
+    "vite": "8.4.1",
+    "vitest": "5.1.2"
+  }
+}

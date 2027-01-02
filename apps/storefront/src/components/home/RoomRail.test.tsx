@@ -141,4 +141,24 @@ describe("RoomRail", () => {
     unmount();
     expect(stopped).toHaveBeenCalledWith("scroll", expect.any(Function));
   });
+
+  // Seen going from the homepage to Looks: the browser tells of the row's last size as the page leaves.
+  it("takes a last change of size after it left the page", () => {
+    const measures: (() => void)[] = [];
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(measure: () => void) {
+          measures.push(measure);
+        }
+        observe = vi.fn();
+        disconnect = vi.fn();
+      },
+    );
+    const { unmount } = show(rooms(3));
+    vi.unstubAllGlobals();
+    unmount();
+    expect(measures).toHaveLength(1);
+    for (const measure of measures) expect(measure).not.toThrow();
+  });
 });

@@ -46,6 +46,8 @@ const words = {
     waitLong: "We'll email you as soon as your payment is confirmed.",
     viewBag: "View bag",
     open: /^Your payment is open on Paymob's page\. Your bag is kept as it is until \d\d:\d\d\.$/,
+    openDetails:
+      "The details below are the ones you went to pay with. To change them, choose “Pay on delivery instead” first.",
     returnToPayment: "Return to payment",
     payOnDelivery: "Pay on delivery instead",
     locked: "While your payment is open, the bag can't be changed.",
@@ -80,6 +82,8 @@ const words = {
     waitLong: "سنرسل لك بريدًا إلكترونيًا فور تأكيد الدفع.",
     viewBag: "عرض الحقيبة",
     open: /^دفعتك مفتوحة على صفحة Paymob\. حقيبتك محفوظة كما هي حتى \d\d:\d\d\.$/,
+    openDetails:
+      "البيانات أدناه هي التي بدأت الدفع بها. لتغييرها، اختر أولًا «الدفع عند الاستلام بدلًا من ذلك».",
     returnToPayment: "العودة إلى الدفع",
     payOnDelivery: "الدفع عند الاستلام بدلًا من ذلك",
     locked: "لا يمكن تغيير الحقيبة ما دامت دفعتك مفتوحة.",
@@ -351,6 +355,50 @@ for (const locale of ["en", "ar"] as const) {
     await expect(bag.getByRole("button", { name: t.remove })).toBeEnabled();
     expect(await ordersTo(email)).toEqual([]);
     checked();
+    await context.close();
+  });
+
+  // Feature 006 (the review of phase 7): or the payment would be for an order to the old address.
+  test(`a payment found open shows the address it is for, not the one typed since (${locale})`, async ({
+    browser,
+  }) => {
+    const email = emailOf("found", locale);
+    const { context, page } = await atCheckout(browser, locale, email);
+    const other = await context.newPage();
+    await other.goto(`/${locale}/checkout`);
+    await field(other, t.city).fill("Another City");
+    await field(other, t.street).fill("Another Street");
+    await field(other, t.building).fill("99");
+    // The answer is lost on its way back; Paymob's page was opened all the same.
+    await page.route(
+      "**/api/checkout/place?*",
+      async (route) => {
+        const sent = route.request();
+        const answer = await fetch(sent.url(), {
+          method: "POST",
+          headers: await sent.allHeaders(),
+          body: sent.postData(),
+        });
+        expect(answer.status).toBe(200);
+        await route.abort("connectionreset");
+      },
+      { times: 1 },
+    );
+    for (const tab of [page, other]) {
+      await tab.setViewportSize({ width: 375, height: 700 });
+      await tab.getByRole("button", { name: t.placePay, exact: true }).click();
+      // The button was far below the note, which comes into view.
+      await expect(tab.getByText(t.openDetails)).toBeInViewport();
+      await expect(tab.getByText(t.open)).toBeInViewport();
+      await expect(field(tab, t.street)).toHaveValue("Fawzy Moaz Street");
+      await expect(field(tab, t.street)).toBeDisabled();
+      await expect(tab.getByRole("button", { name: t.placePay })).toHaveCount(0);
+    }
+    await other.getByRole("link", { name: t.returnToPayment }).click();
+    await other.getByRole("button", { name: "Pay", exact: true }).click();
+    await placedOrder(other, locale);
+    await expect(other.getByRole("main")).toContainText("Fawzy Moaz Street");
+    expect(await ordersTo(email)).toHaveLength(1);
     await context.close();
   });
 

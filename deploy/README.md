@@ -510,6 +510,12 @@ admin sign-in and a backup (`docker stats`):
 The free Oracle server has 12 GB: even at four times this under real use, about 10 GB stay free.
 The backup's `pg_dump` adds a little for the minute it runs each night.
 
+## Logs
+
+`docker compose logs --since 1h medusa-server` shows the last hour of a service. Each keeps its last 100 MB, so that no
+log fills the disk. The first update with this limit (feature 006) makes every container anew: the shop is away for a
+minute or two, and the logs from before are gone.
+
 ## Security
 
 - Settings and secrets live only in the server's `deploy/.env`, never in an image or the

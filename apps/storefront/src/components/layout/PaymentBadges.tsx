@@ -23,15 +23,16 @@ export function PaymentBadgeIcon({ badge }: { badge: PaymentBadge }) {
   const [x, y, width, height] = mark.viewBox.split(" ");
   // A block box, not an inline one: an inline box sits on the line's text baseline, so the badges
   // would not line up. Below 640 px the badges and logos are a little smaller, so all six fit on one
-  // line of a phone (Adel, 15 Dec 2026, option 2A, https://claude.ai/artifact/R3QT3CH9TdTzjQCgzYreqi).
+  // line of a phone (Adel, 15 Dec 2026, option 2A, https://claude.ai/artifact/R3QT3CH9TdTzjQCgzYreqi);
+  // on the narrowest phones smaller again, for the same one line (feature 006 T078).
   return (
-    <span className="flex h-[26px] min-w-10 items-center justify-center rounded border border-line px-1.5 text-ink opacity-80 sm:min-w-[46px] sm:px-2">
+    <span className="flex h-[26px] min-w-10 items-center justify-center rounded border border-line px-1.5 text-ink opacity-80 max-[355px]:min-w-[34px] max-[355px]:px-1 sm:min-w-[46px] sm:px-2">
       <svg
         aria-hidden="true"
         viewBox={mark.viewBox}
         fill="currentColor"
         style={{ "--logo-h": `${String(mark.height)}px` } as CSSProperties}
-        className={`h-[calc(var(--logo-h)*0.85)] w-auto sm:h-(--logo-h) ${mark.bleed ? "-my-1" : ""}`}
+        className={`h-[calc(var(--logo-h)*0.85)] w-auto max-[355px]:h-[calc(var(--logo-h)*0.72)] sm:h-(--logo-h) ${mark.bleed ? "-my-1" : ""}`}
       >
         {mark.cutouts ? (
           <>

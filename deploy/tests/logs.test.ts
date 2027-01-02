@@ -14,3 +14,14 @@ it("writes no request's address to the log, so an emailed link's token is not in
   expect(logs).toContain("Server is ready on port: 9000");
   expect(logs).not.toContain(TOKEN);
 });
+
+it("keeps only the end of each service's log, so that none fills the disk", async () => {
+  const { services } = JSON.parse(await composeOk(["config", "--format", "json"])) as {
+    services: Record<string, { logging?: { driver: string } }>;
+  };
+  const drivers = Object.entries(services)
+    // What only the tests have (compose.test.yml).
+    .filter(([name]) => !["s3", "mailpit", "paymob"].includes(name))
+    .map(([, { logging }]) => logging?.driver);
+  expect(drivers).toEqual(Array.from({ length: 7 }, () => "local"));
+});

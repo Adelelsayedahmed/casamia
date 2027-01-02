@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
 import { responseHeaders } from "./src/headers";
-import { photoImages } from "./src/lib/photos";
+import { photoImages, QUALITIES } from "./src/lib/photos";
 
 // next-intl reads its request config (messages per locale) from src/i18n/request.ts (research R6).
 const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
@@ -12,7 +12,7 @@ const nextConfig: NextConfig = {
   // The design tokens, phone and site content packages ship TypeScript source.
   transpilePackages: ["@casamia/design-tokens", "@casamia/phone", "@casamia/site-content"],
   // The owner's category photos, from the backend's photo storage (PHOTO_URL).
-  images: photoImages(process.env.PHOTO_URL),
+  images: { ...photoImages(process.env.PHOTO_URL), qualities: QUALITIES },
   // The 404 for addresses no page matches is drawn on the server (app/global-not-found.tsx):
   // Next's way for a site whose every page sits under a language segment ([locale]).
   experimental: { globalNotFound: true },

@@ -1,6 +1,6 @@
-import { type APIRequestContext, expect, type Page, test } from "@playwright/test";
+import type { APIRequestContext, Page } from "@playwright/test";
 import { openAdmin } from "./admin";
-import { seriousA11yIssues } from "./fixtures";
+import { expect, seriousA11yIssues, test } from "./fixtures";
 import { type Storefront, startStorefront } from "./storefront";
 
 // T018, US1, quickstart Phase 1 step 5, FR-008: a piece in a bag that can no longer be ordered.

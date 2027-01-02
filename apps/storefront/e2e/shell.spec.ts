@@ -268,6 +268,45 @@ test.describe("header", () => {
     expect(new Set(boxes.map((b) => Math.round(b.top))).size).toBeGreaterThan(1);
   });
 
+  test("the top bar's line stays inside it on the narrowest phones, a longer one in two rows", async ({
+    page,
+    siteLocale,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto(`/${siteLocale}`);
+    const line = page
+      .getByRole("region", { name: siteLocale === "en" ? "Announcements" : "إعلانات" })
+      .locator("p:not([inert])");
+    /** The room left above and under the words, the link's line counted with them. */
+    const room = () =>
+      line.evaluate((p) => {
+        const words = document.createRange();
+        words.selectNodeContents(p);
+        const link = p.querySelector("a")?.getBoundingClientRect();
+        const bar = (p.parentElement as HTMLElement).getBoundingClientRect();
+        const text = words.getBoundingClientRect();
+        return {
+          over: text.top - bar.top,
+          under: bar.bottom - Math.max(text.bottom, link?.bottom ?? 0),
+          rows: Math.round(
+            p.getBoundingClientRect().height / parseFloat(getComputedStyle(p).lineHeight),
+          ),
+        };
+      });
+    const today = await room();
+    expect(today.rows).toBe(1);
+    // A longer name for the sale, as the owner may type one.
+    await line.evaluate((p) => {
+      p.prepend("The long end of season ");
+    });
+    const long = await room();
+    expect(long.rows).toBe(2);
+    for (const { over, under } of [today, long]) {
+      expect(over).toBeGreaterThanOrEqual(2);
+      expect(under).toBeGreaterThanOrEqual(2);
+    }
+  });
+
   test("pointing at Furniture opens its room cards", async ({ page, siteLocale }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(`/${siteLocale}`);

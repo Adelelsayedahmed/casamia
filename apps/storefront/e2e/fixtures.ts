@@ -7,13 +7,38 @@ export interface SiteOptions {
   siteLocale: Locale;
 }
 
-export const test = base.extend<SiteOptions>({
+export const test = base.extend<SiteOptions & { noErrors: undefined }>({
   siteLocale: ["en", { option: true }],
+  // No page of the site may throw: a test fails when one does, whatever it looks at (feature 006 T077,
+  // an error that only the browser's log showed). Medusa's own back office is not the site.
+  noErrors: [
+    async ({ browser }, use) => {
+      const thrown: string[] = [];
+      const open = browser.newContext.bind(browser);
+      browser.newContext = async (options) => {
+        const context = await open(options);
+        context.on("weberror", (error) => {
+          const { pathname } = new URL(error.page()?.url() ?? "http://localhost/");
+          if (!pathname.startsWith("/app")) {
+            thrown.push(`${pathname}: ${error.error().message}`);
+          }
+        });
+        return context;
+      };
+      await use(undefined);
+      browser.newContext = open;
+      expect(thrown).toEqual([]);
+    },
+    { auto: true },
+  ],
 });
 export { expect };
 
-/** The four widths of SC-002: phone, tablet, laptop, large screen. */
-export const widths = [375, 768, 1440, 2560] as const;
+/**
+ * The four widths of SC-002: phone, tablet, laptop, large screen; and before them the narrowest, a
+ * small phone or a computer's page made four times as large (feature 006 T078, WCAG 1.4.10).
+ */
+export const widths = [320, 375, 768, 1440, 2560] as const;
 /** Below this width the site shows the phone header (tokens: mobile ≤ 1000 px). */
 export const desktopFrom = 1001;
 
@@ -29,6 +54,20 @@ export const cashOnDelivery = (page: Page, locale: Locale) =>
     .getByRole("radio", { name: locale === "en" ? /^Cash on delivery/ : /^الدفع عند الاستلام/ });
 
 /**
+ * Every change of style already begun has run to its end. With "less motion" too: each then takes a
+ * moment too short to see, but a page measured right after its width changed still has sizes of before.
+ */
+export const settled = (page: Page) =>
+  page.evaluate(() =>
+    Promise.allSettled(
+      document
+        .getAnimations()
+        .filter((animation) => animation instanceof CSSTransition)
+        .map((transition) => transition.finished),
+    ),
+  );
+
+/**
  * Serious or critical accessibility problems axe finds on the page. The page stands still while axe
  * looks (the visitor's "less motion" setting), so it measures colours as they stay, not the top
  * bar's lines half-way through a fade. A fade that had already begun runs on to its end first: "less
@@ -42,14 +81,7 @@ export async function seriousA11yIssues(page: Page, within = "html") {
     () => !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
   if (moving) await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.evaluate(() =>
-    Promise.allSettled(
-      document
-        .getAnimations()
-        .filter((animation) => animation instanceof CSSTransition)
-        .map((transition) => transition.finished),
-    ),
-  );
+  await settled(page);
   const { violations } = await new AxeBuilder({ page }).include(within).analyze();
   if (moving) await page.emulateMedia({ reducedMotion: "no-preference" });
   return violations

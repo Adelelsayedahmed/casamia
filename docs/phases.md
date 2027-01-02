@@ -307,6 +307,10 @@ with options and wait for his approval. In phase 2 this covers how governorates,
 
 ## After feature 001
 
+All of them are built (Jan 2027). Each has its own phases, tasks and choices in `specs/`: `002-catalogue`,
+`003-cart-checkout`, `004-paymob-payments`, `005-back-office`, `006-launch-prep`. The tasks still open there are marked ⏸ and wait
+for Adel: keys, accounts, the domain, the staging update and the reviews. The list below is how they were planned.
+
 Next features, each with its own `/speckit-specify` and its own phases: 002 catalogue (includes
 the product page with its full list of approved reviews), 003 cart
 and checkout (the first feature that sends email, so it also makes the newsletter fully

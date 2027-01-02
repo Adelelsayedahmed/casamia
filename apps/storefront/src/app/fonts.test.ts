@@ -5,8 +5,8 @@ import { fontCalls } from "../test/next-font-local.ts";
 import { fontVariables } from "./fonts.ts";
 
 // research R7: the three families of the design, the weights it uses, shown at once (swap), from
-// files kept in the repository (fonts/README.md). The Arabic family is not preloaded, so it does
-// not slow the hero photo (SC-003).
+// files kept in the repository (fonts/README.md). The Arabic family and the italics are not
+// preloaded, so they do not slow a page's photo (SC-003; feature 006, SC-009).
 const latin =
   "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD";
 const range = (index: number) =>
@@ -21,14 +21,23 @@ describe("fonts", () => {
           { path: "./fonts/cormorant-garamond-latin.woff2", weight: "300", style: "normal" },
           { path: "./fonts/cormorant-garamond-latin.woff2", weight: "400", style: "normal" },
           { path: "./fonts/cormorant-garamond-latin.woff2", weight: "500", style: "normal" },
-          { path: "./fonts/cormorant-garamond-italic-latin.woff2", weight: "300", style: "italic" },
-          { path: "./fonts/cormorant-garamond-italic-latin.woff2", weight: "400", style: "italic" },
-          { path: "./fonts/cormorant-garamond-italic-latin.woff2", weight: "500", style: "italic" },
         ],
         display: "swap",
         adjustFontFallback: false,
         fallback: ["Cormorant Garamond Fallback"],
         variable: "--font-cormorant",
+      },
+      {
+        src: [
+          { path: "./fonts/cormorant-garamond-italic-latin.woff2", weight: "300", style: "italic" },
+          { path: "./fonts/cormorant-garamond-italic-latin.woff2", weight: "400", style: "italic" },
+          { path: "./fonts/cormorant-garamond-italic-latin.woff2", weight: "500", style: "italic" },
+        ],
+        display: "swap",
+        preload: false,
+        adjustFontFallback: false,
+        fallback: ["Cormorant Garamond Fallback"],
+        variable: "--font-cormorant-italic",
       },
       {
         src: [
@@ -62,10 +71,10 @@ describe("fonts", () => {
       ["unicode-range"],
       ["unicode-range"],
       ["unicode-range"],
+      ["unicode-range"],
     ]);
-    expect(range(0)).toBe(latin);
-    expect(range(1)).toBe(latin);
-    expect(range(2)).toMatch(/^U\+0020, U\+0600-06FF, U\+0750-077F, .+, U\+1EEF0-1EEF1$/);
+    for (const family of [0, 1, 2]) expect(range(family)).toBe(latin);
+    expect(range(3)).toMatch(/^U\+0020, U\+0600-06FF, U\+0750-077F, .+, U\+1EEF0-1EEF1$/);
   });
 
   it("finds every file it names in the repository, beside each family's licence", () => {
@@ -87,9 +96,10 @@ describe("fonts", () => {
     }
   });
 
-  it("gives the page all three font variables", () => {
+  it("gives the page every font variable", () => {
     expect(fontVariables.split(" ")).toEqual([
       "var---font-cormorant",
+      "var---font-cormorant-italic",
       "var---font-hanken",
       "var---font-plex-arabic",
     ]);

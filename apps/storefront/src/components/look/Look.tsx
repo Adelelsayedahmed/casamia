@@ -21,6 +21,13 @@ import type { LookView } from "./view";
 const WIDTH = 1600;
 const HEIGHT = 900;
 
+/**
+ * Below 1001 px the photo is 765 px wide. A phone, with its 2 or 3 dots to a pixel, asks for about half of
+ * that: 828 or 1200 dots across, sharper than the homepage's photo there. For all of it, it fetched the
+ * largest file there is, and the page took 4 s on a slow one (feature 006 T064).
+ */
+const SIZES = "(min-width: 1001px) 100vw, (min-width: 601px) 765px, 400px";
+
 /** The photo is never mirrored, so its places are real lefts and tops in both languages. */
 const at = ({ x, y }: Place): CSSProperties => ({
   left: `${String(x / 10)}%`,
@@ -86,7 +93,7 @@ export function Look({ look, preload = false }: Props) {
             src={look.photo.url}
             alt={look.photo.alt}
             fill
-            sizes="(min-width: 1001px) 100vw, 765px"
+            sizes={SIZES}
             preload={preload}
             fetchPriority={preload ? "high" : "auto"}
             className="object-cover"

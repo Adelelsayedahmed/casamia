@@ -27,3 +27,12 @@ export function photoImages(photoUrl: string | undefined): PhotoImages {
     dangerouslyAllowLocalIP: LOCAL_HOSTS.has(host),
   };
 }
+
+/**
+ * How well the large photo that opens the homepage or a shop page is saved, of 100: a sixth lighter
+ * than next/image's own 75, which can't be seen. Its weight decides how soon a slow phone shows the page
+ * (feature 006 T064: the sale page took 2.5 s, its limit).
+ */
+export const OPENING_QUALITY = 65;
+/** Every quality asked for; next/image refuses others. */
+export const QUALITIES = [OPENING_QUALITY, 75];

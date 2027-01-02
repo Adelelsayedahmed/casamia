@@ -168,6 +168,8 @@ Picked from samples: https://claude.ai/artifact/EKspR6uBd9UWcmfbfwnEMB.
   Always Free resources. Staging runs in the home region, Saudi Arabia West (Jeddah), with the
   full 2 OCPU / 12 GB. Adel keeps the 12 GB and accepts that Oracle may stop the quiet staging
   server as idle; he then presses Start in the console, and nothing is lost.
+- Free services only, for now (Adel, 2 Jan 2027). The repository stays public, as its checks are free only then. The live
+  shop is planned on a free Oracle server too, as staging is (for Adel's review).
 
 ## Orders and money
 
@@ -1305,11 +1307,10 @@ way back):
     could not be shown.
   - **A browser remembers the old address's redirect for an hour**, not for good, so the way back works.
   - **`www.<domain>`** leads to the shop too, once it is in the DNS.
-- **Question for you, before the opening**: the live shop would run on the same free Oracle server, which Oracle may stop
-  after 7 quiet days. You accepted that for staging (15 Dec 2026). For a shop with customers, the options are: keep it, and
-  press Start when the uptime alert comes; or turn the account to Pay As You Go, which Oracle says ends this and stays free
-  within the same limits (`docs/tech-spec.md`), but needs a card that could then be charged. Recommended: decide it with
-  the domain; until then it stays as you decided.
+- **The live shop's server**: the same free Oracle server, which Oracle may stop after 7 quiet days. Only free
+  services are used for now (Adel, 2 Jan 2027), so it stays so: when the uptime alert comes, press Start in the console. Pay
+  As You Go, which Oracle says ends this and stays free within the same limits (`docs/tech-spec.md`), needs a card that could
+  then be charged. To look at again with the domain.
 
 Phase 6, a person's data (`apps/backend/src/admin/README.md`, "Someone asks about their data"):
 
@@ -1340,3 +1341,35 @@ Phase 6, a person's data (`apps/backend/src/admin/README.md`, "Someone asks abou
 - **Addresses left on nothing are emptied too, whoever's they were.** Medusa writes each address changed at checkout or on
   an order as a new one and leaves the one before, with its name and mobile, where nobody sees it or can be told by it.
 - **No table or field is new** in this phase.
+
+Phase 7, the whole shop, the words and the photos:
+
+- **One list has every kind of public page** (`apps/storefront/e2e/every-page.ts`, 28 of them). A new page that is not on
+  it fails a test. Each page on it is checked in both languages for speed on a slow phone, accessibility, and anything cut
+  off on a 320 px screen or with the text twice as large.
+- **Any browser test fails when a page of the shop throws an error**, even where nothing can be seen. It found one: leaving the
+  homepage while its photos slide.
+- **The narrowest phones (320 px) count as a width of their own** from now on. So below about 360 px the sale's title, the
+  large name in the footer and the payment badges are a little smaller. The six badges stay on one line, as you picked.
+- **When the answer to "Place order" is lost on its way**, checkout looks again, and opens the order if it was
+  placed. Before, it said it couldn't place it.
+- **When a payment turns out to be open already** (its answer was lost, or another tab went to pay), checkout shows the
+  address that payment is for, locked, with "Return to payment" and "Pay on delivery instead". A new sentence says how
+  to change it: "The details below are the ones you went to pay with. To change them, choose “Pay on delivery instead”
+  first." Otherwise somebody who typed a new address would pay for an order that goes to the old one.
+- **The large photo that opens the homepage and the shop's pages is saved a sixth lighter** (quality 65 instead of 75). The
+  sale page took 2.5 s on a slow phone, its limit, and now takes 2.1 to 2.2. Side by side at twice the size no difference
+  could be seen. Every other photo is as before. Not chosen: a smaller photo on phones, which would be soft, as a phone
+  shows only the middle of it; and AVIF, which saves little and makes the first visitor wait for the server.
+- **On a phone, a look's photo is 828 or 1200 dots wide** instead of the largest there is: the Looks page took 4 s on a slow
+  phone and now takes 1.9. It is still sharper there than the homepage's photo.
+- **The line at the very top stays inside its bar**: on the narrowest phones its letters stand a little closer, so today's fits
+  on one row. A longer one takes two even rows, up to about 90 letters in English.
+- **The designer's quote is the only text in italics**, so only the homepage fetches them now.
+- **The server keeps the last 100 MB of each service's log**, so that no log fills the disk.
+- **The sheet of words** is made by a command, `pnpm words`, from the shop's own files, so it is never out of date: every text
+  in one page, English beside Arabic, by page and email. The back office's words and the team's emails are not on it: they stay in
+  English.
+- **The list of photos** (`docs/photoshoot.md`) asks for about 40 photos for the site and 3 to 5 for each piece. The sizes
+  asked are larger than the back office's least, for large screens. The first photo of a piece is on pure white, as you
+  decided on 16 Dec 2026.
