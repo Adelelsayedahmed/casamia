@@ -1,9 +1,10 @@
 // Feature 006 T048, US3, contracts/commands.md: the server's own commands on the running stack, as
 // they are typed there. What each finds, clears and moves is the backend's tests' (launch-check,
-// clear-trial and move-photos.spec.ts); here: the steps around it, the backup before, the shop open
-// again after, and no secret in what is printed.
+// clear-trial, move-photos and person.spec.ts); here: the steps around it, the backup before, the shop
+// open again after, and no secret in what is printed.
+import { readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { describe, expect, inject, it } from "vitest";
-import { command, composeOk, HTTPS_PORT, httpsGet, stackEnv } from "./stack.ts";
+import { command, composeOk, HTTPS_PORT, httpsGet, httpsPost, root, stackEnv } from "./stack.ts";
 
 const shop = `https://shop.localhost:${String(HTTPS_PORT)}`;
 const backend = `https://api.localhost:${String(HTTPS_PORT)}`;
@@ -78,6 +79,124 @@ describe("move-photos.sh", () => {
     const none = await typed("move-photos", [old, "https://new.casamia.example"]);
     expect(none.code).toBe(0);
     expect(none.stdout).toContain("Nothing to change: no photo is saved with the old address.");
+  });
+});
+
+// T059, US8, FR-034, FR-035.
+describe("person.sh", () => {
+  const folder = `${root}deploy/`;
+  const files = () => readdirSync(folder).filter((name) => /^person-.*\.json$/.test(name));
+  const EMAIL = "laila@example.com";
+  const signUp = async () => {
+    const answer = await httpsPost(
+      `${backend}/store/newsletter`,
+      inject("caddyRootCa"),
+      { email: EMAIL, locale: "en" },
+      { "x-publishable-api-key": inject("publishableKey") },
+    );
+    expect(answer.status).toBe(200);
+  };
+  /** Two consultations with one mobile: theirs, and one booked without an email. */
+  const book = async () => {
+    const ca = inject("caddyRootCa");
+    const answer = await httpsGet(`${backend}/store/consultations/times`, ca, {
+      "x-publishable-api-key": inject("publishableKey"),
+    });
+    const { days } = JSON.parse(answer.body) as {
+      days: { day: string; times: { time: string }[] }[];
+    };
+    const mobile = `+2010${String(Date.now()).slice(-8)}`;
+    for (const [email, name, day] of [
+      [EMAIL, "Laila Adel", days[0]],
+      ["", "Nour Adel", days[1]],
+    ] as const) {
+      const booked = await httpsPost(`${shop}/api/booking?locale=en`, ca, {
+        ...{ place: "showroom", plan: "piece", day: day?.day, time: day?.times[0]?.time },
+        ...{ name, mobile, email, note: "" },
+      });
+      expect(booked.status).toBe(201);
+    }
+  };
+  const SAVED = (name: string) =>
+    `Saved in deploy/${name}. Read it first: the team's own notes about them are in it.\n`;
+  const SEND = "Send it to them at that email, then delete it here.\n";
+
+  it("saves their copy in a file only its maker can read", async () => {
+    await signUp();
+    const { code, stdout } = await typed("person", ["copy"], `${EMAIL}\n`);
+    expect(code).toBe(0);
+    const [name = ""] = files();
+    expect(stdout).toBe(`${SAVED(name)}${SEND}`);
+    const mode = statSync(`${folder}${name}`).mode & 0o777;
+    const copy = JSON.parse(readFileSync(`${folder}${name}`, "utf8")) as object;
+    rmSync(`${folder}${name}`);
+    expect(mode).toBe(0o600);
+    expect(copy).toMatchObject({ email: EMAIL, newsletter: [{ email: EMAIL }] });
+  });
+
+  it("erases them once their email is typed again, and nobody for anything else", async () => {
+    for (const again of ["", "yes\n", "other@example.com\n"]) {
+      const { code, stdout } = await typed("person", ["erase"], `${EMAIL}\n${again}`);
+      expect(code).toBe(1);
+      expect(stdout).toMatch(/^This goes for good:\n {6}1 {2}newsletter sign-ups\n/);
+      expect(stdout).not.toContain("Code:");
+      expect(stdout).toMatch(/Nobody was erased\.\n$/);
+    }
+    // Typed on a phone, which starts it with a capital.
+    const { code, stdout } = await typed("person", ["erase"], `${EMAIL}\nLaila@example.com\n`);
+    expect({ code, stdout }).toMatchObject({
+      code: 0,
+      stdout: expect.stringContaining(
+        "\nErasing them. This can take a minute.\nThey are erased.\n",
+      ) as string,
+    });
+  });
+
+  it("asks whether a consultation with their mobile and no email is theirs", async () => {
+    await book();
+    const copied = await typed("person", ["copy"], `${EMAIL}\n`);
+    const [name = ""] = files();
+    rmSync(`${folder}${name}`);
+    expect(copied.stdout).toBe(
+      `${SAVED(name)}It has consultations with their mobile and no email, which may be a relative's: take those out.\n${SEND}`,
+    );
+
+    // Neither yes nor no: nobody. No: Nour's stays, and is nobody's now. Yes: hers goes too.
+    const erase = (answer: string) => typed("person", ["erase"], `${EMAIL}\n${answer}\n${EMAIL}\n`);
+    expect(await erase("maybe")).toMatchObject({
+      code: 1,
+      stdout: expect.stringMatching(/Nour Adel\n[^]*Nobody was erased\.\n$/) as string,
+    });
+    const names = async () =>
+      (
+        await composeOk([
+          ...["exec", "-T", "postgres", "sh", "-c"],
+          `psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tA -c "select name from consultation where name like '% Adel' order by 1"`,
+        ])
+      ).trim();
+    expect(await names()).toBe("Laila Adel\nNour Adel");
+    expect((await erase("no")).code).toBe(0);
+    expect(await names()).toBe("Nour Adel");
+    await book();
+    expect((await erase("yes")).code).toBe(0);
+    expect(await names()).toBe("Nour Adel");
+  });
+
+  it("leaves no file for someone the shop doesn't know, and says how it is used", async () => {
+    for (const email of [EMAIL, ""]) {
+      const unknown = await typed("person", ["copy"], `${email}\n`);
+      expect(unknown).toMatchObject({
+        code: 1,
+        stderr: expect.stringContaining("The shop keeps nothing under this email.\n") as string,
+      });
+    }
+    expect(files()).toEqual([]);
+    for (const args of [[], ["forget"], ["erase", EMAIL]]) {
+      expect(await typed("person", args)).toEqual({
+        ...{ code: 2, stdout: "" },
+        stderr: "usage: bash person.sh copy | erase\n",
+      });
+    }
   });
 });
 

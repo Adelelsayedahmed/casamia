@@ -38,6 +38,9 @@ export function holdOf(metadata: Record<string, unknown> | null | undefined): Ho
   };
 }
 
+/** How long after its page's end an attempt already answered is still asked about: three runs of the job. */
+export const LATE_MS = 15 * 60_000;
+
 /** How long a return page waits for Paymob's notice before the shop asks Paymob itself. */
 export const ASK_AFTER_MS = 20_000;
 

@@ -25,6 +25,9 @@ apps/backend/static/
 # Throwaway test settings (no secrets), read by the backend tests.
 !apps/backend/.env.test
 
+# A person's copy, until it is sent (deploy/person.sh).
+deploy/person-*.json
+
 # Logs and editor files
 *.log
 .DS_Store

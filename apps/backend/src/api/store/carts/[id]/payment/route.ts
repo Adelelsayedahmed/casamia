@@ -42,7 +42,7 @@ export async function GET(req: MedusaStoreRequest, res: MedusaResponse): Promise
     } catch (error) {
       if (!(error instanceof PaymobUnavailable)) throw error;
     }
-    // The bag found above is still there: a bag is never deleted.
+    // The bag found above is still there: a person isn't erased while they may be paying.
     cart = (await readHoldCart(req.scope, cartId)) as HoldCart;
   }
   if (cart.order !== null) {

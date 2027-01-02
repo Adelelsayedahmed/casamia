@@ -668,6 +668,7 @@ const CasamiaOrderWidget = ({ data }: DetailWidgetProps<HttpTypes.AdminOrder>) =
   };
 
   const a = order.address;
+  // Once the customer was erased (feature 006), only the governorate is left.
   const street = [
     a.street,
     `building ${a.building}`,
@@ -956,9 +957,13 @@ const CasamiaOrderWidget = ({ data }: DetailWidgetProps<HttpTypes.AdminOrder>) =
       <Row label="Delivery address">
         {order.name}
         <br />
-        {street}
-        <br />
-        {`${a.city}, ${a.governorateName}`}
+        {a.street !== "" && (
+          <>
+            {street}
+            <br />
+          </>
+        )}
+        {[a.city, a.governorateName].filter((part) => part !== "").join(", ")}
         {a.landmark === null ? null : (
           <>
             <br />
@@ -966,9 +971,11 @@ const CasamiaOrderWidget = ({ data }: DetailWidgetProps<HttpTypes.AdminOrder>) =
           </>
         )}
       </Row>
-      <Row label="Mobile">
-        <span dir="ltr">{order.mobile}</span>
-      </Row>
+      {order.mobile !== "" && (
+        <Row label="Mobile">
+          <span dir="ltr">{order.mobile}</span>
+        </Row>
+      )}
       <Row label="Custom sizes">
         {order.customSizes.length === 0
           ? "None"

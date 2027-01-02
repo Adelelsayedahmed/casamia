@@ -134,7 +134,8 @@ export interface OrderRecord extends PaidOrder {
   created_at: string;
   /** The account it was placed from; a guest's checkout makes a guest customer (research R11). */
   customer_id: string | null;
-  email: string;
+  /** Null once its customer was erased (feature 006, lib/person/erase.ts). */
+  email: string | null;
   sales_channel_id: string;
   canceled_at: string | null;
   shipping_address: SavedAddress;
@@ -413,7 +414,8 @@ export async function orderView(
     contact: {
       name: address.first_name as string,
       mobile: address.phone as string,
-      email: order.email,
+      // Its page opens for nobody once the customer is erased.
+      email: order.email as string,
     },
     address: addressView(address) as AddressView,
     pieces: subtotal,

@@ -411,7 +411,8 @@ export async function teamAddress(container: MedusaContainer): Promise<string> {
 }
 
 export interface EmailToSend extends EmailSubject {
-  to: string;
+  /** Null for an order whose customer was erased (feature 006), which sends nothing. */
+  to: string | null;
   /** The event that sends it, e.g. "order.placed". */
   event: string;
   /** `<event>:<id>`, the same each time this email is sent. */
@@ -426,6 +427,7 @@ export async function sendOrderEmail(
   container: MedusaContainer,
   email: EmailToSend,
 ): Promise<boolean> {
+  if (email.to === null) return true;
   const logger = container.resolve<Logger>(ContainerRegistrationKeys.LOGGER);
   const content = await orderEmail(container, email).catch((error: unknown) => {
     logger.warn(

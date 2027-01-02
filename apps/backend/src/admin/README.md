@@ -646,6 +646,42 @@ changed".
 - **Seller's details** show at the end of Terms and Privacy; the phone and email also show under "Questions?"
   on every page. The law asks a shop to show all of them. An empty one is left out.
 
+## Someone asks about their data (feature 006)
+
+The Privacy page promises an answer within **6 working days**. Two commands on the server do the work; whoever
+looks after the server types them (`ssh` to it, then `cd ~/casamia/deploy`).
+
+1. **Make sure it is them.** They write from the mobile on their order, or from its email. If not, write to that
+   email first. Ask which other emails they used: each one is looked up by itself.
+2. **They want to know what you keep**: `bash person.sh copy`, and type their email. It saves one file,
+   `person-<day>-<time>.json`, with their account, orders, payments, returns, consultations, reviews, wishlist, open
+   bag, newsletter and the emails sent to them. **Read it first**: the team's own notes about them are in it. A
+   consultation marked `"foundByMobileOnly": true` was booked with their mobile and no email, so it may be a relative's:
+   take it out if it is. Then send the file to that email, and delete it from the server.
+3. **They want to be forgotten**: `bash person.sh erase`, and type their email. It first shows what goes for good and
+   what stays without their name. If there are consultations with their mobile and no email, it asks whether those are
+   theirs too: **no** leaves them. Type the email again to do it. It can't be undone.
+
+- **What stays** is what the accounts need: their orders, payments, refunds and returns, with the pieces, the amounts
+  and the governorate. The order shows **Erased customer** and no email, mobile or address. The reports keep the same
+  figures. A review keeps its words, under "A customer".
+- **Their order's page closes**, so they can't ask for a return there any more. Tell them before, if the days for a
+  return aren't over.
+- **Not yet**: it refuses, and names the orders, while one is on its way, a return isn't settled, or money is still to
+  go back or to be paid. Finish those first. It also refuses while a confirmed consultation is still to come: cancel it
+  on the Consultations page. And while they are paying online, or were until a moment ago: try again in an hour.
+- **Someone who works for the shop, or once did**, is never erased this way, as their name stays on what they did.
+  Switch them off on the Team page. Their copy can be made.
+- **Orders made in someone else's account** with this email stay that person's. Only the email on them changes, to the
+  account's own. The command names them.
+- **The nightly backups** still hold them until the last one from before is deleted, 30 days later. If you ever go back
+  to a backup, erase them again: keep a list of the days you erased someone, without their name.
+- **Paymob and the email service** keep records of their own, which these commands don't reach.
+- **By hand**: the emails about them in the team's own inbox, their chat on WhatsApp, and any newsletter list you
+  downloaded.
+- **Notes about other people** are searched too. Their email is taken out of one and reads **[erased]**; the rest of the
+  note stays. If the email is anywhere else the command can't change, nothing is erased and it says where.
+
 ## Consultations (feature 005)
 
 The **Consultations** page in the menu, for the owner and Sales. A request sent from "Book a free

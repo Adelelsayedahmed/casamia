@@ -30,7 +30,7 @@ export const CONSULTATION_TEMPLATES = [
 type Template = (typeof CONSULTATION_TEMPLATES)[number];
 
 const read = async (container: MedusaContainer, id: string) =>
-  // Bookings are never deleted, so the one an email is about is there.
+  // Only erasing a person deletes a booking. Then nobody is left to write to, and this throws.
   (await consultationService(container).retrieveConsultation(id)) as ConsultationRecord;
 
 /** Everything in the booking, to the team at `to`. */

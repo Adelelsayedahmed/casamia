@@ -159,11 +159,11 @@ touches staging.
 
 **Independent Test**: quickstart Phase 6.
 
-- [ ] T058 [P] [US8] Integration test `apps/backend/integration-tests/http/person.spec.ts`: data-model.md "Erasing a person": a person with something in every part, and another with the same mobile; the copy holds all of theirs and nothing of others; each refusal; after erasing, their email, mobile and name are in no column of any table (SC-011); reports equal before and after; a team member refused
-- [ ] T059 [P] [US8] Deploy test in `deploy/tests/commands.test.ts`: the file's rights, the typed email
-- [ ] T060 [US8] `apps/backend/src/lib/person/` and `apps/backend/src/scripts/person.ts`, `deploy/person.sh`
-- [ ] T061 [P] [US8] The owner's guide: "Someone asks about their data", with the 6 working days
-- [ ] T062 [US8] Run quickstart Phase 6
+- [X] T058 [P] [US8] Integration test `apps/backend/integration-tests/http/person.spec.ts`: data-model.md "Erasing a person": a person with something in every part, and another with the same mobile; the copy holds all of theirs and nothing of others; each refusal; after erasing, their email, mobile and name are in no column of any table (SC-011); reports equal before and after; a team member refused
+- [X] T059 [P] [US8] Deploy test in `deploy/tests/commands.test.ts`: the file's rights, the typed email
+- [X] T060 [US8] `apps/backend/src/lib/person/` and `apps/backend/src/scripts/person.ts`, `deploy/person.sh`
+- [X] T061 [P] [US8] The owner's guide: "Someone asks about their data", with the 6 working days
+- [X] T062 [US8] Run quickstart Phase 6
 
 ---
 

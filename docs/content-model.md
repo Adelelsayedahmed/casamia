@@ -305,3 +305,10 @@ Phase 5, opening the shop.
 |---|---|---|---|---|
 | The server's commands | What `launch-check.sh`, `clear-trial.sh` and `move-photos.sh` say | Code | English, for whoever has the server. No button in the back office: one that deletes every order should not exist in an open shop | 2027-01-01 |
 | The old addresses after the move | `OLD_SITE_HOST`, `OLD_BACKEND_HOST` | Code | Settings of the server, `deploy/.env` | 2027-01-01 |
+
+Phase 6, a person's data.
+
+| Section | Item | Admin or code | Notes | Decided |
+|---|---|---|---|---|
+| The server's commands | What `person.sh` says, and the names in a person's copy | Code | English, for whoever has the server; the values are as the shop keeps them | 2027-01-01 |
+| An erased person | "Erased customer" on their orders, "A customer" / "عميل" on their reviews | Code | In `apps/backend/src/lib/person/erase.ts` | 2027-01-01 |
