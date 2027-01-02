@@ -4,13 +4,14 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { ListingPage } from "@/components/catalogue/ListingPage";
+import { Breadcrumbs } from "@/components/seo/Breadcrumbs";
 import { contentSource, heroPhoto } from "@/content/source";
 import { pageLocale } from "@/i18n/segment";
 import { inCollection, type SearchParams } from "@/lib/catalog/listing";
 import { getNavCollections } from "@/lib/catalog/navigation";
 import { pageCatalogue } from "@/lib/catalog/snapshot";
 import { paths } from "@/lib/routes";
-import { alternates } from "@/lib/seo";
+import { pageMetadata } from "@/lib/share";
 
 interface Props {
   params: Promise<{ locale: string; handle: string }>;
@@ -30,11 +31,13 @@ export async function generateMetadata({ params }: Omit<Props, "searchParams">):
   const { locale, t, collection } = await read(params);
   // The page itself answers: the 404, or the error page while nothing can be read.
   if (collection === null) return {};
-  return {
-    title: collection.name,
-    description: t("categoryDescription", { name: collection.name }),
-    alternates: alternates(paths.collection(collection.handle), locale),
-  };
+  const { name, imageUrl, imageAlt } = collection;
+  return pageMetadata(locale, {
+    path: paths.collection(collection.handle),
+    title: name,
+    description: t("categoryDescription", { name }),
+    photo: imageUrl === null ? null : { src: imageUrl, alt: imageAlt },
+  });
 }
 
 export default async function CollectionPage({ params, searchParams }: Props) {
@@ -46,14 +49,17 @@ export default async function CollectionPage({ params, searchParams }: Props) {
   if (collection === null) notFound();
   const { id, name, handle, imageUrl, imageAlt } = collection;
   return (
-    <ListingPage
-      title={name}
-      line={null}
-      path={paths.collection(handle)}
-      photo={imageUrl === null ? heroPhoto(home, locale) : { src: imageUrl, alt: imageAlt }}
-      pieces={inCollection(catalogue, id)}
-      searchParams={await searchParams}
-      empty={t("empty")}
-    />
+    <>
+      <Breadcrumbs path={[{ name, href: paths.collection(handle) }]} />
+      <ListingPage
+        title={name}
+        line={null}
+        path={paths.collection(handle)}
+        photo={imageUrl === null ? heroPhoto(home, locale) : { src: imageUrl, alt: imageAlt }}
+        pieces={inCollection(catalogue, id)}
+        searchParams={await searchParams}
+        empty={t("empty")}
+      />
+    </>
   );
 }

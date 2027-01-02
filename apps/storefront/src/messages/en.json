@@ -1,7 +1,8 @@
 {
   "meta": {
     "title": "Casamia",
-    "description": "Furniture made by hand in our own workshop, delivered and installed anywhere in Egypt."
+    "description": "Furniture made by hand in our own workshop, delivered and installed anywhere in Egypt.",
+    "home": "Home"
   },
   "a11y": {
     "skipToContent": "Skip to content",

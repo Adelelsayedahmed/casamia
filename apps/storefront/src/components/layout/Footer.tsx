@@ -12,6 +12,7 @@ import { Link } from "@/components/ui/Link";
 import type { PaymentBadge } from "@casamia/site-content";
 import type { SiteLink } from "@/content/source";
 import type { MenuCategory } from "@/lib/catalog/navigation";
+import { instagramHref } from "@/lib/instagram";
 import { paths } from "@/lib/routes";
 import { whatsAppHref } from "@/lib/whatsapp";
 import { LanguageSwitch } from "./LanguageSwitch";
@@ -30,10 +31,6 @@ export interface FooterProps {
 
 /** The most link columns beside the newsletter in one row, from 1440 px. */
 export const WIDE_COLUMNS = 7;
-
-export function instagramHref(account: string): string {
-  return `https://www.instagram.com/${account}/`;
-}
 
 function Column({ title, children }: { title: string; children: React.ReactNode }) {
   return (

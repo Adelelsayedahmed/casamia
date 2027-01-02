@@ -4,7 +4,7 @@ import { contentSource } from "@/content/source";
 import { storeApiWith } from "@/test/categories";
 import { testProducts } from "@/test/products";
 import {
-  alternatesOf,
+  metadataOf,
   drawPage,
   pageProps,
   pieceNames,
@@ -62,11 +62,18 @@ describe("the sale page", () => {
     );
   });
 
-  it("has its own title, description and links in both languages", async () => {
-    expect(await generateMetadata(pageProps("ar"))).toEqual({
+  it("has its own title, description, links and photo in both languages", async () => {
+    const words = {
       title: "التخفيضات",
       description: "قطع كازاميا المخفّضة الآن، مصنوعة في ورشتنا.",
-      alternates: alternatesOf("ar", "/sale"),
-    });
+    };
+    const home = await contentSource.getHomeContent();
+    const photo = home.sale?.photos[0];
+    expect(await generateMetadata(pageProps("ar"))).toEqual(
+      metadataOf("ar", "/sale", words, { src: photo?.src as string, alt: photo?.alt.ar as string }),
+    );
+    // Without a banner, the photo it opens with is the hero's.
+    vi.spyOn(contentSource, "getHomeContent").mockResolvedValue({ ...home, sale: null });
+    expect(await generateMetadata(pageProps("ar"))).toEqual(metadataOf("ar", "/sale", words));
   });
 });

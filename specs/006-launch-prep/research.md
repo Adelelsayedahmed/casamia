@@ -38,15 +38,15 @@ Phase 0 of `/speckit-plan`, 2027-01-01. Each entry: what was chosen, why, and wh
 Read in Andersen Egypt's English translation of [Law 181 of 2018](https://eg.andersen.com/wp-content/uploads/2025/07/Law-No.-181-of-2018.pdf),
 1 Jan 2027. The Arabic text rules, and the lawyer confirms.
 
-| Article | What it says | What the shop does |
-|---|---|---|
-| 5 | Documents are in Arabic and carry the seller's identity; another language may stand beside it | Every page exists in Arabic. Whether an English email needs its Arabic beside it: the lawyer |
-| 21 | 30 days to return a faulty piece, at no cost | Built in 005; on the Returns page |
-| 22 | At least 2 years' guarantee on durable goods against making faults, from delivery or installation | The Warranty page: 2 years for furniture and mattresses |
-| 37 | Before the contract: the seller's name, address, phone, email, commercial register and tax card numbers; the price with everything; the guarantee; delivery; how to withdraw | The seller's details (D44) on Terms; the rest is on the product page, checkout and the pages |
-| 38 | The buyer can correct or change the order within 7 working days; a written notice at once with the same details and all the terms, which can be kept | The Terms page and the email say so; the email carries the details, the days, the guarantee and links |
-| 40 | 14 days to withdraw; money back within 7 days; the buyer pays the return unless the contract says otherwise; 30 days to deliver when nothing else was agreed | Built in 005; the time to make is on the piece, in checkout and in the email |
-| 41 | No withdrawal for goods "made to the consumer's order or according to specifications they provided" | The rule Adel chose; the lawyer confirms it for standard sizes |
+| Article | What it says                                                                                                                                                                 | What the shop does                                                                                    |
+| ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| 5       | Documents are in Arabic and carry the seller's identity; another language may stand beside it                                                                                | Every page exists in Arabic. Whether an English email needs its Arabic beside it: the lawyer          |
+| 21      | 30 days to return a faulty piece, at no cost                                                                                                                                 | Built in 005; on the Returns page                                                                     |
+| 22      | At least 2 years' guarantee on durable goods against making faults, from delivery or installation                                                                            | The Warranty page: 2 years for furniture and mattresses                                               |
+| 37      | Before the contract: the seller's name, address, phone, email, commercial register and tax card numbers; the price with everything; the guarantee; delivery; how to withdraw | The seller's details (D44) on Terms; the rest is on the product page, checkout and the pages          |
+| 38      | The buyer can correct or change the order within 7 working days; a written notice at once with the same details and all the terms, which can be kept                         | The Terms page and the email say so; the email carries the details, the days, the guarantee and links |
+| 40      | 14 days to withdraw; money back within 7 days; the buyer pays the return unless the contract says otherwise; 30 days to deliver when nothing else was agreed                 | Built in 005; the time to make is on the piece, in checkout and in the email                          |
+| 41      | No withdrawal for goods "made to the consumer's order or according to specifications they provided"                                                                          | The rule Adel chose; the lawyer confirms it for standard sizes                                        |
 
 The change within 7 working days is stated as the law has it. What a change costs once production has
 started is on the lawyer's list, next to the 30% of the cancellation policy.
@@ -106,13 +106,13 @@ and refusing as easy as accepting.
 
 ## R8. What search engines and shared links read
 
-- **Decision**: schema.org data as Google documents it: the shop (`FurnitureStore` with its contact, hours
-  and return rules) on the homepage, `BreadcrumbList` on category, collection and product pages, and on a
+- **Decision**: schema.org data as Google documents it: the shop (`OnlineStore` with its contact and return
+  rules, and `FurnitureStore` for the showroom) on the homepage, `BreadcrumbList` on category, collection and product pages, and on a
   piece's offer `shippingDetails` (the highest fee, as Google allows "at most") and `hasMerchantReturnPolicy`
   ([return policy](https://developers.google.com/search/docs/appearance/structured-data/return-policy),
   [shipping](https://developers.google.com/search/docs/appearance/structured-data/shipping-policy)).
 - The preview photo is the page's own photo through the site's image service at 1200 px wide, as JPEG for a
-  reader that asks for nothing newer. WhatsApp wants under 600 KB, and 300 KB is the safe side
+  reader that asks for nothing newer (a photo saved as PNG stays one). WhatsApp wants under 600 KB, and 300 KB is the safe side
   ([Meta](https://developers.facebook.com/documentation/business-messaging/whatsapp/link-previews/)).
 - **Alternatives**: pictures drawn with the name on them (Next's tool does not shape Arabic well, and the
   photo says more).

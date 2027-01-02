@@ -290,3 +290,11 @@ Phase 3, measuring only with permission.
 | Cookie notice | Its words, its buttons and its two switches | Code | Both languages, `apps/storefront/src/messages/`, `cookies`. A change of what is asked raises `ASKED` in `src/lib/measure/consent.ts`, and everyone is asked again | 2027-01-01 |
 | Footer, Privacy page | "Cookie choices" | Code | Shows while an account is set up | 2027-01-01 |
 | Measuring | The numbers of Google Analytics and Meta Pixel | Code | Settings of the server, `deploy/.env` | 2027-01-01 |
+
+Phase 4, found and shared.
+
+| Section | Item | Admin or code | Notes | Decided |
+|---|---|---|---|---|
+| Shared links, search engines | A page's title, line and photo | Worked out | From the page itself: the piece, the category, the collection, the look, the nine pages | 2027-01-01 |
+| Shared links, search engines | The site's own line, and the lines of Shop, Sale and Looks | Code | Both languages, `apps/storefront/src/messages/`, `meta`, `shop` and `looks` | 2027-01-01 |
+| Search engines | The shop's phone, email, Instagram, showroom | Admin | Seller's details and Homepage content; what is empty is left out | 2027-01-01 |

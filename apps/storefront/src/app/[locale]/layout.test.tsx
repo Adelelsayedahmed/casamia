@@ -4,6 +4,8 @@ import type { ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { backendEnv, storeApi } from "@/test/categories";
+import { messages } from "@/test/intl";
+import { metadataOf } from "@/test/shop-page";
 import ComingSoonPage, { generateMetadata as comingSoonMetadata } from "./coming-soon/page";
 import LocaleLayout, { generateMetadata, generateStaticParams } from "./layout";
 import NotFound from "./not-found";
@@ -158,11 +160,12 @@ describe("coming-soon page", () => {
 
   it("has its title and hreflang links", async () => {
     expect(await comingSoonMetadata(params("ar"))).toEqual({
-      title: "قريبًا",
-      alternates: {
-        canonical: "/ar/coming-soon",
-        languages: { en: "/en/coming-soon", ar: "/ar/coming-soon", "x-default": "/en/coming-soon" },
-      },
+      ...metadataOf("ar", "/coming-soon", {
+        title: "قريبًا",
+        description: messages.ar.comingSoon.text,
+      }),
+      // Nothing for a search engine to show (feature 006).
+      robots: { index: false, follow: false },
     });
   });
 });

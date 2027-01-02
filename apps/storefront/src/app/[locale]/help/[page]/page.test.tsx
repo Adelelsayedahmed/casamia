@@ -3,7 +3,14 @@ import { screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Locale } from "@/i18n/locales";
 import { storeApi, storePages } from "@/test/categories";
-import { alternatesOf, drawPage, isNotFound, startAgain, useTestShop } from "@/test/shop-page";
+import {
+  alternatesOf,
+  metadataOf,
+  drawPage,
+  isNotFound,
+  startAgain,
+  useTestShop,
+} from "@/test/shop-page";
 import PrivacyPage, { generateMetadata as privacyMetadata } from "../../privacy/page";
 import TermsPage, { generateMetadata as termsMetadata } from "../../terms/page";
 import HelpPage, { generateMetadata } from "./page";
@@ -48,8 +55,10 @@ describe.each(["en", "ar"] as const)("the pages (%s)", (locale) => {
     const title = pagesStart[part].title[locale];
     await drawPage(locale, Page(plain(locale)));
     expect(screen.getByRole("heading", { level: 1, name: title })).toBeTruthy();
-    const { description, ...rest } = await metadata(plain(locale));
-    expect(rest).toEqual({ title, alternates: alternatesOf(locale, pagePaths[part]) });
+    const { description = "", ...rest } = await metadata(plain(locale));
+    expect({ description, ...rest }).toEqual(
+      metadataOf(locale, pagePaths[part], { title, description: description ?? "" }),
+    );
     expect(description?.length).toBeGreaterThan(40);
     expect(description?.length).toBeLessThanOrEqual(155);
   });

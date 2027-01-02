@@ -4,13 +4,14 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { ListingPage } from "@/components/catalogue/ListingPage";
 import { subCategoryLinks } from "@/components/catalogue/subCategoryLinks";
+import { Breadcrumbs } from "@/components/seo/Breadcrumbs";
 import { contentSource, heroPhoto } from "@/content/source";
 import { pageLocale } from "@/i18n/segment";
 import type { SearchParams } from "@/lib/catalog/listing";
 import { getNavCategories } from "@/lib/catalog/navigation";
 import { pageCatalogue } from "@/lib/catalog/snapshot";
 import { paths } from "@/lib/routes";
-import { alternates } from "@/lib/seo";
+import { pageMetadata } from "@/lib/share";
 
 interface Props {
   params: Promise<{ locale: string }>;
@@ -20,11 +21,11 @@ interface Props {
 export async function generateMetadata({ params }: Omit<Props, "searchParams">): Promise<Metadata> {
   const locale = pageLocale((await params).locale);
   const t = await getTranslations({ locale, namespace: "shop" });
-  return {
+  return pageMetadata(locale, {
+    path: paths.shop,
     title: t("allPieces"),
     description: t("shopDescription"),
-    alternates: alternates(paths.shop, locale),
-  };
+  });
 }
 
 export default async function ShopPage({ params, searchParams }: Props) {
@@ -36,15 +37,18 @@ export default async function ShopPage({ params, searchParams }: Props) {
     contentSource.getHomeContent(),
   ]);
   return (
-    <ListingPage
-      title={t("allPieces")}
-      line={t("allPiecesLine")}
-      path={paths.shop}
-      photo={heroPhoto(home, locale)}
-      links={{ label: t("groups"), items: subCategoryLinks(pieces, categories) }}
-      pieces={pieces}
-      searchParams={await searchParams}
-      empty={t("empty")}
-    />
+    <>
+      <Breadcrumbs path={[{ name: t("allPieces"), href: paths.shop }]} />
+      <ListingPage
+        title={t("allPieces")}
+        line={t("allPiecesLine")}
+        path={paths.shop}
+        photo={heroPhoto(home, locale)}
+        links={{ label: t("groups"), items: subCategoryLinks(pieces, categories) }}
+        pieces={pieces}
+        searchParams={await searchParams}
+        empty={t("empty")}
+      />
+    </>
   );
 }

@@ -12,6 +12,9 @@ import { ProductView } from "@/components/product/ProductView";
 import { Reviews } from "@/components/product/Reviews";
 import { SWATCHES } from "@/components/product/SwatchLink";
 import { RecentlyViewed } from "@/components/recent/RecentlyViewed";
+import { Breadcrumbs } from "@/components/seo/Breadcrumbs";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { readListedFees } from "@/content/pages";
 import { contentSource } from "@/content/source";
 import { pageLocale } from "@/i18n/segment";
 import { chosen } from "@/lib/catalog/choice";
@@ -22,8 +25,9 @@ import { categoryPath, getNavCategories } from "@/lib/catalog/navigation";
 import { getProductReviews } from "@/lib/catalog/reviews";
 import { pageCatalogue } from "@/lib/catalog/snapshot";
 import { readEnv } from "@/lib/env";
-import { localHref, paths } from "@/lib/routes";
-import { alternates, productJsonLd } from "@/lib/seo";
+import { paths } from "@/lib/routes";
+import { productJsonLd } from "@/lib/seo";
+import { pageMetadata } from "@/lib/share";
 
 interface Props {
   params: Promise<{ locale: string; handle: string }>;
@@ -43,25 +47,26 @@ export async function generateMetadata({ params }: Omit<Props, "searchParams">):
   if (product === null) return {};
   const t = await getTranslations({ locale, namespace: "product" });
   const [photo] = product.photos;
-  return {
+  return pageMetadata(locale, {
+    path: paths.product(product.handle),
     title: product.name,
     description:
       product.description ?? product.materialLine ?? t("description", { name: product.name }),
-    alternates: alternates(paths.product(product.handle), locale),
-    openGraph: photo === undefined ? undefined : { images: [{ url: photo.url, alt: photo.alt }] },
-  };
+    photo: photo === undefined ? null : { src: photo.url, alt: photo.alt },
+  });
 }
 
 export default async function ProductPage({ params, searchParams }: Props) {
   const { locale, catalogue, product } = await read(params);
   if (product === null) notFound();
-  const [fabrics, tree, { v }, { contact }, looks, reviews] = await Promise.all([
+  const [fabrics, tree, { v }, { contact }, looks, reviews, fees] = await Promise.all([
     getFabrics(locale),
     getNavCategories(locale),
     searchParams,
     contentSource.getSiteContent(),
     getLooks(locale),
     getProductReviews(product.id),
+    readListedFees(),
   ]);
   // A repeated `v` counts as its first one, as the browser reads it (ProductView).
   const choice = chosen(product, [v].flat()[0]);
@@ -73,12 +78,13 @@ export default async function ProductPage({ params, searchParams }: Props) {
     product.handle !== SWATCHES &&
     product.options.some((option) => option.shared) &&
     catalogue.some((p) => p.handle === SWATCHES);
-  const url = `${readEnv(process.env).siteUrl}${localHref(paths.product(product.handle), locale)}`;
-  const data = JSON.stringify(productJsonLd(product, choice, url)).replace(/</g, "\\u003c");
+  const { siteUrl } = readEnv(process.env);
+  const charged = (fees ?? []).flatMap(({ fee }) => fee ?? []);
+  const highestFee = charged.length === 0 ? null : Math.max(...charged);
   return (
     <>
-      {/* The product's data for search engines (FR-049); "<" is escaped so no text ends the tag. */}
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: data }} />
+      <JsonLd data={productJsonLd(product, choice, { siteUrl, locale, highestFee })} />
+      <Breadcrumbs path={[...path, { name: product.name, href: paths.product(product.handle) }]} />
       <Telling
         key={`told-${product.id}`}
         what={{

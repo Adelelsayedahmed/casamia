@@ -122,12 +122,12 @@ touches staging.
 
 **Independent Test**: quickstart Phase 4.
 
-- [ ] T039 [P] [US5] Tests `apps/storefront/src/lib/seo.test.ts` (extend) and `share.test.ts`: contracts/search.md, row by row, in both languages: the piece's fee and returns for stock and made to order, no fee set, the shop's details with something missing, breadcrumbs; the preview's photo for each page
-- [ ] T040 [P] [US5] Playwright `apps/storefront/e2e/sharing.spec.ts`: every kind of public page has its own title, description and preview; the photo's address answers a JPEG under 300 KB; prices in the data equal the page's; private pages keep `noindex`; `robots.txt` unchanged
-- [ ] T041 [US5] `apps/storefront/src/lib/share.ts` and every public page's metadata
-- [ ] T042 [US5] `apps/storefront/src/lib/seo.ts`: shop, breadcrumbs, shipping, returns, on their pages
-- [ ] T043 [P] [US5] `deploy/README.md`: Google Search Console at the opening (Adel)
-- [ ] T044 [US5] Run quickstart Phase 4 by hand
+- [x] T039 [P] [US5] Tests `apps/storefront/src/lib/seo.test.ts` (extend) and `share.test.ts`: contracts/search.md, row by row, in both languages: the piece's fee and returns for stock and made to order, no fee set, the shop's details with something missing, breadcrumbs; the preview's photo for each page
+- [x] T040 [P] [US5] Playwright `apps/storefront/e2e/sharing.spec.ts`: every kind of public page has its own title, description and preview; the photo's address answers a JPEG under 300 KB; prices in the data equal the page's; private pages keep `noindex`; `robots.txt` unchanged
+- [x] T041 [US5] `apps/storefront/src/lib/share.ts` and every public page's metadata
+- [x] T042 [US5] `apps/storefront/src/lib/seo.ts`: shop, breadcrumbs, shipping, returns, on their pages
+- [x] T043 [P] [US5] `deploy/README.md`: Google Search Console at the opening (Adel)
+- [x] T044 [US5] Run quickstart Phase 4 by hand
 
 ---
 

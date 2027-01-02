@@ -1,5 +1,6 @@
 // What the tests of the shop pages (all pieces, categories, collections, the sale) share: each
 // page drawn from the test shop's Store API, and what it shows.
+import { homeContent } from "@casamia/site-content";
 import { screen, within } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { afterEach, beforeEach, vi } from "vitest";
@@ -69,3 +70,37 @@ export const alternatesOf = (locale: Locale, path: string) => ({
   canonical: `/${locale}${path}`,
   languages: { en: `/en${path}`, ar: `/ar${path}`, "x-default": `/en${path}` },
 });
+
+/** A photo as a shared link shows it (feature 006, lib/share.ts). */
+const preview = (src: string) => `/_next/image?url=${encodeURIComponent(src)}&w=1200&q=75`;
+/** The homepage's first photo, for a page with none of its own. */
+const heroPreview = (locale: Locale) => {
+  const [{ image }] = homeContent.hero.slides as [(typeof homeContent.hero.slides)[number]];
+  return { src: image.src, alt: image.alt[locale] };
+};
+
+/** Everything a public page says of itself: to search engines, and where its link is shared. */
+export function metadataOf(
+  locale: Locale,
+  path: string,
+  words: { title: string; description: string },
+  { src, alt } = heroPreview(locale),
+) {
+  const alternates = alternatesOf(locale, path);
+  const images = [{ url: preview(src), alt }];
+  const [here, other] = locale === "en" ? ["en_US", "ar_AR"] : ["ar_AR", "en_US"];
+  return {
+    ...words,
+    alternates,
+    openGraph: {
+      ...words,
+      type: "website",
+      siteName: locale === "en" ? "Casamia" : "كازاميا",
+      url: alternates.canonical,
+      locale: here,
+      alternateLocale: [other],
+      images,
+    },
+    twitter: { card: "summary_large_image", ...words, images },
+  };
+}

@@ -5,13 +5,14 @@ import { storeApi, storeApiWithSofa } from "@/test/categories";
 import { prefersReducedMotion } from "@/test/intl";
 import { sofaPiece } from "@/test/products";
 import {
-  alternatesOf,
+  metadataOf,
   drawPage,
   isNotFound,
   pageProps,
   startAgain,
   useTestShop,
 } from "@/test/shop-page";
+import { testFees } from "@/test/order";
 import ProductPage, { generateMetadata } from "./page";
 
 // T063, FR-033 to FR-036, FR-049, FR-050: a product's page.
@@ -103,13 +104,19 @@ describe("a product's page", () => {
   });
 
   it.each([
-    ["none", undefined, "57000", "InStock"],
-    ["one", "variant_260_velvet", "71000", "BackOrder"],
-    ["the first of several", ["variant_260_velvet", "x"], "71000", "BackOrder"],
-    ["an unknown one", "gone", "57000", "InStock"],
+    ["none", undefined, "57000", "InStock", ""],
+    ["one", "variant_260_velvet", "71000", "BackOrder", "?v=variant_260_velvet"],
+    [
+      "the first of several",
+      ["variant_260_velvet", "x"],
+      "71000",
+      "BackOrder",
+      "?v=variant_260_velvet",
+    ],
+    ["an unknown one", "gone", "57000", "InStock", ""],
   ])(
     "gives search engines the data of the choice in the address: %s",
-    async (_, v, price, stock) => {
+    async (_, v, price, stock, query) => {
       await drawPage(
         "en",
         ProductPage(pageProps("en", "delta-sofa", v === undefined ? {} : search(v))),
@@ -118,7 +125,8 @@ describe("a product's page", () => {
         "@type": "Product",
         name: "Delta sofa",
         offers: {
-          url: "https://staging.casamia.example/en/products/delta-sofa",
+          // The price is that address's: Google compares the two.
+          url: `https://staging.casamia.example/en/products/delta-sofa${query}`,
           price,
           priceCurrency: "EGP",
           availability: `https://schema.org/${stock}`,
@@ -197,19 +205,17 @@ describe("a product's page", () => {
   });
 
   it("has its own title, description, links in both languages and photo for sharing", async () => {
-    expect(await generateMetadata(pageProps("en", "delta-sofa"))).toEqual({
-      title: "Delta sofa",
-      description: "A deep sofa for long evenings.",
-      alternates: alternatesOf("en", "/products/delta-sofa"),
-      openGraph: {
-        images: [
-          {
-            url: "http://localhost:9000/static/delta-sofa.jpg",
-            alt: "The Delta sofa from the front",
-          },
-        ],
-      },
-    });
+    expect(await generateMetadata(pageProps("en", "delta-sofa"))).toEqual(
+      metadataOf(
+        "en",
+        "/products/delta-sofa",
+        { title: "Delta sofa", description: "A deep sofa for long evenings." },
+        {
+          src: "http://localhost:9000/static/delta-sofa.jpg",
+          alt: "The Delta sofa from the front",
+        },
+      ),
+    );
   });
 
   it("describes a piece by its material, or a line of its own, when it has no description", async () => {
@@ -220,7 +226,34 @@ describe("a product's page", () => {
     expect(plates.description).toBe(
       "أطباق الفيوم من كازاميا، مصنوعة في ورشتنا وتصل إلى أي مكان في مصر.",
     );
-    expect(plates.openGraph).toBeUndefined(); // it has no photo
+    // It has no photo: the homepage's first.
+    expect(plates).toEqual(
+      metadataOf("ar", "/products/fayoum-plates", {
+        title: "أطباق الفيوم",
+        description: plates.description ?? "",
+      }),
+    );
+  });
+
+  // Feature 006, FR-023: what it costs to have it delivered, at most.
+  it.each([
+    ["the highest fee there is", () => Response.json({ fees: testFees() }), 1_500],
+    ["nothing while no fee is set", () => Response.json({ fees: [] }), undefined],
+    ["nothing while the fees can't be read", () => new Response("{}", { status: 500 }), undefined],
+  ])("tells search engines %s", async (_what, answer, most) => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    vi.stubGlobal("fetch", ((input, init) =>
+      new URL(input as string).pathname === "/store/delivery-fees"
+        ? Promise.resolve(answer())
+        : storeApiWithSofa(input, init)) satisfies typeof fetch);
+    const { drawPage: draw } = await startAgain();
+    const { default: Page } = await import("./page");
+    await draw("en", Page(pageProps("en", "delta-sofa")));
+    const offer = productData().offers as {
+      shippingDetails?: { shippingRate: { maxValue: number } };
+    };
+    expect(offer.shippingDetails?.shippingRate.maxValue).toBe(most);
+    vi.restoreAllMocks();
   });
 
   it("is a 404 for a product that is unknown or not published", async () => {
