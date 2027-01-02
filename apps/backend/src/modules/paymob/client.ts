@@ -83,6 +83,8 @@ const NEVER_SENT = [
 ];
 
 const unreadable = () => new PaymobUnavailable("Paymob's answer could not be read");
+const unreached = (error: unknown) =>
+  new PaymobUnavailable(`Paymob could not be reached: ${(error as Error).name}`);
 
 /** Paymob needs every billing field: an empty one is sent as NA. */
 const orNa = (value: string) => (value.trim() === "" ? "NA" : value.trim());
@@ -172,7 +174,7 @@ export class PaymobClient {
         `Token ${this.settings.secretKey}`,
       );
     } catch (error) {
-      throw new PaymobUnavailable(`Paymob could not be reached: ${(error as Error).name}`);
+      throw unreached(error);
     }
     if (!res.ok) throw new PaymobUnavailable(`Paymob answered ${String(res.status)}`);
     const body = await bodyOf(res);
@@ -228,10 +230,25 @@ export class PaymobClient {
     return { status: "pending", refundId };
   }
 
+  /** Whether Paymob takes the shop's API key. Throws when Paymob can't be reached or is down. */
+  async takesKey(): Promise<boolean> {
+    const { status } = await this.askToken();
+    if (status >= 500) throw new PaymobUnavailable(`Paymob answered ${String(status)}`);
+    return status < 400;
+  }
+
+  private async askToken(): Promise<Response> {
+    try {
+      return await this.post("/api/auth/tokens", this.timeouts.inquiryMs, {
+        api_key: this.settings.apiKey,
+      });
+    } catch (error) {
+      throw unreached(error);
+    }
+  }
+
   private async newToken(): Promise<string> {
-    const res = await this.post("/api/auth/tokens", this.timeouts.inquiryMs, {
-      api_key: this.settings.apiKey,
-    });
+    const res = await this.askToken();
     if (!res.ok) throw new PaymobUnavailable(`Paymob answered ${String(res.status)}`);
     const body = await bodyOf(res);
     if (!isRecord(body) || typeof body.token !== "string") throw unreadable();
@@ -258,7 +275,7 @@ export class PaymobClient {
         res = await this.order(intentionOrderId, await this.newToken());
     } catch (error) {
       if (error instanceof PaymobUnavailable) throw error;
-      throw new PaymobUnavailable(`Paymob could not be reached: ${(error as Error).name}`);
+      throw unreached(error);
     }
     if (res.status === 404) return [];
     if (!res.ok) throw new PaymobUnavailable(`Paymob answered ${String(res.status)}`);

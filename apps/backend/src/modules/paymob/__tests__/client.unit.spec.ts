@@ -357,6 +357,25 @@ describe("refunds", () => {
   });
 });
 
+// Feature 006, US3: the launch check asks Paymob whether it takes the key, and makes no payment.
+describe("the key", () => {
+  it("is taken or turned down by Paymob, in one question", async () => {
+    expect(await new PaymobClient(settings()).takesKey()).toBe(true);
+    expect(await standIn<string[]>("GET", "/__test/calls")).toEqual(["POST /api/auth/tokens"]);
+    expect(await new PaymobClient(settings({ apiKey: " " })).takesKey()).toBe(false);
+  });
+
+  it("is not judged while Paymob is down or silent", async () => {
+    await standIn("POST", "/__test/settings", { outage: true });
+    await expect(new PaymobClient(settings()).takesKey()).rejects.toThrow("Paymob answered 503");
+    const silent = await oddServer("never");
+    await expect(
+      new PaymobClient(settings({ baseUrl: silent.url }), { inquiryMs: 200 }).takesKey(),
+    ).rejects.toThrow(PaymobUnavailable);
+    await silent.close();
+  });
+});
+
 describe("the inquiry", () => {
   it("answers the attempt's transactions, with one token kept between questions", async () => {
     const client = new PaymobClient(settings());
@@ -397,6 +416,16 @@ describe("the inquiry", () => {
     await client.inquire(orderId);
     await standIn("POST", "/__test/settings", { outage: true });
     await expect(client.inquire(orderId)).rejects.toThrow("Paymob answered 503");
+  });
+
+  it("is unavailable when Paymob can't be reached any more after giving a token", async () => {
+    const paymob = await oddServer({ status: 201, body: '{"token":"t"}' });
+    const client = new PaymobClient(settings({ baseUrl: paymob.url }));
+    await expect(client.inquire(1)).rejects.toThrow("Paymob's answer could not be read");
+    await paymob.close();
+    const asked = client.inquire(1);
+    await expect(asked).rejects.toThrow(PaymobUnavailable);
+    await expect(asked).rejects.toThrow("Paymob could not be reached");
   });
 
   it("answers nothing for an attempt Paymob doesn't know", async () => {

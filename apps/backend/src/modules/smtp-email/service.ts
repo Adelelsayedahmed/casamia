@@ -19,6 +19,19 @@ export interface SmtpOptions {
   from: string;
 }
 
+/** The connection to the email service, as it is signed in to. */
+export const smtpTransport = ({ host, port, user, pass }: SmtpOptions): Transporter =>
+  nodemailer.createTransport({
+    host,
+    port,
+    // Port 465 speaks TLS from the start; 587 and Mailpit's 1025 upgrade with STARTTLS.
+    secure: port === 465,
+    // A service that does not answer is given up on in seconds, not in the library's two minutes.
+    connectionTimeout: 10_000,
+    greetingTimeout: 10_000,
+    ...(user === undefined ? {} : { auth: { user, pass } }),
+  });
+
 export default class SmtpEmailService extends AbstractNotificationProviderService {
   static override identifier = "smtp";
 
@@ -28,13 +41,7 @@ export default class SmtpEmailService extends AbstractNotificationProviderServic
   constructor(_container: unknown, options: SmtpOptions) {
     super();
     this.from = options.from;
-    this.transport = nodemailer.createTransport({
-      host: options.host,
-      port: options.port,
-      // Port 465 speaks TLS from the start; 587 and Mailpit's 1025 upgrade with STARTTLS.
-      secure: options.port === 465,
-      ...(options.user === undefined ? {} : { auth: { user: options.user, pass: options.pass } }),
-    });
+    this.transport = smtpTransport(options);
   }
 
   override async send(

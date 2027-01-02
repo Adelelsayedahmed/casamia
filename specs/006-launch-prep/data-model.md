@@ -63,9 +63,10 @@ Every table of the database is in exactly one list, and a test holds the lists t
 - **cleared**: orders and everything under them, payments, refunds, returns, requests, bags, customers and
   their sign-ins, bookings, sign-ups, reviews, wishlists, reservations, sent emails, finished background work,
   codes' use counts;
-- **partly**: products, looks, collections and their photos, fabrics and options (the example ones go, by web
-  address); the history (`team_change`: lines about orders, returns and bookings go); sign-ins (`auth_identity`,
-  `provider_identity`: the team's stay);
+- **partly**: products, looks, collections and their photos, fabrics and options (the example ones go: at their
+  web address and still showing an example's photo; a look goes once none of its pieces is left); the history
+  (`team_change`: lines about orders, returns and bookings go); sign-ins (`auth_identity`, `provider_identity`: the
+  team's stay);
 - **kept**: everything else.
 
 ### Erasing a person

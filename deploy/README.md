@@ -241,6 +241,86 @@ Feature 004 (payments) adds its tables the same way: payments being made online,
 records, payment requests and refunds. Run the seed again after that update: it adds paying online
 to the store. Until the keys below are typed, checkout offers cash on delivery only.
 
+## Opening the shop (feature 006)
+
+In this order, on the same server. The steps marked **Adel** need Adel's accounts or word; the others can be
+done by whoever has the server. All commands are typed in `casamia/deploy`. At any moment, this says what is left,
+and where to put it right. It changes nothing:
+
+```bash
+bash launch-check.sh      # ✓ done   ✗ stops the opening   ! advised   ? could not be checked
+```
+
+1. **Update** the server (above), then **a backup**: `docker compose run --rm backup backup.sh`.
+2. **The domain (Adel).** Buy it and add it to Cloudflare, which the photo address needs too. Under **DNS**, add three
+   **A** records with the server's IP: the domain itself, `api` and `www`. All **DNS only** (the grey cloud), or Caddy
+   can't get their certificates. Then in `.env`, and `docker compose up -d --wait`:
+
+   ```bash
+   SITE_HOST=<domain>
+   BACKEND_HOST=api.<domain>
+   OLD_SITE_HOST="<the SITE_HOST before>, www.<domain>"  # their pages lead to the same ones at the domain
+   OLD_BACKEND_HOST=<the BACKEND_HOST before>            # still answers Paymob; its admin leads to the new one
+   ```
+
+   An old name must never be one of the two new ones, or the web front does not start and the shop is closed.
+   Everyone signs in again at the new address. Keep the old names for as long as the server keeps its IP.
+
+3. **The photo address (Adel)**: "The photo address" below, `media.<domain>`. Before the real photos are uploaded.
+4. **The emails (Adel).** In Resend, add the domain and the DNS records it shows, wait for "Verified", then set
+   `EMAIL_FROM=Casamia <orders@<domain>>` in `.env` and `docker compose up -d --wait`.
+5. **What the shop says (Adel)**, in the back office: Seller's details and the nine pages (**Pages**), the showroom,
+   WhatsApp, the photos and the sale (**Homepage content**), the **Delivery fees**, the team, and the real pieces with
+   photos, both languages and prices. To keep an example piece as your own, give it your photos and remove the
+   example's: it is then no example any more. Look through **Codes and offers** too: the ones made for trying stay,
+   and would still work. This step takes the longest, and the shop can be tried all along.
+6. **Clear the trial.** Before the live keys: it refuses once the shop takes real payments.
+
+   ```bash
+   bash clear-trial.sh
+   ```
+
+   It shows what goes (orders, customers, bags, bookings, sign-ups, reviews, the example pieces with their looks and
+   collections) and what stays, with counts, and asks for the words `clear the trial`. Read the names: a look whose
+   pieces all go, goes too, in your own photo as well. It makes a backup, closes the shop for about a minute, clears
+   all of it or nothing, and opens the shop again. Keep the backup's name it prints. The pieces that were in trial
+   orders are named: count their stock again. Your own photo files stay in the storage, and the orders' numbers go on
+   from the trial's.
+
+7. **Paying online (Adel)**: "Paying online" below, with the **live** keys and the live integrations' ids, each with
+   the Webhook URL `https://api.<domain>/hooks/paymob`. Then order one cheap piece with a real card, see it paid in
+   the back office, and refund it there.
+8. **Measuring (Adel)**: "Measuring" below. Optional.
+9. **The alerts (Adel)**: "Outside checks" below, with the domain's addresses. Try each once: stop the shop for ten
+   minutes (`docker compose stop storefront`, then `docker compose start storefront`) and see the email arrive.
+   On an open shop they matter more: Oracle may stop a free server after 7 quiet days (step 4 of staging), and the
+   uptime alert is then how you hear of it.
+10. **Look**: `bash launch-check.sh` shows no ✗ and no ?, and what it lists at its end is confirmed: the lawyer, the
+    alerts, the real payment, the words, the photos and the logo. A backup once more.
+11. **Open (Adel's word)**: `SITE_INDEXABLE=true` in `.env`, `docker compose up -d --wait`, then "Google Search"
+    below. From now on `clear-trial.sh` refuses.
+
+**The way back**, if something fails:
+
+- **The domain, the emails, the keys, search engines** (steps 2, 4, 7, 11): put the lines of `.env` back as they were
+  and `docker compose up -d --wait`. For step 2, `SITE_HOST` and `BACKEND_HOST` get the old names and the two `OLD_`
+  lines are emptied. A browser that opened the old address in the last hour may still go to the domain: wait, or
+  try another. Search engines drop the pages again as they next come by.
+- **The photos** (step 3): the same command with the two addresses the other way round, and the old address in
+  `S3_FILE_URL` and `PHOTO_URL`, with the storefront's image built again and pulled, as there. Leave the old address
+  switched on.
+- **The clearing** (step 6): the backup it made brings everything back, apart from the example pieces' photo files.
+  What was ordered or changed after it is lost:
+
+  ```bash
+  docker compose stop storefront medusa-worker medusa-server
+  docker compose exec postgres sh -c \
+    'dropdb -U "$POSTGRES_USER" --force "$POSTGRES_DB" && createdb -U "$POSTGRES_USER" "$POSTGRES_DB"'
+  docker compose run --rm backup restore.sh casamia-<…>.sql.gz
+  docker compose exec redis redis-cli FLUSHALL
+  docker compose up -d --wait
+  ```
+
 ## Paying online (Adel)
 
 The backend talks to Paymob with five settings: test keys on staging, live keys only on the live
@@ -359,17 +439,24 @@ a few minutes) and changing the IP were not part of the timing.
 
 ## The photo address (T214)
 
-Photos are saved with their full address (`S3_FILE_URL` + the file's name). Before the first real
-photo is uploaded, set the final address (for example `media.` plus the domain, connected to
-`store-media` in R2 → **Settings** → **Custom domains**) as both `S3_FILE_URL` in `.env` and the
-`PHOTO_URL` variable on GitHub, then merge or re-run `images.yml` and update the server. Should the
-address ever change after photos exist, one update rewrites the saved ones (`docs/decisions.md`,
-photo addresses A):
+Photos are saved with their full address (`S3_FILE_URL` + the file's name). Before the first real photo is
+uploaded, move from the bucket's `r2.dev` address, which is meant for trying, to one at the domain:
 
-```bash
-docker compose exec postgres psql -U casamia -d casamia -c \
-  "UPDATE category_image SET url = replace(url, '<old address>', '<new address>') WHERE url LIKE '<old address>%';"
-```
+1. In R2, `store-media` → **Settings** → **Custom domains** → **Add**: `media.<domain>`. Wait for "Active".
+2. On GitHub, change the variable `PHOTO_URL` to `https://media.<domain>` (step 2 of staging) and build the images
+   again (**Actions** → **images** → the last run → **Re-run all jobs**): the shop shows photos only from the
+   address its image was built with.
+3. When it has finished, `S3_FILE_URL=https://media.<domain>` in `.env`, then:
+
+   ```bash
+   docker compose pull && docker compose up -d --wait
+   bash move-photos.sh https://pub-<id>.r2.dev https://media.<domain>
+   ```
+
+It makes a backup, asks the new address for one of the shop's photos, and changes the address wherever one is saved:
+pieces, fabrics, looks, categories, the homepage, and the photos kept with orders. All of them or none; the files
+stay where they are. The shop shows the photos again within 5 minutes. Leave the `r2.dev` address switched on
+for some months: emails already sent show their photos from it.
 
 ## Backups
 

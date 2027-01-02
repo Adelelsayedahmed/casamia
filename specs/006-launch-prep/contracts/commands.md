@@ -15,45 +15,51 @@ One line for each point: `✓` done, `✗` stops the opening, `!` advised, `?` n
 | Pages | | a page was never saved ("still the draft") |
 | WhatsApp, Instagram | no WhatsApp number | no Instagram account |
 | Delivery fees | no governorate has one | some have none (named) |
-| Pieces | none in the shop | one without Arabic name or description, photo, price, or photo description (named, first 10) |
-| Example pieces, reviews, looks | any is in the shop | |
-| Trial orders | any order without a real payment, from before the opening | |
+| Pieces | none in the shop, or one the back office would not publish: no photo or price (named, first 10) | one without Arabic name or description, or photo description; a first photo saved as PNG, which WhatsApp may leave out of a shared link |
+| Examples: pieces, looks, collections, reviews | any is in the shop | |
+| Example photos | | a piece, category, fabric, collection or look that stays still shows one (named) |
+| Trial orders | any order without a real payment, while search engines are kept out | the same once live keys are set or a live payment was made: nothing can be cleared then, and a cash order may be real |
 | Homepage photos | | one is still a starting photo |
-| Sale | | its last day has passed, or its words are the starting ones |
-| Emails | no email service, or the sender is not at the shop's own domain | |
-| Paying online | keys missing or test keys; Paymob does not answer them | a method of the footer has no id |
-| Photo address | it is an `r2.dev` address, or a saved photo has another address | |
-| Site address | it is an `sslip.io` or `localhost` name, or `/en` does not open | |
+| Sale | | its last day has passed, or its words or the top bar's sale line are the starting ones |
+| Emails | no email service, it refuses the shop's sign-in, or the sender is not at the shop's own domain | |
+| Paying online | keys missing or test keys; Paymob refuses them | a method of the footer has no id |
+| Photo address | it is an `r2.dev` address, a saved photo has another address, or the site does not show one | |
+| Site address | the shop's or the back office's is an `sslip.io` or `localhost` name or a number, or does not open | |
 | Backups | none in the last 26 hours | no watching address (`BACKUP_PING_URL`) |
 | Measuring | | neither account is set |
 | Team | | the Owner is the only account |
 | Search engines | | still kept out ("the last step") |
 
 Then "The shop is ready" or "N things stop the opening", and what only a person can confirm: the lawyer's list, the
-alerts (T215), a real payment and its refund, the words, the photos, the logo.
+alerts (T215), an email that reached another address, a real payment and its refund, the words, the photos, the logo.
 
-`✗` or `?` anywhere → code 1.
+`✗` or `?` anywhere → code 1. `?` is for an email service, Paymob or a backup bucket that does not answer.
 
 ## `clear-trial.sh`
 
 1. Refuses when `SITE_INDEXABLE` is true, when the Paymob keys are live, or when an order holds a payment made with
    live keys.
-2. Shows what goes and what stays, with counts.
+2. Shows what goes and what stays, with counts, and the pieces, looks, collections and fabrics that go by name;
+   pieces deleted in the back office before are listed apart.
 3. Asks for the words `clear the trial`. Anything else ends it with nothing changed.
 4. Makes a backup and checks it was saved; else ends.
 5. Removes, in one transaction; counts again under it, and ends with nothing changed when they differ from what
    was shown.
-6. Deletes the photo files of the example pieces, and clears the shop's copies. A file that could not be deleted is
-   named; the rest is done.
+6. Deletes the examples' own photo files, and clears the shop's copies. A file that could not be deleted is
+   named; the rest is done. A photo the owner uploaded is never deleted, whatever showed it: no backup holds the files.
+
+An example piece, fabric or collection is one at its web address that still shows one of its photos. One the owner
+gave photos of their own stays, whatever its address. The shop is closed from step 5 until it is done, and opens
+again whatever happens.
 
 Running it again finds nothing and says so. Stock numbers stay as they are; pieces that were in a trial order are
 named, to be counted again.
 
 ## `move-photos.sh <old address> <new address>`
 
-Both must be https addresses without a last "/". The new one must answer for one of the saved photos first. Changes
-every saved address that starts with the old one, in every text and json column, in one transaction, and says how many
-in which table. Again: nothing to change.
+Both must be https addresses without a last "/". The new one must answer for one of the saved photos first. Nothing is
+changed when no photo of the shop has the old one. Changes every saved address that starts with the old one, in every
+text and json column, in one transaction, and says how many in which table. Again: nothing to change. It makes a backup first.
 
 ## `person.sh copy <email>` and `person.sh erase <email>`
 

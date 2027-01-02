@@ -197,6 +197,12 @@ describe("reading the account", () => {
     expect(await readOrders(token, "en")).toBe("signed_out");
   });
 
+  it("says the same when its customer is gone: the trial was cleared, or they were erased", async () => {
+    fetchMock.mockImplementation(() => reply(404, { message: "Customer was not found" }));
+    expect(await readEmail(token)).toBe("signed_out");
+    expect(await readOrders(token, "en")).toBe("signed_out");
+  });
+
   it.each([
     ["is down", down],
     ["refuses", () => reply(500, {})],

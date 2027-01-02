@@ -137,17 +137,17 @@ touches staging.
 
 **Independent Test**: quickstart Phase 5.
 
-- [ ] T045 [P] [US3] Integration test `apps/backend/integration-tests/http/launch-check.spec.ts`: contracts/commands.md "launch-check": a shop with every fault planted shows each (SC-007), a ready one none; what can't be checked is said and never "ready"; no secret printed
-- [ ] T046 [P] [US3] Integration test `apps/backend/integration-tests/http/clear-trial.spec.ts`: every table of the database is in one list; `site_content_version` stays; trial orders of every kind (cash, online, refunded, returned, cancelled, with reviews), customers, bookings, sign-ups, example pieces beside real ones; counts shown; another word changes nothing; refusals; a failure half-way changes nothing; again: nothing to do; everything kept is equal, row by row (SC-008)
-- [ ] T047 [P] [US3] Integration test `apps/backend/integration-tests/http/move-photos.spec.ts`: pieces, looks, fabrics, categories, homepage, orders; other addresses untouched; again: nothing
-- [ ] T048 [P] [US3] Deploy tests `deploy/tests/commands.test.ts` and `old-address.test.ts`: each script on the running stack, the backup before clearing, the old address's redirect with path and language, the old backend still answering a payment notice
-- [ ] T049 [US3] `apps/backend/src/lib/launch/check.ts` and `apps/backend/src/scripts/launch-check.ts`
-- [ ] T050 [US3] `apps/backend/src/lib/launch/clear-trial.ts` and `apps/backend/src/scripts/clear-trial.ts` (data-model.md "Clearing the trial")
-- [ ] T051 [US3] `apps/backend/src/lib/launch/move-photos.ts` and `apps/backend/src/scripts/move-photos.ts`
-- [ ] T052 [US3] `deploy/launch-check.sh`, `deploy/clear-trial.sh`, `deploy/move-photos.sh`
-- [ ] T053 [US3] `OLD_SITE_HOST` and `OLD_BACKEND_HOST` in `deploy/Caddyfile`, `deploy/docker-compose.yml`, `deploy/.env.example`
-- [ ] T054 [US3] `deploy/README.md` "Opening the shop": the steps in order, who does each, and the way back (FR-031)
-- [ ] T055 [US3] Run quickstart Phase 5 on a copy of the development database
+- [x] T045 [P] [US3] Integration test `apps/backend/integration-tests/http/launch-check.spec.ts`: contracts/commands.md "launch-check": a shop with every fault planted shows each (SC-007), a ready one none; what can't be checked is said and never "ready"; no secret printed
+- [x] T046 [P] [US3] Integration test `apps/backend/integration-tests/http/clear-trial.spec.ts`: every table of the database is in one list; `site_content_version` stays; trial orders of every kind (cash, online, refunded, returned, cancelled, with reviews), customers, bookings, sign-ups, example pieces beside real ones; counts shown; another word changes nothing; refusals; a failure half-way changes nothing; again: nothing to do; everything kept is equal, row by row (SC-008)
+- [x] T047 [P] [US3] Integration test `apps/backend/integration-tests/http/move-photos.spec.ts`: pieces, looks, fabrics, categories, homepage, orders; other addresses untouched; again: nothing
+- [x] T048 [P] [US3] Deploy tests `deploy/tests/commands.test.ts` and `old-address.test.ts`: each script on the running stack, the backup before clearing, the old address's redirect with path and language, the old backend still answering a payment notice
+- [x] T049 [US3] `apps/backend/src/lib/launch/check.ts` and `apps/backend/src/scripts/launch-check.ts`
+- [x] T050 [US3] `apps/backend/src/lib/launch/clear-trial.ts` and `apps/backend/src/scripts/clear-trial.ts` (data-model.md "Clearing the trial")
+- [x] T051 [US3] `apps/backend/src/lib/launch/move-photos.ts` and `apps/backend/src/scripts/move-photos.ts`
+- [x] T052 [US3] `deploy/launch-check.sh`, `deploy/clear-trial.sh`, `deploy/move-photos.sh`
+- [x] T053 [US3] `OLD_SITE_HOST` and `OLD_BACKEND_HOST` in `deploy/Caddyfile`, `deploy/docker-compose.yml`, `deploy/.env.example`
+- [x] T054 [US3] `deploy/README.md` "Opening the shop": the steps in order, who does each, and the way back (FR-031)
+- [x] T055 [US3] Run quickstart Phase 5 on a copy of the development database
 - [ ] T056 [US3] ⏸ Adel: the domain, the accounts, the alerts (001 T214, T215), and his word for staging
 - [ ] T057 [US3] ⏸ Adel: opening the shop
 

@@ -89,7 +89,8 @@ async function read<T>(
   parse: (answer: unknown) => T | undefined,
 ): Promise<Read<T>> {
   const reply = await send(path, "GET", locale, undefined, bearer(token));
-  if (reply?.status === 401) return "signed_out";
+  // 404: the token is good, but its customer is gone (the trial was cleared, or they asked for it).
+  if (reply?.status === 401 || reply?.status === 404) return "signed_out";
   if (refusalOf(reply) !== null) return null;
   const parsed = parse(reply?.answer);
   if (parsed === undefined) {

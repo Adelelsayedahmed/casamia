@@ -1267,3 +1267,46 @@ From the fresh-eye review of phase 4 (1 Jan 2027):
 - **The Sale page is shared with the sale banner's photo** while the banner shows, as the page opens with it.
 - **Question for Adel**: within how many days is a piece that is ready to ship delivered? With that, Google can show
   the delivery fee beside those pieces. Until then the shop promises nothing.
+
+Phase 5, opening the shop (`deploy/README.md`, "Opening the shop", has the steps in order, who does each, and the
+way back):
+
+- **`launch-check.sh`** reads the shop and prints a line for each of 19 points: done, stops the opening, advised, or could not
+  be checked, and where to put it right. It changes nothing and shows no secret. It ends with what only you can confirm.
+- **What stops the opening**: an empty seller's detail, the showroom's starting words, no WhatsApp number, no
+  delivery fee at all, no piece or one without photo or price, anything of the trial, no email service or another
+  sender, no live Paymob keys, photos or site at a trial address, no backup of the last day. **Only advised**: pages
+  still in the draft's words, governorates without a fee, missing Arabic or photo descriptions, starting photos on the
+  homepage, no measuring, no team.
+- **`clear-trial.sh`** removes every order, customer, bag, booking, sign-up, review and the example pieces with their
+  looks, collections and sale, all or nothing, after the typed words `clear the trial` and a backup. The shop is closed for
+  about a minute. It refuses once the shop takes real payments or is open to search engines.
+- **An example you gave photos of your own is yours** and stays. One you only renamed still goes; the command lists the names
+  before asking.
+- **Every customer account goes with the trial**, also one you made for yourself; the team's accounts stay.
+- **The history** loses its lines about orders, returns and bookings, and keeps the others.
+- **Back from a clearing**: the backup brings everything back but the example pieces' photo files. Tried out in a test.
+- **`move-photos.sh`** changes the photos' address wherever one is saved, after it has seen a real photo open at the new
+  one.
+- **After the move to the domain, old links still work**: each page of the old address leads to the same page at the new one,
+  and the old backend still takes Paymob's messages. These two names are settings, `OLD_SITE_HOST` and `OLD_BACKEND_HOST`.
+- **No table or field is new** in this phase.
+- From the fresh-eye review of phase 5 (1 Jan 2027):
+  - **A photo you uploaded is never deleted by the clearing**, whatever showed it, as no backup holds the photo files.
+    Only the examples' own files go. To keep an example as your own, give it your photos **and remove the example's**.
+  - **What goes is named before you type the words**: also the looks, collections and fabrics, and, apart, the pieces you
+    had already deleted in the back office. A look whose pieces all go, goes too.
+  - **Example photos that stay are named** (the categories have some), as advised. So is the top bar's sale line.
+  - **The check also opens the back office's address and one photo on the site.** The photo fails when the site was not
+    built again after the photo address changed.
+  - **After the live keys, a cash order is only advised**, no longer "stops the opening": nothing can be cleared then,
+    and it may be a real customer's.
+  - **Someone signed in while the trial is cleared is asked to sign in again**, where their account page said it
+    could not be shown.
+  - **A browser remembers the old address's redirect for an hour**, not for good, so the way back works.
+  - **`www.<domain>`** leads to the shop too, once it is in the DNS.
+- **Question for you, before the opening**: the live shop would run on the same free Oracle server, which Oracle may stop
+  after 7 quiet days. You accepted that for staging (15 Dec 2026). For a shop with customers, the options are: keep it, and
+  press Start when the uptime alert comes; or turn the account to Pay As You Go, which Oracle says ends this and stays free
+  within the same limits (`docs/tech-spec.md`), but needs a card that could then be charged. Recommended: decide it with
+  the domain; until then it stays as you decided.
